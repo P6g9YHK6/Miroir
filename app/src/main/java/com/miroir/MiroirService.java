@@ -179,6 +179,7 @@ public class MiroirService extends Service {
     private final Runnable        encodeTask = () -> { encodeScheduled = false; encodePending(); };
 
     private ExecutorService     rebuildExecutor;
+    private ExecutorService     captureExecutor;
     private final AtomicBoolean rebuildPending = new AtomicBoolean(false);
     private volatile int        lastKnownW = 0, lastKnownH = 0;
     private DisplayManager      displayManager;
@@ -247,6 +248,11 @@ public class MiroirService extends Service {
         ErrorReporter.get().setSsePusher(this::pushSseEvent);
         createNotificationChannel();
         displayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+        captureExecutor = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "CaptureStart");
+            t.setDaemon(true);
+            return t;
+        });
         rebuildExecutor = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "DisplayRebuild");
             t.setDaemon(true);
@@ -296,14 +302,20 @@ public class MiroirService extends Service {
             setRequiredPin(intent.getStringExtra(EXTRA_PIN));
             setBasicCredentials(intent.getStringExtra(EXTRA_BASIC_USER), intent.getStringExtra(EXTRA_BASIC_PASS));
 
-            if (intent.getBooleanExtra(EXTRA_KEEP_AWAKE, true)) acquireWakeLock();
+            final boolean keepAwake = intent.getBooleanExtra(EXTRA_KEEP_AWAKE, true);
+            final int     resultCode = savedResultCode;
+            final Intent  data       = savedData;
+            final int     port       = savedPort;
 
             maxWidth.set(intent.getIntExtra(EXTRA_MAX_WIDTH, 1280));
             maxHeight.set(intent.getIntExtra(EXTRA_MAX_HEIGHT, 720));
 
             startForeground(NOTIFICATION_ID, buildNotification(savedPort));
 
-            new Thread(() -> startCapture(savedPort), "CaptureStart").start();
+            // Serialized, with this start's own token: two grants arriving close together
+            // (e.g. the activity recreated mid-launch and asking again) used to run two
+            // captures at once, and the system kills the older projection's display.
+            captureExecutor.execute(() -> startCapture(port, resultCode, data, keepAwake));
         } else {
             ErrorReporter.get().warn(ErrorReporter.Source.SYSTEM, "Unknown action: " + action);
         }
@@ -314,7 +326,13 @@ public class MiroirService extends Service {
     @Override
     public IBinder onBind(Intent intent) { return null; }
 
-    private void startCapture(int port) {
+    private void startCapture(int port, int resultCode, Intent data, boolean keepAwake) {
+        if (running || mediaProjection != null) {
+            ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE,
+                "New capture grant received, replacing the running session");
+            stopCapture();
+        }
+        if (keepAwake) acquireWakeLock();
         running = true;
         streamActive = true;
         int sid = sessionId.incrementAndGet();
@@ -338,7 +356,7 @@ public class MiroirService extends Service {
             MediaProjectionManager mpm =
                 (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
             if (mpm == null) throw new IllegalStateException("MediaProjectionManager unavailable");
-            mediaProjection = mpm.getMediaProjection(savedResultCode, savedData);
+            mediaProjection = mpm.getMediaProjection(resultCode, data);
             if (mediaProjection == null) throw new IllegalStateException("getMediaProjection returned null");
             mediaProjection.registerCallback(new MediaProjection.Callback() {
                 @Override public void onStop() {
@@ -1793,5 +1811,6 @@ public class MiroirService extends Service {
         try { if (serverSocket != null) serverSocket.close(); } catch (IOException ignored) {}
         if (serverThread    != null) serverThread.interrupt();
         if (rebuildExecutor != null) rebuildExecutor.shutdownNow();
+        if (captureExecutor != null) captureExecutor.shutdownNow();
     }
 }

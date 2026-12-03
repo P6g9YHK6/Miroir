@@ -210,7 +210,9 @@ public class MainActivity extends AppCompatActivity {
         } else {
             updateStatusStopped();
         }
-        handleShortcutIntent(getIntent());
+        // Only on a fresh launch: if the activity is recreated, getIntent() is still the
+        // shortcut's, and replaying it would request (and start) a second capture.
+        if (savedInstanceState == null) handleShortcutIntent(getIntent());
     }
 
     @Override
