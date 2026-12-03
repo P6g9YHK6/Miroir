@@ -9,7 +9,15 @@
 Stream your Android screen to any browser on your local Wi-Fi network. No accounts, no cloud, no cables. Open the app, tap Start, and share the URL: anyone on the same network can watch immediately in Chrome, Firefox, Safari, or any modern browser.
 
 
-<img width="2076" height="2152" alt="Screenshot" src="https://github.com/user-attachments/assets/5012f099-c2f5-4e8c-b504-1d371f19165c" />
+<p align="center">
+  <img src="graphics/hero.png" alt="Miroir streaming a phone screen to a browser on the same Wi-Fi" />
+</p>
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="32%" alt="Home screen with presets" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="32%" alt="Streaming live with a PIN" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="32%" alt="Advanced settings" />
+</p>
 
 ---
 
@@ -17,13 +25,16 @@ Stream your Android screen to any browser on your local Wi-Fi network. No accoun
 
 - **Live video**: MJPEG stream viewable in any browser, no plugins required
 - **Audio streaming**: PCM audio capture (16/22/44.1/48 kHz, mono/stereo, 8/16/32-bit)
+- **Presets**: Presentation, Gaming, Dashboard and Low Bandwidth in one tap
 - **Adjustable frame rate**: 5, 10, 15, 24, 30, or 60 fps
+- **Resolution cap**: 480p, 720p or 1080p
 - **JPEG quality slider**: trade sharpness for bandwidth (10–100%)
 - **Configurable port**: 1–65535 (default 8080; ports < 1024 need root)
 - **Authentication**: optional PIN or Basic Auth (off by default)
 - **Self-signed HTTPS**: optional TLS with browser warning
 - **Auto-restart / Auto-reconnect**: stream restarts on client/server interruption
-- **App shortcuts**: 6 ADB shortcuts (start/stop, 4 presets)
+- **App shortcuts**: 6 launcher shortcuts (start/stop, 4 presets), also usable from ADB
+- **Light on the battery**: frames are only encoded while someone is watching
 - **No internet required**: local network only
 
 ---
@@ -92,8 +103,15 @@ cd Miroir
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
+### Tests
+```bash
+./gradlew testDebugUnitTest lintDebug    # unit tests and lint
+scripts/device-smoke-test.sh             # end-to-end on a connected phone or emulator
+```
+The device test installs the debug build, starts a stream without any taps and checks the viewer page, the MJPEG stream, server-sent events, audio, background behaviour and stopping, through an adb port forward.
+
 ### GitHub Actions
-Every push builds debug + unsigned release APKs, available as workflow artifacts for 30 days.
+Every push runs the unit tests and lint, plus the device test on an Android emulator. Debug and unsigned release APKs are kept as workflow artifacts for 30 days, and tags (`v*`) publish a signed release.
 
 ---
 
@@ -123,5 +141,6 @@ Every push builds debug + unsigned release APKs, available as workflow artifacts
 
 - Self-signed HTTPS cert lacks Subject Alternative Name → browser shows extra warning (cosmetic)
 - Audio is PCM over raw HTTP; some browsers need user gesture for auto-play
-- Max capture resolution capped at 1280px on long edge for performance
+- Resolution is capped by the chosen setting (up to 1080p) for performance
+- A VPN on the phone blocks viewers on the local network; exclude Miroir in the VPN app (the app warns when a VPN is active)
 - Not tested on all Android versions/device configurations
