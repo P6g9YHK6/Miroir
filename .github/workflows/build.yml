@@ -9,8 +9,8 @@ on:
 
 jobs:
 
-  compile:
-    name: Compile check
+  checks:
+    name: Unit tests and lint
     runs-on: ubuntu-latest
 
     steps:
@@ -32,47 +32,66 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
 
-      - name: Compile sources
-        run: ./gradlew compileDebugSources --no-daemon
+      - name: Compile, unit test and lint
+        run: ./gradlew compileReleaseSources testDebugUnitTest lintDebug --no-daemon
 
-  test:
-    name: Unit tests
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: gradle
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          api-level: 34
-          ndk-version: r26d
-
-      - name: Grant execute permission
-        run: chmod +x gradlew
-
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --no-daemon
-
-      - name: Upload test report
+      - name: Upload test and lint reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: unit-test-report
-          path: app/build/reports/tests/testDebugUnitTest
+          name: reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest
+            app/build/reports/lint-results-debug.html
           retention-days: 14
+
+  device-test:
+    name: Device test (emulator)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          api-level: 34
+          ndk-version: r26d
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      # Hardware acceleration for the emulator on GitHub's Linux runners
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Stream end to end on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: scripts/device-smoke-test.sh app/build/outputs/apk/debug/app-debug.apk
 
   build:
     name: Build APKs
     runs-on: ubuntu-latest
-    needs: [ compile, test ]
+    needs: [ checks, device-test ]
 
     steps:
       - uses: actions/checkout@v7
