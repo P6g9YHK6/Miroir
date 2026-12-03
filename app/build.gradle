@@ -92,12 +92,12 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.18.1'
 
     // bcprov 1.85+ is compiled for Java 25 and breaks Robolectric on JDK 21
-    testImplementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+    testImplementation 'org.bouncycastle:bcprov-jdk18on:1.87'
 }
 
 configurations.all {
     resolutionStrategy {
-        force 'org.bouncycastle:bcprov-jdk18on:1.80'
+        force 'org.bouncycastle:bcprov-jdk18on:1.87'
     }
 }
 
