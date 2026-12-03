@@ -128,7 +128,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Tap to share  /  Long-press to open in browser"
-                    android:textColor="#33334a"
+                    android:textColor="@color/hint"
                     android:textSize="11sp"
                     android:layout_marginTop="2dp"
                     android:visibility="gone"/>

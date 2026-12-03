@@ -13,6 +13,8 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.media.AudioFormat;
 import android.media.projection.MediaProjectionManager;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -198,7 +200,16 @@ public class MainActivity extends AppCompatActivity {
         ContextCompat.registerReceiver(this, stoppedReceiver,
             new IntentFilter(MiroirService.ACTION_STOPPED), ContextCompat.RECEIVER_NOT_EXPORTED);
 
-        updateStatusStopped();
+        if (MiroirService.isStreamActive()) {
+            // Reopened while a stream is still running: show it instead of "stopped".
+            // HTTPS always starts off in the UI, so take the live value from the service.
+            isStreaming  = true;
+            httpsEnabled = MiroirService.isHttpsEnabled();
+            switchHttps.setChecked(httpsEnabled);
+            updateStatusRunning();
+        } else {
+            updateStatusStopped();
+        }
         handleShortcutIntent(getIntent());
     }
 
@@ -244,9 +255,26 @@ public class MainActivity extends AppCompatActivity {
         seekBarQuality.setProgress(preset.quality);
         switchAudio.setChecked(preset.audio);
         switchKeepAwake.setChecked(preset.keepAwake);
-        spinnerResolution.setSelection(indexOfResolution(preset.maxW, preset.maxH, 1));
-        // All presets use stereo 16-bit PCM; only the sample rate differs
-        spinnerSampleRate.setSelection(indexOf(SAMPLE_RATES, preset.sampleRate, 2));
+
+        // The spinners live on the Advanced tab, and a Spinner that isn't laid out
+        // (tab hidden) never fires onItemSelected, so the values are applied here
+        // directly instead of relying on the listeners. All presets use stereo
+        // 16-bit PCM; only the sample rate differs.
+        maxWidthPref       = preset.maxW;
+        maxHeightPref      = preset.maxH;
+        selectedSampleRate = preset.sampleRate;
+        selectedChannels   = 2;
+        selectedEncoding   = AudioFormat.ENCODING_PCM_16BIT;
+        settings.putInt(Settings.KEY_MAX_WIDTH, maxWidthPref);
+        settings.putInt(Settings.KEY_MAX_HEIGHT, maxHeightPref);
+        settings.putInt(Settings.KEY_AUDIO_SAMPLE_RATE, selectedSampleRate);
+        settings.putInt(Settings.KEY_AUDIO_CHANNELS, selectedChannels);
+        settings.putInt(Settings.KEY_AUDIO_ENCODING, selectedEncoding);
+        MiroirService.setAudioSampleRate(selectedSampleRate);
+        MiroirService.setAudioChannels(selectedChannels);
+        MiroirService.setAudioEncoding(selectedEncoding);
+        spinnerResolution.setSelection(indexOfResolution(maxWidthPref, maxHeightPref, 1));
+        spinnerSampleRate.setSelection(indexOf(SAMPLE_RATES, selectedSampleRate, 2));
         spinnerChannels.setSelection(1);
         spinnerEncoding.setSelection(0);
     }
@@ -497,8 +525,24 @@ public class MainActivity extends AppCompatActivity {
         tvUrl.setVisibility(View.VISIBLE);
         tvUrlLabel.setVisibility(View.VISIBLE);
         tvUrlHint.setVisibility(View.VISIBLE);
+        // With a VPN up, Android only accepts this app's traffic through the tunnel,
+        // so viewers on the local network can't connect at all (looks like a hang).
+        tvUrlHint.setText(isVpnActive()
+            ? "A VPN is active: other devices can't reach the stream unless Miroir is excluded in your VPN app"
+            : "Tap to share  /  Long-press to open in browser");
+        tvUrlHint.setTextColor(getColor(isVpnActive() ? R.color.red : R.color.hint));
         btnQrCode.setVisibility(View.VISIBLE);
         btnIpDropdown.setVisibility(View.VISIBLE);
+    }
+
+    private boolean isVpnActive() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            NetworkCapabilities caps = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            return caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void showQrCode() {
@@ -995,7 +1039,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        // Deliberately doesn't stop the stream: leaving the app (back, swipe away) is
+        // the normal way to go show something else. Stop from the app or notification.
         try { unregisterReceiver(stoppedReceiver); } catch (Exception ignored) {}
-        if (isStreaming) stopStreaming();
     }
 }

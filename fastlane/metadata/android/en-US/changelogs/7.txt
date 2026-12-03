@@ -9,3 +9,7 @@
 • Presets no longer switch authentication off or reset the port
 • Stopping from the notification now updates the app, and does not trigger auto-restart
 • Removed the bitrate setting, which had no effect on the MJPEG stream
+• Leaving the app (back or swipe away) no longer stops the stream; reopening it shows the live stream
+• Presets now really apply their resolution and audio settings
+• Warns when a VPN is active, since it blocks viewers on the local network
+• The viewer's FPS counter now works in Chrome and other browsers

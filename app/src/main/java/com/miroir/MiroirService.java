@@ -138,6 +138,7 @@ public class MiroirService extends Service {
     private static final AtomicInteger           streamWidth  = new AtomicInteger(0);
     private static final AtomicInteger           streamHeight = new AtomicInteger(0);
     private static final AtomicInteger           sessionId    = new AtomicInteger(0);
+    private static final AtomicInteger           framesEncoded = new AtomicInteger(0);
 
     private final Object                             frameLock    = new Object();
     private final CopyOnWriteArrayList<OutputStream> videoClients = new CopyOnWriteArrayList<>();
@@ -155,6 +156,9 @@ public class MiroirService extends Service {
     private ServerSocket    serverSocket;
     private Thread          serverThread;
     private volatile boolean running = false;
+    // Process-wide mirror of `running` so a freshly created MainActivity can tell a
+    // stream is already live (the activity can be closed while streaming continues)
+    private static volatile boolean streamActive = false;
     private volatile int    currentAudioBits = 16;
 
     private int    capWidth, capHeight, capDpi;
@@ -220,6 +224,8 @@ public class MiroirService extends Service {
     public static void setTargetFps(int fps)        { targetFps.set(fps); }
     public static void setAudioEnabled(boolean on)  { audioEnabled.set(on); }
     public static void setHttpsEnabled(boolean on)  { httpsEnabled.set(on); }
+    public static boolean isStreamActive()          { return streamActive; }
+    public static boolean isHttpsEnabled()          { return httpsEnabled.get(); }
     public static void setAudioSampleRate(int sr)   { audioSampleRate.set(sr); }
     public static void setAudioChannels(int ch)     { audioChannels.set(ch); }
     public static void setAudioEncoding(int enc)    { audioEncoding.set(enc); }
@@ -310,6 +316,7 @@ public class MiroirService extends Service {
 
     private void startCapture(int port) {
         running = true;
+        streamActive = true;
         int sid = sessionId.incrementAndGet();
         encodeScheduled = false;
         lastEncodeMs    = 0;
@@ -322,6 +329,7 @@ public class MiroirService extends Service {
             ErrorReporter.get().fatal(ErrorReporter.Source.SYSTEM,
                 "Failed to start image handler thread", e);
             running = false;
+            streamActive = false;
             stopSelf();
             return;
         }
@@ -345,6 +353,7 @@ public class MiroirService extends Service {
             ErrorReporter.get().fatal(ErrorReporter.Source.SCREEN_CAPTURE,
                 "Failed to acquire MediaProjection: " + e.getMessage(), e);
             running = false;
+            streamActive = false;
             stopSelf();
             return;
         }
@@ -449,6 +458,7 @@ public class MiroirService extends Service {
             final int lDpi = capDpi;
 
             imageReader = createImageReader(lW, lH);
+            latestFrame.set(null); // old size/orientation
 
             if (virtualDisplay != null) {
                 try {
@@ -564,6 +574,9 @@ public class MiroirService extends Service {
             pendingImage = image;
             pendingW = w;
             pendingH = h;
+            // Nobody is watching, so this image won't be encoded yet: the cached JPEG
+            // is now out of date and mustn't be what the next viewer sees first.
+            if (videoClients.isEmpty()) latestFrame.set(null);
         } catch (IllegalStateException ise) {
             ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE, "ImageReader closed during frame");
             return;
@@ -602,6 +615,7 @@ public class MiroirService extends Service {
     }
 
     private void publishFrame(byte[] jpeg) {
+        framesEncoded.incrementAndGet();
         synchronized (frameLock) {
             latestFrame.set(jpeg);
             frameLock.notifyAll();
@@ -679,6 +693,7 @@ public class MiroirService extends Service {
     }
     private void stopCapture() {
         running = false;
+        streamActive = false;
         rebuildPending.set(false);
 
         try { displayManager.unregisterDisplayListener(displayListener); }
@@ -1349,6 +1364,12 @@ public class MiroirService extends Service {
                 sendHttpError(socket, 501, "Audio requires Android 10+");
                 return;
             }
+            if (audioRecord == null) {
+                // Audio turned off for this session (or capture failed): say so instead
+                // of holding the connection open with no data, which looked like silence
+                sendHttpError(socket, 503, "Audio not enabled");
+                return;
+            }
             int sr   = audioSampleRate.get();
             int ch   = audioChannels.get();
             int bits = currentAudioBits;
@@ -1392,9 +1413,16 @@ public class MiroirService extends Service {
             sseClients.add(os);
             // Heartbeat: lets the viewer tell a quiet-but-alive server from a dead
             // connection, and surfaces a gone client here as a failed write.
-            byte[] ping = "data:{\"type\":\"ping\"}\n\n".getBytes(StandardCharsets.UTF_8);
+            // It also carries the real frame rate: browsers fire <img> load only once
+            // for an MJPEG stream, so the viewer page can't count frames on its own.
+            int lastCount = framesEncoded.get();
             while (!socket.isClosed()) {
                 Thread.sleep(SSE_PING_MS);
+                int count = framesEncoded.get();
+                float fps = (count - lastCount) * 1000f / SSE_PING_MS;
+                lastCount = count;
+                byte[] ping = String.format(Locale.ROOT, "data:{\"type\":\"ping\",\"fps\":%.1f}\n\n", fps)
+                    .getBytes(StandardCharsets.UTF_8);
                 synchronized (os) { os.write(ping); os.flush(); }
             }
         } catch (InterruptedException e) {
@@ -1593,7 +1621,7 @@ public class MiroirService extends Service {
 + "}"
 + "function openErrPanel(){document.getElementById('err-panel').classList.add('open');}"
 + "function closeErrPanel(){document.getElementById('err-panel').classList.remove('open');}"
-+ "var vRetry=0,vTimer=null,knownSession=0,fc=0,ft=Date.now(),lastSse=Date.now(),es=null;"
++ "var vRetry=0,vTimer=null,knownSession=0,lastSse=Date.now(),es=null;"
 + "function connectVideo(){var now=Date.now();si.dataset.reqTs=String(now);si.src='';si.src='/stream?t='+now+(PINQ?'&'+PINQ:'');}"
 + "function onLoad(){"
 + "  var now=Date.now();"
@@ -1601,7 +1629,6 @@ public class MiroirService extends Service {
 + "  if(reqTs>0){var lat=now-reqTs;latCtr.textContent=' - '+lat+' ms';drawSpark(latSpark,lat,100);}"
 + "  else{latCtr.textContent=' - N/A';}"
 + "  vRetry=0;if(vTimer){clearTimeout(vTimer);vTimer=null;}"
-+ "  fc++;var n=now;if(n-ft>=1000){fpsCtr.textContent=fc+' fps';drawSpark(fpsSpark,fc,60);fc=0;ft=n;}"
 + "  overlay.style.display='none';stxt.textContent='Live';"
 + "}"
 + "function onErr(){"
@@ -1633,7 +1660,7 @@ public class MiroirService extends Service {
 + "    lastSse=Date.now();"
 + "    try{"
 + "      var d=JSON.parse(e.data);"
-+ "      if(d.type==='ping')return;"
++ "      if(d.type==='ping'){if(d.fps!=null){fpsCtr.textContent=d.fps.toFixed(1)+' fps';drawSpark(fpsSpark,d.fps,60);}return;}"
 + "      if(d.type==='error'&&d.error){handleErrEvent(d.error);return;}"
 + "      if(d.w&&d.h){"
 + "        si.setAttribute('width',d.w);si.setAttribute('height',d.h);"
