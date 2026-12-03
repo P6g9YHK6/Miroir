@@ -10,12 +10,12 @@ FEATURES
 • Frame rate selector: 5, 10, 15, 24, 30, or 60 fps
 • Resolution cap: 480p, 720p or 1080p
 • JPEG quality slider: tune bandwidth vs. image sharpness
-• Configurable port: any port from 1 to 65535, not just the default 8080, with a clear error if a port needs root
+• Configurable port: any port from 1 to 65535, with a clear error if one is taken or not allowed
 • Authentication: optional PIN or Basic Auth to restrict who can view the stream
-• Self-signed HTTPS: optional toggle to serve over TLS instead of plain HTTP
+• Optional HTTPS, with your own certificate if you have one
 • Auto-restart: automatically re-requests the capture permission if the system stops the stream
 • Settings remembered: quality, frame rate, audio, port, and auth settings persist across restarts
-• Orientation aware: the viewer page adapts when you rotate or unfold your phone
+• Rotation and foldables: the stream follows when you rotate, fold or unfold your phone
 • Auto-reconnect: video and audio streams reconnect automatically if interrupted
 • Fullscreen mode: one button shows only the stream, no browser chrome
 • Zero cloud: everything stays on your local network

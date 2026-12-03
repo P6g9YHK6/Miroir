@@ -10,8 +10,8 @@ android {
         applicationId "com.miroir"
         minSdk 23
         targetSdk 35
-        versionCode 7
-        versionName "2.1"
+        versionCode 8
+        versionName "2.2"
         resConfigs "en"
     }
 
@@ -38,10 +38,7 @@ android {
             if (System.getenv("KEYSTORE_PATH")) {
                 signingConfig signingConfigs.release
             }
-            // Both of these embed build-environment-derived data into the APK
-            // (git metadata, ART startup-profile bytes), which breaks
-            // byte-for-byte reproducible builds since they're not guaranteed
-            // to come out identical between build machines.
+            // Both embed machine-specific data and would break reproducible builds
             vcsInfo {
                 include = false
             }
@@ -94,8 +91,7 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.18.1'
 
-    // Workaround for bcprov-jdk18on 1.85 compiled with Java 25 (class version 69)
-    // which is incompatible with Java 21. Force older version.
+    // bcprov 1.85+ is compiled for Java 25 and breaks Robolectric on JDK 21
     testImplementation 'org.bouncycastle:bcprov-jdk18on:1.80'
 }
 
@@ -105,8 +101,7 @@ configurations.all {
     }
 }
 
-// ART baseline profile bytes aren't guaranteed reproducible across build
-// machines; this app has no measured startup-performance need for them.
+// Baseline profile bytes aren't reproducible across build machines
 tasks.whenTaskAdded { task ->
     if (task.name.contains("ArtProfile")) {
         task.enabled = false

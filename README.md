@@ -27,9 +27,10 @@ Stream your Android screen to any browser on your local Wi-Fi network. No accoun
 - **Adjustable frame rate**: 5, 10, 15, 24, 30, or 60 fps
 - **Resolution cap**: 480p, 720p or 1080p
 - **JPEG quality slider**: trade sharpness for bandwidth (10 to 100%)
-- **Configurable port**: 1 to 65535 (default 8080; ports < 1024 need root)
+- **Configurable port**: 1 to 65535 (default 8080; some devices only allow 1024 and above)
 - **Authentication**: optional PIN or Basic Auth (off by default)
-- **Self-signed HTTPS**: optional TLS with browser warning
+- **Optional HTTPS**: built-in self-signed certificate, or import your own `.p12`/`.pfx` so browsers don't warn
+- **Rotation and foldables**: the stream follows the phone when you rotate it or fold/unfold it, and the viewer page resizes to match
 - **Auto-restart / Auto-reconnect**: stream restarts on client/server interruption
 - **App shortcuts**: 6 launcher shortcuts (start/stop, 4 presets), also usable from ADB
 - **Light on the battery**: frames are only encoded while someone is watching
@@ -116,10 +117,21 @@ Every push runs the unit tests and lint, plus the device test on an Android emul
 ## Usage
 
 1. Open **Miroir** on your Android device
-2. Configure frame rate, quality, audio, port, authentication, HTTPS as needed
+2. Pick a preset, or set frame rate, quality, audio, port and authentication yourself
 3. Tap **Start Streaming** and accept screen capture prompt
 4. App shows stream URL, e.g. `http://192.168.1.42:8080` (or `https://...` if HTTPS on)
-5. Open that URL in any browser on same Wi-Fi (accept cert warning if HTTPS)
+5. Open that URL in any browser on same Wi-Fi
+
+### Using your own certificate
+
+With HTTPS on, **Advanced → Certificate → Import .p12 / .pfx** loads a certificate and its private key, so browsers trust the stream without a warning. The certificate has to cover the address viewers open: a host name (for example `miroir.home`, resolved by your router or local DNS) or the phone's IP. The app then shows that address as the stream URL.
+
+```bash
+# e.g. from a certificate and key you already have
+openssl pkcs12 -export -in cert.pem -inkey key.pem -out miroir.p12
+```
+
+The file is stored in app-private storage that is excluded from backups, and **Remove** goes back to the self-signed certificate.
 
 ---
 
@@ -137,7 +149,7 @@ Every push runs the unit tests and lint, plus the device test on an Android emul
 
 ## Known limitations
 
-- Self-signed HTTPS cert lacks Subject Alternative Name → browser shows extra warning (cosmetic)
+- The built-in self-signed certificate always gets a browser warning; import your own to avoid it
 - Audio is PCM over raw HTTP; some browsers need user gesture for auto-play
 - Resolution is capped by the chosen setting (up to 1080p) for performance
 - A VPN on the phone blocks viewers on the local network; exclude Miroir in the VPN app (the app warns when a VPN is active)
