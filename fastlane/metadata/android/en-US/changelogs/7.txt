@@ -1,15 +1,8 @@
-• Much lower CPU and battery use: frames are only encoded when someone is watching, and never faster than the selected frame rate
-• A slow viewer no longer holds back every other viewer
-• A viewer opening the page on a still screen now sees it right away instead of a spinner
-• The viewer no longer reconnects in a loop when the screen is not changing
-• Rotating the phone no longer ignores the chosen resolution
-• Basic Auth no longer fails at random when the login header arrives in pieces
-• Fixed a crash when stopping the stream while audio was paused
-• Simple tab: the authentication controls now actually work, and stay in sync with the Advanced tab
-• Presets no longer switch authentication off or reset the port
-• Stopping from the notification now updates the app, and does not trigger auto-restart
-• Removed the bitrate setting, which had no effect on the MJPEG stream
-• Leaving the app (back or swipe away) no longer stops the stream; reopening it shows the live stream
-• Presets now really apply their resolution and audio settings
-• Warns when a VPN is active, since it blocks viewers on the local network
-• The viewer's FPS counter now works in Chrome and other browsers
+• Far less CPU and battery use: frames are only encoded when someone is watching
+• Faster, steadier viewing; one slow viewer no longer holds back the others
+• The stream keeps running when you leave the app
+• Presets now apply resolution and audio, and keep your auth and port
+• Simple tab login options now work
+• Warning when a VPN blocks local viewers
+• Fixes for rotation, Basic Auth, FPS counter and notification Stop
+• Removed the bitrate setting (had no effect)
