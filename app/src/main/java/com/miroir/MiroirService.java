@@ -611,6 +611,24 @@ public class MiroirService extends Service {
         if (jpeg != null) publishFrame(jpeg);
     }
 
+    /** Runs on imageHandler. If there's no frame at all yet, a fully static screen would
+     *  never produce one (no status bar clock or recording chip ticking on older Android):
+     *  re-attaching the surface makes the system render a fresh frame. */
+    private void encodePendingOrRequestFrame() {
+        encodePending();
+        if (pendingImage != null || latestFrame.get() != null || rebuilding.get()) return;
+        VirtualDisplay vd = virtualDisplay;
+        ImageReader reader = imageReader;
+        if (vd == null || reader == null) return;
+        try {
+            vd.setSurface(null);
+            vd.setSurface(reader.getSurface());
+        } catch (Exception e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.VIRTUAL_DISPLAY,
+                "Couldn't request a first frame: " + e.getMessage());
+        }
+    }
+
     private void dropPendingImage() {
         if (pendingImage != null) {
             try { pendingImage.close(); } catch (Exception ignored) {}
@@ -1305,7 +1323,7 @@ public class MiroirService extends Service {
                 "Video client connected (total=" + videoClients.size() + ")");
             // Wake the encoder: it holds the newest image while nobody is watching
             Handler h = imageHandler;
-            if (h != null) h.post(this::encodePending);
+            if (h != null) h.post(this::encodePendingOrRequestFrame);
 
             byte[] lastSent = null;
             while (running) {

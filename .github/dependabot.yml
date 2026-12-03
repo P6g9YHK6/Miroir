@@ -7,9 +7,6 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "UTC"
-    labels:
-      - "dependencies"
-      - "gradle"
     groups:
       android-dependencies:
         patterns:
@@ -34,7 +31,4 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "UTC"
-    labels:
-      - "dependencies"
-      - "github-actions"
     open-pull-requests-limit: 5
