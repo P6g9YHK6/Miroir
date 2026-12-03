@@ -76,11 +76,15 @@ public class MiroirService extends Service {
 
     private static final String CHANNEL_ID    = "ScreenStreamChannel";
     private static final int    NOTIFICATION_ID = 1;
-    private static final int    MAX_WIDTH     = 1280;
+    // Without new frames (static screen) the last one is re-sent this often, which
+    // keeps idle connections alive and lets dead clients be detected by the write failing.
+    private static final long   FRAME_KEEPALIVE_MS = 2000;
+    private static final long   SSE_PING_MS        = 5000;
 
     public static final String ACTION_START      = "ACTION_START";
     public static final String ACTION_STOP       = "ACTION_STOP";
     public static final String ACTION_STOPPED    = "com.miroir.ACTION_STOPPED";
+    public static final String EXTRA_USER_STOP   = "EXTRA_USER_STOP";
     public static final String EXTRA_RESULT_CODE = "EXTRA_RESULT_CODE";
     public static final String EXTRA_DATA        = "EXTRA_DATA";
     public static final String EXTRA_PORT        = "EXTRA_PORT";
@@ -99,7 +103,6 @@ public class MiroirService extends Service {
 
     public static final String EXTRA_MAX_WIDTH  = "EXTRA_MAX_WIDTH";
     public static final String EXTRA_MAX_HEIGHT = "EXTRA_MAX_HEIGHT";
-    public static final String EXTRA_BITRATE = "EXTRA_BITRATE";
 
     // v2: the original key was generated declaring three digests (SHA-256/384/512).
     // Some KeyMint/StrongBox TEE implementations (confirmed via logcat on a real
@@ -125,7 +128,6 @@ public class MiroirService extends Service {
 
     private static final AtomicInteger  maxWidth      = new AtomicInteger(1280);
     private static final AtomicInteger  maxHeight     = new AtomicInteger(720);
-    private static final AtomicInteger  bitrate       = new AtomicInteger(4000); // kbps
 
     private static final AtomicReference<AuthMode> authMode    = new AtomicReference<>(AuthMode.NONE);
     private static final AtomicReference<String>   requiredPin = new AtomicReference<>("");
@@ -137,6 +139,7 @@ public class MiroirService extends Service {
     private static final AtomicInteger           streamHeight = new AtomicInteger(0);
     private static final AtomicInteger           sessionId    = new AtomicInteger(0);
 
+    private final Object                             frameLock    = new Object();
     private final CopyOnWriteArrayList<OutputStream> videoClients = new CopyOnWriteArrayList<>();
     private final CopyOnWriteArrayList<OutputStream> sseClients   = new CopyOnWriteArrayList<>();
     private final CopyOnWriteArrayList<OutputStream> audioClients = new CopyOnWriteArrayList<>();
@@ -151,7 +154,6 @@ public class MiroirService extends Service {
     private Thread          audioThread;
     private ServerSocket    serverSocket;
     private Thread          serverThread;
-    private Thread          frameDispatchThread;
     private volatile boolean running = false;
     private volatile int    currentAudioBits = 16;
 
@@ -159,6 +161,18 @@ public class MiroirService extends Service {
     private int    savedResultCode;
     private Intent savedData;
     private int    savedPort = 8080;
+
+    // Encoder state, only touched on the imageHandler thread. The newest captured
+    // image is held here until it's due (targetFps) and someone is watching, so idle
+    // or static screens cost no JPEG encoding at all.
+    private Image                 pendingImage;
+    private int                   pendingW, pendingH;
+    private long                  lastEncodeMs;
+    private boolean               encodeScheduled;
+    private Bitmap                encodeBmp, cropBmp;
+    private android.graphics.Canvas cropCanvas;
+    private final ByteArrayOutputStream jpegOut = new ByteArrayOutputStream(256 * 1024);
+    private final Runnable        encodeTask = () -> { encodeScheduled = false; encodePending(); };
 
     private ExecutorService     rebuildExecutor;
     private final AtomicBoolean rebuildPending = new AtomicBoolean(false);
@@ -241,6 +255,9 @@ public class MiroirService extends Service {
 
         if (ACTION_STOP.equals(action)) {
             stopCapture();
+            // Also covers the notification's Stop button, so the activity UI follows
+            sendBroadcast(new Intent(ACTION_STOPPED).setPackage(getPackageName())
+                .putExtra(EXTRA_USER_STOP, true));
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -277,7 +294,6 @@ public class MiroirService extends Service {
 
             maxWidth.set(intent.getIntExtra(EXTRA_MAX_WIDTH, 1280));
             maxHeight.set(intent.getIntExtra(EXTRA_MAX_HEIGHT, 720));
-            bitrate.set(intent.getIntExtra(EXTRA_BITRATE, 4000));
 
             startForeground(NOTIFICATION_ID, buildNotification(savedPort));
 
@@ -295,6 +311,8 @@ public class MiroirService extends Service {
     private void startCapture(int port) {
         running = true;
         int sid = sessionId.incrementAndGet();
+        encodeScheduled = false;
+        lastEncodeMs    = 0;
 
         try {
             imageThread = new HandlerThread("ImageCapture");
@@ -356,13 +374,6 @@ public class MiroirService extends Service {
                 "HTTP server failed to start on port " + port + ": " + e.getMessage(), e);
         }
 
-        try {
-            startFrameDispatch();
-        } catch (Exception e) {
-            ErrorReporter.get().error(ErrorReporter.Source.SCREEN_CAPTURE,
-                "Frame dispatch thread failed: " + e.getMessage(), e);
-        }
-
         if (audioEnabled.get() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startAudioCapture();
         } else if (audioEnabled.get()) {
@@ -382,22 +393,15 @@ public class MiroirService extends Service {
 
             if (imageHandler != null) {
                 CountDownLatch latch = new CountDownLatch(1);
-                imageHandler.post(latch::countDown);
+                imageHandler.post(() -> { dropPendingImage(); latch.countDown(); });
                 if (!latch.await(500, TimeUnit.MILLISECONDS)) {
                     ErrorReporter.get().warn(ErrorReporter.Source.DISPLAY_CHANGE,
                         "imageHandler drain timed out");
                 }
             }
 
-            int longEdge  = Math.max(newRawW, newRawH);
-            int shortEdge = Math.min(newRawW, newRawH);
-            if (longEdge > MAX_WIDTH) {
-                float scale = (float) MAX_WIDTH / longEdge;
-                longEdge  = MAX_WIDTH;
-                shortEdge = Math.round(shortEdge * scale);
-            }
-            int newW = ((newRawW >= newRawH) ? longEdge  : shortEdge) & ~1;
-            int newH = ((newRawW >= newRawH) ? shortEdge : longEdge)  & ~1;
+            int[] size = computeCapSize(newRawW, newRawH);
+            int newW = size[0], newH = size[1];
             if (newW <= 0 || newH <= 0) {
                 ErrorReporter.get().warn(ErrorReporter.Source.DISPLAY_CHANGE,
                     "Invalid computed size " + newW + "x" + newH + ", skipping rebuild");
@@ -444,27 +448,7 @@ public class MiroirService extends Service {
             final int lH   = capHeight;
             final int lDpi = capDpi;
 
-            imageReader = ImageReader.newInstance(lW, lH, PixelFormat.RGBA_8888, 2);
-            imageReader.setOnImageAvailableListener(reader -> {
-                if (!running || rebuilding.get()) return;
-                Image image = null;
-                try {
-                    image = reader.acquireLatestImage();
-                    if (image != null) {
-                        byte[] jpeg = imageToJpeg(image, lW, lH);
-                        image = null;
-                        if (jpeg != null) latestFrame.set(jpeg);
-                    }
-                } catch (IllegalStateException ise) {
-                    ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE,
-                        "ImageReader closed during frame");
-                } catch (Exception e) {
-                    ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE,
-                        "Frame acquire error: " + e.getMessage(), e);
-                } finally {
-                    if (image != null) image.close();
-                }
-            }, imageHandler);
+            imageReader = createImageReader(lW, lH);
 
             if (virtualDisplay != null) {
                 try {
@@ -474,7 +458,7 @@ public class MiroirService extends Service {
                     ErrorReporter.get().info(ErrorReporter.Source.DISPLAY_CHANGE, "Rebuild done: " + lW + "x" + lH);
                 } catch (SecurityException se) {
                     ErrorReporter.get().warn(ErrorReporter.Source.VIRTUAL_DISPLAY,
-                        "MediaProjection token expired on display change — stopping capture");
+                        "MediaProjection token expired on display change, stopping capture");
                     stopCapture();
                     stopSelf();
                 } catch (Exception e) {
@@ -485,7 +469,7 @@ public class MiroirService extends Service {
                 }
             } else {
                 ErrorReporter.get().warn(ErrorReporter.Source.VIRTUAL_DISPLAY,
-                    "No VirtualDisplay available for rebuild — stopping capture");
+                    "No VirtualDisplay available for rebuild, stopping capture");
                 stopCapture();
                 stopSelf();
             }
@@ -523,10 +507,27 @@ public class MiroirService extends Service {
         display.getRealMetrics(dm);
         capDpi = dm.densityDpi;
 
+        int[] size = computeCapSize(rawW, rawH);
+        capWidth  = size[0];
+        capHeight = size[1];
+        if (capWidth <= 0 || capHeight <= 0) {
+            throw new IllegalStateException("Computed invalid cap size: " + capWidth + "x" + capHeight);
+        }
+
+        streamWidth.set(capWidth);
+        streamHeight.set(capHeight);
+        imageReader = createImageReader(capWidth, capHeight);
+
+        ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE,
+            "ImageReader: " + capWidth + "x" + capHeight + " dpi=" + capDpi);
+    }
+
+    /** Scales the raw display size down to fit the configured max resolution (long
+     *  edge within maxWidth, short edge within maxHeight), keeping the orientation and
+     *  rounding to even dimensions for the encoder. */
+    static int[] computeCapSize(int rawW, int rawH, int maxW, int maxH) {
         int longEdge  = Math.max(rawW, rawH);
         int shortEdge = Math.min(rawW, rawH);
-        int maxW = maxWidth.get();
-        int maxH = maxHeight.get();
         if (longEdge > maxW) {
             float scale = (float) maxW / longEdge;
             longEdge  = maxW;
@@ -537,42 +538,76 @@ public class MiroirService extends Service {
             shortEdge = maxH;
             longEdge  = Math.round(longEdge * scale);
         }
-        capWidth  = ((rawW >= rawH) ? longEdge  : shortEdge) & ~1;
-        capHeight = ((rawW >= rawH) ? shortEdge : longEdge)  & ~1;
-        if (capWidth <= 0 || capHeight <= 0) {
-            throw new IllegalStateException("Computed invalid cap size: " + capWidth + "x" + capHeight);
-        }
-
-        streamWidth.set(capWidth);
-        streamHeight.set(capHeight);
-
-        final int rW = capWidth;
-        final int rH = capHeight;
-        imageReader = ImageReader.newInstance(rW, rH, PixelFormat.RGBA_8888, 2);
-        imageReader.setOnImageAvailableListener(reader -> {
-            if (!running || rebuilding.get()) return;
-            Image image = null;
-            try {
-                image = reader.acquireLatestImage();
-                if (image != null) {
-                    byte[] jpeg = imageToJpeg(image, rW, rH);
-                    image = null;
-                    if (jpeg != null) latestFrame.set(jpeg);
-                }
-            } catch (IllegalStateException ise) {
-                ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE,
-                    "ImageReader closed during frame");
-            } catch (Exception e) {
-                ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE,
-                    "Frame acquire error: " + e.getMessage(), e);
-            } finally {
-                if (image != null) image.close();
-            }
-        }, imageHandler);
-
-        ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE,
-            "ImageReader: " + rW + "x" + rH + " dpi=" + capDpi);
+        boolean landscape = rawW >= rawH;
+        return new int[]{ (landscape ? longEdge : shortEdge) & ~1, (landscape ? shortEdge : longEdge) & ~1 };
     }
+
+    private static int[] computeCapSize(int rawW, int rawH) {
+        return computeCapSize(rawW, rawH, maxWidth.get(), maxHeight.get());
+    }
+
+    private ImageReader createImageReader(int w, int h) {
+        ImageReader reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2);
+        reader.setOnImageAvailableListener(r -> onImageAvailable(r, w, h), imageHandler);
+        return reader;
+    }
+
+    /** Runs on imageHandler. Keeps only the newest image and hands off to the encoder. */
+    private void onImageAvailable(ImageReader reader, int w, int h) {
+        if (!running || rebuilding.get()) return;
+        // Release the held image first: with maxImages=2, holding one while
+        // acquireLatestImage() walks the queue would leave it unable to skip ahead.
+        dropPendingImage();
+        try {
+            Image image = reader.acquireLatestImage();
+            if (image == null) return;
+            pendingImage = image;
+            pendingW = w;
+            pendingH = h;
+        } catch (IllegalStateException ise) {
+            ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE, "ImageReader closed during frame");
+            return;
+        } catch (Exception e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Frame acquire error: " + e.getMessage(), e);
+            return;
+        }
+        encodePending();
+    }
+
+    /** Runs on imageHandler. Encodes the held image if a viewer is connected and the
+     *  frame interval has passed, otherwise schedules itself for when it will be due. */
+    private void encodePending() {
+        if (pendingImage == null || videoClients.isEmpty() || !running) return;
+        long now  = android.os.SystemClock.uptimeMillis();
+        long wait = lastEncodeMs + 1000L / Math.max(1, targetFps.get()) - now;
+        if (wait > 0) {
+            if (!encodeScheduled && imageHandler != null) {
+                encodeScheduled = true;
+                imageHandler.postDelayed(encodeTask, wait);
+            }
+            return;
+        }
+        Image image = pendingImage;
+        pendingImage = null;
+        lastEncodeMs = now;
+        byte[] jpeg = imageToJpeg(image, pendingW, pendingH);
+        if (jpeg != null) publishFrame(jpeg);
+    }
+
+    private void dropPendingImage() {
+        if (pendingImage != null) {
+            try { pendingImage.close(); } catch (Exception ignored) {}
+            pendingImage = null;
+        }
+    }
+
+    private void publishFrame(byte[] jpeg) {
+        synchronized (frameLock) {
+            latestFrame.set(jpeg);
+            frameLock.notifyAll();
+        }
+    }
+
     private void buildVirtualDisplay() {
         if (mediaProjection == null) throw new IllegalStateException("MediaProjection is null");
         if (imageReader == null)     throw new IllegalStateException("ImageReader is null");
@@ -584,8 +619,8 @@ public class MiroirService extends Service {
         if (virtualDisplay == null) throw new IllegalStateException("createVirtualDisplay returned null");
     }
 
+    /** Runs on imageHandler. Always closes {@code image}. */
     private byte[] imageToJpeg(Image image, int imgWidth, int imgHeight) {
-        Bitmap bmp = null;
         try {
             Image.Plane[] planes = image.getPlanes();
             if (planes == null || planes.length == 0) {
@@ -599,40 +634,47 @@ public class MiroirService extends Service {
                     "Invalid stride: pixel=" + pixelStride + " row=" + rowStride);
                 return null;
             }
-            ByteBuffer srcBuf = planes[0].getBuffer();
-            byte[] pixels = new byte[srcBuf.remaining()];
-            srcBuf.get(pixels);
-            image.close();
-
             int rowPadding = rowStride - pixelStride * imgWidth;
             int bmpWidth   = imgWidth + (rowPadding > 0 ? rowPadding / pixelStride : 0);
 
-            bmp = Bitmap.createBitmap(bmpWidth, imgHeight, Bitmap.Config.ARGB_8888);
-            bmp.copyPixelsFromBuffer(ByteBuffer.wrap(pixels));
+            // Bitmaps are reused across frames (only reallocated on a size change), and
+            // pixels are copied straight from the plane buffer, so steady-state encoding
+            // allocates nothing but the final JPEG byte array.
+            if (encodeBmp == null || encodeBmp.getWidth() != bmpWidth || encodeBmp.getHeight() != imgHeight) {
+                encodeBmp = Bitmap.createBitmap(bmpWidth, imgHeight, Bitmap.Config.ARGB_8888);
+            }
+            ByteBuffer srcBuf = planes[0].getBuffer();
+            srcBuf.rewind();
+            encodeBmp.copyPixelsFromBuffer(srcBuf);
+            image.close();
 
-            if (rowPadding > 0) {
-                Bitmap cropped = Bitmap.createBitmap(bmp, 0, 0, imgWidth, imgHeight);
-                bmp.recycle();
-                bmp = cropped;
+            Bitmap out = encodeBmp;
+            if (bmpWidth != imgWidth) {
+                if (cropBmp == null || cropBmp.getWidth() != imgWidth || cropBmp.getHeight() != imgHeight) {
+                    cropBmp    = Bitmap.createBitmap(imgWidth, imgHeight, Bitmap.Config.ARGB_8888);
+                    cropCanvas = new android.graphics.Canvas(cropBmp);
+                }
+                cropCanvas.drawBitmap(encodeBmp, 0, 0, null);
+                out = cropBmp;
             }
 
-            ByteArrayOutputStream baos = new ByteArrayOutputStream(bmp.getByteCount() / 4);
-            if (!bmp.compress(Bitmap.CompressFormat.JPEG, jpegQuality.get(), baos)) {
+            jpegOut.reset();
+            if (!out.compress(Bitmap.CompressFormat.JPEG, jpegQuality.get(), jpegOut)) {
                 ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Bitmap.compress returned false");
                 return null;
             }
-            return baos.toByteArray();
+            return jpegOut.toByteArray();
 
         } catch (OutOfMemoryError oom) {
             ErrorReporter.get().error(ErrorReporter.Source.IMAGE_ENCODE,
-                "Out of memory encoding frame — reduce quality or resolution");
+                "Out of memory encoding frame, reduce quality or resolution");
             return null;
         } catch (Exception e) {
             ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE,
                 "JPEG encode failed: " + e.getMessage(), e);
             return null;
         } finally {
-            if (bmp != null && !bmp.isRecycled()) bmp.recycle();
+            try { image.close(); } catch (Exception ignored) {}
         }
     }
     private void stopCapture() {
@@ -642,7 +684,6 @@ public class MiroirService extends Service {
         try { displayManager.unregisterDisplayListener(displayListener); }
         catch (Exception ignored) {}
 
-        if (frameDispatchThread != null) { frameDispatchThread.interrupt(); frameDispatchThread = null; }
         if (audioThread != null)         { audioThread.interrupt();         audioThread = null; }
         if (audioRecord != null) {
             try { audioRecord.stop();    } catch (Exception ignored) {}
@@ -669,6 +710,11 @@ public class MiroirService extends Service {
             try { mediaProjection.stop(); } catch (Exception ignored) {}
             mediaProjection = null;
         }
+        if (imageHandler != null) {
+            imageHandler.removeCallbacks(encodeTask);
+            imageHandler.post(this::dropPendingImage);
+        }
+        synchronized (frameLock) { frameLock.notifyAll(); }
         if (imageThread != null) {
             imageThread.quitSafely();
             imageThread = null;
@@ -791,12 +837,15 @@ public class MiroirService extends Service {
 
             currentAudioBits = bitsPerSample;
 
+            // The thread uses its own reference: stopCapture()/restartAudioCapture() null
+            // the field from other threads, which used to NPE in here and take the app down.
+            final AudioRecord rec = audioRecord;
             audioThread = new Thread(() -> {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
                 byte[] buf = new byte[finalReadUnit];
                 while (running && !Thread.currentThread().isInterrupted()) {
                     if (!audioEnabled.get()) {
-                        audioRecord.stop();
+                        try { rec.stop(); } catch (Exception ignored) {}
                         while (running && !audioEnabled.get() && !Thread.currentThread().isInterrupted()) {
                             try { Thread.sleep(50); } catch (InterruptedException e) { return; }
                         }
@@ -804,7 +853,7 @@ public class MiroirService extends Service {
                         boolean started = false;
                         for (int retry = 0; retry < 3 && !started && running; retry++) {
                             try {
-                                audioRecord.startRecording();
+                                rec.startRecording();
                                 started = true;
                             } catch (Exception e) {
                                 ErrorReporter.get().warn(ErrorReporter.Source.AUDIO_CAPTURE,
@@ -825,7 +874,7 @@ public class MiroirService extends Service {
                         if (imageHandler != null) imageHandler.post(this::restartAudioCapture);
                         break;
                     }
-                    int read = audioRecord.read(buf, 0, finalReadUnit);
+                    int read = rec.read(buf, 0, finalReadUnit);
                     if (read < 0) {
                         String errName;
                         switch (read) {
@@ -1074,7 +1123,7 @@ public class MiroirService extends Service {
         String msg = exceptionMessage != null ? exceptionMessage : "";
         String lower = msg.toLowerCase(Locale.ROOT);
         if (msg.contains("EACCES") || lower.contains("permission denied")) {
-            return "Port " + port + " needs root — Android only allows apps to bind ports "
+            return "Port " + port + " needs root: Android only allows apps to bind ports "
                 + "1024 and above without root. Try a port ≥ 1024.";
         }
         if (msg.contains("EADDRINUSE") || lower.contains("address already in use")) {
@@ -1086,10 +1135,8 @@ public class MiroirService extends Service {
     private void handleClient(Socket socket) {
         try {
             socket.setSoTimeout(5000);
-            byte[] buf = new byte[8192];
-            int n = socket.getInputStream().read(buf);
-            if (n <= 0) { socket.close(); return; }
-            String request = new String(buf, 0, n, StandardCharsets.UTF_8);
+            String request = readRequestHead(socket.getInputStream());
+            if (request == null) { socket.close(); return; }
             String[] lines = request.split("\r\n");
             String[] parts = lines[0].split(" ");
             if (parts.length < 2) { sendHttpError(socket, 400, "Bad Request"); return; }
@@ -1123,6 +1170,26 @@ public class MiroirService extends Service {
             ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "Client handler error: " + e.getMessage());
             try { socket.close(); } catch (IOException ignored) {}
         }
+    }
+
+    /** Reads up to the blank line ending the request headers (or 8 KiB). A single
+     *  read() isn't enough: headers can arrive split across TCP segments or TLS
+     *  records, which used to drop the Authorization header and fail Basic auth. */
+    static String readRequestHead(java.io.InputStream in) throws IOException {
+        byte[] buf = new byte[8192];
+        int len = 0;
+        while (len < buf.length) {
+            int n = in.read(buf, len, buf.length - len);
+            if (n <= 0) break;
+            int scanFrom = Math.max(0, len - 3);
+            len += n;
+            for (int i = scanFrom; i + 3 < len; i++) {
+                if (buf[i] == '\r' && buf[i + 1] == '\n' && buf[i + 2] == '\r' && buf[i + 3] == '\n') {
+                    return new String(buf, 0, len, StandardCharsets.UTF_8);
+                }
+            }
+        }
+        return len > 0 ? new String(buf, 0, len, StandardCharsets.UTF_8) : null;
     }
 
     static Map<String, String> parseHeaders(String[] requestLines) {
@@ -1215,23 +1282,64 @@ public class MiroirService extends Service {
         } catch (IOException ignored) {}
     }
 
+    /** Each viewer gets its own sender loop on its own connection thread, so one slow
+     *  client can no longer stall the frames going to every other client. */
     private void serveMjpegStream(Socket socket) {
+        OutputStream os = null;
         try {
             if (!running) { sendHttpError(socket, 503, "Stream not active"); return; }
-            OutputStream os = socket.getOutputStream();
-            PrintStream  ps = new PrintStream(os);
-            ps.print("HTTP/1.1 200 OK\r\n");
-            ps.print("Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n");
-            ps.print("Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n");
-            ps.flush();
+            os = new BufferedOutputStream(socket.getOutputStream(), 64 * 1024);
+            os.write(("HTTP/1.1 200 OK\r\n"
+                + "Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n"
+                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+            os.flush();
             videoClients.add(os);
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
                 "Video client connected (total=" + videoClients.size() + ")");
-            drainUntilClosed(socket);
+            // Wake the encoder: it holds the newest image while nobody is watching
+            Handler h = imageHandler;
+            if (h != null) h.post(this::encodePending);
+
+            byte[] lastSent = null;
+            while (running) {
+                byte[] frame = awaitFrame(lastSent, FRAME_KEEPALIVE_MS);
+                if (!running) break;
+                if (frame == null) continue;
+                os.write(("--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                    + frame.length + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+                os.write(frame);
+                os.write(CRLF);
+                os.flush();
+                lastSent = frame;
+            }
+        } catch (IOException e) {
+            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Video client disconnected");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (Exception e) {
-            ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "MJPEG setup error: " + e.getMessage(), e);
+            ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "MJPEG stream error: " + e.getMessage(), e);
         } finally {
+            if (os != null) videoClients.remove(os);
             try { socket.close(); } catch (IOException ignored) {}
+        }
+    }
+
+    private static final byte[] CRLF = {'\r', '\n'};
+
+    /** Blocks until a frame other than {@code lastSent} is available, or returns the
+     *  current frame again after {@code timeoutMs} as a keepalive (null if none yet). */
+    private byte[] awaitFrame(byte[] lastSent, long timeoutMs) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
+        synchronized (frameLock) {
+            byte[] frame = latestFrame.get();
+            while (running && (frame == null || frame == lastSent)) {
+                long left = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
+                if (left <= 0) break;
+                frameLock.wait(left);
+                frame = latestFrame.get();
+            }
+            return frame;
         }
     }
 
@@ -1266,24 +1374,37 @@ public class MiroirService extends Service {
     }
 
     private void serveSseStream(Socket socket) {
+        OutputStream os = null;
         try {
-            OutputStream os = socket.getOutputStream();
-            PrintStream  ps = new PrintStream(os);
-            ps.print("HTTP/1.1 200 OK\r\n");
-            ps.print("Content-Type: text/event-stream\r\nCache-Control: no-cache\r\n");
-            ps.print("Access-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n");
-            int sid = sessionId.get(), w = streamWidth.get(), h = streamHeight.get();
-            ps.print("data:{\"type\":\"session\",\"id\":" + sid + ",\"w\":" + w + ",\"h\":" + h + "}\n\n");
-            ps.flush();
-            sseClients.add(os);
+            os = socket.getOutputStream();
+            StringBuilder head = new StringBuilder()
+                .append("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n")
+                .append("Access-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                .append("data:{\"type\":\"session\",\"id\":").append(sessionId.get())
+                .append(",\"w\":").append(streamWidth.get()).append(",\"h\":").append(streamHeight.get()).append("}\n\n");
             for (ErrorReporter.AppError err : ErrorReporter.get().getRecentErrors()) {
-                try { os.write(("data:{\"type\":\"error\",\"error\":" + err.toJson() + "}\n\n").getBytes(StandardCharsets.UTF_8)); }
-                catch (Exception ignored) {}
+                head.append("data:{\"type\":\"error\",\"error\":").append(err.toJson()).append("}\n\n");
             }
-            try { os.flush(); } catch (Exception ignored) {}
-            drainUntilClosed(socket);        } catch (Exception e) {
-            ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "SSE setup error: " + e.getMessage(), e);
+            synchronized (os) {
+                os.write(head.toString().getBytes(StandardCharsets.UTF_8));
+                os.flush();
+            }
+            sseClients.add(os);
+            // Heartbeat: lets the viewer tell a quiet-but-alive server from a dead
+            // connection, and surfaces a gone client here as a failed write.
+            byte[] ping = "data:{\"type\":\"ping\"}\n\n".getBytes(StandardCharsets.UTF_8);
+            while (!socket.isClosed()) {
+                Thread.sleep(SSE_PING_MS);
+                synchronized (os) { os.write(ping); os.flush(); }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (IOException ignored) {
+            // client went away
+        } catch (Exception e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "SSE stream error: " + e.getMessage(), e);
         } finally {
+            if (os != null) sseClients.remove(os);
             try { socket.close(); } catch (IOException ignored) {}
         }
     }
@@ -1299,54 +1420,13 @@ public class MiroirService extends Service {
         if (sseClients.isEmpty()) return;
         byte[] msg = ("data:" + json + "\n\n").getBytes(StandardCharsets.UTF_8);
         for (OutputStream os : sseClients) {
-            try { os.write(msg); os.flush(); }
-            catch (IOException e) {
+            try {
+                synchronized (os) { os.write(msg); os.flush(); }
+            } catch (IOException e) {
                 sseClients.remove(os);
                 try { os.close(); } catch (IOException ignored) {}
             }
         }
-    }
-
-    private void startFrameDispatch() {
-        frameDispatchThread = new Thread(() -> {
-            byte[] lastSent = null;
-            int    errors   = 0;
-            while (running && !Thread.currentThread().isInterrupted()) {
-                try {
-                    byte[] frame = latestFrame.get();
-                    if (frame != null && frame != lastSent && !videoClients.isEmpty()) {
-                        lastSent = frame;
-                        byte[] header = ("--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
-                            + frame.length + "\r\n\r\n").getBytes(StandardCharsets.UTF_8);
-                        byte[] footer = "\r\n".getBytes(StandardCharsets.UTF_8);
-                        for (OutputStream os : videoClients) {
-                            try { os.write(header); os.write(frame); os.write(footer); os.flush(); errors = 0; }
-                            catch (IOException e) {
-                                ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Video client disconnected");
-                                videoClients.remove(os);
-                                try { os.close(); } catch (IOException ignored) {}
-                            }
-                        }
-                    }
-                    TimeUnit.MILLISECONDS.sleep(Math.max(1, 1000L / Math.max(1, targetFps.get())));
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    break;
-                } catch (Exception e) {
-                    if (++errors <= 3) {
-                        ErrorReporter.get().warn(ErrorReporter.Source.SCREEN_CAPTURE,
-                            "Frame dispatch error: " + e.getMessage(), e);
-                    }
-                    if (errors >= 20) {
-                        ErrorReporter.get().error(ErrorReporter.Source.SCREEN_CAPTURE,
-                            "Frame dispatch failing repeatedly, stopping");
-                        break;
-                    }
-                }
-            }
-        }, "FrameDispatch");
-        frameDispatchThread.setDaemon(true);
-        frameDispatchThread.start();
     }
 
     private void serveHtml(Socket socket) throws IOException {
@@ -1465,6 +1545,7 @@ public class MiroirService extends Service {
 + "</div></div>"
 + "<script>"
 + "var PIN=" + jsStringLiteral(pin) + ";"
++ "var PINQ=PIN?('pin='+encodeURIComponent(PIN)):'';"
 + "var si=document.getElementById('si');"
 + "var overlay=document.getElementById('overlay');"
 + "var ovtxt=document.getElementById('ovtxt');"
@@ -1490,9 +1571,8 @@ public class MiroirService extends Service {
 + "  var el=document.createElement('div');"
 + "  el.className='err-item '+(err.level||'INFO');"
 + "  var t=new Date(err.ts||Date.now()).toLocaleTimeString();"
-+ "  el.innerHTML='<div class=\"err-src\">['+( err.source||'?')+'] '+(err.level||'')+'</div>'"
-+ "    +'<div class=\"err-msg\">'+(err.msg||'')+'</div>'"
-+ "    +'<div class=\"err-time\">'+t+'</div>';"
++ "  function add(c,txt){var d=document.createElement('div');d.className=c;d.textContent=txt;el.appendChild(d);}"
++ "  add('err-src','['+(err.source||'?')+'] '+(err.level||''));add('err-msg',err.msg||'');add('err-time',t);"
 + "  var list=document.getElementById('err-list');"
 + "  if(list.children.length===1&&list.children[0].tagName==='P')list.innerHTML='';"
 + "  list.insertBefore(el,list.firstChild);"
@@ -1513,10 +1593,10 @@ public class MiroirService extends Service {
 + "}"
 + "function openErrPanel(){document.getElementById('err-panel').classList.add('open');}"
 + "function closeErrPanel(){document.getElementById('err-panel').classList.remove('open');}"
-+ "var vRetry=0,vTimer=null,knownSession=0,fc=0,ft=Date.now(),lastFrameTime=0,lastFrameHash='';"
-+ "function connectVideo(){var now=Date.now();si.dataset.reqTs=String(now);si.src='';si.src='/stream?t='+now+'&r='+Math.random()+(PIN?('&pin='+PIN):'');}"
++ "var vRetry=0,vTimer=null,knownSession=0,fc=0,ft=Date.now(),lastSse=Date.now(),es=null;"
++ "function connectVideo(){var now=Date.now();si.dataset.reqTs=String(now);si.src='';si.src='/stream?t='+now+(PINQ?'&'+PINQ:'');}"
 + "function onLoad(){"
-+ "  var now=Date.now();lastFrameTime=now;"
++ "  var now=Date.now();"
 + "  var reqTs=parseInt(si.dataset.reqTs||'0',10);"
 + "  if(reqTs>0){var lat=now-reqTs;latCtr.textContent=' - '+lat+' ms';drawSpark(latSpark,lat,100);}"
 + "  else{latCtr.textContent=' - N/A';}"
@@ -1538,36 +1618,22 @@ public class MiroirService extends Service {
 + "    connectVideo();"
 + "  }"
 + "}"
-+ "function checkFrameStall(){"
-+ "  if(!si || si.readyState < 2) return;"
-+ "  try{"
-+ "    var canvas=document.createElement('canvas');"
-+ "    canvas.width=16;canvas.height=16;"
-+ "    var ctx=canvas.getContext('2d');"
-+ "    ctx.drawImage(si,0,0,16,16);"
-+ "    var data=ctx.getImageData(0,0,16,16).data;"
-+ "    var hash='';"
-+ "    for(var i=0;i<data.length;i+=4){hash+=data[i]+','+data[i+1]+','+data[i+2]+';';}"
-+ "    if(lastFrameHash && hash===lastFrameHash){"
-+ "      if(Date.now()-lastFrameTime>5000 && !vTimer){"
-+ "        console.log('Frame stall detected, reconnecting...');"
-+ "        onAbort();"
-+ "        return;"
-+ "      }"
-+ "    }else{"
-+ "      lastFrameHash=hash;"
-+ "      lastFrameTime=Date.now();"
-+ "    }"
-+ "  }catch(e){}"
-+ "}"
-+ "setInterval(checkFrameStall,1000);"
+// The server pings SSE every 5s and re-sends the last frame on static screens, so a
+// silent SSE channel means the connection is dead (Wi-Fi drop, server restart):
+// reconnect everything. Comparing frame pixels can't tell that apart from a screen
+// that simply isn't changing, which made static screens reconnect in a loop.
++ "setInterval(function(){"
++ "  if(Date.now()-lastSse>15000){lastSse=Date.now();if(es)es.close();sse();if(!vTimer)onAbort();}"
++ "},3000);"
 + "connectVideo();"
-+ "function drawSpark(c,v,m){if(!c)return;var x=c.getContext('2d');if(!x)return;var lastV=parseFloat(c.dataset.lastV||'0');if(Math.abs(v-lastV)<m*0.02)return;c.dataset.lastV=String(v);if(!c.dataset.hist)c.dataset.hist=JSON.stringify([]);var h=JSON.parse(c.dataset.hist);h.push(v);if(h.length>50)h.shift();c.dataset.hist=JSON.stringify(h);x.clearRect(0,0,c.width,c.height);x.strokeStyle='#4f8ef7';x.lineWidth=1;x.beginPath();for(var i=0;i<h.length;i++){var px=(i/h.length)*c.width;var py=c.height-(h[i]/m)*c.height;if(i===0)x.moveTo(px,py);else x.lineTo(px,py);}x.stroke();}"
-+ "(function sse(){"
-+ "  var es=new EventSource('/events'+(PIN?('?pin='+PIN):''));"
++ "function drawSpark(c,v,m){if(!c)return;var x=c.getContext('2d');if(!x)return;var h=c._h||(c._h=[]);if(h.length&&Math.abs(v-h[h.length-1])<m*0.02)return;h.push(v);if(h.length>50)h.shift();x.clearRect(0,0,c.width,c.height);x.strokeStyle='#4f8ef7';x.lineWidth=1;x.beginPath();for(var i=0;i<h.length;i++){var px=(i/h.length)*c.width;var py=c.height-(h[i]/m)*c.height;if(i===0)x.moveTo(px,py);else x.lineTo(px,py);}x.stroke();}"
++ "function sse(){"
++ "  es=new EventSource('/events'+(PINQ?'?'+PINQ:''));"
 + "  es.onmessage=function(e){"
++ "    lastSse=Date.now();"
 + "    try{"
 + "      var d=JSON.parse(e.data);"
++ "      if(d.type==='ping')return;"
 + "      if(d.type==='error'&&d.error){handleErrEvent(d.error);return;}"
 + "      if(d.w&&d.h){"
 + "        si.setAttribute('width',d.w);si.setAttribute('height',d.h);"
@@ -1588,7 +1654,8 @@ public class MiroirService extends Service {
 + "    }catch(ex){console.warn('SSE parse error:',ex);}"
 + "  };"
 + "  es.onerror=function(){es.close();setTimeout(sse,3000);};"
-+ "})();"
++ "}"
++ "sse();"
 + "function toggleFs(){"
 + "  var inFs=document.fullscreenElement||document.webkitFullscreenElement;"
 + "  if(!inFs){var r=si.requestFullscreen||si.webkitRequestFullscreen;if(r)r.call(si).catch(function(e){showToast('Fullscreen error: '+e.message,true);});}"
@@ -1614,7 +1681,7 @@ public class MiroirService extends Service {
 + "    analyser.connect(actx.destination);"
 + "    var arr=new Uint8Array(analyser.frequencyBinCount);"
 + "    (function bar(){if(!aActive)return;analyser.getByteFrequencyData(arr);var s=0;for(var i=0;i<arr.length;i++)s+=arr[i];abar.style.width=Math.min(100,s/arr.length*2.5)+'%';requestAnimationFrame(bar);})();"
-+ "    var resp=await fetch('/audio'+(PIN?('?pin='+PIN):''));"
++ "    var resp=await fetch('/audio'+(PINQ?'?'+PINQ:''));"
 + "    if(!resp.ok)throw new Error('HTTP '+resp.status);"
 + "    var hSR=resp.headers.get('X-Audio-SampleRate'),hCH=resp.headers.get('X-Audio-Channels'),hBits=resp.headers.get('X-Audio-Bits');"
 + "    SR=hSR?parseInt(hSR):44100;CH=hCH?parseInt(hCH):2;"
@@ -1651,7 +1718,7 @@ public class MiroirService extends Service {
 + "    if(audioWanted&&aActive)schedAudio();"
 + "  }catch(e){"
 + "    var msg=e.message||String(e);"
-+ "    if(msg.indexOf('NotAllowedError')>=0||msg.indexOf('not allowed')>=0)showToast('Audio blocked — click anywhere to enable',true);"
++ "    if(msg.indexOf('NotAllowedError')>=0||msg.indexOf('not allowed')>=0)showToast('Audio blocked: click anywhere to enable',true);"
 + "    else if(msg.indexOf('503')>=0||msg.indexOf('501')>=0)showToast('Audio not available on this device',true);"
 + "    _stopAudioInternal();if(audioWanted)schedAudio();"
 + "  }"

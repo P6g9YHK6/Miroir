@@ -6,7 +6,9 @@ FEATURES
 
 • Live MJPEG video: works in every modern browser with no plugins
 • Audio streaming: captures device audio playback (Android 10+), configurable sample rate and stereo/mono
+• Presets: Presentation, Gaming, Dashboard and Low Bandwidth profiles, also available as launcher shortcuts
 • Frame rate selector: 5, 10, 15, 24, 30, or 60 fps
+• Resolution cap: 480p, 720p or 1080p
 • JPEG quality slider: tune bandwidth vs. image sharpness
 • Configurable port: any port from 1 to 65535, not just the default 8080, with a clear error if a port needs root
 • Authentication: optional PIN or Basic Auth to restrict who can view the stream
@@ -21,7 +23,7 @@ FEATURES
 
 NETWORK USE
 
-The app never phones home on its own. The only feature that reaches the internet is an optional, manual update check: tapping "Check Now" compares the installed version against the latest release on the project's GitHub repository. It sends no personal data and only runs when you tap the button.
+The app never connects to the internet. It only runs a local web server that devices on your network connect to.
 
 REQUIREMENTS
 
@@ -32,7 +34,7 @@ REQUIREMENTS
 PERMISSIONS
 
 • FOREGROUND_SERVICE / MEDIA_PROJECTION: required to capture the screen while the app is running
-• INTERNET: to serve the HTTP stream to other devices on the network, and for the optional manual update check
+• INTERNET: to serve the HTTP stream to other devices on the network
 • RECORD_AUDIO: optional, used only when audio streaming is enabled
 • ACCESS_WIFI_STATE: to display your local IP address
 • POST_NOTIFICATIONS: to show error notifications on Android 13+

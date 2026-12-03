@@ -14,10 +14,8 @@ import android.graphics.Color;
 import android.media.AudioFormat;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
-import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.annotation.SuppressLint;
 import android.util.Log;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -28,41 +26,30 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.annotation.SuppressLint;
-import android.util.Log;
-import android.view.View;
-import android.view.inputmethod.EditorInfo;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.SeekBar;
 import android.widget.Spinner;
-import androidx.appcompat.widget.SwitchCompat;
 import android.widget.TextView;
 import android.widget.Toast;
-
-import androidx.core.content.ContextCompat;
-import androidx.core.content.FileProvider;
-
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.Writer;
-import com.google.zxing.qrcode.QRCodeWriter;
-import com.google.zxing.common.BitMatrix;
-
-import java.io.File;
-import java.io.FileOutputStream;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SwitchCompat;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+
+import java.io.File;
+import java.io.FileOutputStream;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.security.SecureRandom;
@@ -78,11 +65,25 @@ public class MainActivity extends AppCompatActivity {
 
     private static final SecureRandom secureRandom = new SecureRandom();
 
+    private static final int[] SAMPLE_RATES = {16000, 22050, 44100, 48000};
+    private static final int[][] RESOLUTIONS = {{854, 480}, {1280, 720}, {1920, 1080}};
+
+    /** Video/audio profiles. Auth and port are deliberately not part of a preset:
+     *  applying one (or launching it from a shortcut) must never silently turn off
+     *  authentication or move the stream to a different port. */
     private enum Preset {
-        PRESENTATION,
-        GAMING,
-        DASHBOARD,
-        LOW_BANDWIDTH
+        PRESENTATION (15, 70, false, true,  1280, 720,  44100),
+        GAMING       (60, 85, true,  true,  1920, 1080, 48000),
+        DASHBOARD    (5,  50, false, true,  1280, 720,  44100),
+        LOW_BANDWIDTH(10, 40, false, false, 854,  480,  44100);
+
+        final int fps, quality, maxW, maxH, sampleRate;
+        final boolean audio, keepAwake;
+
+        Preset(int fps, int quality, boolean audio, boolean keepAwake, int maxW, int maxH, int sampleRate) {
+            this.fps = fps; this.quality = quality; this.audio = audio; this.keepAwake = keepAwake;
+            this.maxW = maxW; this.maxH = maxH; this.sampleRate = sampleRate;
+        }
     }
 
     private TextView tvStatus, tvUrl, tvUrlLabel, tvUrlHint, tvQuality, tvFpsLabel, tvPin, tvPinSimple;
@@ -99,8 +100,7 @@ public class MainActivity extends AppCompatActivity {
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding, spinnerAuthMode;
     private ImageButton btnIpDropdown;
     private Spinner  spinnerAuthModeSimple;
-    private Spinner  spinnerResolution, spinnerBitrate;
-    private Spinner  spinnerResolutionAdv, spinnerBitrateAdv;
+    private Spinner  spinnerResolution;
     private ImageButton  btnQrCode;
     private EditText editPort, editBasicUser, editBasicPass, editBasicUserSimple, editBasicPassSimple;
     private View     layoutPinRow, layoutPinRowSimple, layoutBasicRow, layoutBasicRowSimple;
@@ -119,8 +119,9 @@ public class MainActivity extends AppCompatActivity {
     private int     selectedPort       = DEFAULT_PORT;
     private int     maxWidthPref     = 1280;
     private int     maxHeightPref    = 720;
-    private int     bitratePref      = 4000; // kbps
     private String  currentUrl         = "";
+    private boolean isResumed          = false;
+    private boolean pendingAutoRestart = false;
 
     private MiroirService.AuthMode authMode  = MiroirService.AuthMode.NONE;
     private String currentPin;
@@ -133,8 +134,12 @@ public class MainActivity extends AppCompatActivity {
             if (MiroirService.ACTION_STOPPED.equals(intent.getAction())) {
                 isStreaming = false;
                 updateStatusStopped();
-                if (autoRestart) {
-                    requestCapturePermission();
+                // Only restart when the system ended the stream, not when the user hit
+                // Stop (in the app or from the notification).
+                if (autoRestart && !intent.getBooleanExtra(MiroirService.EXTRA_USER_STOP, false)) {
+                    // The capture consent dialog can only be shown from the foreground
+                    if (isResumed) requestCapturePermission();
+                    else pendingAutoRestart = true;
                 }
             }
         }
@@ -188,8 +193,13 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        handleShortcutIntent(getIntent());
+        // Registered for the whole activity lifetime (not just while resumed) so a stream
+        // the system ends while the app is in the background still updates the UI.
+        ContextCompat.registerReceiver(this, stoppedReceiver,
+            new IntentFilter(MiroirService.ACTION_STOPPED), ContextCompat.RECEIVER_NOT_EXPORTED);
+
         updateStatusStopped();
+        handleShortcutIntent(getIntent());
     }
 
     @Override
@@ -230,105 +240,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void applyPreset(Preset preset) {
-        switch (preset) {
-            case PRESENTATION:
-                setFps(15);
-                seekBarQuality.setProgress(70);
-                switchAudio.setChecked(false);
-                editPort.setText("8080");
-                spinnerAuthMode.setSelection(0); // None
-                switchKeepAwake.setChecked(true);
-                // Video: 1280x720 (720p), 4 Mbps
-                maxWidthPref = 1280; maxHeightPref = 720; bitratePref = 4000;
-                updateResolutionSpinner(1280, 720);
-                updateBitrateSpinner(4000);
-                // Audio defaults (44.1kHz, stereo, 16-bit)
-                selectedSampleRate = 44100; spinnerSampleRate.setSelection(2);
-                selectedChannels = 2; spinnerChannels.setSelection(1);
-                selectedEncoding = AudioFormat.ENCODING_PCM_16BIT; spinnerEncoding.setSelection(0);
-                break;
-            case GAMING:
-                setFps(60);
-                seekBarQuality.setProgress(85);
-                switchAudio.setChecked(true);
-                editPort.setText("8080");
-                spinnerAuthMode.setSelection(0); // None
-                switchKeepAwake.setChecked(true);
-                // Video: 1920x1080 (1080p), 8 Mbps
-                maxWidthPref = 1920; maxHeightPref = 1080; bitratePref = 8000;
-                updateResolutionSpinner(1920, 1080);
-                updateBitrateSpinner(8000);
-                // Audio: 48kHz, stereo, 16-bit
-                selectedSampleRate = 48000; spinnerSampleRate.setSelection(3);
-                selectedChannels = 2; spinnerChannels.setSelection(1);
-                selectedEncoding = AudioFormat.ENCODING_PCM_16BIT; spinnerEncoding.setSelection(0);
-                break;
-            case DASHBOARD:
-                setFps(5);
-                seekBarQuality.setProgress(50);
-                switchAudio.setChecked(false);
-                editPort.setText("8080");
-                spinnerAuthMode.setSelection(0); // None
-                switchKeepAwake.setChecked(true);
-                // Video: 1280x720 (720p), 2 Mbps
-                maxWidthPref = 1280; maxHeightPref = 720; bitratePref = 2000;
-                updateResolutionSpinner(1280, 720);
-                updateBitrateSpinner(2000);
-                // Audio defaults
-                selectedSampleRate = 44100; spinnerSampleRate.setSelection(2);
-                selectedChannels = 2; spinnerChannels.setSelection(1);
-                selectedEncoding = AudioFormat.ENCODING_PCM_16BIT; spinnerEncoding.setSelection(0);
-                break;
-            case LOW_BANDWIDTH:
-                setFps(10);
-                seekBarQuality.setProgress(40);
-                switchAudio.setChecked(false);
-                editPort.setText("8080");
-                spinnerAuthMode.setSelection(0); // None
-                switchKeepAwake.setChecked(false);
-                // Video: 854x480 (480p), 1 Mbps
-                maxWidthPref = 854; maxHeightPref = 480; bitratePref = 1000;
-                updateResolutionSpinner(854, 480);
-                updateBitrateSpinner(1000);
-                // Audio defaults
-                selectedSampleRate = 44100; spinnerSampleRate.setSelection(2);
-                selectedChannels = 2; spinnerChannels.setSelection(1);
-                selectedEncoding = AudioFormat.ENCODING_PCM_16BIT; spinnerEncoding.setSelection(0);
-                break;
-        }
-    }
-
-    private void updateResolutionSpinner(int w, int h) {
-        String target = w + "x" + h;
-        // Update both simple and advanced spinners
-        for (int i = 0; i < spinnerResolution.getCount(); i++) {
-            if (spinnerResolution.getItemAtPosition(i).toString().contains(w + "x" + h)) {
-                spinnerResolution.setSelection(i);
-                break;
-            }
-        }
-        for (int i = 0; i < spinnerResolutionAdv.getCount(); i++) {
-            if (spinnerResolutionAdv.getItemAtPosition(i).toString().contains(w + "x" + h)) {
-                spinnerResolutionAdv.setSelection(i);
-                break;
-            }
-        }
-    }
-
-    private void updateBitrateSpinner(int kbps) {
-        String target = kbps + " kbps";
-        for (int i = 0; i < spinnerBitrate.getCount(); i++) {
-            if (spinnerBitrate.getItemAtPosition(i).toString().contains(kbps + "")) {
-                spinnerBitrate.setSelection(i);
-                break;
-            }
-        }
-        for (int i = 0; i < spinnerBitrateAdv.getCount(); i++) {
-            if (spinnerBitrateAdv.getItemAtPosition(i).toString().contains(kbps + "")) {
-                spinnerBitrateAdv.setSelection(i);
-                break;
-            }
-        }
+        setFps(preset.fps);
+        seekBarQuality.setProgress(preset.quality);
+        switchAudio.setChecked(preset.audio);
+        switchKeepAwake.setChecked(preset.keepAwake);
+        spinnerResolution.setSelection(indexOfResolution(preset.maxW, preset.maxH, 1));
+        // All presets use stereo 16-bit PCM; only the sample rate differs
+        spinnerSampleRate.setSelection(indexOf(SAMPLE_RATES, preset.sampleRate, 2));
+        spinnerChannels.setSelection(1);
+        spinnerEncoding.setSelection(0);
     }
 
     private void bindViewsAndListeners() {
@@ -380,20 +300,13 @@ public class MainActivity extends AppCompatActivity {
         btnPresetGaming    = findViewById(R.id.btn_preset_gaming);
         btnPresetDashboard = findViewById(R.id.btn_preset_dashboard);
         btnPresetLowBW     = findViewById(R.id.btn_preset_low_bandwidth);
-        btnIpDropdown      = findViewById(R.id.btn_ip_dropdown);
-        btnQrCode          = findViewById(R.id.btn_qr_code);
-        spinnerResolution    = findViewById(R.id.spinner_resolution);
-        spinnerBitrate       = findViewById(R.id.spinner_bitrate);
-        spinnerResolutionAdv = findViewById(R.id.spinner_resolution_adv);
-        spinnerBitrateAdv    = findViewById(R.id.spinner_bitrate_adv);
+        spinnerResolution  = findViewById(R.id.spinner_resolution);
 
         setupQuality();
         setupFps();
         setupAudio();
         setupSpinners();
         setupResolution();
-        setupBitrate();
-        setupAdvancedFps();
         setupPort();
         setupAutoRestart();
         setupAuth();
@@ -515,67 +428,71 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupIps() {
-        List<String> allIps = getAllLocalIps();
-        if (allIps.isEmpty()) {
-            btnIpDropdown.setVisibility(View.GONE);
-            return;
-        }
-        btnIpDropdown.setVisibility(View.VISIBLE);
-
-        // Show popup menu on dropdown button click
+        // Interfaces come and go (Wi-Fi toggles, hotspot on/off), so list them when
+        // the menu is opened rather than once at startup.
         btnIpDropdown.setOnClickListener(v -> {
-            android.widget.PopupMenu popup = new android.widget.PopupMenu(this, v);
-            for (int i = 0; i < allIps.size(); i++) {
-                String ip = allIps.get(i);
-                String protocol = httpsEnabled ? "https" : "http";
-                String displayText = protocol + "://" + ip + ":" + selectedPort;
-                if (ip.equals(getLocalIpAddress())) {
-                    displayText += " (current)";
-                }
-                popup.getMenu().add(0, i, i, displayText);
+            List<String> ips = getAllLocalIps();
+            if (ips.isEmpty()) {
+                Toast.makeText(this, "No network address found", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            PopupMenu popup = new PopupMenu(this, v);
+            for (int i = 0; i < ips.size(); i++) {
+                String url = buildUrl(ips.get(i));
+                popup.getMenu().add(0, i, i, url.equals(currentUrl) ? url + " (current)" : url);
             }
             popup.setOnMenuItemClickListener(item -> {
-                String selectedIp = allIps.get(item.getItemId());
-                updateUrlDisplay(selectedIp);
+                updateUrlDisplay(ips.get(item.getItemId()));
                 return true;
             });
             popup.show();
         });
-
-        // QR code button
-        btnQrCode.setOnClickListener(v -> showQrCodeDialog(getLocalIpAddress()));
     }
 
+    private static boolean isVirtualInterface(String name) {
+        return name.contains("tun") || name.contains("tap") || name.contains("vpn")
+            || name.contains("ppp") || name.contains("docker") || name.contains("veth")
+            || name.equals("lo") || name.startsWith("lo:");
+    }
+
+    /** IPv4 addresses of all physical interfaces, Wi-Fi first, then wired/cellular, then the rest. */
     private List<String> getAllLocalIps() {
-        List<String> ips = new ArrayList<>();
+        List<String> wifi = new ArrayList<>(), wired = new ArrayList<>(), other = new ArrayList<>();
         try {
             for (NetworkInterface iface : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                String ifaceName = iface.getName().toLowerCase(Locale.ROOT);
-                if (ifaceName.contains("tun") || ifaceName.contains("tap") ||
-                    ifaceName.contains("vpn") || ifaceName.contains("ppp") ||
-                    ifaceName.contains("docker") || ifaceName.contains("veth") ||
-                    ifaceName.equals("lo") || ifaceName.startsWith("lo:")) {
-                    continue;
-                }
+                String name = iface.getName().toLowerCase(Locale.ROOT);
+                if (isVirtualInterface(name)) continue;
+                List<String> bucket = (name.startsWith("wlan") || name.startsWith("wifi")) ? wifi
+                    : (name.startsWith("eth") || name.startsWith("enp")
+                       || name.startsWith("rmnet") || name.startsWith("ccmni")) ? wired : other;
                 for (InetAddress addr : Collections.list(iface.getInetAddresses())) {
                     String host = addr.getHostAddress();
                     if (addr.isLoopbackAddress() || host == null || host.contains(":")) continue;
-                    if (!ips.contains(host)) ips.add(host);
+                    bucket.add(host);
                 }
             }
         } catch (Exception e) {
             Log.e(TAG, "IP error", e);
         }
+        List<String> ips = new ArrayList<>(wifi);
+        for (String ip : wired) if (!ips.contains(ip)) ips.add(ip);
+        for (String ip : other) if (!ips.contains(ip)) ips.add(ip);
         return ips;
     }
 
+    private String getLocalIpAddress() {
+        List<String> ips = getAllLocalIps();
+        return ips.isEmpty() ? "0.0.0.0" : ips.get(0);
+    }
+
+    private String buildUrl(String ip) {
+        String url = (httpsEnabled ? "https://" : "http://") + ip + ":" + selectedPort;
+        if (authMode == MiroirService.AuthMode.PIN) url += "/?pin=" + currentPin;
+        return url;
+    }
+
     private void updateUrlDisplay(String ip) {
-        String protocol = httpsEnabled ? "https" : "http";
-        String url = protocol + "://" + ip + ":" + selectedPort;
-        if (authMode == MiroirService.AuthMode.PIN) {
-            url += "/?pin=" + currentPin;
-        }
-        currentUrl = url;
+        currentUrl = buildUrl(ip);
         tvUrl.setText(currentUrl);
         tvUrl.setVisibility(View.VISIBLE);
         tvUrlLabel.setVisibility(View.VISIBLE);
@@ -586,117 +503,55 @@ public class MainActivity extends AppCompatActivity {
 
     private void showQrCode() {
         if (currentUrl == null || currentUrl.isEmpty()) return;
-        showQrCodeDialog(currentUrl);
-    }
-
-    private void showQrCodeDialog(String url) {
         try {
-            com.google.zxing.Writer writer = new com.google.zxing.qrcode.QRCodeWriter();
-            com.google.zxing.common.BitMatrix bitMatrix = writer.encode(
-                url, com.google.zxing.BarcodeFormat.QR_CODE, 400, 400);
-            int width = bitMatrix.getWidth();
-            int height = bitMatrix.getHeight();
-            Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            for (int x = 0; x < width; x++) {
-                for (int y = 0; y < height; y++) {
-                    bitmap.setPixel(x, y, bitMatrix.get(x, y) ? Color.BLACK : Color.WHITE);
+            BitMatrix matrix = new QRCodeWriter().encode(currentUrl, BarcodeFormat.QR_CODE, 400, 400);
+            int width = matrix.getWidth(), height = matrix.getHeight();
+            int[] pixels = new int[width * height];
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    pixels[y * width + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
                 }
             }
-            
-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
-            builder.setTitle("QR Code");
+            Bitmap bitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888);
+
             ImageView imageView = new ImageView(this);
             imageView.setImageBitmap(bitmap);
             imageView.setPadding(40, 20, 40, 20);
-            builder.setView(imageView);
-            builder.setPositiveButton("Share", (d, w) -> {
-                // Save bitmap to file and share
-                try {
-                    File cacheDir = getCacheDir();
-                    File file = File.createTempFile("miroir_qr_", ".png", cacheDir);
-                    FileOutputStream fos = new FileOutputStream(file);
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos);
-                    fos.close();
-                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                    shareIntent.setType("image/png");
-                    Uri uri = androidx.core.content.FileProvider.getUriForFile(
-                        this, getPackageName() + ".fileprovider", file);
-                    shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
-                    shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(Intent.createChooser(shareIntent, "Share QR Code"));
-                } catch (Exception e) {
-                    Toast.makeText(this, "Failed to share QR code", Toast.LENGTH_SHORT).show();
-                }
-            });
-            builder.setNegativeButton("Close", null);
-            builder.show();
+            new AlertDialog.Builder(this)
+                .setTitle("QR Code")
+                .setView(imageView)
+                .setPositiveButton("Share", (d, w) -> shareQrCode(bitmap))
+                .setNegativeButton("Close", null)
+                .show();
         } catch (Exception e) {
             Log.e(TAG, "QR code generation failed", e);
             Toast.makeText(this, "Failed to generate QR code", Toast.LENGTH_SHORT).show();
         }
     }
 
-    private String getLocalIpAddress() {
+    private void shareQrCode(Bitmap bitmap) {
         try {
-            for (NetworkInterface iface : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                String ifaceName = iface.getName().toLowerCase(Locale.ROOT);
-                if (ifaceName.contains("tun") || ifaceName.contains("tap") ||
-                    ifaceName.contains("vpn") || ifaceName.contains("ppp") ||
-                    ifaceName.contains("docker") || ifaceName.contains("veth") ||
-                    ifaceName.equals("lo") || ifaceName.startsWith("lo:")) {
-                    continue;
-                }
-                for (InetAddress addr : Collections.list(iface.getInetAddresses())) {
-                    String host = addr.getHostAddress();
-                    if (addr.isLoopbackAddress() || host == null || host.contains(":")) continue;
-                    if (ifaceName.startsWith("wlan") || ifaceName.startsWith("wifi") ||
-                        ifaceName.equals("wlan0") || ifaceName.equals("wlan1")) {
-                        return host;
-                    }
-                }
+            // Fixed name so repeated shares overwrite one file instead of piling up in the cache
+            File file = new File(getCacheDir(), "miroir_qr.png");
+            try (FileOutputStream fos = new FileOutputStream(file)) {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos);
             }
-            for (NetworkInterface iface : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                String ifaceName = iface.getName().toLowerCase(Locale.ROOT);
-                if (ifaceName.contains("tun") || ifaceName.contains("tap") ||
-                    ifaceName.contains("vpn") || ifaceName.contains("ppp") ||
-                    ifaceName.contains("docker") || ifaceName.contains("veth") ||
-                    ifaceName.equals("lo") || ifaceName.startsWith("lo:")) {
-                    continue;
-                }
-                for (InetAddress addr : Collections.list(iface.getInetAddresses())) {
-                    String host = addr.getHostAddress();
-                    if (addr.isLoopbackAddress() || host == null || host.contains(":")) continue;
-                    if (ifaceName.startsWith("eth") || ifaceName.startsWith("enp") ||
-                        ifaceName.startsWith("rmnet") || ifaceName.startsWith("ccmni")) {
-                        return host;
-                    }
-                }
-            }
-            for (NetworkInterface iface : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                String ifaceName = iface.getName().toLowerCase(Locale.ROOT);
-                if (ifaceName.contains("tun") || ifaceName.contains("tap") ||
-                    ifaceName.contains("vpn") || ifaceName.contains("ppp") ||
-                    ifaceName.contains("docker") || ifaceName.contains("veth") ||
-                    ifaceName.equals("lo") || ifaceName.startsWith("lo:")) {
-                    continue;
-                }
-                for (InetAddress addr : Collections.list(iface.getInetAddresses())) {
-                    String host = addr.getHostAddress();
-                    if (addr.isLoopbackAddress() || host == null || host.contains(":")) continue;
-                    return host;
-                }
-            }
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);
+            Intent shareIntent = new Intent(Intent.ACTION_SEND)
+                .setType("image/png")
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(shareIntent, "Share QR Code"));
         } catch (Exception e) {
-            Log.e(TAG, "IP error", e);
+            Toast.makeText(this, "Failed to share QR code", Toast.LENGTH_SHORT).show();
         }
-        return "0.0.0.0";
     }
 
     private void setupSpinners() {
 
         String[] srLabels = {"16 kHz (low bandwidth)", "22 kHz (FM quality)",
                              "44.1 kHz (CD quality)",  "48 kHz (studio)"};
-        int[]    srValues = {16000, 22050, 44100, 48000};
+        int[]    srValues = SAMPLE_RATES;
 
         ArrayAdapter<String> srAdapter = new ArrayAdapter<>(this,
             android.R.layout.simple_spinner_item, srLabels);
@@ -765,89 +620,35 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupResolution() {
-        String[] resLabels = {"854x480 (480p)", "1280x720 (720p)", "1920x1080 (1080p)"};
-        int[][] resValues = {{854, 480}, {1280, 720}, {1920, 1080}};
-
+        String[] resLabels = new String[RESOLUTIONS.length];
+        for (int i = 0; i < RESOLUTIONS.length; i++) {
+            resLabels[i] = RESOLUTIONS[i][0] + "x" + RESOLUTIONS[i][1] + " (" + RESOLUTIONS[i][1] + "p)";
+        }
         ArrayAdapter<String> resAdapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, resLabels);
         resAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerResolution.setAdapter(resAdapter);
-        spinnerResolutionAdv.setAdapter(resAdapter);
 
-        int savedW = settings.getInt(Settings.KEY_MAX_WIDTH, 1280);
-        int savedH = settings.getInt(Settings.KEY_MAX_HEIGHT, 720);
-        int idx = indexOfResolution(resValues, savedW, savedH, 1);
-        spinnerResolution.setSelection(idx);
-        spinnerResolutionAdv.setSelection(idx);
+        maxWidthPref  = settings.getInt(Settings.KEY_MAX_WIDTH, 1280);
+        maxHeightPref = settings.getInt(Settings.KEY_MAX_HEIGHT, 720);
+        spinnerResolution.setSelection(indexOfResolution(maxWidthPref, maxHeightPref, 1));
 
-        AdapterView.OnItemSelectedListener resListener = new AdapterView.OnItemSelectedListener() {
+        spinnerResolution.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                maxWidthPref = resValues[pos][0];
-                maxHeightPref = resValues[pos][1];
+                maxWidthPref  = RESOLUTIONS[pos][0];
+                maxHeightPref = RESOLUTIONS[pos][1];
                 settings.putInt(Settings.KEY_MAX_WIDTH, maxWidthPref);
                 settings.putInt(Settings.KEY_MAX_HEIGHT, maxHeightPref);
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}
-        };
-        spinnerResolution.setOnItemSelectedListener(resListener);
-        spinnerResolutionAdv.setOnItemSelectedListener(resListener);
+        });
     }
 
-    private int indexOfResolution(int[][] values, int w, int h, int fallback) {
-        for (int i = 0; i < values.length; i++) {
-            if (values[i][0] == w && values[i][1] == h) return i;
+    private static int indexOfResolution(int w, int h, int fallback) {
+        for (int i = 0; i < RESOLUTIONS.length; i++) {
+            if (RESOLUTIONS[i][0] == w && RESOLUTIONS[i][1] == h) return i;
         }
         return fallback;
-    }
-
-    private void setupBitrate() {
-        String[] brLabels = {"1000 kbps (low)", "2000 kbps (med)", "4000 kbps (high)", "6000 kbps (very high)", "8000 kbps (max)"};
-        int[] brValues = {1000, 2000, 4000, 6000, 8000};
-
-        ArrayAdapter<String> brAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, brLabels);
-        brAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerBitrate.setAdapter(brAdapter);
-        spinnerBitrateAdv.setAdapter(brAdapter);
-
-        int savedB = settings.getInt(Settings.KEY_BITRATE, 4000);
-        int idx = indexOf(brValues, savedB, 2);
-        spinnerBitrate.setSelection(idx);
-        spinnerBitrateAdv.setSelection(idx);
-
-        AdapterView.OnItemSelectedListener brListener = new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                bitratePref = brValues[pos];
-                settings.putInt(Settings.KEY_BITRATE, bitratePref);
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
-        };
-        spinnerBitrate.setOnItemSelectedListener(brListener);
-        spinnerBitrateAdv.setOnItemSelectedListener(brListener);
-    }
-
-    private void setupAdvancedFps() {
-        String[] fpsLabels = {"5 fps", "10 fps", "15 fps", "24 fps", "30 fps", "60 fps"};
-        int[]    fpsValues = {5, 10, 15, 24, 30, 60};
-
-        ArrayAdapter<String> fpsAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, fpsLabels);
-        fpsAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-
-        Spinner spinnerFpsAdvanced = findViewById(R.id.spinner_fps_advanced);
-        spinnerFpsAdvanced.setAdapter(fpsAdapter);
-
-        selectedFps = settings.getInt(Settings.KEY_FPS, 24);
-        spinnerFpsAdvanced.setSelection(indexOf(fpsValues, selectedFps, 3));
-
-        spinnerFpsAdvanced.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                selectedFps = fpsValues[pos];
-                MiroirService.setTargetFps(selectedFps);
-                settings.putInt(Settings.KEY_FPS, selectedFps);
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
-        });
     }
 
     private void setupPort() {
@@ -874,6 +675,8 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /** The Simple and Advanced tabs each have their own copy of the auth controls;
+     *  both sets drive the same state and are kept in sync. */
     private void setupAuth() {
         authMode = parseAuthModeName(settings.getString(Settings.KEY_AUTH_MODE, MiroirService.AuthMode.NONE.name()));
 
@@ -893,44 +696,78 @@ public class MainActivity extends AppCompatActivity {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
             android.R.layout.simple_spinner_item, labels);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerAuthMode.setAdapter(adapter);
-        spinnerAuthMode.setSelection(authModeToIndex(authMode));
-        tvPin.setText(currentPin);
-        editBasicUser.setText(basicUser);
-        editBasicPass.setText(basicPass);
-        updateAuthRowsVisibility();
-
-        spinnerAuthMode.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+        AdapterView.OnItemSelectedListener modeListener = new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
                 authMode = indexToAuthMode(pos);
                 settings.putString(Settings.KEY_AUTH_MODE, authMode.name());
-                updateAuthRowsVisibility();
+                refreshAuthViews();
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}
-        });
+        };
+        for (Spinner sp : new Spinner[]{spinnerAuthMode, spinnerAuthModeSimple}) {
+            sp.setAdapter(adapter);
+            sp.setSelection(authModeToIndex(authMode));
+            sp.setOnItemSelectedListener(modeListener);
+        }
+        refreshAuthViews();
 
-        btnPinRegen.setOnClickListener(v -> {
+        View.OnClickListener regenPin = v -> {
             currentPin = generatePin();
             settings.putString(Settings.KEY_PIN, currentPin);
-            tvPin.setText(currentPin);
-        });
-        btnBasicRegen.setOnClickListener(v -> {
+            refreshAuthViews();
+        };
+        btnPinRegen.setOnClickListener(regenPin);
+        btnPinRegenSimple.setOnClickListener(regenPin);
+
+        View.OnClickListener regenPass = v -> {
             basicPass = generatePassword();
             settings.putString(Settings.KEY_BASIC_PASS, basicPass);
-            editBasicPass.setText(basicPass);
-        });
-        editBasicUser.setOnFocusChangeListener((v, hasFocus) -> {
-            if (!hasFocus) {
-                basicUser = editBasicUser.getText().toString();
-                settings.putString(Settings.KEY_BASIC_USER, basicUser);
-            }
-        });
-        editBasicPass.setOnFocusChangeListener((v, hasFocus) -> {
-            if (!hasFocus) {
-                basicPass = editBasicPass.getText().toString();
-                settings.putString(Settings.KEY_BASIC_PASS, basicPass);
-            }
-        });
+            refreshAuthViews();
+        };
+        btnBasicRegen.setOnClickListener(regenPass);
+        btnBasicRegenSimple.setOnClickListener(regenPass);
+
+        for (EditText et : new EditText[]{editBasicUser, editBasicUserSimple}) {
+            et.setOnFocusChangeListener((v, hasFocus) -> {
+                if (!hasFocus) {
+                    basicUser = et.getText().toString();
+                    settings.putString(Settings.KEY_BASIC_USER, basicUser);
+                    refreshAuthViews();
+                }
+            });
+        }
+        for (EditText et : new EditText[]{editBasicPass, editBasicPassSimple}) {
+            et.setOnFocusChangeListener((v, hasFocus) -> {
+                if (!hasFocus) {
+                    basicPass = et.getText().toString();
+                    settings.putString(Settings.KEY_BASIC_PASS, basicPass);
+                    refreshAuthViews();
+                }
+            });
+        }
+    }
+
+    /** Copy the current auth state into both tabs' controls. */
+    private void refreshAuthViews() {
+        int idx = authModeToIndex(authMode);
+        if (spinnerAuthMode.getSelectedItemPosition() != idx)       spinnerAuthMode.setSelection(idx);
+        if (spinnerAuthModeSimple.getSelectedItemPosition() != idx) spinnerAuthModeSimple.setSelection(idx);
+        int pinVis   = authMode == MiroirService.AuthMode.PIN   ? View.VISIBLE : View.GONE;
+        int basicVis = authMode == MiroirService.AuthMode.BASIC ? View.VISIBLE : View.GONE;
+        layoutPinRow.setVisibility(pinVis);
+        layoutPinRowSimple.setVisibility(pinVis);
+        layoutBasicRow.setVisibility(basicVis);
+        layoutBasicRowSimple.setVisibility(basicVis);
+        tvPin.setText(currentPin);
+        tvPinSimple.setText(currentPin);
+        setIfChanged(editBasicUser, basicUser);
+        setIfChanged(editBasicUserSimple, basicUser);
+        setIfChanged(editBasicPass, basicPass);
+        setIfChanged(editBasicPassSimple, basicPass);
+    }
+
+    private static void setIfChanged(EditText et, String value) {
+        if (!et.getText().toString().equals(value)) et.setText(value);
     }
 
     private static MiroirService.AuthMode parseAuthModeName(String name) {
@@ -939,11 +776,6 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception e) {
             return MiroirService.AuthMode.NONE;
         }
-    }
-
-    private void updateAuthRowsVisibility() {
-        layoutPinRow.setVisibility(authMode == MiroirService.AuthMode.PIN ? View.VISIBLE : View.GONE);
-        layoutBasicRow.setVisibility(authMode == MiroirService.AuthMode.BASIC ? View.VISIBLE : View.GONE);
     }
 
     private static int authModeToIndex(MiroirService.AuthMode mode) {
@@ -1011,6 +843,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void requestCapturePermission() {
         validateAndApplyPort();
+        // Focus-loss listeners save the credentials, but tapping Start doesn't take
+        // focus away from an EditText, so commit whatever is being typed right now.
+        View focused = getCurrentFocus();
+        if (focused instanceof EditText) focused.clearFocus();
         if (audioEnabled && ActivityCompat.checkSelfPermission(this,
                 android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO);
@@ -1041,7 +877,6 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_AUDIO_ENC, selectedEncoding);
         svc.putExtra(MiroirService.EXTRA_MAX_WIDTH, maxWidthPref);
         svc.putExtra(MiroirService.EXTRA_MAX_HEIGHT, maxHeightPref);
-        svc.putExtra(MiroirService.EXTRA_BITRATE, bitratePref);
         svc.putExtra(MiroirService.EXTRA_AUTH_MODE, authMode.name());
         svc.putExtra(MiroirService.EXTRA_PIN, currentPin);
         svc.putExtra(MiroirService.EXTRA_BASIC_USER, basicUser);
@@ -1065,10 +900,6 @@ public class MainActivity extends AppCompatActivity {
         tvStatus.setTextColor(getColor(R.color.green));
         btnToggle.setText("Stop Streaming");
         btnToggle.setBackgroundColor(getColor(R.color.red));
-        currentUrl = (httpsEnabled ? "https://" : "http://") + getLocalIpAddress() + ":" + selectedPort;
-        if (authMode == MiroirService.AuthMode.PIN) {
-            currentUrl += "/?pin=" + currentPin;
-        }
         updateUrlDisplay(getLocalIpAddress());
         setOptionsEnabled(false);
         if (keepAwake) {
@@ -1103,8 +934,16 @@ public class MainActivity extends AppCompatActivity {
         editPort.setEnabled(on);
         switchAutoRestart.setEnabled(on);
         spinnerAuthMode.setEnabled(on);
+        spinnerAuthModeSimple.setEnabled(on);
+        spinnerResolution.setEnabled(on);
         btnPinRegen.setEnabled(on);
+        btnPinRegenSimple.setEnabled(on);
         btnBasicRegen.setEnabled(on);
+        btnBasicRegenSimple.setEnabled(on);
+        editBasicUserSimple.setEnabled(on);
+        editBasicPassSimple.setEnabled(on);
+        for (Button b : new Button[]{btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW})
+            b.setEnabled(on);
         editBasicUser.setEnabled(on);
         editBasicPass.setEnabled(on);
     }
@@ -1116,7 +955,7 @@ public class MainActivity extends AppCompatActivity {
             : "");
         String copyText = "[" + error.source.label + " / " + error.level.name() + "]\n" + body;
         new AlertDialog.Builder(this)
-            .setTitle(error.source.label + " — " + error.level.name())
+            .setTitle(error.source.label + ": " + error.level.name())
             .setMessage(body)
             .setPositiveButton("Dismiss", null)
             .setNegativeButton("Copy", (d, w) -> {
@@ -1138,29 +977,25 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     protected void onResume() {
         super.onResume();
-        IntentFilter filter = new IntentFilter(MiroirService.ACTION_STOPPED);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(stoppedReceiver, filter, RECEIVER_NOT_EXPORTED);
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // RECEIVER_NOT_EXPORTED constant added in API 26
-            registerReceiver(stoppedReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(stoppedReceiver, filter);
+        isResumed = true;
+        if (pendingAutoRestart) {
+            pendingAutoRestart = false;
+            if (!isStreaming) requestCapturePermission();
         }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        try { unregisterReceiver(stoppedReceiver); } catch (Exception ignored) {}
+        isResumed = false;
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        try { unregisterReceiver(stoppedReceiver); } catch (Exception ignored) {}
         if (isStreaming) stopStreaming();
     }
 }

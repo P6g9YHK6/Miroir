@@ -25,7 +25,6 @@ public class Settings {
 
     public static final String KEY_MAX_WIDTH            = "max_width";
     public static final String KEY_MAX_HEIGHT           = "max_height";
-    public static final String KEY_BITRATE              = "bitrate";
 
     private final SharedPreferences prefs;
 
