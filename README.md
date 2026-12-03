@@ -131,6 +131,8 @@ With HTTPS on, **Advanced → Certificate → Import .p12 / .pfx** loads a certi
 openssl pkcs12 -export -in cert.pem -inkey key.pem -out miroir.p12
 ```
 
+Older Android versions (tested: Android 9) can't read the newer default format OpenSSL 3 writes. Add `-legacy` to the export command for those; Android 14 and newer read both.
+
 The file is stored in app-private storage that is excluded from backups, and **Remove** goes back to the self-signed certificate.
 
 ---

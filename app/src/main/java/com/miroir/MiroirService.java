@@ -105,7 +105,7 @@ public class MiroirService extends Service {
     public static final String EXTRA_MAX_HEIGHT = "EXTRA_MAX_HEIGHT";
 
     // Changed whenever the key spec changes, so existing installs get a new key
-    private static final String HTTPS_KEY_ALIAS = "airscreen_https_key_v5";
+    private static final String HTTPS_KEY_ALIAS = "airscreen_https_key_v6";
 
     public enum AuthMode { NONE, PIN, BASIC }
 
@@ -993,7 +993,7 @@ public class MiroirService extends Service {
             // Conscrypt's raw RSA signing goes through Cipher RSA/ECB/NoPadding
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE,
                 KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1)
-            .setCertificateSubject(new X500Principal("CN=ScreenStream Self-Signed"))
+            .setCertificateSubject(new X500Principal("CN=Miroir self-signed"))
             .setCertificateSerialNumber(BigInteger.ONE)
             .setCertificateNotBefore(notBefore.getTime())
             .setCertificateNotAfter(notAfter.getTime())

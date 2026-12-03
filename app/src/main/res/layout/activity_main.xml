@@ -6,6 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
+    android:background="@color/background"
     tools:targetApi="26">
 
     <LinearLayout
@@ -211,36 +212,40 @@
                     android:layout_marginEnd="4dp" android:text="Presentation" android:textColor="#e2e2f0"
                     android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
                     android:backgroundTint="#1e1e2e"
-                    android:singleLine="false"
-                    android:maxLines="2"
-                    android:ellipsize="end"/>
+                    android:maxLines="1"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeMaxTextSize="11sp"/>
                 <Button
                     android:id="@+id/btn_preset_gaming"
                     android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
                     android:layout_marginEnd="4dp" android:text="Gaming" android:textColor="#e2e2f0"
                     android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
                     android:backgroundTint="#1e1e2e"
-                    android:singleLine="false"
-                    android:maxLines="2"
-                    android:ellipsize="end"/>
+                    android:maxLines="1"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeMaxTextSize="11sp"/>
                 <Button
                     android:id="@+id/btn_preset_dashboard"
                     android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
                     android:layout_marginEnd="4dp" android:text="Dashboard" android:textColor="#e2e2f0"
                     android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
                     android:backgroundTint="#1e1e2e"
-                    android:singleLine="false"
-                    android:maxLines="2"
-                    android:ellipsize="end"/>
+                    android:maxLines="1"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeMaxTextSize="11sp"/>
                 <Button
                     android:id="@+id/btn_preset_low_bandwidth"
                     android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
                     android:text="Low BW" android:textColor="#e2e2f0"
                     android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
                     android:backgroundTint="#1e1e2e"
-                    android:singleLine="false"
-                    android:maxLines="2"
-                    android:ellipsize="end"/>
+                    android:maxLines="1"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeMaxTextSize="11sp"/>
             </LinearLayout>
 
             <!-- Auth (always visible in Simple) -->

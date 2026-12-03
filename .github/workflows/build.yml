@@ -46,8 +46,16 @@ jobs:
           retention-days: 14
 
   device-test:
-    name: Device test (emulator)
+    name: Device test (Android ${{ matrix.android }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api-level: 28
+            android: 9
+          - api-level: 34
+            android: 14
 
     steps:
       - uses: actions/checkout@v7
@@ -81,7 +89,7 @@ jobs:
       - name: Stream end to end on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           disable-animations: true
