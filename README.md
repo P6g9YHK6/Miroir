@@ -1,7 +1,5 @@
 # Miroir
 
-> *Miroir* because your screen deserves a reflection, not a copy.
-> 
 <p align="center">
   <img src="graphics/icon.svg" width="120" height="120" alt="Miroir logo" />
 </p>
@@ -28,8 +26,8 @@ Stream your Android screen to any browser on your local Wi-Fi network. No accoun
 - **Presets**: Presentation, Gaming, Dashboard and Low Bandwidth in one tap
 - **Adjustable frame rate**: 5, 10, 15, 24, 30, or 60 fps
 - **Resolution cap**: 480p, 720p or 1080p
-- **JPEG quality slider**: trade sharpness for bandwidth (10–100%)
-- **Configurable port**: 1–65535 (default 8080; ports < 1024 need root)
+- **JPEG quality slider**: trade sharpness for bandwidth (10 to 100%)
+- **Configurable port**: 1 to 65535 (default 8080; ports < 1024 need root)
 - **Authentication**: optional PIN or Basic Auth (off by default)
 - **Self-signed HTTPS**: optional TLS with browser warning
 - **Auto-restart / Auto-reconnect**: stream restarts on client/server interruption
