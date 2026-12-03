@@ -1693,7 +1693,7 @@ public class MiroirService extends Service {
 + "          if(vTimer){clearTimeout(vTimer);vTimer=null;}"
 + "          vRetry=0;ovtxt.textContent='Stream restarted...';overlay.style.display='flex';"
 + "          setTimeout(connectVideo,300);"
-+ "          if(audioWanted){_stopAudioInternal();aRetry=0;setTimeout(startAudio,500);}"
++ "          if(audioWanted||btnA.textContent==='No audio'){audioWanted=true;_stopAudioInternal();aRetry=0;setTimeout(startAudio,500);}"
 + "        } else {knownSession=sid;}"
 + "      }"
 + "    }catch(ex){console.warn('SSE parse error:',ex);}"
@@ -1764,7 +1764,12 @@ public class MiroirService extends Service {
 + "  }catch(e){"
 + "    var msg=e.message||String(e);"
 + "    if(msg.indexOf('NotAllowedError')>=0||msg.indexOf('not allowed')>=0)showToast('Audio blocked: click anywhere to enable',true);"
-+ "    else if(msg.indexOf('503')>=0||msg.indexOf('501')>=0)showToast('Audio not available on this device',true);"
++ "    else if(msg.indexOf('503')>=0||msg.indexOf('501')>=0){"
+// Not a transient failure: don't keep retrying. A new session (stream restarted
+// with other settings) tries again.
++ "      showToast(msg.indexOf('501')>=0?'Audio needs Android 10 or newer on the phone':'Audio is turned off in the app',true);"
++ "      _stopAudioInternal();audioWanted=false;btnA.textContent='No audio';btnA.classList.remove('on');return;"
++ "    }"
 + "    _stopAudioInternal();if(audioWanted)schedAudio();"
 + "  }"
 + "}"
