@@ -697,7 +697,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="1 – 65535"
+                                android:text="1 to 65535"
                                 android:textColor="#33334a"
                                 android:textSize="11sp"
                                 android:layout_marginTop="2dp"/>
