@@ -19,16 +19,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Regression tests: the error notification used to silently cut the stack trace
- * to 200 characters (500 for the "Copy" action), which is exactly why a pasted
- * crash report could end mid-line with no "Caused by" section. The notification
- * and its Copy action must always carry the whole detail/stack trace.
- *
- * Also: every error used to be posted under the same fixed notification ID, so a
- * second error silently replaced the first one in the shade before it could be
- * read. Each error now gets its own ID so they stack instead of overwriting.
- */
+/** Error notifications keep the full stack trace (in the text and in Copy), and each error gets its own notification. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class ErrorReporterNotificationTest {
@@ -51,10 +42,7 @@ public class ErrorReporterNotificationTest {
         Context ctx = RuntimeEnvironment.getApplication();
         ErrorReporter.get().init(ctx);
 
-        // Sized well past the old 200-char notification / 500-char copy caps, but
-        // comfortably under the ~1KB ceiling the notification system itself imposes
-        // on a single CharSequence extra (a platform limit we can't and shouldn't
-        // work around at the app level - the "Copy" action exists for that).
+        // Long enough to catch truncation, below the platform's ~1 KB extra limit
         String detail = stackTrace(9);
         assertTrue("fixture must exceed the old 200-char notification cap", detail.length() > 500);
         assertTrue("fixture must stay under the platform's CharSequence extra limit", detail.length() < 900);

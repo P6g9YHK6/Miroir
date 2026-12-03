@@ -12,19 +12,7 @@ import java.net.ServerSocket;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Regression test for the bug reported on the F-Droid MR: enabling HTTPS could still
- * serve plain HTTP under an https:// URL.
- *
- * stopCapture() used to leave the listening ServerSocket open. startCapture() only
- * (re)builds the listener "if (serverSocket == null || serverSocket.isClosed())", so
- * starting without HTTPS, stopping, then flipping the HTTPS switch on and starting again
- * reused the old plain-HTTP socket instead of building a new TLS one. A browser hitting
- * that URL over TLS then got ERR_CONNECTION_CLOSED.
- *
- * stopCapture() now closes and clears the socket (and interrupts the server thread) so
- * every start rebuilds the listener fresh against the current setting.
- */
+/** stopCapture() closes the listener, so the next start picks up a changed HTTP/HTTPS setting. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class MiroirServiceHttpServerLifecycleTest {

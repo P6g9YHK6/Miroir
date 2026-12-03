@@ -212,11 +212,7 @@ jobs:
           KEY_PASSWORD:      ${{ secrets.KEY_PASSWORD }}
 
       - name: Add a named, versioned copy of the release APK
-        # app-release.apk itself must keep this exact name: it's the literal
-        # filename F-Droid's Binaries: URL template in metadata/com.miroir.yml
-        # expects for reproducible-build verification, for this and every past
-        # release. This is purely an additional, friendlier-named copy for
-        # people downloading straight off the GitHub release page.
+        # F-Droid's Binaries URL needs the exact name app-release.apk; this adds a friendlier copy
         run: |
           cp app/build/outputs/apk/release/app-release.apk \
              app/build/outputs/apk/release/Miroir-${{ github.ref_name }}.apk

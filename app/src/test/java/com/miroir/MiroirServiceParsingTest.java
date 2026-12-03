@@ -83,7 +83,7 @@ public class MiroirServiceParsingTest {
     @Test
     public void bindFailureMessageDetectsPermissionDenied() {
         String msg = MiroirService.bindFailureMessage(80, "bind failed: EACCES (Permission denied)");
-        assertTrue(msg.contains("needs root"));
+        assertTrue(msg.contains("1024 or above"));
         assertTrue(msg.contains("80"));
     }
 

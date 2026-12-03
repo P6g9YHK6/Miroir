@@ -15,12 +15,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 
-/**
- * Regression test: RECORD_AUDIO is declared in the manifest but was never requested at
- * runtime, so AudioRecord construction threw SecurityException on every device and audio
- * silently never worked. Starting a capture with the audio switch on must now request
- * RECORD_AUDIO first when it isn't already granted.
- */
+/** Starting with audio on asks for RECORD_AUDIO first when it isn't granted. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class MainActivityAudioPermissionTest {
@@ -50,8 +45,7 @@ public class MainActivityAudioPermissionTest {
         MainActivity activity = controller.create().start().resume().get();
 
         ShadowActivity shadowActivity = Shadows.shadowOf(activity);
-        // onCreate already requested POST_NOTIFICATIONS on this SDK; that's the baseline
-        // "last request" we expect to see untouched if RECORD_AUDIO is correctly skipped.
+        // POST_NOTIFICATIONS from onCreate is the expected last request when RECORD_AUDIO is skipped
         ShadowActivity.PermissionsRequest baseline = shadowActivity.getLastRequestedPermission();
 
         androidx.appcompat.widget.SwitchCompat audioSwitch = activity.findViewById(R.id.switch_audio);

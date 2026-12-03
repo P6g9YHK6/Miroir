@@ -49,17 +49,7 @@ public class MainActivityBindingTest {
         controller.destroy();
     }
 
-    /**
-     * Regression test for the Android 9 report that "Start Streaming" flailed and
-     * overlapped content on rotation, with no permission dialog appearing.
-     *
-     * onConfigurationChanged used to call setContentView() + rebind on every declared
-     * config change, even though activity_main.xml has no orientation-specific variant.
-     * That full re-inflate could leave a stale, no-longer-listening Button briefly on
-     * top of the fresh one, swallowing the tap meant to start the capture-permission
-     * flow. Since there's nothing to actually re-inflate, a config change must now
-     * leave the existing view tree (and its listeners) alone.
-     */
+    /** A configuration change must keep the existing views and listeners (no re-inflate). */
     @Test
     public void configurationChangeDoesNotReinflateTheViewTree() {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class);

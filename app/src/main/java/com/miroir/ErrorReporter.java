@@ -22,9 +22,7 @@ public class ErrorReporter {
     private static final int    NOTIF_ID_BASE = 99;
     private static final int    MAX_ERRORS = 20;
 
-    // A shared notification ID meant every new error silently replaced whatever
-    // error notification was already showing, so anything short of the very last
-    // one never reached the user. Each error now gets its own ID so they stack.
+    // One ID per error so notifications stack instead of replacing each other
     private static final java.util.concurrent.atomic.AtomicInteger notifIdCounter =
         new java.util.concurrent.atomic.AtomicInteger(NOTIF_ID_BASE);
 
@@ -176,8 +174,8 @@ public class ErrorReporter {
         Context ctx = contextRef != null ? contextRef.get() : null;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && ctx != null) {
             NotificationChannel ch = new NotificationChannel(
-                CHANNEL_ID, "ScreenStream Errors", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("Error alerts for ScreenStream");
+                CHANNEL_ID, "Errors", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("Problems with the stream, with a button to copy the details");
             NotificationManager nm = (NotificationManager)
                 ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.createNotificationChannel(ch);
@@ -188,8 +186,9 @@ public class ErrorReporter {
         Context ctx = contextRef != null ? contextRef.get() : null;
         if (ctx == null) return;
         try {
+            int notifId = notifIdCounter.incrementAndGet();
             Intent openIntent = new Intent(ctx, MainActivity.class);
-            openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent openPi = PendingIntent.getActivity(ctx, 0, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
@@ -198,8 +197,10 @@ public class ErrorReporter {
                 + (error.detail != null ? "\n\n" + error.detail : "");
 
             Intent copyIntent = new Intent(ctx, CopyErrorReceiver.class);
-            copyIntent.putExtra("error_text", copyText);
-            PendingIntent copyPi = PendingIntent.getBroadcast(ctx, error.hashCode(), copyIntent,
+            copyIntent.putExtra(CopyErrorReceiver.EXTRA_TEXT, copyText);
+            copyIntent.putExtra(CopyErrorReceiver.EXTRA_NOTIF_ID, notifId);
+            // Unique per notification, or a Copy button could carry another error's text
+            PendingIntent copyPi = PendingIntent.getBroadcast(ctx, notifId, copyIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
             NotificationManager nm = (NotificationManager)
@@ -208,14 +209,16 @@ public class ErrorReporter {
 
             String detail = error.detail != null ? "\n\n" + error.detail : "";
 
-            nm.notify(notifIdCounter.incrementAndGet(), new NotificationCompat.Builder(ctx, CHANNEL_ID)
+            nm.notify(notifId, new NotificationCompat.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
-                .setContentTitle("ScreenStream: " + error.source.label + " error")
+                .setContentTitle(error.source.label + " error")
                 .setContentText(error.message)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(error.message + detail))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(openPi)
-                .addAction(android.R.drawable.ic_menu_share, "Copy", copyPi)
+                // Android redacts private notifications during screen sharing, i.e. while streaming
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .addAction(android.R.drawable.ic_menu_edit, "Copy", copyPi)
                 .setAutoCancel(true)
                 .build());
         } catch (Exception e) {

@@ -76,8 +76,7 @@ public class MiroirService extends Service {
 
     private static final String CHANNEL_ID    = "ScreenStreamChannel";
     private static final int    NOTIFICATION_ID = 1;
-    // Without new frames (static screen) the last one is re-sent this often, which
-    // keeps idle connections alive and lets dead clients be detected by the write failing.
+    // Resend interval for an unchanged frame: keeps idle viewers connected and detects dead ones
     private static final long   FRAME_KEEPALIVE_MS = 2000;
     private static final long   SSE_PING_MS        = 5000;
 
@@ -99,21 +98,13 @@ public class MiroirService extends Service {
     public static final String EXTRA_BASIC_USER  = "EXTRA_BASIC_USER";
     public static final String EXTRA_BASIC_PASS  = "EXTRA_BASIC_PASS";
     public static final String EXTRA_HTTPS       = "EXTRA_HTTPS";
+    public static final String EXTRA_HTTPS_USER_CERT = "EXTRA_HTTPS_USER_CERT";
     public static final String EXTRA_KEEP_AWAKE  = "EXTRA_KEEP_AWAKE";
 
     public static final String EXTRA_MAX_WIDTH  = "EXTRA_MAX_WIDTH";
     public static final String EXTRA_MAX_HEIGHT = "EXTRA_MAX_HEIGHT";
 
-    // v2: the original key was generated declaring three digests (SHA-256/384/512).
-    // Some KeyMint/StrongBox TEE implementations (confirmed via logcat on a real
-    // device: Keystore2 threw Error::Km(INCOMPATIBLE_DIGEST) from inside Conscrypt's
-    // RSA sign call during the TLS handshake, every single time, for every digest
-    // tried) encode a multi-digest RSA signing key in a way that's unusable at sign
-    // time even though key generation itself succeeds. ensureHttpsKeyExists() only
-    // (re)generates a key if the alias doesn't already exist, so an app update alone
-    // never replaced an already-broken key with a fresh single-digest one - the
-    // alias needs to change too, so every device gets a new key under the current
-    // (single-digest) KeyGenParameterSpec below.
+    // Changed whenever the key spec changes, so existing installs get a new key
     private static final String HTTPS_KEY_ALIAS = "airscreen_https_key_v5";
 
     public enum AuthMode { NONE, PIN, BASIC }
@@ -122,6 +113,7 @@ public class MiroirService extends Service {
     private static final AtomicInteger  targetFps       = new AtomicInteger(24);
     private static final AtomicBoolean  audioEnabled    = new AtomicBoolean(true);
     private static final AtomicBoolean  httpsEnabled    = new AtomicBoolean(false);
+    private static final AtomicBoolean  httpsUserCert   = new AtomicBoolean(false);
     private static final AtomicInteger  audioSampleRate = new AtomicInteger(44100);
     private static final AtomicInteger  audioChannels   = new AtomicInteger(2);
     private static final AtomicInteger  audioEncoding   = new AtomicInteger(android.media.AudioFormat.ENCODING_PCM_16BIT);
@@ -156,8 +148,7 @@ public class MiroirService extends Service {
     private ServerSocket    serverSocket;
     private Thread          serverThread;
     private volatile boolean running = false;
-    // Process-wide mirror of `running` so a freshly created MainActivity can tell a
-    // stream is already live (the activity can be closed while streaming continues)
+    // Lets a newly created MainActivity see that a stream is already running
     private static volatile boolean streamActive = false;
     private volatile int    currentAudioBits = 16;
 
@@ -166,9 +157,8 @@ public class MiroirService extends Service {
     private Intent savedData;
     private int    savedPort = 8080;
 
-    // Encoder state, only touched on the imageHandler thread. The newest captured
-    // image is held here until it's due (targetFps) and someone is watching, so idle
-    // or static screens cost no JPEG encoding at all.
+    // Encoder state (imageHandler thread only). The newest image waits here until a
+    // frame is due and a viewer is connected.
     private Image                 pendingImage;
     private int                   pendingW, pendingH;
     private long                  lastEncodeMs;
@@ -267,7 +257,7 @@ public class MiroirService extends Service {
 
         if (ACTION_STOP.equals(action)) {
             stopCapture();
-            // Also covers the notification's Stop button, so the activity UI follows
+            // Also reached from the notification's Stop button
             sendBroadcast(new Intent(ACTION_STOPPED).setPackage(getPackageName())
                 .putExtra(EXTRA_USER_STOP, true));
             stopSelf();
@@ -295,6 +285,7 @@ public class MiroirService extends Service {
             targetFps.set(intent.getIntExtra(EXTRA_FPS, 24));
             audioEnabled.set(intent.getBooleanExtra(EXTRA_AUDIO, true));
             httpsEnabled.set(intent.getBooleanExtra(EXTRA_HTTPS, false));
+            httpsUserCert.set(intent.getBooleanExtra(EXTRA_HTTPS_USER_CERT, false));
             audioSampleRate.set(intent.getIntExtra(EXTRA_AUDIO_SR, 44100));
             audioChannels.set(intent.getIntExtra(EXTRA_AUDIO_CH, 2));
             audioEncoding.set(intent.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
@@ -312,9 +303,8 @@ public class MiroirService extends Service {
 
             startForeground(NOTIFICATION_ID, buildNotification(savedPort));
 
-            // Serialized, with this start's own token: two grants arriving close together
-            // (e.g. the activity recreated mid-launch and asking again) used to run two
-            // captures at once, and the system kills the older projection's display.
+            // One start at a time, each with its own token: overlapping starts make the
+            // system kill the older projection
             captureExecutor.execute(() -> startCapture(port, resultCode, data, keepAwake));
         } else {
             ErrorReporter.get().warn(ErrorReporter.Source.SYSTEM, "Unknown action: " + action);
@@ -550,9 +540,7 @@ public class MiroirService extends Service {
             "ImageReader: " + capWidth + "x" + capHeight + " dpi=" + capDpi);
     }
 
-    /** Scales the raw display size down to fit the configured max resolution (long
-     *  edge within maxWidth, short edge within maxHeight), keeping the orientation and
-     *  rounding to even dimensions for the encoder. */
+    /** Fits the display size within maxWidth x maxHeight, keeping orientation and even dimensions. */
     static int[] computeCapSize(int rawW, int rawH, int maxW, int maxH) {
         int longEdge  = Math.max(rawW, rawH);
         int shortEdge = Math.min(rawW, rawH);
@@ -583,8 +571,7 @@ public class MiroirService extends Service {
     /** Runs on imageHandler. Keeps only the newest image and hands off to the encoder. */
     private void onImageAvailable(ImageReader reader, int w, int h) {
         if (!running || rebuilding.get()) return;
-        // Release the held image first: with maxImages=2, holding one while
-        // acquireLatestImage() walks the queue would leave it unable to skip ahead.
+        // Free the held image first: acquireLatestImage() needs the slot (maxImages=2)
         dropPendingImage();
         try {
             Image image = reader.acquireLatestImage();
@@ -592,8 +579,7 @@ public class MiroirService extends Service {
             pendingImage = image;
             pendingW = w;
             pendingH = h;
-            // Nobody is watching, so this image won't be encoded yet: the cached JPEG
-            // is now out of date and mustn't be what the next viewer sees first.
+            // No viewer yet: drop the cached JPEG so the next viewer doesn't start on a stale frame
             if (videoClients.isEmpty()) latestFrame.set(null);
         } catch (IllegalStateException ise) {
             ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE, "ImageReader closed during frame");
@@ -644,7 +630,7 @@ public class MiroirService extends Service {
         if (mediaProjection == null) throw new IllegalStateException("MediaProjection is null");
         if (imageReader == null)     throw new IllegalStateException("ImageReader is null");
         virtualDisplay = mediaProjection.createVirtualDisplay(
-            "ScreenStream", capWidth, capHeight, capDpi,
+            "Miroir", capWidth, capHeight, capDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             imageReader.getSurface(), null, imageHandler
         );
@@ -669,9 +655,7 @@ public class MiroirService extends Service {
             int rowPadding = rowStride - pixelStride * imgWidth;
             int bmpWidth   = imgWidth + (rowPadding > 0 ? rowPadding / pixelStride : 0);
 
-            // Bitmaps are reused across frames (only reallocated on a size change), and
-            // pixels are copied straight from the plane buffer, so steady-state encoding
-            // allocates nothing but the final JPEG byte array.
+            // Bitmaps are reused and only reallocated when the size changes
             if (encodeBmp == null || encodeBmp.getWidth() != bmpWidth || encodeBmp.getHeight() != imgHeight) {
                 encodeBmp = Bitmap.createBitmap(bmpWidth, imgHeight, Bitmap.Config.ARGB_8888);
             }
@@ -755,9 +739,7 @@ public class MiroirService extends Service {
         }
         latestFrame.set(null);
 
-        // Close the listener so the next startCapture() rebuilds it fresh against the
-        // current httpsEnabled value, instead of possibly reusing a socket opened under
-        // a different protocol from a prior start/stop cycle.
+        // Closed so the next start reopens it with the current HTTP/HTTPS setting
         if (serverThread != null) { serverThread.interrupt(); serverThread = null; }
         if (serverSocket != null) {
             try { serverSocket.close(); } catch (IOException ignored) {}
@@ -772,12 +754,7 @@ public class MiroirService extends Service {
         try {
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
             if (pm == null) return;
-            // SCREEN_BRIGHT_WAKE_LOCK is deprecated in favor of Window's
-            // FLAG_KEEP_SCREEN_ON, but that only works while an Activity is in the
-            // foreground. Streaming runs from this Service independent of MainActivity
-            // (the whole point is the screen keeps mirroring after you leave the app),
-            // so the deprecated screen-level wake lock is the only mechanism that
-            // actually applies here.
+            // Deprecated, but FLAG_KEEP_SCREEN_ON needs a visible activity and streaming runs without one
             @SuppressWarnings("deprecation")
             PowerManager.WakeLock lock = pm.newWakeLock(
                 PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ON_AFTER_RELEASE,
@@ -799,6 +776,7 @@ public class MiroirService extends Service {
 
     @RequiresApi(api = Build.VERSION_CODES.Q)
     private void startAudioCapture() {
+        if (!running) return;
         try {
             int sr    = audioSampleRate.get();
             int ch    = audioChannels.get();
@@ -870,8 +848,7 @@ public class MiroirService extends Service {
 
             currentAudioBits = bitsPerSample;
 
-            // The thread uses its own reference: stopCapture()/restartAudioCapture() null
-            // the field from other threads, which used to NPE in here and take the app down.
+            // Own reference: other threads null the field on stop
             final AudioRecord rec = audioRecord;
             audioThread = new Thread(() -> {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
@@ -949,6 +926,7 @@ public class MiroirService extends Service {
             ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE,
                 "RECORD_AUDIO permission denied: " + se.getMessage(), se);
         } catch (Exception e) {
+            if (!running) return; // session ended while audio was still starting
             ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE,
                 "Audio setup failed: " + e.getMessage(), e);
         }
@@ -968,12 +946,7 @@ public class MiroirService extends Service {
         KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
 
-        // Clean up any key left behind under an old alias from a previous app version
-        // (the alias has changed a few times while chasing KeyMint digest/padding
-        // compatibility issues). Otherwise it just sits there unused forever, and -
-        // more importantly - a stale entry is exactly what caused buildSslServerSocket()
-        // to keep resolving to a broken key even after HTTPS_KEY_ALIAS pointed at a
-        // working one, before FixedAliasKeyManager forced the alias explicitly.
+        // Remove keys left under older aliases
         try {
             java.util.Enumeration<String> aliases = ks.aliases();
             while (aliases.hasMoreElements()) {
@@ -995,25 +968,11 @@ public class MiroirService extends Service {
         kpg.initialize(new KeyGenParameterSpec.Builder(HTTPS_KEY_ALIAS,
                 KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_DECRYPT)
             .setKeySize(2048)
-            // Confirmed via logcat on a real device (OnePlus 9 Pro, Android 16):
-            // Conscrypt doesn't ask Keymint to hash-and-sign - it computes the TLS
-            // transcript hash itself in software and asks the key for a raw signature
-            // over those already-hashed bytes ("NONEwithRSA"). That requires DIGEST_NONE
-            // to be in the declared set; without it Keymint legitimately refuses the
-            // operation with INCOMPATIBLE_DIGEST, every time, for every cipher/protocol
-            // combination, which is exactly what was observed. SHA256 is kept alongside
-            // it for any path that does ask for a full hash-and-sign operation.
+            // Conscrypt hashes the TLS transcript itself and signs it raw (NONEwithRSA)
             .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256)
-            // PSS was included here too, and Android used it to self-sign the generated
-            // certificate (RSASSA-PSS AlgorithmIdentifier, confirmed by decoding the
-            // actual cert presented over the wire). The client then hard-rejected it
-            // with a fatal bad_certificate alert - PKCS1 alone forces the far more
-            // universally-parsed sha256WithRSAEncryption self-signature instead.
+            // PKCS1 only: allowing PSS makes the self-signed cert use RSASSA-PSS, which some clients reject
             .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1)
-            // Still failing with DIGEST_NONE declared: logcat showed Conscrypt actually
-            // performs its raw-sign fallback through a Cipher ("RSA/ECB/NoPadding"), not
-            // a Signature instance, which needs ENCRYPTION_PADDING_NONE - PKCS1 alone
-            // isn't enough even with the right digest declared.
+            // Conscrypt's raw RSA signing goes through Cipher RSA/ECB/NoPadding
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE,
                 KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1)
             .setCertificateSubject(new X500Principal("CN=ScreenStream Self-Signed"))
@@ -1029,16 +988,20 @@ public class MiroirService extends Service {
         ks.load(null);
         KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
         kmf.init(ks, null);
+        return buildSslServerSocket(port, kmf.getKeyManagers(), HTTPS_KEY_ALIAS);
+    }
 
-        // The default X509ExtendedKeyManager picks whichever alias it finds suitable
-        // on its own, not necessarily HTTPS_KEY_ALIAS - confirmed live (via logcat on
-        // a real device) that it kept resolving to a stale key left behind by an
-        // earlier app version even after a newer, working key existed under a new
-        // alias. Force it explicitly instead of trusting auto-selection.
-        KeyManager[] managers = kmf.getKeyManagers();
+    /** TLS listener serving the user's imported certificate. */
+    private ServerSocket buildUserCertServerSocket(int port) throws GeneralSecurityException, IOException {
+        return buildSslServerSocket(port, UserCertificate.keyManagers(this), UserCertificate.alias(this));
+    }
+
+    private static ServerSocket buildSslServerSocket(int port, KeyManager[] managers, String alias)
+            throws GeneralSecurityException, IOException {
+        // The default key manager may pick another alias in the store, so force ours
         for (int i = 0; i < managers.length; i++) {
             if (managers[i] instanceof X509ExtendedKeyManager) {
-                managers[i] = new FixedAliasKeyManager((X509ExtendedKeyManager) managers[i], HTTPS_KEY_ALIAS);
+                managers[i] = new FixedAliasKeyManager((X509ExtendedKeyManager) managers[i], alias);
             }
         }
 
@@ -1047,9 +1010,7 @@ public class MiroirService extends Service {
         return ((SSLServerSocketFactory) ctx.getServerSocketFactory()).createServerSocket(port);
     }
 
-    /** Forces server-side alias selection to a specific alias instead of relying on
-     *  the delegate's own (not always predictable) choice among possibly several
-     *  candidates in the KeyStore. */
+    /** Always serves the given alias. */
     private static class FixedAliasKeyManager extends X509ExtendedKeyManager {
         private final X509ExtendedKeyManager delegate;
         private final String alias;
@@ -1084,18 +1045,26 @@ public class MiroirService extends Service {
 
     private void startHttpServer(int port) {
         serverThread = new Thread(() -> {
+            boolean servingUserCert = false;
             try {
-                if (httpsEnabled.get()) {
+                if (httpsEnabled.get() && httpsUserCert.get()) {
+                    try {
+                        serverSocket = buildUserCertServerSocket(port);
+                        servingUserCert = true;
+                    } catch (Exception e) {
+                        // Still serve HTTPS, with the self-signed certificate
+                        ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
+                            "Couldn't use your certificate (" + e.getMessage()
+                                + "), falling back to the self-signed one", e);
+                        ensureHttpsKeyExists();
+                        serverSocket = buildSslServerSocket(port);
+                    }
+                } else if (httpsEnabled.get()) {
                     try {
                         ensureHttpsKeyExists();
                         serverSocket = buildSslServerSocket(port);
                     } catch (Exception e) {
-                        // A key generated by an older build (or a partial/corrupt entry
-                        // from a prior failed attempt) can leave AndroidKeyStore unable to
-                        // hand back a usable TLS credential. Drop it and generate a fresh
-                        // one once instead of getting stuck failing forever: without this,
-                        // the thread used to die here with nothing listening on the port at
-                        // all, which shows up to a client as the connection being reset.
+                        // A broken or partial key makes setup fail: regenerate it once
                         ErrorReporter.get().warn(ErrorReporter.Source.HTTP_SERVER,
                             "HTTPS key/socket setup failed, regenerating: " + e.getMessage());
                         try {
@@ -1109,16 +1078,13 @@ public class MiroirService extends Service {
                 } else {
                     serverSocket = new ServerSocket(port);
                 }
-                // Bind to a local reference: stopCapture() runs on a different thread and
-                // closes and nulls the serverSocket field once the client stops streaming.
-                // Reading the field itself from inside the accept loop below (instead of a
-                // stable local copy) raced with that, producing a NullPointerException on
-                // serverSocket.isClosed() when the field went null between the accept()
-                // failing and the isClosed() check running.
+                // Local copy: stopCapture() closes and nulls the field from another thread
                 ServerSocket socket = serverSocket;
                 socket.setReuseAddress(true);
                 ErrorReporter.get().info(ErrorReporter.Source.HTTP_SERVER,
-                    (httpsEnabled.get() ? "Listening (HTTPS) on port " : "Listening on port ") + port);
+                    (!httpsEnabled.get() ? "Listening on port "
+                        : servingUserCert ? "Listening (HTTPS, your certificate) on port "
+                        : "Listening (HTTPS) on port ") + port);
                 while (!Thread.currentThread().isInterrupted()) {
                     try {
                         Socket client = socket.accept();
@@ -1133,31 +1099,41 @@ public class MiroirService extends Service {
             } catch (BindException be) {
                 ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
                     bindFailureMessage(port, be.getMessage()), be);
+                abortSession();
             } catch (GeneralSecurityException gse) {
                 ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
                     "Failed to set up HTTPS certificate: " + gse.getMessage(), gse);
+                abortSession();
             } catch (IOException e) {
                 ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
                     "Server socket error: " + e.getMessage(), e);
+                abortSession();
             } catch (Exception e) {
-                // Catches anything the three cases above don't, e.g. an unchecked
-                // ProviderException from AndroidKeyStore/Keymaster. Without this the
-                // thread used to die here with nothing bound to the port, which a client
-                // sees as the connection being reset rather than a clear in-app error.
+                // e.g. an unchecked ProviderException from AndroidKeyStore
                 ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
                     "Unexpected HTTP server failure: " + e.getMessage(), e);
+                abortSession();
             }
         }, "HttpServer");
         serverThread.setDaemon(true);
         serverThread.start();
     }
 
+    /** The server couldn't start, so there is nothing to stream to: end the session
+     *  rather than showing it as live. Not auto-restarted, it would fail the same way. */
+    private void abortSession() {
+        if (!running) return;
+        stopCapture();
+        sendBroadcast(new Intent(ACTION_STOPPED).setPackage(getPackageName())
+            .putExtra(EXTRA_USER_STOP, true));
+        stopSelf();
+    }
+
     static String bindFailureMessage(int port, String exceptionMessage) {
         String msg = exceptionMessage != null ? exceptionMessage : "";
         String lower = msg.toLowerCase(Locale.ROOT);
         if (msg.contains("EACCES") || lower.contains("permission denied")) {
-            return "Port " + port + " needs root: Android only allows apps to bind ports "
-                + "1024 and above without root. Try a port ≥ 1024.";
+            return "Port " + port + " isn't allowed for apps on this device. Use a port of 1024 or above.";
         }
         if (msg.contains("EADDRINUSE") || lower.contains("address already in use")) {
             return "Port " + port + " is already in use by another app.";
@@ -1205,9 +1181,7 @@ public class MiroirService extends Service {
         }
     }
 
-    /** Reads up to the blank line ending the request headers (or 8 KiB). A single
-     *  read() isn't enough: headers can arrive split across TCP segments or TLS
-     *  records, which used to drop the Authorization header and fail Basic auth. */
+    /** Reads up to the end of the headers (max 8 KiB); they can arrive over several reads. */
     static String readRequestHead(java.io.InputStream in) throws IOException {
         byte[] buf = new byte[8192];
         int len = 0;
@@ -1274,7 +1248,7 @@ public class MiroirService extends Service {
                 String body = "<h1>401 Unauthorized</h1>";
                 PrintStream ps = new PrintStream(socket.getOutputStream());
                 ps.print("HTTP/1.1 401 Unauthorized\r\n");
-                ps.print("WWW-Authenticate: Basic realm=\"ScreenStream\"\r\n");
+                ps.print("WWW-Authenticate: Basic realm=\"Miroir\"\r\n");
                 ps.print("Content-Type: text/html\r\nContent-Length: " + body.length() + "\r\nConnection: close\r\n\r\n");
                 ps.print(body);
                 ps.flush();
@@ -1315,8 +1289,7 @@ public class MiroirService extends Service {
         } catch (IOException ignored) {}
     }
 
-    /** Each viewer gets its own sender loop on its own connection thread, so one slow
-     *  client can no longer stall the frames going to every other client. */
+    /** One sender loop per viewer, so a slow viewer can't hold up the others. */
     private void serveMjpegStream(Socket socket) {
         OutputStream os = null;
         try {
@@ -1383,8 +1356,7 @@ public class MiroirService extends Service {
                 return;
             }
             if (audioRecord == null) {
-                // Audio turned off for this session (or capture failed): say so instead
-                // of holding the connection open with no data, which looked like silence
+                // Audio is off for this session: say so instead of an open, silent connection
                 sendHttpError(socket, 503, "Audio not enabled");
                 return;
             }
@@ -1429,10 +1401,8 @@ public class MiroirService extends Service {
                 os.flush();
             }
             sseClients.add(os);
-            // Heartbeat: lets the viewer tell a quiet-but-alive server from a dead
-            // connection, and surfaces a gone client here as a failed write.
-            // It also carries the real frame rate: browsers fire <img> load only once
-            // for an MJPEG stream, so the viewer page can't count frames on its own.
+            // Heartbeat carrying the real fps: lets the viewer detect a dead connection, and
+            // browsers don't report individual MJPEG frames
             int lastCount = framesEncoded.get();
             while (!socket.isClosed()) {
                 Thread.sleep(SSE_PING_MS);
@@ -1663,10 +1633,7 @@ public class MiroirService extends Service {
 + "    connectVideo();"
 + "  }"
 + "}"
-// The server pings SSE every 5s and re-sends the last frame on static screens, so a
-// silent SSE channel means the connection is dead (Wi-Fi drop, server restart):
-// reconnect everything. Comparing frame pixels can't tell that apart from a screen
-// that simply isn't changing, which made static screens reconnect in a loop.
+// No SSE message for 15s (the server pings every 5s) means the connection is dead
 + "setInterval(function(){"
 + "  if(Date.now()-lastSse>15000){lastSse=Date.now();if(es)es.close();sse();if(!vTimer)onAbort();}"
 + "},3000);"
@@ -1765,8 +1732,7 @@ public class MiroirService extends Service {
 + "    var msg=e.message||String(e);"
 + "    if(msg.indexOf('NotAllowedError')>=0||msg.indexOf('not allowed')>=0)showToast('Audio blocked: click anywhere to enable',true);"
 + "    else if(msg.indexOf('503')>=0||msg.indexOf('501')>=0){"
-// Not a transient failure: don't keep retrying. A new session (stream restarted
-// with other settings) tries again.
+// Audio off or unsupported won't change until a new session, so stop retrying
 + "      showToast(msg.indexOf('501')>=0?'Audio needs Android 10 or newer on the phone':'Audio is turned off in the app',true);"
 + "      _stopAudioInternal();audioWanted=false;btnA.textContent='No audio';btnA.classList.remove('on');return;"
 + "    }"
@@ -1787,7 +1753,7 @@ public class MiroirService extends Service {
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel ch = new NotificationChannel(
-                CHANNEL_ID, "Screen Stream", NotificationManager.IMPORTANCE_LOW);
+                CHANNEL_ID, "Streaming", NotificationManager.IMPORTANCE_LOW);
             getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
     }
@@ -1796,15 +1762,18 @@ public class MiroirService extends Service {
         PendingIntent stopPi = PendingIntent.getService(this, 0,
             new Intent(this, MiroirService.class).setAction(ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        // Bring the existing activity forward instead of stacking a second one on it
         PendingIntent mainPi = PendingIntent.getActivity(this, 0,
-            new Intent(this, MainActivity.class),
+            new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Miroir - Live")
-            .setContentText("Streaming on port " + port)
-            .setSmallIcon(android.R.drawable.ic_menu_share)
+            .setContentTitle("Streaming live")
+            .setContentText("Port " + port)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentIntent(mainPi)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopPi)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .build();
     }

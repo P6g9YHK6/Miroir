@@ -14,17 +14,7 @@ import org.robolectric.shadows.ShadowService;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
-/**
- * Regression tests for the crash reported as:
- * "Unable to start service MiroirService with Intent { act=ACTION_STOP ... }"
- *
- * The service used to call startForeground() unconditionally at the top of
- * onStartCommand(), even when the delivered intent was ACTION_STOP. That call can
- * throw on real devices (e.g. ForegroundServiceStartNotAllowedException) when the
- * process was relaunched from scratch just to deliver the notification's "Stop"
- * action after the service had already died. Handling ACTION_STOP must never
- * attempt to (re-)promote the service to the foreground.
- */
+/** ACTION_STOP must never call startForeground(): it can arrive after the service died. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class MiroirServiceStopActionTest {
@@ -53,8 +43,7 @@ public class MiroirServiceStopActionTest {
             org.robolectric.Robolectric.buildService(MiroirService.class, startIntent);
         MiroirService service = controller.create().get();
 
-        // A denied/cancelled capture permission short-circuits before spawning capture
-        // threads, so this reaches the shared foreground-notification code path safely.
+        // A cancelled capture permission returns before starting any capture threads
         service.onStartCommand(startIntent, 0, 1);
         ShadowService shadowService = Shadows.shadowOf(service);
         Object firstNotification = shadowService.getLastForegroundNotification();
@@ -62,9 +51,7 @@ public class MiroirServiceStopActionTest {
         Intent stopIntent = new Intent(MiroirService.ACTION_STOP);
         service.onStartCommand(stopIntent, 0, 2);
 
-        // The notification object recorded by the shadow must be exactly the one
-        // from the ACTION_START call: ACTION_STOP must not have called
-        // startForeground() again.
+        // Still the notification from ACTION_START
         assertEquals(firstNotification, shadowService.getLastForegroundNotification());
     }
 

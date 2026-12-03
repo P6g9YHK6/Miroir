@@ -70,9 +70,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int[] SAMPLE_RATES = {16000, 22050, 44100, 48000};
     private static final int[][] RESOLUTIONS = {{854, 480}, {1280, 720}, {1920, 1080}};
 
-    /** Video/audio profiles. Auth and port are deliberately not part of a preset:
-     *  applying one (or launching it from a shortcut) must never silently turn off
-     *  authentication or move the stream to a different port. */
+    /** Video/audio profiles. Auth and port are left alone on purpose. */
     private enum Preset {
         PRESENTATION (15, 70, false, true,  1280, 720,  44100),
         GAMING       (60, 85, true,  true,  1920, 1080, 48000),
@@ -95,6 +93,9 @@ public class MainActivity extends AppCompatActivity {
     private SwitchCompat switchAudio;
     private SwitchCompat switchAutoRestart;
     private SwitchCompat switchHttps;
+    private View     layoutCert;
+    private TextView tvCertStatus;
+    private Button   btnCertImport, btnCertRemove;
     private SwitchCompat switchKeepAwake;
     private Button     btnTabSimple, btnTabAdvanced;
     private LinearLayout layoutSimple, layoutAdvanced;
@@ -136,8 +137,7 @@ public class MainActivity extends AppCompatActivity {
             if (MiroirService.ACTION_STOPPED.equals(intent.getAction())) {
                 isStreaming = false;
                 updateStatusStopped();
-                // Only restart when the system ended the stream, not when the user hit
-                // Stop (in the app or from the notification).
+                // Only when the system ended the stream, not on a user Stop
                 if (autoRestart && !intent.getBooleanExtra(MiroirService.EXTRA_USER_STOP, false)) {
                     // The capture consent dialog can only be shown from the foreground
                     if (isResumed) requestCapturePermission();
@@ -156,9 +156,12 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-    // RECORD_AUDIO is a dangerous permission and is required for AudioPlaybackCaptureConfiguration
-    // even though it captures device playback, not the microphone. Without this, AudioRecord
-    // construction throws SecurityException and audio silently never works.
+    // Needed for playback capture too, not just the microphone
+    private final ActivityResultLauncher<String[]> certPicker =
+        registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+            if (uri != null) askCertPassword(uri);
+        });
+
     private final ActivityResultLauncher<String> audioPermissionLauncher =
         registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
             if (!granted) {
@@ -195,14 +198,12 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // Registered for the whole activity lifetime (not just while resumed) so a stream
-        // the system ends while the app is in the background still updates the UI.
+        // For the whole activity lifetime, so a stop while in the background still updates the UI
         ContextCompat.registerReceiver(this, stoppedReceiver,
             new IntentFilter(MiroirService.ACTION_STOPPED), ContextCompat.RECEIVER_NOT_EXPORTED);
 
         if (MiroirService.isStreamActive()) {
-            // Reopened while a stream is still running: show it instead of "stopped".
-            // HTTPS always starts off in the UI, so take the live value from the service.
+            // Stream still running: show it. HTTPS starts off in the UI, so take the service's value.
             isStreaming  = true;
             httpsEnabled = MiroirService.isHttpsEnabled();
             switchHttps.setChecked(httpsEnabled);
@@ -210,8 +211,7 @@ public class MainActivity extends AppCompatActivity {
         } else {
             updateStatusStopped();
         }
-        // Only on a fresh launch: if the activity is recreated, getIntent() is still the
-        // shortcut's, and replaying it would request (and start) a second capture.
+        // Not on recreation: getIntent() would replay the shortcut and start a second capture
         if (savedInstanceState == null) handleShortcutIntent(getIntent());
     }
 
@@ -258,10 +258,8 @@ public class MainActivity extends AppCompatActivity {
         switchAudio.setChecked(preset.audio);
         switchKeepAwake.setChecked(preset.keepAwake);
 
-        // The spinners live on the Advanced tab, and a Spinner that isn't laid out
-        // (tab hidden) never fires onItemSelected, so the values are applied here
-        // directly instead of relying on the listeners. All presets use stereo
-        // 16-bit PCM; only the sample rate differs.
+        // Set directly: the spinners sit on the hidden Advanced tab, and a Spinner that isn't
+        // laid out never fires onItemSelected
         maxWidthPref       = preset.maxW;
         maxHeightPref      = preset.maxH;
         selectedSampleRate = preset.sampleRate;
@@ -321,6 +319,10 @@ public class MainActivity extends AppCompatActivity {
         editBasicPass         = findViewById(R.id.edit_basic_pass);
         editBasicPassSimple   = findViewById(R.id.edit_basic_pass_simple);
         switchHttps            = findViewById(R.id.switch_https);
+        layoutCert             = findViewById(R.id.layout_cert);
+        tvCertStatus           = findViewById(R.id.tv_cert_status);
+        btnCertImport          = findViewById(R.id.btn_cert_import);
+        btnCertRemove          = findViewById(R.id.btn_cert_remove);
         switchKeepAwake    = findViewById(R.id.switch_keep_awake);
         btnTabSimple       = findViewById(R.id.btn_tab_simple);
         btnTabAdvanced     = findViewById(R.id.btn_tab_advanced);
@@ -344,7 +346,6 @@ public class MainActivity extends AppCompatActivity {
         setupKeepAwake();
         setupIps();
 
-        // Tab switching
         btnTabSimple.setOnClickListener(v -> {
             layoutSimple.setVisibility(View.VISIBLE);
             layoutAdvanced.setVisibility(View.GONE);
@@ -362,7 +363,6 @@ public class MainActivity extends AppCompatActivity {
             btnTabSimple.setTextColor(Color.parseColor("#e2e2f0"));
         });
 
-        // Preset buttons
         btnPresetPres.setOnClickListener(v -> applyPreset(Preset.PRESENTATION));
         btnPresetGaming.setOnClickListener(v -> applyPreset(Preset.GAMING));
         btnPresetDashboard.setOnClickListener(v -> applyPreset(Preset.DASHBOARD));
@@ -435,17 +435,111 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupHttps() {
-        // Always starts on plain HTTP: HTTPS mode depends on the device's AndroidKeyStore/
-        // Keymint TLS support, which varies enough across OEMs and Android versions that
-        // it isn't safe to silently carry an "on" choice into a new session. Not read
-        // from or written to settings, so it's opt-in fresh every time the app opens.
+        // Always off at launch: TLS support in AndroidKeyStore varies too much between devices
+        // to carry it over silently
         httpsEnabled = false;
         switchHttps.setChecked(false);
         MiroirService.setHttpsEnabled(false);
         switchHttps.setOnCheckedChangeListener((btn, checked) -> {
             httpsEnabled = checked;
             MiroirService.setHttpsEnabled(checked);
+            layoutCert.setVisibility(checked ? View.VISIBLE : View.GONE);
         });
+
+        // Some file managers label .p12/.pfx files with no or a generic type
+        btnCertImport.setOnClickListener(v -> certPicker.launch(new String[]{
+            "application/x-pkcs12", "application/pkcs12", "application/octet-stream", "*/*"}));
+        btnCertRemove.setOnClickListener(v -> new AlertDialog.Builder(this)
+            .setTitle("Remove certificate?")
+            .setMessage("HTTPS will go back to the self-signed certificate, which browsers warn about.")
+            .setPositiveButton("Remove", (d, w) -> { UserCertificate.remove(this); refreshCertViews(); })
+            .setNegativeButton("Cancel", null)
+            .show());
+        refreshCertViews();
+    }
+
+    private void askCertPassword(Uri uri) {
+        EditText input = new EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        input.setHint("Password (leave empty if none)");
+        LinearLayout box = new LinearLayout(this);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        new AlertDialog.Builder(this)
+            .setTitle("Certificate password")
+            .setView(box)
+            .setPositiveButton("Import", (d, w) -> importCert(uri, input.getText().toString()))
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    private void importCert(Uri uri, String password) {
+        // .p12 key derivation can take a moment
+        new Thread(() -> {
+            String error = null;
+            UserCertificate.Info info = null;
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new java.io.IOException("Couldn't open the file");
+                info = UserCertificate.install(this, in, password);
+            } catch (Exception e) {
+                error = e.getMessage() != null ? e.getMessage() : e.toString();
+            }
+            final String err = error;
+            final UserCertificate.Info result = info;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (err != null) {
+                    new AlertDialog.Builder(this)
+                        .setTitle("Couldn't import certificate")
+                        .setMessage(err)
+                        .setPositiveButton("OK", null)
+                        .show();
+                } else {
+                    Toast.makeText(this, "Certificate imported: " + result.subject, Toast.LENGTH_SHORT).show();
+                    refreshCertViews();
+                }
+            });
+        }, "CertImport").start();
+    }
+
+    private void refreshCertViews() {
+        UserCertificate.Info info = UserCertificate.installedInfo(this);
+        if (info == null) {
+            tvCertStatus.setText("Self-signed, generated on this phone (browsers will show a warning)");
+            tvCertStatus.setTextColor(getColor(R.color.gray));
+            btnCertRemove.setVisibility(View.GONE);
+            btnCertImport.setText("Import .p12 / .pfx");
+            return;
+        }
+        String until = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(info.notAfter);
+        StringBuilder text = new StringBuilder(info.subject)
+            .append(info.isExpired() ? "\nExpired on " : "\nValid until ").append(until);
+        if (!info.names.isEmpty()) text.append("\nCovers ").append(android.text.TextUtils.join(", ", info.names));
+        tvCertStatus.setText(text);
+        tvCertStatus.setTextColor(getColor(info.isExpired() ? R.color.red : R.color.green));
+        btnCertRemove.setVisibility(View.VISIBLE);
+        btnCertImport.setText("Replace");
+    }
+
+    /** URL host on start: prefer an address the imported certificate covers. */
+    private String defaultHost() {
+        List<String> certNames = certHostNames();
+        List<String> ips = getAllLocalIps();
+        for (String n : certNames) if (ips.contains(n)) return n;
+        for (String n : certNames) if (!n.matches("[0-9.]+") && !n.contains(":")) return n;
+        return getLocalIpAddress();
+    }
+
+    /** Host names the imported certificate covers (wildcards can't be opened directly). */
+    private List<String> certHostNames() {
+        List<String> names = new ArrayList<>();
+        if (!httpsEnabled) return names;
+        UserCertificate.Info info = UserCertificate.installedInfo(this);
+        if (info == null) return names;
+        for (String n : info.names) if (!n.startsWith("*")) names.add(n);
+        return names;
     }
 
     private void setupKeepAwake() {
@@ -458,10 +552,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupIps() {
-        // Interfaces come and go (Wi-Fi toggles, hotspot on/off), so list them when
-        // the menu is opened rather than once at startup.
+        // Listed on open, since interfaces change while the app runs
         btnIpDropdown.setOnClickListener(v -> {
             List<String> ips = getAllLocalIps();
+            // With an imported certificate, its host names give a warning-free URL
+            for (String n : certHostNames()) if (!ips.contains(n)) ips.add(0, n);
             if (ips.isEmpty()) {
                 Toast.makeText(this, "No network address found", Toast.LENGTH_SHORT).show();
                 return;
@@ -527,8 +622,7 @@ public class MainActivity extends AppCompatActivity {
         tvUrl.setVisibility(View.VISIBLE);
         tvUrlLabel.setVisibility(View.VISIBLE);
         tvUrlHint.setVisibility(View.VISIBLE);
-        // With a VPN up, Android only accepts this app's traffic through the tunnel,
-        // so viewers on the local network can't connect at all (looks like a hang).
+        // With a VPN up, Android only accepts this app's traffic through the tunnel
         tvUrlHint.setText(isVpnActive()
             ? "A VPN is active: other devices can't reach the stream unless Miroir is excluded in your VPN app"
             : "Tap to share  /  Long-press to open in browser");
@@ -577,7 +671,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void shareQrCode(Bitmap bitmap) {
         try {
-            // Fixed name so repeated shares overwrite one file instead of piling up in the cache
+            // Fixed name, so shares overwrite one file
             File file = new File(getCacheDir(), "miroir_qr.png");
             try (FileOutputStream fos = new FileOutputStream(file)) {
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos);
@@ -721,8 +815,7 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /** The Simple and Advanced tabs each have their own copy of the auth controls;
-     *  both sets drive the same state and are kept in sync. */
+    /** Both tabs have their own auth controls; they share one state. */
     private void setupAuth() {
         authMode = parseAuthModeName(settings.getString(Settings.KEY_AUTH_MODE, MiroirService.AuthMode.NONE.name()));
 
@@ -889,8 +982,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void requestCapturePermission() {
         validateAndApplyPort();
-        // Focus-loss listeners save the credentials, but tapping Start doesn't take
-        // focus away from an EditText, so commit whatever is being typed right now.
+        // Tapping Start doesn't remove focus, so save a field that's still being edited
         View focused = getCurrentFocus();
         if (focused instanceof EditText) focused.clearFocus();
         if (audioEnabled && ActivityCompat.checkSelfPermission(this,
@@ -917,6 +1009,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_FPS, selectedFps);
         svc.putExtra(MiroirService.EXTRA_AUDIO, audioEnabled);
         svc.putExtra(MiroirService.EXTRA_HTTPS, httpsEnabled);
+        svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, httpsEnabled && UserCertificate.isInstalled(this));
         svc.putExtra(MiroirService.EXTRA_KEEP_AWAKE, keepAwake);
         svc.putExtra(MiroirService.EXTRA_AUDIO_SR, selectedSampleRate);
         svc.putExtra(MiroirService.EXTRA_AUDIO_CH, selectedChannels);
@@ -946,7 +1039,7 @@ public class MainActivity extends AppCompatActivity {
         tvStatus.setTextColor(getColor(R.color.green));
         btnToggle.setText("Stop Streaming");
         btnToggle.setBackgroundColor(getColor(R.color.red));
-        updateUrlDisplay(getLocalIpAddress());
+        updateUrlDisplay(defaultHost());
         setOptionsEnabled(false);
         if (keepAwake) {
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -973,6 +1066,8 @@ public class MainActivity extends AppCompatActivity {
             b.setEnabled(on);
         switchAudio.setEnabled(on);
         switchHttps.setEnabled(on);
+        btnCertImport.setEnabled(on);
+        btnCertRemove.setEnabled(on);
         switchKeepAwake.setEnabled(on);
         spinnerSampleRate.setEnabled(on);
         spinnerChannels.setEnabled(on);
@@ -1016,10 +1111,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        // activity_main.xml has no orientation-specific variant, so there's nothing to
-        // re-inflate here. Re-inflating on every rotation used to cause a visibly
-        // double-rendered frame on lower-end devices, and could swallow the tap that was
-        // meant to reach the "Start Streaming" button.
+        // Handled here (see configChanges) so rotating doesn't recreate the activity
     }
 
     @Override
@@ -1041,8 +1133,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        // Deliberately doesn't stop the stream: leaving the app (back, swipe away) is
-        // the normal way to go show something else. Stop from the app or notification.
+        // Leaving the app doesn't stop the stream
         try { unregisterReceiver(stoppedReceiver); } catch (Exception ignored) {}
     }
 }
