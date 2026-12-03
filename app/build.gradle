@@ -10,8 +10,8 @@ android {
         applicationId "com.miroir"
         minSdk 23
         targetSdk 35
-        versionCode 6
-        versionName "2.0"
+        versionCode 7
+        versionName "2.1"
         resConfigs "en"
     }
 
@@ -45,9 +45,6 @@ android {
             vcsInfo {
                 include = false
             }
-            // Ensure deterministic output for reproducible builds
-            // Disable R8 optimizations that may produce non-deterministic output
-            matchingFallbacks = ['release']
         }
     }
 
