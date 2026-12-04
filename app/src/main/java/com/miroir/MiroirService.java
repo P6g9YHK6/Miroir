@@ -1187,6 +1187,7 @@ public class MiroirService extends Service {
                 case "/stream": serveMjpegStream(socket); break;
                 case "/audio":  serveAudioStream(socket); break;
                 case "/events": serveSseStream(socket);   break;
+                case "/ping":   servePing(socket);        break;
                 default:        serveHtml(socket);        break;
             }
         } catch (java.net.SocketTimeoutException e) {
@@ -1305,6 +1306,19 @@ public class MiroirService extends Service {
             ps.flush();
             socket.close();
         } catch (IOException ignored) {}
+    }
+
+    /** Empty reply the page times to show the round trip to the phone. */
+    private void servePing(Socket socket) {
+        try {
+            OutputStream os = socket.getOutputStream();
+            os.write(("HTTP/1.1 204 No Content\r\nCache-Control: no-store\r\n"
+                + "Timing-Allow-Origin: *\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            os.flush();
+        } catch (IOException ignored) {
+        } finally {
+            try { socket.close(); } catch (IOException ignored) {}
+        }
     }
 
     /** One sender loop per viewer, so a slow viewer can't hold up the others. */
@@ -1572,7 +1586,7 @@ public class MiroirService extends Service {
 + "<div id='err-toast'></div>"
 + "<div id='bottombar'>"
 + "<span id='fps'>- fps</span><canvas class='spark' id='fpsSpark'></canvas>"
-+ "<span id='lat'> - ms</span><canvas class='spark' id='latSpark'></canvas>"
++ "<span id='lat'>- ms</span><canvas class='spark' id='latSpark'></canvas>"
 + "<div id='abar-w'><div id='abar'></div></div>"
 + "<span id='res'>-</span>"
 + "<span id='err-badge' onclick='openErrPanel()'></span>"
@@ -1628,12 +1642,23 @@ public class MiroirService extends Service {
 + "function openErrPanel(){document.getElementById('err-panel').classList.add('open');}"
 + "function closeErrPanel(){document.getElementById('err-panel').classList.remove('open');}"
 + "var vRetry=0,vTimer=null,knownSession=0,lastSse=Date.now(),es=null;"
-+ "function connectVideo(){var now=Date.now();si.dataset.reqTs=String(now);si.src='';si.src='/stream?t='+now+(PINQ?'&'+PINQ:'');}"
++ "function connectVideo(){si.src='';si.src='/stream?t='+Date.now()+(PINQ?'&'+PINQ:'');}"
+// onload fires for every MJPEG frame, so latency is timed with a separate /ping request.
+// Resource Timing's requestStart..responseStart leaves out the TCP/TLS setup of each new connection.
++ "var pingBusy=false;"
++ "function ping(){"
++ "  if(pingBusy||document.hidden)return;pingBusy=true;"
++ "  var url=location.origin+'/ping?t='+Date.now()+(PINQ?'&'+PINQ:''),t0=performance.now();"
++ "  fetch(url,{cache:'no-store'}).then(function(){"
++ "    var rtt=performance.now()-t0;"
++ "    var e=performance.getEntriesByName(url).pop();"
++ "    if(e&&e.requestStart>0&&e.responseStart>=e.requestStart)rtt=e.responseStart-e.requestStart;"
++ "    if(performance.clearResourceTimings)performance.clearResourceTimings();"
++ "    rtt=Math.round(rtt);latCtr.textContent=rtt+' ms';drawSpark(latSpark,rtt,50);"
++ "  }).catch(function(){latCtr.textContent='- ms';}).then(function(){pingBusy=false;});"
++ "}"
++ "setInterval(ping,2000);ping();"
 + "function onLoad(){"
-+ "  var now=Date.now();"
-+ "  var reqTs=parseInt(si.dataset.reqTs||'0',10);"
-+ "  if(reqTs>0){var lat=now-reqTs;latCtr.textContent=' - '+lat+' ms';drawSpark(latSpark,lat,100);}"
-+ "  else{latCtr.textContent=' - N/A';}"
 + "  vRetry=0;if(vTimer){clearTimeout(vTimer);vTimer=null;}"
 + "  overlay.style.display='none';stxt.textContent='Live';"
 + "}"
@@ -1656,7 +1681,7 @@ public class MiroirService extends Service {
 + "  if(Date.now()-lastSse>15000){lastSse=Date.now();if(es)es.close();sse();if(!vTimer)onAbort();}"
 + "},3000);"
 + "connectVideo();"
-+ "function drawSpark(c,v,m){if(!c)return;var x=c.getContext('2d');if(!x)return;var h=c._h||(c._h=[]);if(h.length&&Math.abs(v-h[h.length-1])<m*0.02)return;h.push(v);if(h.length>50)h.shift();x.clearRect(0,0,c.width,c.height);x.strokeStyle='#4f8ef7';x.lineWidth=1;x.beginPath();for(var i=0;i<h.length;i++){var px=(i/h.length)*c.width;var py=c.height-(h[i]/m)*c.height;if(i===0)x.moveTo(px,py);else x.lineTo(px,py);}x.stroke();}"
++ "function drawSpark(c,v,m){if(!c)return;var x=c.getContext('2d');if(!x)return;var h=c._h||(c._h=[]);if(h.length&&Math.abs(v-h[h.length-1])<m*0.02)return;h.push(v);if(h.length>50)h.shift();var M=Math.max(m,Math.max.apply(null,h));x.clearRect(0,0,c.width,c.height);x.strokeStyle='#4f8ef7';x.lineWidth=1;x.beginPath();for(var i=0;i<h.length;i++){var px=h.length>1?(i/(h.length-1))*c.width:0;var py=c.height-1-(h[i]/M)*(c.height-2);if(i===0)x.moveTo(px,py);else x.lineTo(px,py);}x.stroke();}"
 + "function sse(){"
 + "  es=new EventSource('/events'+(PINQ?'?'+PINQ:''));"
 + "  es.onmessage=function(e){"
