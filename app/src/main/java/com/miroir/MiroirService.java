@@ -712,6 +712,12 @@ public class MiroirService extends Service {
         }
     }
     private void stopCapture() {
+        // Capture thread/handler refs upfront so concurrent stopCapture() calls
+        // (from onStartCommand, MediaProjection.Callback, startCapture, onDestroy)
+        // don't race on nulling the fields.
+        final Handler localImageHandler = imageHandler;
+        final HandlerThread localImageThread = imageThread;
+
         running = false;
         streamActive = false;
         rebuildPending.set(false);
@@ -745,13 +751,13 @@ public class MiroirService extends Service {
             try { mediaProjection.stop(); } catch (Exception ignored) {}
             mediaProjection = null;
         }
-        if (imageHandler != null) {
-            imageHandler.removeCallbacks(encodeTask);
-            imageHandler.post(this::dropPendingImage);
+        if (localImageHandler != null) {
+            localImageHandler.removeCallbacks(encodeTask);
+            localImageHandler.post(this::dropPendingImage);
         }
         synchronized (frameLock) { frameLock.notifyAll(); }
-        if (imageThread != null) {
-            imageThread.quitSafely();
+        if (localImageThread != null) {
+            localImageThread.quitSafely();
             imageThread = null;
             imageHandler = null;
         }
