@@ -1335,6 +1335,7 @@ public class MiroirService extends Service {
             videoClients.add(os);
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
                 "Video client connected (total=" + videoClients.size() + ")");
+            updateNotification();
             // Wake the encoder: it holds the newest image while nobody is watching
             Handler h = imageHandler;
             if (h != null) h.post(this::encodePendingOrRequestFrame);
@@ -1358,7 +1359,7 @@ public class MiroirService extends Service {
         } catch (Exception e) {
             ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "MJPEG stream error: " + e.getMessage(), e);
         } finally {
-            if (os != null) videoClients.remove(os);
+            if (os != null && videoClients.remove(os)) updateNotification();
             try { socket.close(); } catch (IOException ignored) {}
         }
     }
@@ -1812,13 +1813,29 @@ public class MiroirService extends Service {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Streaming live")
-            .setContentText("Port " + port)
+            .setContentText("Port " + port + ", " + viewerText(videoClients.size()))
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentIntent(mainPi)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopPi)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .build();
+    }
+
+    static String viewerText(int n) {
+        return n == 0 ? "no viewers" : n == 1 ? "1 viewer" : n + " viewers";
+    }
+
+    /** Refreshes the viewer count; skipped once stopped so it can't bring back a dismissed notification. */
+    private void updateNotification() {
+        if (!running) return;
+        // Never let a failed notification update take a viewer's stream down with it
+        try {
+            getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, buildNotification(savedPort));
+        } catch (RuntimeException e) {
+            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Notification update failed: " + e.getMessage());
+        }
     }
 
     @Override
