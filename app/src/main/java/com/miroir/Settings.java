@@ -23,6 +23,7 @@ public class Settings {
     public static final String KEY_HTTPS_ENABLED        = "https_enabled";
     public static final String KEY_HTTPS_CERT_PASS      = "https_cert_pass";
     public static final String KEY_KEEP_AWAKE           = "keep_awake";
+    public static final String KEY_THEME                = "theme";
 
     public static final String KEY_MAX_WIDTH            = "max_width";
     public static final String KEY_MAX_HEIGHT           = "max_height";

@@ -2,6 +2,7 @@ package com.miroir;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -9,8 +10,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.media.AudioFormat;
 import android.media.projection.MediaProjectionManager;
 import android.net.ConnectivityManager;
@@ -19,7 +22,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -40,6 +46,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
+import androidx.cardview.widget.CardView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
@@ -48,6 +55,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 
@@ -58,8 +66,10 @@ import java.net.NetworkInterface;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -106,10 +116,16 @@ public class MainActivity extends AppCompatActivity {
     private Spinner  spinnerAuthModeSimple;
     private Spinner  spinnerResolution;
     private ImageButton  btnQrCode;
+    private ImageButton  btnTheme;
     private EditText editPort, editBasicUser, editBasicPass, editBasicUserSimple, editBasicPassSimple;
     private View     layoutPinRow, layoutPinRowSimple, layoutBasicRow, layoutBasicRowSimple;
 
     private Settings settings;
+
+    // Theme setting values and their labels, in menu order
+    // Material You ("you") is last so older Android versions can simply leave it off
+    private static final String[] THEME_KEYS   = {"system", "light", "dark", "black", "contrast", "you"};
+    private static final String[] THEME_LABELS = {"Follow system", "Light", "Dark", "True black", "High contrast", "Material You"};
 
     private boolean isStreaming        = false;
     private boolean autoRestart        = false;
@@ -173,9 +189,12 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // The UI is always dark, so ask for light system bar icons on every Android version
+        settings = new Settings(this);
+        boolean light = applyTheme();
+        // Light themes want dark bar icons; the nav bar can't have them before Android 8, so it gets a scrim
         EdgeToEdge.enable(this,
-            SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
+            light ? SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) : SystemBarStyle.dark(Color.TRANSPARENT),
+            light ? SystemBarStyle.light(Color.TRANSPARENT, 0x801b1b1b)        : SystemBarStyle.dark(Color.TRANSPARENT));
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
@@ -184,8 +203,6 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
-
-        settings = new Settings(this);
 
         bindViewsAndListeners();
 
@@ -313,6 +330,7 @@ public class MainActivity extends AppCompatActivity {
         tvPin                 = findViewById(R.id.tv_pin);
         tvPinSimple           = findViewById(R.id.tv_pin_simple);
         btnQrCode             = findViewById(R.id.btn_qr_code);
+        btnTheme              = findViewById(R.id.btn_theme);
         btnPinRegen           = findViewById(R.id.btn_pin_regen);
         btnPinRegenSimple     = findViewById(R.id.btn_pin_regen_simple);
         btnBasicRegen         = findViewById(R.id.btn_basic_regen);
@@ -348,22 +366,23 @@ public class MainActivity extends AppCompatActivity {
         setupHttps();
         setupKeepAwake();
         setupIps();
+        setupThemePicker();
 
         btnTabSimple.setOnClickListener(v -> {
             layoutSimple.setVisibility(View.VISIBLE);
             layoutAdvanced.setVisibility(View.GONE);
-            btnTabSimple.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.colorPrimary)));
-            btnTabSimple.setTextColor(Color.WHITE);
-            btnTabAdvanced.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#1e1e2e")));
-            btnTabAdvanced.setTextColor(Color.parseColor("#e2e2f0"));
+            btnTabSimple.setBackgroundTintList(ColorStateList.valueOf(themeColor(R.attr.appPrimary)));
+            btnTabSimple.setTextColor(themeColor(R.attr.appOnPrimary));
+            btnTabAdvanced.setBackgroundTintList(ColorStateList.valueOf(themeColor(R.attr.appSurfaceAlt)));
+            btnTabAdvanced.setTextColor(themeColor(R.attr.appText));
         });
         btnTabAdvanced.setOnClickListener(v -> {
             layoutSimple.setVisibility(View.GONE);
             layoutAdvanced.setVisibility(View.VISIBLE);
-            btnTabAdvanced.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.colorPrimary)));
-            btnTabAdvanced.setTextColor(Color.WHITE);
-            btnTabSimple.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#1e1e2e")));
-            btnTabSimple.setTextColor(Color.parseColor("#e2e2f0"));
+            btnTabAdvanced.setBackgroundTintList(ColorStateList.valueOf(themeColor(R.attr.appPrimary)));
+            btnTabAdvanced.setTextColor(themeColor(R.attr.appOnPrimary));
+            btnTabSimple.setBackgroundTintList(ColorStateList.valueOf(themeColor(R.attr.appSurfaceAlt)));
+            btnTabSimple.setTextColor(themeColor(R.attr.appText));
         });
 
         btnPresetPres.setOnClickListener(v -> applyPreset(Preset.PRESENTATION));
@@ -416,8 +435,8 @@ public class MainActivity extends AppCompatActivity {
         MiroirService.setTargetFps(fps);
         settings.putInt(Settings.KEY_FPS, fps);
         tvFpsLabel.setText("FPS: " + fps);
-        int active   = getColor(R.color.colorPrimary);
-        int inactive = getColor(R.color.btnInactive);
+        int active   = themeColor(R.attr.appPrimary);
+        int inactive = themeColor(R.attr.appSurfaceAlt);
         btnFps5.setBackgroundColor(fps == 5   ? active : inactive);
         btnFps10.setBackgroundColor(fps == 10 ? active : inactive);
         btnFps15.setBackgroundColor(fps == 15 ? active : inactive);
@@ -511,7 +530,7 @@ public class MainActivity extends AppCompatActivity {
         UserCertificate.Info info = UserCertificate.installedInfo(this);
         if (info == null) {
             tvCertStatus.setText("Self-signed, generated on this phone (browsers will show a warning)");
-            tvCertStatus.setTextColor(getColor(R.color.gray));
+            tvCertStatus.setTextColor(themeColor(R.attr.appTextMuted));
             btnCertRemove.setVisibility(View.GONE);
             btnCertImport.setText("Import .p12 / .pfx");
             return;
@@ -521,7 +540,7 @@ public class MainActivity extends AppCompatActivity {
             .append(info.isExpired() ? "\nExpired on " : "\nValid until ").append(until);
         if (!info.names.isEmpty()) text.append("\nCovers ").append(android.text.TextUtils.join(", ", info.names));
         tvCertStatus.setText(text);
-        tvCertStatus.setTextColor(getColor(info.isExpired() ? R.color.red : R.color.green));
+        tvCertStatus.setTextColor(themeColor(info.isExpired() ? R.attr.appBad : R.attr.appGood));
         btnCertRemove.setVisibility(View.VISIBLE);
         btnCertImport.setText("Replace");
     }
@@ -557,24 +576,84 @@ public class MainActivity extends AppCompatActivity {
     private void setupIps() {
         // Listed on open, since interfaces change while the app runs
         btnIpDropdown.setOnClickListener(v -> {
-            List<String> ips = getAllLocalIps();
+            Map<String, String> kinds = getLocalIpKinds();
+            List<String> ips = new ArrayList<>(kinds.keySet());
             // With an imported certificate, its host names give a warning-free URL
-            for (String n : certHostNames()) if (!ips.contains(n)) ips.add(0, n);
+            for (String n : certHostNames()) {
+                if (!ips.contains(n)) ips.add(0, n);
+                kinds.put(n, "Covered by your certificate, no browser warning");
+            }
             if (ips.isEmpty()) {
                 Toast.makeText(this, "No network address found", Toast.LENGTH_SHORT).show();
                 return;
             }
-            PopupMenu popup = new PopupMenu(this, v);
-            for (int i = 0; i < ips.size(); i++) {
-                String url = buildUrl(ips.get(i));
-                popup.getMenu().add(0, i, i, url.equals(currentUrl) ? url + " (current)" : url);
+            View view = getLayoutInflater().inflate(R.layout.dialog_ip, null);
+            Dialog dialog = showCardDialog(view);
+            LinearLayout list = view.findViewById(R.id.list_ips);
+            for (String ip : ips) {
+                String url = buildUrl(ip);
+                boolean current = url.equals(currentUrl);
+                View row = getLayoutInflater().inflate(R.layout.item_ip, list, false);
+                ((TextView) row.findViewById(R.id.tv_ip_kind)).setText(kinds.get(ip));
+                ((TextView) row.findViewById(R.id.tv_ip_url)).setText(url);
+                if (current) {
+                    ((CardView) row).setCardBackgroundColor(themeColor(R.attr.appSurfaceAlt));
+                    row.findViewById(R.id.iv_ip_check).setVisibility(View.VISIBLE);
+                }
+                row.findViewById(R.id.row_ip).setOnClickListener(r -> {
+                    updateUrlDisplay(ip);
+                    dialog.dismiss();
+                });
+                list.addView(row);
             }
+            view.findViewById(R.id.btn_ip_close).setOnClickListener(c -> dialog.dismiss());
+        });
+    }
+
+    /** Sets the saved theme before any view inflates; returns true when it's a light one. */
+    private boolean applyTheme() {
+        String theme = settings.getString(Settings.KEY_THEME, "system");
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+            == Configuration.UI_MODE_NIGHT_YES;
+        // Wallpaper colors only exist from Android 12, earlier ones fall back to following the system
+        if (theme.equals("you") && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) theme = "system";
+        if (theme.equals("system")) theme = night ? "dark" : "light";
+        switch (theme) {
+            case "you":
+                setTheme(night ? R.style.Theme_Miroir_You : R.style.Theme_Miroir_You_Light);
+                return !night;
+            case "light":    setTheme(R.style.Theme_Miroir_Light);        return true;
+            case "black":    setTheme(R.style.Theme_Miroir_Black);        return false;
+            case "contrast": setTheme(R.style.Theme_Miroir_HighContrast); return false;
+            default:         setTheme(R.style.Theme_Miroir);              return false;
+        }
+    }
+
+    private void setupThemePicker() {
+        btnTheme.setOnClickListener(v -> {
+            String current = settings.getString(Settings.KEY_THEME, "system");
+            PopupMenu popup = new PopupMenu(this, v);
+            int count = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? THEME_KEYS.length : THEME_KEYS.length - 1;
+            for (int i = 0; i < count; i++) {
+                popup.getMenu().add(0, i, i, THEME_LABELS[i]).setChecked(THEME_KEYS[i].equals(current));
+            }
+            popup.getMenu().setGroupCheckable(0, true, true);
             popup.setOnMenuItemClickListener(item -> {
-                updateUrlDisplay(ips.get(item.getItemId()));
+                String picked = THEME_KEYS[item.getItemId()];
+                if (!picked.equals(current)) {
+                    settings.putString(Settings.KEY_THEME, picked);
+                    recreate();
+                }
                 return true;
             });
             popup.show();
         });
+    }
+
+    private int themeColor(int attr) {
+        TypedValue tv = new TypedValue();
+        getTheme().resolveAttribute(attr, tv, true);
+        return tv.data;
     }
 
     private static boolean isVirtualInterface(String name) {
@@ -585,26 +664,36 @@ public class MainActivity extends AppCompatActivity {
 
     /** IPv4 addresses of all physical interfaces, Wi-Fi first, then wired/cellular, then the rest. */
     private List<String> getAllLocalIps() {
-        List<String> wifi = new ArrayList<>(), wired = new ArrayList<>(), other = new ArrayList<>();
+        return new ArrayList<>(getLocalIpKinds().keySet());
+    }
+
+    /** Same addresses and order as getAllLocalIps, each with a label for the kind of network. */
+    private Map<String, String> getLocalIpKinds() {
+        Map<String, String> wifi = new LinkedHashMap<>(), wired = new LinkedHashMap<>(), other = new LinkedHashMap<>();
         try {
             for (NetworkInterface iface : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 String name = iface.getName().toLowerCase(Locale.ROOT);
                 if (isVirtualInterface(name)) continue;
-                List<String> bucket = (name.startsWith("wlan") || name.startsWith("wifi")) ? wifi
-                    : (name.startsWith("eth") || name.startsWith("enp")
-                       || name.startsWith("rmnet") || name.startsWith("ccmni")) ? wired : other;
+                boolean cellular = name.startsWith("rmnet") || name.startsWith("ccmni");
+                Map<String, String> bucket = (name.startsWith("wlan") || name.startsWith("wifi")) ? wifi
+                    : (name.startsWith("eth") || name.startsWith("enp") || cellular) ? wired : other;
+                String kind = bucket == wifi ? "Wi-Fi"
+                    : cellular ? "Mobile data"
+                    : bucket == wired ? "Ethernet"
+                    : (name.startsWith("ap") || name.startsWith("swlan") || name.contains("softap")) ? "Hotspot"
+                    : "Other network (" + name + ")";
                 for (InetAddress addr : Collections.list(iface.getInetAddresses())) {
                     String host = addr.getHostAddress();
                     if (addr.isLoopbackAddress() || host == null || host.contains(":")) continue;
-                    bucket.add(host);
+                    bucket.put(host, kind);
                 }
             }
         } catch (Exception e) {
             Log.e(TAG, "IP error", e);
         }
-        List<String> ips = new ArrayList<>(wifi);
-        for (String ip : wired) if (!ips.contains(ip)) ips.add(ip);
-        for (String ip : other) if (!ips.contains(ip)) ips.add(ip);
+        Map<String, String> ips = new LinkedHashMap<>(wifi);
+        for (Map.Entry<String, String> e : wired.entrySet()) if (!ips.containsKey(e.getKey())) ips.put(e.getKey(), e.getValue());
+        for (Map.Entry<String, String> e : other.entrySet()) if (!ips.containsKey(e.getKey())) ips.put(e.getKey(), e.getValue());
         return ips;
     }
 
@@ -629,7 +718,7 @@ public class MainActivity extends AppCompatActivity {
         tvUrlHint.setText(isVpnActive()
             ? "A VPN is active: other devices can't reach the stream unless Miroir is excluded in your VPN app"
             : "Tap to share  /  Long-press to open in browser");
-        tvUrlHint.setTextColor(getColor(isVpnActive() ? R.color.red : R.color.hint));
+        tvUrlHint.setTextColor(themeColor(isVpnActive() ? R.attr.appBad : R.attr.appTextHint));
         btnQrCode.setVisibility(View.VISIBLE);
         btnIpDropdown.setVisibility(View.VISIBLE);
     }
@@ -647,7 +736,9 @@ public class MainActivity extends AppCompatActivity {
     private void showQrCode() {
         if (currentUrl == null || currentUrl.isEmpty()) return;
         try {
-            BitMatrix matrix = new QRCodeWriter().encode(currentUrl, BarcodeFormat.QR_CODE, 400, 400);
+            // One pixel per module with a 2 module quiet zone, then scaled up by a whole number so edges stay sharp
+            BitMatrix matrix = new QRCodeWriter().encode(currentUrl, BarcodeFormat.QR_CODE, 0, 0,
+                Collections.singletonMap(EncodeHintType.MARGIN, 2));
             int width = matrix.getWidth(), height = matrix.getHeight();
             int[] pixels = new int[width * height];
             for (int y = 0; y < height; y++) {
@@ -655,21 +746,46 @@ public class MainActivity extends AppCompatActivity {
                     pixels[y * width + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
                 }
             }
-            Bitmap bitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888);
+            Bitmap small = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888);
+            int scale = Math.max(1, 720 / width);
+            Bitmap bitmap = Bitmap.createScaledBitmap(small, width * scale, height * scale, false);
 
-            ImageView imageView = new ImageView(this);
+            View view = getLayoutInflater().inflate(R.layout.dialog_qr, null);
+            ImageView imageView = view.findViewById(R.id.iv_qr);
             imageView.setImageBitmap(bitmap);
-            imageView.setPadding(40, 20, 40, 20);
-            new AlertDialog.Builder(this)
-                .setTitle("QR Code")
-                .setView(imageView)
-                .setPositiveButton("Share", (d, w) -> shareQrCode(bitmap))
-                .setNegativeButton("Close", null)
-                .show();
+            TextView url = view.findViewById(R.id.tv_qr_url);
+            url.setText(currentUrl);
+            url.setOnClickListener(v -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(ClipData.newPlainText("Stream URL", currentUrl));
+                Toast.makeText(this, "Copied to clipboard", Toast.LENGTH_SHORT).show();
+            });
+
+            Dialog dialog = showCardDialog(view);
+            view.findViewById(R.id.btn_qr_close).setOnClickListener(v -> dialog.dismiss());
+            view.findViewById(R.id.btn_qr_share).setOnClickListener(v -> shareQrCode(bitmap));
         } catch (Exception e) {
             Log.e(TAG, "QR code generation failed", e);
             Toast.makeText(this, "Failed to generate QR code", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /** Shows a rounded card layout as a dialog, phone-width even on tablets. */
+    private Dialog showCardDialog(View view) {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(view);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            // Let the card's rounded corners show
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            float density = getResources().getDisplayMetrics().density;
+            int screen = getResources().getDisplayMetrics().widthPixels;
+            window.setLayout(Math.min(screen - Math.round(32 * density), Math.round(380 * density)),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        dialog.show();
+        return dialog;
     }
 
     private void shareQrCode(Bitmap bitmap) {
@@ -1039,9 +1155,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateStatusRunning() {
         tvStatus.setText("● LIVE");
-        tvStatus.setTextColor(getColor(R.color.green));
+        tvStatus.setTextColor(themeColor(R.attr.appGood));
         btnToggle.setText("Stop Streaming");
-        btnToggle.setBackgroundColor(getColor(R.color.red));
+        btnToggle.setBackgroundColor(themeColor(R.attr.appBad));
         updateUrlDisplay(defaultHost());
         setOptionsEnabled(false);
         if (keepAwake) {
@@ -1051,9 +1167,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateStatusStopped() {
         tvStatus.setText("○ STOPPED");
-        tvStatus.setTextColor(getColor(R.color.gray));
+        tvStatus.setTextColor(themeColor(R.attr.appTextMuted));
         btnToggle.setText("Start Streaming");
-        btnToggle.setBackgroundColor(getColor(R.color.colorPrimary));
+        btnToggle.setBackgroundColor(themeColor(R.attr.appPrimary));
         tvUrl.setVisibility(View.GONE);
         tvUrlLabel.setVisibility(View.GONE);
         tvUrlHint.setVisibility(View.GONE);
