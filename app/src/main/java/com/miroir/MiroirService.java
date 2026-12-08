@@ -1590,7 +1590,7 @@ public class MiroirService extends Service {
 + "</div>"
 + "<div id='stage'>"
 + "<img id='si' alt='stream' onload='onLoad()' onerror='onErr()' onabort='onAbort()'/>"
-+ "<div id='overlay'><div id='spinner'></div><span id='ovtxt'>Connecting...</span></div>"
++ "<div id='overlay'><div id='spinner'></div><span id='ovtxt'>Bonjour! Connecting...</span></div>"
 + "</div>"
 + "<div id='err-toast'></div>"
 + "<div id='bottombar'>"

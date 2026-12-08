@@ -239,6 +239,8 @@ jobs:
           {
             echo "## Miroir ${GITHUB_REF_NAME}"
             echo
+            echo "*Le tap. Le stream. Le voilà.*"
+            echo
             echo "### What's new"
             sed 's/^• /- /' fastlane/metadata/android/en-US/changelogs/${CODE}.txt
             echo
