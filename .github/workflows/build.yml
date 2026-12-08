@@ -25,9 +25,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          api-level: 34
-          ndk-version: r26d
 
       - name: Grant execute permission
         run: chmod +x gradlew
@@ -82,9 +79,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          api-level: 34
-          ndk-version: r26d
 
       - name: Grant execute permission
         run: chmod +x gradlew
@@ -126,9 +120,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          api-level: 34
-          ndk-version: r26d
 
       - name: Grant execute permission
         run: chmod +x gradlew
@@ -214,9 +205,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          api-level: 34
-          ndk-version: r26d
 
       - name: Grant execute permission
         run: chmod +x gradlew
