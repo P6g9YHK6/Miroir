@@ -1,10 +1,25 @@
-# Miroir
-
 <p align="center">
-  <img src="graphics/icon.svg" width="120" height="120" alt="Miroir logo" />
+  <img src="graphics/icon.svg" width="128" height="128" alt="Miroir logo" />
 </p>
 
+<h1 align="center">Miroir</h1>
+
 <p align="center"><i>Miroir, miroir, on the wall, stream my screen to one and all.</i></p>
+
+<p align="center">
+  <a href="https://f-droid.org/packages/com.miroir/"><img src="https://img.shields.io/f-droid/v/com.miroir" alt="F-Droid version" /></a>
+  <a href="https://github.com/P6g9YHK6/Miroir/releases/latest"><img src="https://img.shields.io/github/v/release/P6g9YHK6/Miroir" alt="GitHub release" /></a>
+  <a href="https://github.com/P6g9YHK6/Miroir/releases"><img src="https://img.shields.io/github/downloads/P6g9YHK6/Miroir/total" alt="GitHub downloads" /></a>
+  <a href="https://github.com/P6g9YHK6/Miroir/actions/workflows/build.yml"><img src="https://github.com/P6g9YHK6/Miroir/actions/workflows/build.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 6.0+" />
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/P6g9YHK6/Miroir" alt="License" /></a>
+</p>
+
+<p align="center">
+  <a href="https://f-droid.org/packages/com.miroir/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80" /></a>
+  <a href="https://github.com/P6g9YHK6/Miroir/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80" /></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/P6g9YHK6/Miroir"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54" /></a>
+</p>
 
 Stream your Android screen to any browser on your local Wi-Fi. No accounts, no cloud, no cables: tap Start, share the URL, and anyone on the same network can watch.
 
@@ -17,6 +32,18 @@ Stream your Android screen to any browser on your local Wi-Fi. No accounts, no c
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="32%" alt="Streaming live with a PIN" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="32%" alt="Advanced settings" />
 </p>
+
+---
+
+## Download
+
+- **[F-Droid](https://f-droid.org/packages/com.miroir/)**: updates automatically (new versions land a few days after a release)
+- **[GitHub releases](https://github.com/P6g9YHK6/Miroir/releases/latest)**: signed APK, or [grab the latest directly](https://github.com/P6g9YHK6/Miroir/releases/latest/download/app-release.apk)
+- **[Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/P6g9YHK6/Miroir)**: updates straight from GitHub releases
+
+F-Droid ships the same signed APK as GitHub (it's a reproducible build), so you can switch between them without reinstalling.
+
+Requires Android 6.0+.
 
 ---
 
@@ -48,8 +75,6 @@ Miroir just runs a small HTTP server on the phone. If a device can open a web pa
 1. Open **Miroir** and pick a preset (or tweak the settings)
 2. Tap **Start Streaming** and accept the screen capture prompt
 3. Open the URL it shows, e.g. `http://192.168.1.42:8080`, in a browser on the same Wi-Fi
-
-Requires Android 6.0+.
 
 ### Your own certificate
 
