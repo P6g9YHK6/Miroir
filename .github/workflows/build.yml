@@ -32,6 +32,10 @@ jobs:
       - name: Compile, unit test and lint
         run: ./gradlew compileReleaseSources testDebugUnitTest lintDebug --no-daemon
 
+      - name: Summarize tests and lint
+        if: always()
+        run: python3 scripts/test-summary.py >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload test and lint reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -39,7 +43,9 @@ jobs:
           name: reports
           path: |
             app/build/reports/tests/testDebugUnitTest
+            app/build/test-results/testDebugUnitTest
             app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
           retention-days: 14
 
   release-checks:
@@ -53,7 +59,12 @@ jobs:
           fetch-depth: 0
 
       - name: Check release metadata
-        run: scripts/check-release.sh
+        shell: bash
+        run: |
+          echo '### Release metadata' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          trap 'echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"' EXIT
+          scripts/check-release.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
 
   device-test:
     name: Device test (Android ${{ matrix.android }})
@@ -95,6 +106,9 @@ jobs:
 
       - name: Stream end to end on an emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # Screenshots, stream frames, the viewer page and logcat end up here
+          SMOKE_OUT: device-test-out
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
@@ -102,6 +116,25 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: scripts/device-smoke-test.sh app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Summarize device test
+        if: always()
+        run: |
+          {
+            echo "### Device test, Android ${{ matrix.android }}"
+            echo '```'
+            grep -E '^(ok |FAIL)' device-test-out/log.txt 2>/dev/null || echo "No log, the test did not start"
+            echo '```'
+            echo "Screenshots, stream frames and logcat are in the \`device-test-android-${{ matrix.android }}\` artifact."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload device test evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: device-test-android-${{ matrix.android }}
+          path: device-test-out
+          retention-days: 14
 
   build:
     name: Build APKs
