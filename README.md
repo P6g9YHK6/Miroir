@@ -9,7 +9,6 @@
 <p align="center">
   <a href="https://f-droid.org/packages/com.miroir/"><img src="https://img.shields.io/f-droid/v/com.miroir" alt="F-Droid version" /></a>
   <a href="https://github.com/P6g9YHK6/Miroir/releases/latest"><img src="https://img.shields.io/github/v/release/P6g9YHK6/Miroir" alt="GitHub release" /></a>
-  <a href="https://github.com/P6g9YHK6/Miroir/releases"><img src="https://img.shields.io/github/downloads/P6g9YHK6/Miroir/total" alt="GitHub downloads" /></a>
   <a href="https://github.com/P6g9YHK6/Miroir/actions/workflows/build.yml"><img src="https://github.com/P6g9YHK6/Miroir/actions/workflows/build.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 6.0+" />
   <a href="LICENSE"><img src="https://img.shields.io/github/license/P6g9YHK6/Miroir" alt="License" /></a>
