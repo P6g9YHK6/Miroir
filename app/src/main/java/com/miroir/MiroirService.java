@@ -175,41 +175,59 @@ public class MiroirService extends Service {
     private DisplayManager      displayManager;
     private PowerManager.WakeLock wakeLock;
 
+    // Android can send the change event just before a rotation or fold takes effect,
+    // with no second event after it, so the size is read again a little later
+    private final Runnable displayRecheck = this::checkDisplaySize;
+
     private final DisplayManager.DisplayListener displayListener = new DisplayManager.DisplayListener() {
         @Override public void onDisplayAdded(int id) {}
         @Override public void onDisplayRemoved(int id) {}
         @Override
         public void onDisplayChanged(int displayId) {
             if (displayId != Display.DEFAULT_DISPLAY || !running) return;
-            try {
-                Display d = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
-                if (d == null) {
-                    ErrorReporter.get().warn(ErrorReporter.Source.DISPLAY_CHANGE,
-                        "onDisplayChanged: getDisplay returned null");
-                    return;
-                }
-                DisplayMetrics m = new DisplayMetrics();
-                d.getRealMetrics(m);
-                int w = m.widthPixels, h = m.heightPixels;
-                if (w == lastKnownW && h == lastKnownH) return;
-                if (w <= 0 || h <= 0) {
-                    ErrorReporter.get().warn(ErrorReporter.Source.DISPLAY_CHANGE,
-                        "Invalid display metrics: " + w + "x" + h);
-                    return;
-                }
-                lastKnownW = w;
-                lastKnownH = h;
-                if (rebuildPending.compareAndSet(false, true)) {
-                    ErrorReporter.get().info(ErrorReporter.Source.DISPLAY_CHANGE,
-                        "Display changed to " + w + "x" + h);
-                    rebuildExecutor.submit(() -> safeRebuild(w, h));
-                }
-            } catch (Exception e) {
-                ErrorReporter.get().error(ErrorReporter.Source.DISPLAY_CHANGE,
-                    "onDisplayChanged error: " + e.getMessage(), e);
+            checkDisplaySize();
+            Handler h = imageHandler;
+            if (h != null) {
+                h.removeCallbacks(displayRecheck);
+                h.postDelayed(displayRecheck, 300);
+                h.postDelayed(displayRecheck, 1500);
             }
         }
     };
+
+    /** Runs on imageHandler. Starts a rebuild if the display size differs from the one
+     *  the capture was built for. lastKnownW/H only move when a rebuild starts, so a
+     *  change that lands during a rebuild is caught by the check safeRebuild ends with. */
+    private void checkDisplaySize() {
+        if (!running) return;
+        try {
+            Display d = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
+            if (d == null) {
+                ErrorReporter.get().warn(ErrorReporter.Source.DISPLAY_CHANGE,
+                    "onDisplayChanged: getDisplay returned null");
+                return;
+            }
+            DisplayMetrics m = new DisplayMetrics();
+            d.getRealMetrics(m);
+            int w = m.widthPixels, h = m.heightPixels;
+            if (w == lastKnownW && h == lastKnownH) return;
+            if (w <= 0 || h <= 0) {
+                ErrorReporter.get().warn(ErrorReporter.Source.DISPLAY_CHANGE,
+                    "Invalid display metrics: " + w + "x" + h);
+                return;
+            }
+            if (rebuildPending.compareAndSet(false, true)) {
+                lastKnownW = w;
+                lastKnownH = h;
+                ErrorReporter.get().info(ErrorReporter.Source.DISPLAY_CHANGE,
+                    "Display changed to " + w + "x" + h);
+                rebuildExecutor.submit(() -> safeRebuild(w, h));
+            }
+        } catch (Exception e) {
+            ErrorReporter.get().error(ErrorReporter.Source.DISPLAY_CHANGE,
+                "onDisplayChanged error: " + e.getMessage(), e);
+        }
+    }
 
     public static void setJpegQuality(int q)        { jpegQuality.set(q); }
     public static void setTargetFps(int fps)        { targetFps.set(fps); }
@@ -501,6 +519,9 @@ public class MiroirService extends Service {
         } finally {
             rebuildPending.set(false);
             rebuilding.set(false);
+            // The display may have changed again while this rebuild ran
+            Handler h = imageHandler;
+            if (running && h != null) h.post(displayRecheck);
         }
     }
     private void buildImageReader() {
