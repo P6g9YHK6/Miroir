@@ -2,17 +2,15 @@
   <img src="graphics/icon.svg" width="128" height="128" alt="Miroir logo" />
 </p>
 
-<h1 align="center">Miroir</h1>
+# Miroir
 
-<p align="center"><i>Miroir, miroir, on the wall, stream my screen to one and all.</i></p>
+[![CI](https://github.com/P6g9YHK6/Miroir/actions/workflows/build.yml/badge.svg)](https://github.com/P6g9YHK6/Miroir/actions/workflows/build.yml)
+[![F-Droid](https://img.shields.io/f-droid/v/com.miroir)](https://f-droid.org/packages/com.miroir/)
+[![GitHub release](https://img.shields.io/github/v/release/P6g9YHK6/Miroir)](https://github.com/P6g9YHK6/Miroir/releases/latest)
+![Android 6.0+](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white)
+[![License](https://img.shields.io/github/license/P6g9YHK6/Miroir)](LICENSE)
 
-<p align="center">
-  <a href="https://f-droid.org/packages/com.miroir/"><img src="https://img.shields.io/f-droid/v/com.miroir" alt="F-Droid version" /></a>
-  <a href="https://github.com/P6g9YHK6/Miroir/releases/latest"><img src="https://img.shields.io/github/v/release/P6g9YHK6/Miroir" alt="GitHub release" /></a>
-  <a href="https://github.com/P6g9YHK6/Miroir/actions/workflows/build.yml"><img src="https://github.com/P6g9YHK6/Miroir/actions/workflows/build.yml/badge.svg" alt="CI" /></a>
-  <img src="https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 6.0+" />
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/P6g9YHK6/Miroir" alt="License" /></a>
-</p>
+*Miroir, miroir, on the wall, stream my screen to one and all.*
 
 <p align="center">
   <a href="https://f-droid.org/packages/com.miroir/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80" /></a>
@@ -131,5 +129,13 @@ CI runs both on every push (the device test on emulators), and a `v*` tag publis
 - The built-in self-signed certificate always gets a browser warning; import your own to avoid it
 - Some browsers need a tap before they play audio
 - A VPN on the phone blocks local viewers; exclude Miroir in the VPN app (the app warns about it)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
+
+## License
+
+[MPL-2.0](LICENSE)
 
 <p align="center"><i>Miroir, miroir, on the wall, bonjour to one and all.</i></p>
