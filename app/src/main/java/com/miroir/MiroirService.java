@@ -1529,7 +1529,7 @@ public class MiroirService extends Service {
 + ".cb:hover{border-color:var(--acc);color:var(--acc);}.cb.on{background:var(--acc);border-color:var(--acc);color:#fff;}"
 + "#obadge{font-size:.68rem;color:var(--mut);padding:3px 7px;border:1px solid var(--bdr);border-radius:4px;white-space:nowrap;}"
 + "#stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:#000;}"
-+ "#si{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;}"
++ "#si{display:block;width:100%;height:100%;object-fit:contain;}"
 + "#si:-webkit-full-screen{width:100vw!important;height:100vh!important;max-width:100vw;max-height:100vh;object-fit:contain;background:#000;}"
 + "#si:fullscreen{width:100vw!important;height:100vh!important;max-width:100vw;max-height:100vh;object-fit:contain;background:#000;}"
 + "#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.75);}"
