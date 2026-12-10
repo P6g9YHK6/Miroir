@@ -1,0 +1,2 @@
+• The stream follows every rotation and fold, and fills the viewer window in landscape
+• The home screen fits small screens and large display sizes
