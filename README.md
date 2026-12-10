@@ -34,18 +34,6 @@ Stream your Android screen to any browser on your local Wi-Fi. No accounts, no c
 
 ---
 
-## Download
-
-- **[F-Droid](https://f-droid.org/packages/com.miroir/)**: updates automatically (new versions land a few days after a release)
-- **[GitHub releases](https://github.com/P6g9YHK6/Miroir/releases/latest)**: signed APK, or [grab the latest directly](https://github.com/P6g9YHK6/Miroir/releases/latest/download/app-release.apk)
-- **[Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/P6g9YHK6/Miroir)**: updates straight from GitHub releases
-
-F-Droid ships the same signed APK as GitHub (it's a reproducible build), so you can switch between them without reinstalling.
-
-Requires Android 6.0+.
-
----
-
 ## Features
 
 - **Video and audio** in any browser, no plugins (audio needs Android 10+)
@@ -74,6 +62,8 @@ Miroir just runs a small HTTP server on the phone. If a device can open a web pa
 1. Open **Miroir** and pick a preset (or tweak the settings)
 2. Tap **Start Streaming** and accept the screen capture prompt
 3. Open the URL it shows, e.g. `http://192.168.1.42:8080`, in a browser on the same Wi-Fi
+
+Requires Android 6.0+.
 
 ### Your own certificate
 
