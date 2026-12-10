@@ -77,6 +77,22 @@ The file stays in app-private storage, excluded from backups; **Remove** goes ba
 
 ---
 
+## Tips
+
+Skip the screen capture prompt for good (undo with `default`):
+
+```bash
+adb shell appops set com.miroir PROJECT_MEDIA allow
+```
+
+Start or stop from ADB, or use a preset action (`com.miroir.PRESET_GAMING`, etc.):
+
+```bash
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.START_STREAM
+```
+
+---
+
 ## Build
 
 Needs JDK 21 and the Android SDK (API 36). Open the folder in Android Studio, or:
