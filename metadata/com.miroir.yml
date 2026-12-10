@@ -14,9 +14,9 @@ Repo: https://github.com/P6g9YHK6/Miroir.git
 Binaries: https://github.com/P6g9YHK6/Miroir/releases/download/v%v/app-release.apk
 
 Builds:
-  - versionName: '2.4'
-    versionCode: 10
-    commit: 992da04a9d2acc458ea819b57c369fd9e951a74a
+  - versionName: '2.5'
+    versionCode: 11
+    commit: c9499c755d8b07fe5c844e5b14533fc704ab1143
     subdir: app
     gradle:
       - yes
@@ -25,5 +25,5 @@ AllowedAPKSigningKeys: ed0cd1e1d40044a1d727cf21cb0ceac3ef203505c1a94f076c0e15d2e
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: '2.4'
-CurrentVersionCode: 10
+CurrentVersion: '2.5'
+CurrentVersionCode: 11
