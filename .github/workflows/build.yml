@@ -182,11 +182,11 @@ jobs:
           SHORT="${GITHUB_SHA:0:7}"
           mkdir -p artifacts
           cp app/build/outputs/apk/debug/app-debug.apk \
-             artifacts/Miroir-debug-${SHORT}.apk
+             "artifacts/Miroir-debug-${SHORT}.apk"
           # Also create version-named copy for tags
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             cp app/build/outputs/apk/debug/app-debug.apk \
-               artifacts/Miroir-${GITHUB_REF_NAME}-debug.apk
+               "artifacts/Miroir-${GITHUB_REF_NAME}-debug.apk"
           fi
 
       - name: Prepare versioned debug APK artifact (for release)
@@ -209,11 +209,11 @@ jobs:
           SHORT="${GITHUB_SHA:0:7}"
           mkdir -p artifacts
           cp app/build/outputs/apk/release/app-release-unsigned.apk \
-             artifacts/Miroir-release-unsigned-${SHORT}.apk
+             "artifacts/Miroir-release-unsigned-${SHORT}.apk"
           # Also create version-named copy for tags
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             cp app/build/outputs/apk/release/app-release-unsigned.apk \
-               artifacts/Miroir-${GITHUB_REF_NAME}-release-unsigned.apk
+               "artifacts/Miroir-${GITHUB_REF_NAME}-release-unsigned.apk"
           fi
 
       - name: Upload debug APK
@@ -288,7 +288,7 @@ jobs:
             echo "*Le tap. Le stream. Le voilà.*"
             echo
             echo "### What's new"
-            sed 's/^• /- /' fastlane/metadata/android/en-US/changelogs/${CODE}.txt
+            sed 's/^• /- /' "fastlane/metadata/android/en-US/changelogs/${CODE}.txt"
             echo
             cat <<EOF
           ### Install
