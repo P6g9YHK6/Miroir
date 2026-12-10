@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # End-to-end check of a debug build on a connected device or emulator: starts a
 # stream without any taps (permissions are granted over adb), then talks to the
-# built-in HTTP server through an adb port forward.
+# built-in HTTP server through an adb port forward. It also rotates the screen and
+# changes its size to stand in for a foldable, and checks the stream follows.
 #
 #   scripts/device-smoke-test.sh [path/to/app-debug.apk]
 #
-# Uses whatever device adb picks; set ANDROID_SERIAL to choose one.
+# Uses whatever device adb picks; set ANDROID_SERIAL to choose one. The rotation
+# and screen size are put back when the test ends, even if it fails.
 # Set SMOKE_OUT to a directory to keep evidence of the run there: the log,
 # phone screenshots, frames pulled from the stream, the viewer page, the SSE
 # capture, logcat, and (if Chrome is installed) a browser screenshot.
@@ -20,8 +22,16 @@ BASE=http://127.0.0.1:$LOCAL
 TMP=$(mktemp -d)
 OUT=${SMOKE_OUT:-}
 
+ORIG_ACCEL=
 cleanup() {
     [ -n "$OUT" ] && adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
+    # Put the screen back the way it was if the rotation and fold checks ran
+    if [ -n "$ORIG_ACCEL" ]; then
+        adb shell wm size reset >/dev/null 2>&1 || true
+        adb shell wm user-rotation free >/dev/null 2>&1 || true
+        adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
+        adb shell settings put system accelerometer_rotation "$ORIG_ACCEL" >/dev/null 2>&1 || true
+    fi
     rm -rf "$TMP"
     adb forward --remove tcp:$LOCAL >/dev/null 2>&1 || true
 }
@@ -50,6 +60,70 @@ assert j > 0, 'truncated JPEG'
 if sys.argv[2] != '-':
     open(sys.argv[2], 'wb').write(d[i:j + 2])
 EOF
+}
+# Prints "width height" of a JPEG file
+jpeg_dims() {
+    python3 - "$1" <<'EOF'
+import struct, sys
+d = open(sys.argv[1], 'rb').read()
+i = 2
+while i < len(d):
+    marker, length = d[i + 1], struct.unpack('>H', d[i + 2:i + 4])[0]
+    if marker in (0xC0, 0xC1, 0xC2):
+        h, w = struct.unpack('>HH', d[i + 5:i + 9])
+        print(w, h)
+        break
+    i += 2 + length
+EOF
+}
+# What a viewer actually sees; best effort, never fails the run
+browser_shot() {
+    [ -n "$OUT" ] || return 0
+    local chrome
+    chrome=$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)
+    [ -n "$chrome" ] || return 0
+    # --timeout stops the load after 8s, the stream itself never finishes loading
+    timeout 40 "$chrome" --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+        --window-size=1280,800 --timeout=8000 \
+        --screenshot="$OUT/$1.png" "$BASE/" >/dev/null 2>&1 || true
+    [ -s "$OUT/$1.png" ] && echo "     $1 screenshot saved" || echo "     $1 screenshot skipped"
+}
+
+# Stream shapes: landscape, portrait (phone-like, taller than 3:2) or unfolded
+# (portrait but close to square, like an open foldable)
+is_shape() {
+    case $1 in
+        landscape) [ "$2" -gt "$3" ] ;;
+        portrait)  [ "$2" -lt "$3" ] && [ $(($2 * 3)) -lt $(($3 * 2)) ] ;;
+        unfolded)  [ "$2" -le "$3" ] && [ $(($2 * 3)) -gt $(($3 * 2)) ] ;;
+    esac
+}
+stream_size() { curl -s -N -m 3 "$BASE/events" | grep -o '"w":[0-9]*,"h":[0-9]*' | head -1 | tr -c '0-9\n' ' '; }
+# Waits up to 10s for the size the server reports to take the shape $1
+wait_shape() {
+    local w= h=
+    for _ in $(seq 1 10); do
+        read -r w h <<<"$(stream_size)"
+        [ -n "$h" ] && is_shape "$1" "$w" "$h" && return 0
+        sleep 1
+    done
+    echo "     stream is ${w:-?}x${h:-?}, expected $1"
+    return 1
+}
+# Pulls a live frame, keeps it as evidence ($1.jpg) and checks the picture itself has shape $2
+check_frame() {
+    curl -s -m 3 "$BASE/stream" -o "$TMP/shape.bin" || true
+    first_jpeg "$TMP/shape.bin" "$TMP/shape.jpg" || fail "no frame in the $2 stream"
+    keep "$TMP/shape.jpg" "$1.jpg"
+    local w h
+    read -r w h <<<"$(jpeg_dims "$TMP/shape.jpg")"
+    is_shape "$2" "$w" "$h" || fail "the $2 stream sends ${w}x${h} frames"
+}
+# 0 = portrait, 1 = landscape. The settings work on Android 9, wm on 10 and later.
+rotate() {
+    adb shell settings put system accelerometer_rotation 0
+    adb shell settings put system user_rotation "$1"
+    adb shell wm user-rotation lock "$1" >/dev/null 2>&1 || true
 }
 
 echo "Installing $APK"
@@ -94,22 +168,36 @@ pass "SSE sends session and heartbeat"
 code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/audio") || true
 case "$code" in 200|000|501|503) pass "audio endpoint answers ($code)";; *) fail "audio returned $code";; esac
 
-# What a viewer actually sees; best effort, never fails the run
-if [ -n "$OUT" ]; then
-    chrome=$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)
-    if [ -n "$chrome" ]; then
-        # --timeout stops the load after 8s, the stream itself never finishes loading
-        timeout 40 "$chrome" --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
-            --window-size=1280,800 --timeout=8000 \
-            --screenshot="$OUT/browser.png" "$BASE/" >/dev/null 2>&1 || true
-        [ -s "$OUT/browser.png" ] && echo "     browser screenshot saved" || echo "     browser screenshot skipped"
-    fi
-fi
+browser_shot browser
+
+# Rotating must turn the stream around, both ways
+ORIG_ACCEL=$(adb shell settings get system accelerometer_rotation | tr -dc '0-9')
+ORIG_ACCEL=${ORIG_ACCEL:-0}
+rotate 1
+wait_shape landscape || fail "stream did not follow the rotation to landscape"
+shot 2-landscape
+check_frame frame-landscape landscape
+browser_shot browser-landscape
+pass "stream follows rotation to landscape"
+rotate 0
+wait_shape portrait || fail "stream did not follow the rotation back to portrait"
+pass "and back to portrait"
+
+# Unfolding is a display size change; a near-square screen stands in for an open foldable
+read -r phys_w phys_h <<<"$(adb shell wm size | grep -o 'Physical size: [0-9]*x[0-9]*' | tr -c '0-9\n' ' ')"
+adb shell wm size "$(( phys_h * 5 / 6 / 2 * 2 ))x$phys_h"
+wait_shape unfolded || fail "stream did not follow the screen when unfolded"
+shot 3-unfolded
+check_frame frame-unfolded unfolded
+pass "stream follows unfolding (${phys_w}x$phys_h to $(( phys_h * 5 / 6 / 2 * 2 ))x$phys_h)"
+adb shell wm size reset
+wait_shape portrait || fail "stream did not follow the screen when folded again"
+pass "and back when folded"
 
 # Leaving the app must not stop the stream
 adb shell input keyevent KEYCODE_HOME
 sleep 2
-shot 2-home-still-streaming
+shot 4-home-still-streaming
 curl -s -m 4 "$BASE/stream" -o "$TMP/stream-home.bin" || true
 frames=$(grep -a -c -- '--frame' "$TMP/stream-home.bin" || true)
 [ "${frames:-0}" -ge 1 ] || fail "stream stopped after leaving the app"
@@ -118,7 +206,7 @@ pass "stream survives leaving the app"
 
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
 sleep 2
-shot 3-stopped
+shot 5-stopped
 if curl -s -m 2 -o /dev/null "$BASE/"; then fail "server still up after STOP_STREAM"; fi
 pass "STOP_STREAM shuts the server down"
 
