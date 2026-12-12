@@ -354,6 +354,13 @@ public class MainActivity extends AppCompatActivity {
         btnPresetDashboard = findViewById(R.id.btn_preset_dashboard);
         btnPresetLowBW     = findViewById(R.id.btn_preset_low_bandwidth);
         spinnerResolution  = findViewById(R.id.spinner_resolution);
+        ((TextView) findViewById(R.id.tv_version)).setText("v" + BuildConfig.VERSION_NAME);
+        findViewById(R.id.tv_github).setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/P6g9YHK6/Miroir")));
+            } catch (Exception ignored) {
+            }
+        });
 
         setupQuality();
         setupFps();
