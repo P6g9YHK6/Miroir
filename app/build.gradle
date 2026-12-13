@@ -9,7 +9,7 @@ android {
     defaultConfig {
         applicationId "com.miroir"
         minSdk 23
-        targetSdk 35
+        targetSdk 36
         versionCode 11
         versionName "2.5"
         resConfigs "en"
