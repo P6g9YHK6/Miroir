@@ -24,7 +24,17 @@ OUT=${SMOKE_OUT:-}
 
 ORIG_ACCEL=
 TILE=
+PREFS_SAVED=
 cleanup() {
+    # Give the debug build its own settings back after the codec session
+    if [ -n "$PREFS_SAVED" ]; then
+        adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+        if [ -s "$TMP/prefs.xml" ]; then
+            adb shell "run-as $PKG sh -c 'cat > shared_prefs/miroir_settings.xml'" < "$TMP/prefs.xml" || true
+        else
+            adb shell run-as "$PKG" rm -f shared_prefs/miroir_settings.xml || true
+        fi
+    fi
     [ -z "$TILE" ] || adb shell cmd statusbar remove-tile "$TILE" >/dev/null 2>&1 || true
     [ -n "$OUT" ] && adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
     # Put the screen back the way it was if the rotation and fold checks ran
@@ -271,6 +281,8 @@ fi
 
 # Second session with the opt-in codecs, saved the way the app saves them
 adb shell am force-stop "$PKG"
+adb shell "run-as $PKG sh -c 'cat shared_prefs/miroir_settings.xml 2>/dev/null'" > "$TMP/prefs.xml" || true
+PREFS_SAVED=1
 adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cat > shared_prefs/miroir_settings.xml'" <<'PREFS'
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
