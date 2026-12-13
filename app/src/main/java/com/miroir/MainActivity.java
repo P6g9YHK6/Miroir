@@ -709,24 +709,34 @@ public class MainActivity extends AppCompatActivity {
             || name.equals("lo") || name.startsWith("lo:");
     }
 
-    /** IPv4 addresses of all physical interfaces, Wi-Fi first, then wired/cellular, then the rest. */
+    /** Tunnels a viewer on the same VPN can reach the phone through, like WireGuard's tun0. */
+    static boolean isVpnInterface(String name) {
+        return name.contains("tun") || name.contains("tap") || name.contains("vpn")
+            || name.contains("ppp") || name.startsWith("wg") || name.startsWith("ipsec");
+    }
+
+    /** IPv4 addresses of all usable interfaces, Ethernet first, then Wi-Fi, then VPN, then the rest. */
     private List<String> getAllLocalIps() {
         return new ArrayList<>(getLocalIpKinds().keySet());
     }
 
     /** Same addresses and order as getAllLocalIps, each with a label for the kind of network. */
     private Map<String, String> getLocalIpKinds() {
-        Map<String, String> wifi = new LinkedHashMap<>(), wired = new LinkedHashMap<>(), other = new LinkedHashMap<>();
+        Map<String, String> wired = new LinkedHashMap<>(), wifi = new LinkedHashMap<>(), vpn = new LinkedHashMap<>(),
+            other = new LinkedHashMap<>();
         try {
             for (NetworkInterface iface : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 String name = iface.getName().toLowerCase(Locale.ROOT);
-                if (isVirtualInterface(name)) continue;
+                boolean tunnel = isVpnInterface(name);
+                if (!tunnel && isVirtualInterface(name)) continue;
                 boolean cellular = name.startsWith("rmnet") || name.startsWith("ccmni");
-                Map<String, String> bucket = (name.startsWith("wlan") || name.startsWith("wifi")) ? wifi
-                    : (name.startsWith("eth") || name.startsWith("enp") || cellular) ? wired : other;
-                String kind = bucket == wifi ? getString(R.string.ip_kind_wifi)
-                    : cellular ? getString(R.string.ip_kind_mobile)
+                Map<String, String> bucket = tunnel ? vpn
+                    : (name.startsWith("eth") || name.startsWith("enp")) ? wired
+                    : (name.startsWith("wlan") || name.startsWith("wifi")) ? wifi : other;
+                String kind = tunnel ? getString(R.string.ip_kind_vpn)
                     : bucket == wired ? getString(R.string.ip_kind_ethernet)
+                    : bucket == wifi ? getString(R.string.ip_kind_wifi)
+                    : cellular ? getString(R.string.ip_kind_mobile)
                     : (name.startsWith("ap") || name.startsWith("swlan") || name.contains("softap"))
                         ? getString(R.string.ip_kind_hotspot)
                     : getString(R.string.ip_kind_other, name);
@@ -739,8 +749,9 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception e) {
             Log.e(TAG, "IP error", e);
         }
-        Map<String, String> ips = new LinkedHashMap<>(wifi);
-        for (Map.Entry<String, String> e : wired.entrySet()) if (!ips.containsKey(e.getKey())) ips.put(e.getKey(), e.getValue());
+        Map<String, String> ips = new LinkedHashMap<>(wired);
+        for (Map.Entry<String, String> e : wifi.entrySet()) if (!ips.containsKey(e.getKey())) ips.put(e.getKey(), e.getValue());
+        for (Map.Entry<String, String> e : vpn.entrySet()) if (!ips.containsKey(e.getKey())) ips.put(e.getKey(), e.getValue());
         for (Map.Entry<String, String> e : other.entrySet()) if (!ips.containsKey(e.getKey())) ips.put(e.getKey(), e.getValue());
         return ips;
     }
@@ -762,9 +773,11 @@ public class MainActivity extends AppCompatActivity {
         tvUrl.setVisibility(View.VISIBLE);
         tvUrlLabel.setVisibility(View.VISIBLE);
         tvUrlHint.setVisibility(View.VISIBLE);
-        // With a VPN up, Android only accepts this app's traffic through the tunnel
-        tvUrlHint.setText(isVpnActive() ? R.string.vpn_warning : R.string.url_hint);
-        tvUrlHint.setTextColor(themeColor(isVpnActive() ? R.attr.appBad : R.attr.appTextHint));
+        // With a VPN up, Android only accepts this app's traffic through the tunnel,
+        // unless the viewer comes in through that tunnel too
+        boolean blocked = isVpnActive() && !getString(R.string.ip_kind_vpn).equals(getLocalIpKinds().get(ip));
+        tvUrlHint.setText(blocked ? R.string.vpn_warning : R.string.url_hint);
+        tvUrlHint.setTextColor(themeColor(blocked ? R.attr.appBad : R.attr.appTextHint));
         btnQrCode.setVisibility(View.VISIBLE);
         btnIpDropdown.setVisibility(View.VISIBLE);
     }

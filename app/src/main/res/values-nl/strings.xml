@@ -29,7 +29,7 @@
     <string name="status_paused">❚❚ GEPAUZEERD</string>
     <string name="url_label">OPENEN IN BROWSER</string>
     <string name="url_hint">Tik om te delen  /  Houd vast om in de browser te openen</string>
-    <string name="vpn_warning">Er is een VPN actief: andere apparaten kunnen de uitzending pas zien als Miroir is uitgezonderd in je VPN-app</string>
+    <string name="vpn_warning">VPN actief: apparaten in je lokale netwerk worden mogelijk geblokkeerd; zonder Miroir dan uit in je VPN-app</string>
     <string name="select_ip_desc">IP-adres kiezen</string>
     <string name="show_qr_desc">QR-code tonen</string>
     <string name="tab_simple">EENVOUDIG</string>
@@ -142,6 +142,7 @@
     <string name="ip_kind_mobile">Mobiele data</string>
     <string name="ip_kind_ethernet">Ethernet</string>
     <string name="ip_kind_hotspot">Hotspot</string>
+    <string name="ip_kind_vpn">VPN</string>
     <string name="ip_kind_other">Ander netwerk (%1$s)</string>
     <string name="ip_kind_cert">Gedekt door je certificaat, geen browserwaarschuwing</string>
     <string name="no_address">Geen netwerkadres gevonden</string>

@@ -29,7 +29,7 @@
     <string name="status_paused">❚❚ EN PAUSE</string>
     <string name="url_label">OUVRIR DANS UN NAVIGATEUR</string>
     <string name="url_hint">Appui pour partager  /  Appui long pour ouvrir dans le navigateur</string>
-    <string name="vpn_warning">Un VPN est actif : les autres appareils ne peuvent pas voir le flux tant que Miroir n\'est pas exclu dans votre appli VPN</string>
+    <string name="vpn_warning">VPN actif : les appareils du réseau local sont peut-être bloqués ; si c\'est le cas, excluez Miroir dans votre appli VPN</string>
     <string name="select_ip_desc">Choisir l\'adresse IP</string>
     <string name="show_qr_desc">Afficher le QR code</string>
     <string name="tab_simple">SIMPLE</string>
@@ -142,6 +142,7 @@
     <string name="ip_kind_mobile">Données mobiles</string>
     <string name="ip_kind_ethernet">Ethernet</string>
     <string name="ip_kind_hotspot">Point d\'accès</string>
+    <string name="ip_kind_vpn">VPN</string>
     <string name="ip_kind_other">Autre réseau (%1$s)</string>
     <string name="ip_kind_cert">Couverte par votre certificat, sans avertissement</string>
     <string name="no_address">Aucune adresse réseau trouvée</string>

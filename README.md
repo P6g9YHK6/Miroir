@@ -147,7 +147,7 @@ CI runs both on every push (the device test on emulators), and a `v*` tag publis
 
 - The built-in self-signed certificate always gets a browser warning; import your own to avoid it
 - Some browsers need a tap before they play audio
-- A VPN on the phone blocks local viewers; exclude Miroir in the VPN app (the app warns about it)
+- A VPN on the phone may block local viewers; if it does, exclude Miroir in the VPN app (the app warns when a VPN is active). Viewers on the same VPN can use the phone's VPN address, listed in the address picker
 - Some Android and car browsers don't resolve `.local` names; use the IP address there
 - The viewer's "Keep this screen on" option needs HTTPS (or localhost), as browsers only allow it on secure pages
 

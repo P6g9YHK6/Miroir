@@ -29,7 +29,7 @@
     <string name="status_paused">❚❚ 一時停止中</string>
     <string name="url_label">ブラウザで開く</string>
     <string name="url_hint">タップで共有  /  長押しでブラウザで開く</string>
-    <string name="vpn_warning">VPN が有効です：VPN アプリで Miroir を除外しないと、ほかの端末から配信を見られません</string>
+    <string name="vpn_warning">VPN が有効です：ローカルネットワークの端末がブロックされる場合があります。その場合は VPN アプリで Miroir を除外してください</string>
     <string name="select_ip_desc">IP アドレスを選択</string>
     <string name="show_qr_desc">QR コードを表示</string>
     <string name="tab_simple">かんたん</string>
@@ -142,6 +142,7 @@
     <string name="ip_kind_mobile">モバイルデータ</string>
     <string name="ip_kind_ethernet">有線 LAN</string>
     <string name="ip_kind_hotspot">テザリング</string>
+    <string name="ip_kind_vpn">VPN</string>
     <string name="ip_kind_other">その他のネットワーク（%1$s）</string>
     <string name="ip_kind_cert">証明書の対象なのでブラウザの警告なし</string>
     <string name="no_address">ネットワークアドレスが見つかりません</string>

@@ -29,7 +29,7 @@
     <string name="status_paused">❚❚ DURAKLATILDI</string>
     <string name="url_label">TARAYICIDA AÇ</string>
     <string name="url_hint">Paylaşmak için dokun  /  Tarayıcıda açmak için basılı tut</string>
-    <string name="vpn_warning">Bir VPN açık: Miroir, VPN uygulamasında hariç tutulmadıkça diğer cihazlar yayına erişemez</string>
+    <string name="vpn_warning">VPN açık: yerel ağdaki cihazlar engellenmiş olabilir; öyleyse Miroir\'ı VPN uygulamasında hariç tut</string>
     <string name="select_ip_desc">IP adresi seç</string>
     <string name="show_qr_desc">QR kodunu göster</string>
     <string name="tab_simple">BASİT</string>
@@ -142,6 +142,7 @@
     <string name="ip_kind_mobile">Mobil veri</string>
     <string name="ip_kind_ethernet">Ethernet</string>
     <string name="ip_kind_hotspot">Erişim noktası</string>
+    <string name="ip_kind_vpn">VPN</string>
     <string name="ip_kind_other">Başka ağ (%1$s)</string>
     <string name="ip_kind_cert">Sertifikan kapsıyor, tarayıcı uyarısı yok</string>
     <string name="no_address">Ağ adresi bulunamadı</string>

@@ -29,7 +29,7 @@
     <string name="status_paused">❚❚ ПАУЗА</string>
     <string name="url_label">ОТКРЫТЬ В БРАУЗЕРЕ</string>
     <string name="url_hint">Нажмите, чтобы поделиться  /  Удерживайте, чтобы открыть в браузере</string>
-    <string name="vpn_warning">Включён VPN: другие устройства не увидят трансляцию, пока Miroir не добавлен в исключения VPN-приложения</string>
+    <string name="vpn_warning">VPN включён: устройства в локальной сети могут быть заблокированы; в этом случае добавьте Miroir в исключения VPN-приложения</string>
     <string name="select_ip_desc">Выбрать IP-адрес</string>
     <string name="show_qr_desc">Показать QR-код</string>
     <string name="tab_simple">ПРОСТО</string>
@@ -142,6 +142,7 @@
     <string name="ip_kind_mobile">Мобильный интернет</string>
     <string name="ip_kind_ethernet">Ethernet</string>
     <string name="ip_kind_hotspot">Точка доступа</string>
+    <string name="ip_kind_vpn">VPN</string>
     <string name="ip_kind_other">Другая сеть (%1$s)</string>
     <string name="ip_kind_cert">Покрыт вашим сертификатом, без предупреждений</string>
     <string name="no_address">Сетевой адрес не найден</string>
