@@ -74,6 +74,7 @@ import java.util.Map;
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG          = "Miroir";
+    static final String ACTION_START_STREAM  = "com.miroir.START_STREAM";
     private static final int    DEFAULT_PORT = 8080;
 
     private static final SecureRandom secureRandom = new SecureRandom();
@@ -98,7 +99,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private TextView tvStatus, tvUrl, tvUrlLabel, tvUrlHint, tvQuality, tvFpsLabel, tvPin, tvPinSimple;
-    private Button   btnToggle, btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60;
+    private Button   btnToggle, btnPause, btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60;
     private Button   btnPinRegen, btnPinRegenSimple, btnBasicRegen, btnBasicRegenSimple;
     private SeekBar      seekBarQuality;
     private SwitchCompat switchAudio;
@@ -108,13 +109,15 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvCertStatus;
     private Button   btnCertImport, btnCertRemove;
     private SwitchCompat switchKeepAwake;
+    private SwitchCompat switchMdns;
     private Button     btnTabSimple, btnTabAdvanced;
     private LinearLayout layoutSimple, layoutAdvanced;
     private Button     btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding, spinnerAuthMode;
     private ImageButton btnIpDropdown;
     private Spinner  spinnerAuthModeSimple;
-    private Spinner  spinnerResolution;
+    private Spinner  spinnerResolution, spinnerVideoCodec, spinnerAudioCodec;
+    private TextView tvQualityLabel, tvVideoCodecHint;
     private ImageButton  btnQrCode;
     private ImageButton  btnTheme;
     private EditText editPort, editBasicUser, editBasicPass, editBasicUserSimple, editBasicPassSimple;
@@ -125,7 +128,8 @@ public class MainActivity extends AppCompatActivity {
     // Theme setting values and their labels, in menu order
     // Material You ("you") is last so older Android versions can simply leave it off
     private static final String[] THEME_KEYS   = {"system", "light", "dark", "black", "contrast", "you"};
-    private static final String[] THEME_LABELS = {"Follow system", "Light", "Dark", "True black", "High contrast", "Material You"};
+    private static final int[]    THEME_LABELS = {R.string.theme_system, R.string.theme_light, R.string.theme_dark,
+        R.string.theme_black, R.string.theme_contrast, R.string.theme_you};
 
     private boolean isStreaming        = false;
     private boolean autoRestart        = false;
@@ -133,6 +137,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean audioEnabled       = true;
     private boolean httpsEnabled       = false;
     private boolean keepAwake          = true;
+    private boolean mdnsEnabled        = true;
+    private String  videoCodec         = MiroirService.CODEC_MJPEG;
+    private String  audioCodec         = MiroirService.CODEC_PCM;
     private int     selectedSampleRate = 44100;
     private int     selectedChannels   = 2;
     private int     selectedEncoding   = AudioFormat.ENCODING_PCM_16BIT;
@@ -151,6 +158,10 @@ public class MainActivity extends AppCompatActivity {
     private final BroadcastReceiver stoppedReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            if (MiroirService.ACTION_PAUSE_CHANGED.equals(intent.getAction())) {
+                if (isStreaming) refreshPauseButton();
+                return;
+            }
             if (MiroirService.ACTION_STOPPED.equals(intent.getAction())) {
                 isStreaming = false;
                 updateStatusStopped();
@@ -169,7 +180,7 @@ public class MainActivity extends AppCompatActivity {
             if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
                 startStreamingService(result.getResultCode(), result.getData());
             } else {
-                Toast.makeText(this, "Screen capture permission denied", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.capture_denied, Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -182,7 +193,7 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String> audioPermissionLauncher =
         registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
             if (!granted) {
-                Toast.makeText(this, "Audio permission denied, streaming without audio", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.audio_denied, Toast.LENGTH_SHORT).show();
             }
             launchCapturePermission();
         });
@@ -219,8 +230,9 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // For the whole activity lifetime, so a stop while in the background still updates the UI
-        ContextCompat.registerReceiver(this, stoppedReceiver,
-            new IntentFilter(MiroirService.ACTION_STOPPED), ContextCompat.RECEIVER_NOT_EXPORTED);
+        IntentFilter serviceEvents = new IntentFilter(MiroirService.ACTION_STOPPED);
+        serviceEvents.addAction(MiroirService.ACTION_PAUSE_CHANGED);
+        ContextCompat.registerReceiver(this, stoppedReceiver, serviceEvents, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         if (MiroirService.isStreamActive()) {
             // Stream still running: show it. HTTPS starts off in the UI, so take the service's value.
@@ -247,7 +259,7 @@ public class MainActivity extends AppCompatActivity {
         if (action == null) return;
 
         switch (action) {
-            case "com.miroir.START_STREAM":
+            case ACTION_START_STREAM:
                 if (!isStreaming) requestCapturePermission();
                 break;
             case "com.miroir.STOP_STREAM":
@@ -307,6 +319,7 @@ public class MainActivity extends AppCompatActivity {
         tvQuality         = findViewById(R.id.tv_quality);
         tvFpsLabel        = findViewById(R.id.tv_fps_label);
         btnToggle         = findViewById(R.id.btn_toggle);
+        btnPause          = findViewById(R.id.btn_pause);
         seekBarQuality    = findViewById(R.id.seekbar_quality);
         switchAudio       = findViewById(R.id.switch_audio);
         switchAutoRestart = findViewById(R.id.switch_auto_restart);
@@ -345,6 +358,7 @@ public class MainActivity extends AppCompatActivity {
         btnCertImport          = findViewById(R.id.btn_cert_import);
         btnCertRemove          = findViewById(R.id.btn_cert_remove);
         switchKeepAwake    = findViewById(R.id.switch_keep_awake);
+        switchMdns         = findViewById(R.id.switch_mdns);
         btnTabSimple       = findViewById(R.id.btn_tab_simple);
         btnTabAdvanced     = findViewById(R.id.btn_tab_advanced);
         layoutSimple       = findViewById(R.id.layout_simple);
@@ -354,7 +368,11 @@ public class MainActivity extends AppCompatActivity {
         btnPresetDashboard = findViewById(R.id.btn_preset_dashboard);
         btnPresetLowBW     = findViewById(R.id.btn_preset_low_bandwidth);
         spinnerResolution  = findViewById(R.id.spinner_resolution);
-        ((TextView) findViewById(R.id.tv_version)).setText("v" + BuildConfig.VERSION_NAME);
+        spinnerVideoCodec  = findViewById(R.id.spinner_video_codec);
+        spinnerAudioCodec  = findViewById(R.id.spinner_audio_codec);
+        tvQualityLabel     = findViewById(R.id.tv_quality_label);
+        tvVideoCodecHint   = findViewById(R.id.tv_video_codec_hint);
+        ((TextView) findViewById(R.id.tv_version)).setText(getString(R.string.version_label, BuildConfig.VERSION_NAME));
         findViewById(R.id.tv_github).setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/P6g9YHK6/Miroir")));
@@ -367,11 +385,13 @@ public class MainActivity extends AppCompatActivity {
         setupAudio();
         setupSpinners();
         setupResolution();
+        setupCodecs();
         setupPort();
         setupAutoRestart();
         setupAuth();
         setupHttps();
         setupKeepAwake();
+        setupMdns();
         setupIps();
         setupThemePicker();
 
@@ -398,6 +418,8 @@ public class MainActivity extends AppCompatActivity {
         btnPresetLowBW.setOnClickListener(v -> applyPreset(Preset.LOW_BANDWIDTH));
 
         btnToggle.setOnClickListener(v -> { if (isStreaming) stopStreaming(); else requestCapturePermission(); });
+        btnPause.setOnClickListener(v -> startService(new Intent(this, MiroirService.class)
+            .setAction(MiroirService.isPaused() ? MiroirService.ACTION_RESUME : MiroirService.ACTION_PAUSE)));
         tvUrl.setOnClickListener(v -> shareUrl());
         tvUrl.setOnLongClickListener(v -> { openInBrowser(); return true; });
         btnQrCode.setOnClickListener(v -> showQrCode());
@@ -410,11 +432,11 @@ public class MainActivity extends AppCompatActivity {
         seekBarQuality.setMax(100);
         int savedQuality = settings.getInt(Settings.KEY_QUALITY, 70);
         seekBarQuality.setProgress(savedQuality);
-        tvQuality.setText(savedQuality + "%");
+        updateQualityLabel(savedQuality);
         seekBarQuality.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean f) {
                 int clamped = Math.max(10, p);
-                tvQuality.setText(clamped + "%");
+                updateQualityLabel(clamped);
                 MiroirService.setJpegQuality(clamped);
                 settings.putInt(Settings.KEY_QUALITY, clamped);
             }
@@ -441,7 +463,8 @@ public class MainActivity extends AppCompatActivity {
         selectedFps = fps;
         MiroirService.setTargetFps(fps);
         settings.putInt(Settings.KEY_FPS, fps);
-        tvFpsLabel.setText("FPS: " + fps);
+        tvFpsLabel.setText(getString(R.string.fps_value, fps));
+        updateQualityLabel(seekBarQuality.getProgress());
         int active   = themeColor(R.attr.appPrimary);
         int inactive = themeColor(R.attr.appSurfaceAlt);
         btnFps5.setBackgroundColor(fps == 5   ? active : inactive);
@@ -479,10 +502,10 @@ public class MainActivity extends AppCompatActivity {
         btnCertImport.setOnClickListener(v -> certPicker.launch(new String[]{
             "application/x-pkcs12", "application/pkcs12", "application/octet-stream", "*/*"}));
         btnCertRemove.setOnClickListener(v -> new AlertDialog.Builder(this)
-            .setTitle("Remove certificate?")
-            .setMessage("HTTPS will go back to the self-signed certificate, which browsers warn about.")
-            .setPositiveButton("Remove", (d, w) -> { UserCertificate.remove(this); refreshCertViews(); })
-            .setNegativeButton("Cancel", null)
+            .setTitle(R.string.cert_remove_title)
+            .setMessage(R.string.cert_remove_message)
+            .setPositiveButton(R.string.remove, (d, w) -> { UserCertificate.remove(this); refreshCertViews(); })
+            .setNegativeButton(android.R.string.cancel, null)
             .show());
         refreshCertViews();
     }
@@ -490,17 +513,17 @@ public class MainActivity extends AppCompatActivity {
     private void askCertPassword(Uri uri) {
         EditText input = new EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        input.setHint("Password (leave empty if none)");
+        input.setHint(R.string.cert_password_hint);
         LinearLayout box = new LinearLayout(this);
         int pad = Math.round(20 * getResources().getDisplayMetrics().density);
         box.setPadding(pad, pad / 2, pad, 0);
         box.addView(input, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         new AlertDialog.Builder(this)
-            .setTitle("Certificate password")
+            .setTitle(R.string.cert_password_title)
             .setView(box)
-            .setPositiveButton("Import", (d, w) -> importCert(uri, input.getText().toString()))
-            .setNegativeButton("Cancel", null)
+            .setPositiveButton(R.string.cert_import_button, (d, w) -> importCert(uri, input.getText().toString()))
+            .setNegativeButton(android.R.string.cancel, null)
             .show();
     }
 
@@ -521,12 +544,12 @@ public class MainActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 if (err != null) {
                     new AlertDialog.Builder(this)
-                        .setTitle("Couldn't import certificate")
+                        .setTitle(R.string.cert_import_failed)
                         .setMessage(err)
-                        .setPositiveButton("OK", null)
+                        .setPositiveButton(android.R.string.ok, null)
                         .show();
                 } else {
-                    Toast.makeText(this, "Certificate imported: " + result.subject, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.cert_imported, result.subject), Toast.LENGTH_SHORT).show();
                     refreshCertViews();
                 }
             });
@@ -536,20 +559,22 @@ public class MainActivity extends AppCompatActivity {
     private void refreshCertViews() {
         UserCertificate.Info info = UserCertificate.installedInfo(this);
         if (info == null) {
-            tvCertStatus.setText("Self-signed, generated on this phone (browsers will show a warning)");
+            tvCertStatus.setText(R.string.cert_self_signed);
             tvCertStatus.setTextColor(themeColor(R.attr.appTextMuted));
             btnCertRemove.setVisibility(View.GONE);
-            btnCertImport.setText("Import .p12 / .pfx");
+            btnCertImport.setText(R.string.cert_import);
             return;
         }
         String until = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(info.notAfter);
-        StringBuilder text = new StringBuilder(info.subject)
-            .append(info.isExpired() ? "\nExpired on " : "\nValid until ").append(until);
-        if (!info.names.isEmpty()) text.append("\nCovers ").append(android.text.TextUtils.join(", ", info.names));
+        StringBuilder text = new StringBuilder(info.subject).append('\n')
+            .append(getString(info.isExpired() ? R.string.cert_expired_on : R.string.cert_valid_until, until));
+        if (!info.names.isEmpty()) {
+            text.append('\n').append(getString(R.string.cert_covers, android.text.TextUtils.join(", ", info.names)));
+        }
         tvCertStatus.setText(text);
         tvCertStatus.setTextColor(themeColor(info.isExpired() ? R.attr.appBad : R.attr.appGood));
         btnCertRemove.setVisibility(View.VISIBLE);
-        btnCertImport.setText("Replace");
+        btnCertImport.setText(R.string.cert_replace);
     }
 
     /** URL host on start: prefer an address the imported certificate covers. */
@@ -580,6 +605,15 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void setupMdns() {
+        mdnsEnabled = settings.getBoolean(Settings.KEY_MDNS, true);
+        switchMdns.setChecked(mdnsEnabled);
+        switchMdns.setOnCheckedChangeListener((btn, checked) -> {
+            mdnsEnabled = checked;
+            settings.putBoolean(Settings.KEY_MDNS, checked);
+        });
+    }
+
     private void setupIps() {
         // Listed on open, since interfaces change while the app runs
         btnIpDropdown.setOnClickListener(v -> {
@@ -588,10 +622,16 @@ public class MainActivity extends AppCompatActivity {
             // With an imported certificate, its host names give a warning-free URL
             for (String n : certHostNames()) {
                 if (!ips.contains(n)) ips.add(0, n);
-                kinds.put(n, "Covered by your certificate, no browser warning");
+                kinds.put(n, getString(R.string.ip_kind_cert));
+            }
+            // Claimed a moment after the stream starts, and may be miroir-2.local if the name was taken
+            String local = MdnsResponder.claimedHost();
+            if (local != null && !ips.contains(local)) {
+                ips.add(local);
+                kinds.put(local, getString(R.string.ip_kind_mdns));
             }
             if (ips.isEmpty()) {
-                Toast.makeText(this, "No network address found", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.no_address, Toast.LENGTH_SHORT).show();
                 return;
             }
             View view = getLayoutInflater().inflate(R.layout.dialog_ip, null);
@@ -642,7 +682,7 @@ public class MainActivity extends AppCompatActivity {
             PopupMenu popup = new PopupMenu(this, v);
             int count = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? THEME_KEYS.length : THEME_KEYS.length - 1;
             for (int i = 0; i < count; i++) {
-                popup.getMenu().add(0, i, i, THEME_LABELS[i]).setChecked(THEME_KEYS[i].equals(current));
+                popup.getMenu().add(0, i, i, getString(THEME_LABELS[i])).setChecked(THEME_KEYS[i].equals(current));
             }
             popup.getMenu().setGroupCheckable(0, true, true);
             popup.setOnMenuItemClickListener(item -> {
@@ -684,11 +724,12 @@ public class MainActivity extends AppCompatActivity {
                 boolean cellular = name.startsWith("rmnet") || name.startsWith("ccmni");
                 Map<String, String> bucket = (name.startsWith("wlan") || name.startsWith("wifi")) ? wifi
                     : (name.startsWith("eth") || name.startsWith("enp") || cellular) ? wired : other;
-                String kind = bucket == wifi ? "Wi-Fi"
-                    : cellular ? "Mobile data"
-                    : bucket == wired ? "Ethernet"
-                    : (name.startsWith("ap") || name.startsWith("swlan") || name.contains("softap")) ? "Hotspot"
-                    : "Other network (" + name + ")";
+                String kind = bucket == wifi ? getString(R.string.ip_kind_wifi)
+                    : cellular ? getString(R.string.ip_kind_mobile)
+                    : bucket == wired ? getString(R.string.ip_kind_ethernet)
+                    : (name.startsWith("ap") || name.startsWith("swlan") || name.contains("softap"))
+                        ? getString(R.string.ip_kind_hotspot)
+                    : getString(R.string.ip_kind_other, name);
                 for (InetAddress addr : Collections.list(iface.getInetAddresses())) {
                     String host = addr.getHostAddress();
                     if (addr.isLoopbackAddress() || host == null || host.contains(":")) continue;
@@ -722,9 +763,7 @@ public class MainActivity extends AppCompatActivity {
         tvUrlLabel.setVisibility(View.VISIBLE);
         tvUrlHint.setVisibility(View.VISIBLE);
         // With a VPN up, Android only accepts this app's traffic through the tunnel
-        tvUrlHint.setText(isVpnActive()
-            ? "A VPN is active: other devices can't reach the stream unless Miroir is excluded in your VPN app"
-            : "Tap to share  /  Long-press to open in browser");
+        tvUrlHint.setText(isVpnActive() ? R.string.vpn_warning : R.string.url_hint);
         tvUrlHint.setTextColor(themeColor(isVpnActive() ? R.attr.appBad : R.attr.appTextHint));
         btnQrCode.setVisibility(View.VISIBLE);
         btnIpDropdown.setVisibility(View.VISIBLE);
@@ -764,8 +803,8 @@ public class MainActivity extends AppCompatActivity {
             url.setText(currentUrl);
             url.setOnClickListener(v -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                cm.setPrimaryClip(ClipData.newPlainText("Stream URL", currentUrl));
-                Toast.makeText(this, "Copied to clipboard", Toast.LENGTH_SHORT).show();
+                cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.stream_url), currentUrl));
+                Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
             });
 
             Dialog dialog = showCardDialog(view);
@@ -773,7 +812,7 @@ public class MainActivity extends AppCompatActivity {
             view.findViewById(R.id.btn_qr_share).setOnClickListener(v -> shareQrCode(bitmap));
         } catch (Exception e) {
             Log.e(TAG, "QR code generation failed", e);
-            Toast.makeText(this, "Failed to generate QR code", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.qr_failed, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -807,16 +846,15 @@ public class MainActivity extends AppCompatActivity {
                 .setType("image/png")
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(shareIntent, "Share QR Code"));
+            startActivity(Intent.createChooser(shareIntent, getString(R.string.qr_share_title)));
         } catch (Exception e) {
-            Toast.makeText(this, "Failed to share QR code", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.qr_share_failed, Toast.LENGTH_SHORT).show();
         }
     }
 
     private void setupSpinners() {
 
-        String[] srLabels = {"16 kHz (low bandwidth)", "22 kHz (FM quality)",
-                             "44.1 kHz (CD quality)",  "48 kHz (studio)"};
+        String[] srLabels = getResources().getStringArray(R.array.sample_rate_labels);
         int[]    srValues = SAMPLE_RATES;
 
         ArrayAdapter<String> srAdapter = new ArrayAdapter<>(this,
@@ -835,7 +873,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onNothingSelected(AdapterView<?> p) {}
         });
 
-        String[] chLabels = {"Mono", "Stereo"};
+        String[] chLabels = getResources().getStringArray(R.array.channel_labels);
         int[]    chValues = {1, 2};
 
         ArrayAdapter<String> chAdapter = new ArrayAdapter<>(this,
@@ -854,7 +892,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onNothingSelected(AdapterView<?> p) {}
         });
 
-        String[] encLabels = {"PCM 16-bit (standard)", "PCM 8-bit (small)", "PCM Float (high quality)"};
+        String[] encLabels = getResources().getStringArray(R.array.encoding_labels);
         int[]    encValues = {
             AudioFormat.ENCODING_PCM_16BIT,
             AudioFormat.ENCODING_PCM_8BIT,
@@ -888,7 +926,7 @@ public class MainActivity extends AppCompatActivity {
     private void setupResolution() {
         String[] resLabels = new String[RESOLUTIONS.length];
         for (int i = 0; i < RESOLUTIONS.length; i++) {
-            resLabels[i] = RESOLUTIONS[i][0] + "x" + RESOLUTIONS[i][1] + " (" + RESOLUTIONS[i][1] + "p)";
+            resLabels[i] = getString(R.string.resolution_value, RESOLUTIONS[i][0], RESOLUTIONS[i][1]);
         }
         ArrayAdapter<String> resAdapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, resLabels);
@@ -905,9 +943,67 @@ public class MainActivity extends AppCompatActivity {
                 maxHeightPref = RESOLUTIONS[pos][1];
                 settings.putInt(Settings.KEY_MAX_WIDTH, maxWidthPref);
                 settings.putInt(Settings.KEY_MAX_HEIGHT, maxHeightPref);
+                updateQualityLabel(seekBarQuality.getProgress());
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}
         });
+    }
+
+    private static final String[] VIDEO_CODECS = {MiroirService.CODEC_MJPEG, MiroirService.CODEC_H264};
+    private static final String[] AUDIO_CODECS = {MiroirService.CODEC_PCM, MiroirService.CODEC_OPUS};
+
+    private void setupCodecs() {
+        videoCodec = settings.getString(Settings.KEY_VIDEO_CODEC, MiroirService.CODEC_MJPEG);
+        audioCodec = settings.getString(Settings.KEY_AUDIO_CODEC, MiroirService.CODEC_PCM);
+        bindCodecSpinner(spinnerVideoCodec, R.array.video_codec_labels, VIDEO_CODECS, videoCodec, picked -> {
+            videoCodec = picked;
+            settings.putString(Settings.KEY_VIDEO_CODEC, picked);
+        });
+        bindCodecSpinner(spinnerAudioCodec, R.array.audio_codec_labels, AUDIO_CODECS, audioCodec, picked -> {
+            audioCodec = picked;
+            settings.putString(Settings.KEY_AUDIO_CODEC, picked);
+        });
+        refreshCodecViews();
+    }
+
+    private interface CodecPicked { void on(String codec); }
+
+    private void bindCodecSpinner(Spinner spinner, int labels, String[] values, String current, CodecPicked picked) {
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_item, getResources().getStringArray(labels));
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        int idx = java.util.Arrays.asList(values).indexOf(current);
+        spinner.setSelection(Math.max(0, idx));
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                picked.on(values[pos]);
+                refreshCodecViews();
+            }
+            @Override public void onNothingSelected(AdapterView<?> p) {}
+        });
+    }
+
+    /** H.264 turns the quality slider into a bitrate; Opus fixes the sample rate and encoding. */
+    private void refreshCodecViews() {
+        boolean h264 = MiroirService.CODEC_H264.equals(videoCodec);
+        tvVideoCodecHint.setText(h264 ? R.string.video_codec_hint_h264 : R.string.video_codec_hint_mjpeg);
+        updateQualityLabel(seekBarQuality.getProgress());
+        boolean pcmOptions = !isStreaming && !MiroirService.CODEC_OPUS.equals(audioCodec);
+        spinnerSampleRate.setEnabled(pcmOptions);
+        spinnerEncoding.setEnabled(pcmOptions);
+    }
+
+    private void updateQualityLabel(int quality) {
+        quality = Math.max(10, quality);
+        if (MiroirService.CODEC_H264.equals(videoCodec)) {
+            tvQualityLabel.setText(R.string.bitrate_label);
+            int bps = H264Streamer.bitrateFor(maxWidthPref, maxHeightPref, selectedFps, quality);
+            tvQuality.setText(getString(R.string.mbps, bps / 1_000_000f));
+        } else {
+            tvQualityLabel.setText(R.string.quality_label);
+            tvQuality.setText(getString(R.string.percent, quality));
+        }
     }
 
     private static int indexOfResolution(int w, int h, int fallback) {
@@ -957,7 +1053,7 @@ public class MainActivity extends AppCompatActivity {
             settings.putString(Settings.KEY_BASIC_PASS, basicPass);
         }
 
-        String[] labels = {"None", "PIN", "Basic Auth"};
+        String[] labels = getResources().getStringArray(R.array.auth_mode_labels);
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
             android.R.layout.simple_spinner_item, labels);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -1075,7 +1171,7 @@ public class MainActivity extends AppCompatActivity {
         try {
             int port = Integer.parseInt(text);
             if (port < 1 || port > 65535) {
-                Toast.makeText(this, "Port must be between 1 and 65535", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.port_invalid, Toast.LENGTH_SHORT).show();
                 editPort.setText(String.valueOf(selectedPort));
             } else {
                 selectedPort = port;
@@ -1090,9 +1186,9 @@ public class MainActivity extends AppCompatActivity {
         if (currentUrl.isEmpty()) return;
         Intent share = new Intent(Intent.ACTION_SEND);
         share.setType("text/plain");
-        share.putExtra(Intent.EXTRA_TEXT, "Watch my screen live: " + currentUrl);
-        share.putExtra(Intent.EXTRA_SUBJECT, "Live screen stream");
-        startActivity(Intent.createChooser(share, "Share stream URL"));
+        share.putExtra(Intent.EXTRA_TEXT, getString(R.string.share_text, currentUrl));
+        share.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.share_subject));
+        startActivity(Intent.createChooser(share, getString(R.string.share_url_title)));
     }
 
     private void openInBrowser() {
@@ -1101,8 +1197,8 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(currentUrl)));
         } catch (Exception e) {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("Stream URL", currentUrl));
-            Toast.makeText(this, "Copied to clipboard", Toast.LENGTH_SHORT).show();
+            cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.stream_url), currentUrl));
+            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1137,6 +1233,9 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_HTTPS, httpsEnabled);
         svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, httpsEnabled && UserCertificate.isInstalled(this));
         svc.putExtra(MiroirService.EXTRA_KEEP_AWAKE, keepAwake);
+        svc.putExtra(MiroirService.EXTRA_MDNS, mdnsEnabled);
+        svc.putExtra(MiroirService.EXTRA_VIDEO_CODEC, videoCodec);
+        svc.putExtra(MiroirService.EXTRA_AUDIO_CODEC, audioCodec);
         svc.putExtra(MiroirService.EXTRA_AUDIO_SR, selectedSampleRate);
         svc.putExtra(MiroirService.EXTRA_AUDIO_CH, selectedChannels);
         svc.putExtra(MiroirService.EXTRA_AUDIO_ENC, selectedEncoding);
@@ -1161,10 +1260,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateStatusRunning() {
-        tvStatus.setText("● LIVE");
+        tvStatus.setText(R.string.status_live);
         tvStatus.setTextColor(themeColor(R.attr.appGood));
-        btnToggle.setText("Stop Streaming");
+        btnToggle.setText(R.string.stop_streaming);
         btnToggle.setBackgroundColor(themeColor(R.attr.appBad));
+        btnPause.setVisibility(View.VISIBLE);
+        refreshPauseButton();
         updateUrlDisplay(defaultHost());
         setOptionsEnabled(false);
         if (keepAwake) {
@@ -1173,10 +1274,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateStatusStopped() {
-        tvStatus.setText("○ STOPPED");
+        tvStatus.setText(R.string.status_stopped);
         tvStatus.setTextColor(themeColor(R.attr.appTextMuted));
-        btnToggle.setText("Start Streaming");
+        btnToggle.setText(R.string.start_streaming);
         btnToggle.setBackgroundColor(themeColor(R.attr.appPrimary));
+        btnPause.setVisibility(View.GONE);
         tvUrl.setVisibility(View.GONE);
         tvUrlLabel.setVisibility(View.GONE);
         tvUrlHint.setVisibility(View.GONE);
@@ -1187,6 +1289,13 @@ public class MainActivity extends AppCompatActivity {
         getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
+    private void refreshPauseButton() {
+        boolean paused = MiroirService.isPaused();
+        btnPause.setText(paused ? R.string.resume : R.string.pause);
+        tvStatus.setText(paused ? R.string.status_paused : R.string.status_live);
+        tvStatus.setTextColor(themeColor(paused ? R.attr.appTextMuted : R.attr.appGood));
+    }
+
     private void setOptionsEnabled(boolean on) {
         for (Button b : new Button[]{btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60})
             b.setEnabled(on);
@@ -1195,6 +1304,7 @@ public class MainActivity extends AppCompatActivity {
         btnCertImport.setEnabled(on);
         btnCertRemove.setEnabled(on);
         switchKeepAwake.setEnabled(on);
+        switchMdns.setEnabled(on);
         spinnerSampleRate.setEnabled(on);
         spinnerChannels.setEnabled(on);
         spinnerEncoding.setEnabled(on);
@@ -1203,6 +1313,8 @@ public class MainActivity extends AppCompatActivity {
         spinnerAuthMode.setEnabled(on);
         spinnerAuthModeSimple.setEnabled(on);
         spinnerResolution.setEnabled(on);
+        spinnerVideoCodec.setEnabled(on);
+        spinnerAudioCodec.setEnabled(on);
         btnPinRegen.setEnabled(on);
         btnPinRegenSimple.setEnabled(on);
         btnBasicRegen.setEnabled(on);
@@ -1213,6 +1325,7 @@ public class MainActivity extends AppCompatActivity {
             b.setEnabled(on);
         editBasicUser.setEnabled(on);
         editBasicPass.setEnabled(on);
+        refreshCodecViews();
     }
 
     private void showErrorDialog(ErrorReporter.AppError error) {
@@ -1224,13 +1337,13 @@ public class MainActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
             .setTitle(error.source.label + ": " + error.level.name())
             .setMessage(body)
-            .setPositiveButton("Dismiss", null)
-            .setNegativeButton("Copy", (d, w) -> {
+            .setPositiveButton(R.string.dismiss, null)
+            .setNegativeButton(R.string.copy, (d, w) -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("Miroir error", copyText));
-                Toast.makeText(this, "Copied to clipboard", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
             })
-            .setNeutralButton("Stop Stream", (d, w) -> { if (isStreaming) stopStreaming(); })
+            .setNeutralButton(R.string.stop_stream, (d, w) -> { if (isStreaming) stopStreaming(); })
             .show();
     }
 

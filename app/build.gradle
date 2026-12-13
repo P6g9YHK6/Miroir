@@ -70,10 +70,6 @@ android {
         includeInBundle false
     }
 
-    lint {
-        disable 'HardcodedText', 'SetTextI18n'
-    }
-
     testOptions {
         unitTests {
             includeAndroidResources = true

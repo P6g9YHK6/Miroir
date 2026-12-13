@@ -21,14 +21,14 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="SCAN TO WATCH"
+            android:text="@string/qr_title"
             android:textColor="?attr/appTextMuted"
             android:textSize="11sp"
             android:letterSpacing="0.15"/>
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Open the stream on another device"
+            android:text="@string/qr_subtitle"
             android:textColor="?attr/appText"
             android:textSize="17sp"
             android:textStyle="bold"
@@ -49,7 +49,7 @@
                 android:layout_height="232dp"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
-                android:contentDescription="QR code of the stream address"/>
+                android:contentDescription="@string/qr_image_desc"/>
         </androidx.cardview.widget.CardView>
 
         <TextView
@@ -67,7 +67,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Both devices need to be on the same network. Tap the address to copy it."
+            android:text="@string/qr_hint"
             android:textColor="?attr/appTextMuted"
             android:textSize="12sp"
             android:gravity="center"
@@ -84,14 +84,14 @@
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Close"
+                android:text="@string/close"
                 android:textColor="?attr/appText"/>
             <Button
                 android:id="@+id/btn_qr_share"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="Share"
+                android:text="@string/share"
                 android:textColor="?attr/appOnPrimary"
                 android:backgroundTint="?attr/appPrimary"
                 android:stateListAnimator="@null"/>

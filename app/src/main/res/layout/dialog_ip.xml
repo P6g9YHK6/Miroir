@@ -21,7 +21,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="STREAM ADDRESS"
+            android:text="@string/ip_dialog_title"
             android:textColor="?attr/appTextMuted"
             android:textSize="11sp"
             android:letterSpacing="0.15"/>
@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_marginEnd="8dp"
-            android:text="Choose the address other devices should use"
+            android:text="@string/ip_dialog_subtitle"
             android:textColor="?attr/appText"
             android:textSize="17sp"
             android:textStyle="bold"
@@ -53,7 +53,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_marginEnd="8dp"
-            android:text="Pick the one on the same network as the viewing device."
+            android:text="@string/ip_dialog_hint"
             android:textColor="?attr/appTextMuted"
             android:textSize="12sp"
             android:layout_marginTop="12dp"/>
@@ -65,7 +65,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="end"
             android:layout_marginTop="8dp"
-            android:text="Close"
+            android:text="@string/close"
             android:textColor="?attr/appText"/>
     </LinearLayout>
 </androidx.cardview.widget.CardView>

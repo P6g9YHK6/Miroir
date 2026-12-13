@@ -35,11 +35,16 @@ Stream your Android screen to any browser on your local Wi-Fi. No accounts, no c
 ## Features
 
 - **Video and audio** in any browser, no plugins (audio needs Android 10+)
+- **Optional H.264 and Opus** for much less Wi-Fi traffic, with MJPEG and PCM still the default
 - **Presets**: Presentation, Gaming, Dashboard and Low Bandwidth
-- **Tunable**: 5 to 60 fps, 480p to 1080p, JPEG quality, audio format, port
+- **Tunable**: 5 to 60 fps, 480p to 1080p, quality or bitrate, audio format, port
+- **Pause** from the app or the notification: viewers see a "Paused" card, never your screen
+- **Find it as `miroir.local`** on the network, no IP to type
 - **Optional PIN or Basic Auth**, and HTTPS with a self-signed or your own certificate
 - **Follows rotation and foldables**, restarts and reconnects on its own
-- **Launcher shortcuts** to start, stop or pick a preset (also usable from ADB)
+- **Quick Settings tile** and **launcher shortcuts** to start, stop or pick a preset (also usable from ADB)
+- **A viewer that gets out of the way**: controls hide while you watch; snapshot, fullscreen and mute with S, F and M
+- **14 languages**: the viewer page uses the phone's language, and each viewer can pick another
 - **Light on the battery**: only encodes while someone is watching
 - **Local only**: no internet needed
 
@@ -59,13 +64,26 @@ Miroir just runs a small HTTP server on the phone. If a device can open a web pa
 
 1. Open **Miroir** and pick a preset (or tweak the settings)
 2. Tap **Start Streaming** and accept the screen capture prompt
-3. Open the URL it shows, e.g. `http://192.168.1.42:8080`, in a browser on the same Wi-Fi
+3. Open the URL it shows, e.g. `http://192.168.1.42:8080`, in a browser on the same Wi-Fi. Most computers and phones also find it at `http://miroir.local:8080` (the address list in the app shows the exact name)
 
 Requires Android 6.0+.
 
+### Codecs
+
+**Advanced → Video codec** and **Audio codec** switch from MJPEG and PCM, which play everywhere, to H.264 and Opus, which need a fraction of the bandwidth. The viewer page picks whatever the phone sends.
+
+| Mode | Endpoints | Plays in |
+| --- | --- | --- |
+| MJPEG (default) | `/stream` | Any browser, VLC, Home Assistant and other MJPEG tools |
+| H.264 | `/video.mp4` (fragmented MP4) | Browsers with Media Source Extensions: Chrome, Edge, Firefox, Safari (iPhone: iOS 17.1+) |
+| PCM (default) | `/audio` (raw, format in `X-Audio-*` headers) | Any browser with Web Audio |
+| Opus | `/audio.webm`, plus `/audio` as a fallback | Chrome, Edge, Firefox |
+
+In H.264 mode `/stream` answers 503, since the screen goes straight into the hardware encoder. If the phone has no H.264 or Opus encoder, the session falls back to MJPEG or PCM and says so in the diagnostics.
+
 ### Your own certificate
 
-With HTTPS on, **Advanced → Certificate → Import .p12 / .pfx** makes browsers trust the stream. The certificate must cover the address viewers open (a local host name or the phone's IP).
+With HTTPS on, **Advanced → Certificate → Import .p12 / .pfx** makes browsers trust the stream. The certificate must cover the address viewers open: `miroir.local` is the easiest, since it doesn't change with the phone's IP.
 
 ```bash
 openssl pkcs12 -export -in cert.pem -inkey key.pem -out miroir.p12   # add -legacy for Android 9 and older
@@ -120,6 +138,7 @@ CI runs both on every push (the device test on emulators), and a `v*` tag publis
 | `INTERNET` | Serve the stream on the local network |
 | `RECORD_AUDIO` | Audio capture (Android 10+, optional) |
 | `ACCESS_WIFI_STATE` | Read the local IP for the stream URL |
+| `CHANGE_WIFI_MULTICAST_STATE` | Answer `miroir.local` lookups (can be turned off in Advanced) |
 | `POST_NOTIFICATIONS` | Error notifications (Android 13+) |
 
 ---
@@ -129,6 +148,8 @@ CI runs both on every push (the device test on emulators), and a `v*` tag publis
 - The built-in self-signed certificate always gets a browser warning; import your own to avoid it
 - Some browsers need a tap before they play audio
 - A VPN on the phone blocks local viewers; exclude Miroir in the VPN app (the app warns about it)
+- Some Android and car browsers don't resolve `.local` names; use the IP address there
+- The viewer's "Keep this screen on" option needs HTTPS (or localhost), as browsers only allow it on secure pages
 
 ## Contributing
 

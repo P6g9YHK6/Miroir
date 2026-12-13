@@ -48,7 +48,7 @@
             android:layout_marginStart="8dp"
             android:src="@drawable/ic_check"
             app:tint="?attr/appPrimary"
-            android:contentDescription="Current address"
+            android:contentDescription="@string/ip_current_desc"
             android:visibility="invisible"/>
     </LinearLayout>
 </androidx.cardview.widget.CardView>

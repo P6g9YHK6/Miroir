@@ -32,7 +32,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Miroir"
+                android:text="@string/app_name"
                 android:textColor="?attr/appText"
                 android:textSize="26sp"
                 android:textStyle="bold"/>
@@ -41,7 +41,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="8dp"
-                android:text="Voilà, your screen is everywhere."
+                android:text="@string/tagline"
                 android:textColor="?attr/appTextMuted"
                 android:textSize="13sp"
                 android:maxLines="2"
@@ -55,7 +55,7 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_theme"
                 app:tint="?attr/appTextMuted"
-                android:contentDescription="Theme"
+                android:contentDescription="@string/theme"
                 android:background="?attr/selectableItemBackgroundBorderless"/>
         </LinearLayout>
 
@@ -75,7 +75,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="STATUS"
+                    android:text="@string/status_label"
                     android:textColor="?attr/appTextMuted"
                     android:textSize="11sp"
                     android:letterSpacing="0.15"/>
@@ -83,7 +83,7 @@
                     android:id="@+id/tv_status"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="STOPPED"
+                    tools:text="STOPPED"
                     android:textColor="?attr/appTextMuted"
                     android:textSize="20sp"
                     android:textStyle="bold"
@@ -92,7 +92,7 @@
                     android:id="@+id/tv_url_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="OPEN IN BROWSER"
+                    android:text="@string/url_label"
                     android:textColor="?attr/appTextMuted"
                     android:textSize="11sp"
                     android:letterSpacing="0.15"
@@ -110,7 +110,6 @@
                         android:layout_height="48dp"
                         android:layout_weight="1"
                         android:gravity="center_vertical"
-                        android:text=""
                         android:textColor="?attr/appPrimary"
                         android:textSize="17sp"
                         android:maxLines="1"
@@ -131,7 +130,7 @@
                         android:layout_height="48dp"
                         android:src="@android:drawable/arrow_down_float"
                         app:tint="?attr/appText"
-                        android:contentDescription="Select IP address"
+                        android:contentDescription="@string/select_ip_desc"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:visibility="gone"/>
                     <ImageButton
@@ -140,7 +139,7 @@
                         android:layout_height="48dp"
                         android:src="@drawable/ic_qr_code"
                         app:tint="?attr/appText"
-                        android:contentDescription="Show QR code"
+                        android:contentDescription="@string/show_qr_desc"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:visibility="gone"/>
                 </LinearLayout>
@@ -148,7 +147,7 @@
                     android:id="@+id/tv_url_hint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tap to share  /  Long-press to open in browser"
+                    android:text="@string/url_hint"
                     android:textColor="?attr/appTextHint"
                     android:textSize="11sp"
                     android:layout_marginTop="2dp"
@@ -167,7 +166,7 @@
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="SIMPLE"
+                android:text="@string/tab_simple"
                 android:textColor="?attr/appOnPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -181,7 +180,7 @@
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="ADVANCED"
+                android:text="@string/tab_advanced"
                 android:textColor="?attr/appText"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -192,18 +191,37 @@
                 android:ellipsize="end"/>
         </LinearLayout>
 
-        <!-- Start / Stop button -->
-        <Button
-            android:id="@+id/btn_toggle"
+        <!-- Start / Stop button, and Pause while live -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="Start Streaming"
-            android:textColor="?attr/appOnPrimary"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:backgroundTint="?attr/appPrimary"
-            android:stateListAnimator="@null"
-            android:layout_marginBottom="16dp"/>
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="16dp">
+            <Button
+                android:id="@+id/btn_toggle"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_weight="1"
+                android:text="@string/start_streaming"
+                android:textColor="?attr/appOnPrimary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:backgroundTint="?attr/appPrimary"
+                android:stateListAnimator="@null"/>
+            <Button
+                android:id="@+id/btn_pause"
+                android:layout_width="wrap_content"
+                android:layout_height="56dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="104dp"
+                android:text="@string/pause"
+                android:textColor="?attr/appText"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:backgroundTint="?attr/appSurfaceAlt"
+                android:stateListAnimator="@null"
+                android:visibility="gone"/>
+        </LinearLayout>
 
         <!-- Simple tab content: Profiles + Auth -->
         <LinearLayout
@@ -215,7 +233,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PRESETS"
+                android:text="@string/presets"
                 android:textColor="?attr/appTextMuted"
                 android:textSize="11sp"
                 android:letterSpacing="0.15"
@@ -229,7 +247,7 @@
                 <Button
                     android:id="@+id/btn_preset_presentation"
                     android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
-                    android:layout_marginEnd="4dp" android:text="Presentation" android:textColor="?attr/appText"
+                    android:layout_marginEnd="4dp" android:text="@string/preset_presentation" android:textColor="?attr/appText"
                     android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
                     android:minWidth="0dp" android:letterSpacing="0"
                     android:backgroundTint="?attr/appSurfaceAlt"
@@ -240,7 +258,7 @@
                 <Button
                     android:id="@+id/btn_preset_gaming"
                     android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
-                    android:layout_marginEnd="4dp" android:text="Gaming" android:textColor="?attr/appText"
+                    android:layout_marginEnd="4dp" android:text="@string/preset_gaming" android:textColor="?attr/appText"
                     android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
                     android:minWidth="0dp" android:letterSpacing="0"
                     android:backgroundTint="?attr/appSurfaceAlt"
@@ -251,7 +269,7 @@
                 <Button
                     android:id="@+id/btn_preset_dashboard"
                     android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
-                    android:layout_marginEnd="4dp" android:text="Dashboard" android:textColor="?attr/appText"
+                    android:layout_marginEnd="4dp" android:text="@string/preset_dashboard" android:textColor="?attr/appText"
                     android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
                     android:minWidth="0dp" android:letterSpacing="0"
                     android:backgroundTint="?attr/appSurfaceAlt"
@@ -262,7 +280,7 @@
                 <Button
                     android:id="@+id/btn_preset_low_bandwidth"
                     android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
-                    android:text="Low BW" android:textColor="?attr/appText"
+                    android:text="@string/preset_low_bw" android:textColor="?attr/appText"
                     android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
                     android:minWidth="0dp" android:letterSpacing="0"
                     android:backgroundTint="?attr/appSurfaceAlt"
@@ -299,14 +317,14 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="AUTHENTICATION"
+                            android:text="@string/auth_label"
                             android:textColor="?attr/appTextMuted"
                             android:textSize="11sp"
                             android:letterSpacing="0.15"/>
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Off by default, anyone on the network can view"
+                            android:text="@string/auth_hint"
                             android:textColor="?attr/appTextHint"
                             android:textSize="11sp"
                             android:layout_marginTop="2dp"/>
@@ -335,7 +353,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="PIN"
+                            android:text="@string/pin_label"
                             android:textColor="?attr/appTextMuted"
                             android:textSize="11sp"
                             android:letterSpacing="0.15"/>
@@ -343,7 +361,7 @@
                             android:id="@+id/tv_pin_simple"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="000000"
+                            tools:text="000000"
                             android:textColor="?attr/appPrimary"
                             android:textSize="18sp"
                             android:fontFamily="monospace"
@@ -354,7 +372,7 @@
                         android:id="@+id/btn_pin_regen_simple"
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
-                        android:text="Regenerate"
+                        android:text="@string/regenerate"
                         android:textColor="?attr/appText"
                         android:textSize="12sp"
                         android:stateListAnimator="@null"
@@ -377,7 +395,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="USERNAME"
+                            android:text="@string/username_label"
                             android:textColor="?attr/appTextMuted"
                             android:textSize="11sp"
                             android:letterSpacing="0.15"/>
@@ -386,7 +404,7 @@
                             android:layout_width="140dp"
                             android:layout_height="wrap_content"
                             android:inputType="text"
-                            android:text="viewer"
+                            tools:text="viewer"
                             android:textColor="?attr/appText"
                             android:textSize="14sp"
                             android:fontFamily="monospace"
@@ -405,7 +423,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="PASSWORD"
+                            android:text="@string/password_label"
                             android:textColor="?attr/appTextMuted"
                             android:textSize="11sp"
                             android:letterSpacing="0.15"/>
@@ -426,7 +444,7 @@
                         android:id="@+id/btn_basic_regen_simple"
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
-                        android:text="Regenerate password"
+                        android:text="@string/regenerate_password"
                         android:textColor="?attr/appText"
                         android:textSize="12sp"
                         android:stateListAnimator="@null"
@@ -463,7 +481,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="FRAME RATE"
+                        android:text="@string/frame_rate_label"
                         android:textColor="?attr/appTextMuted"
                         android:textSize="11sp"
                         android:letterSpacing="0.15"/>
@@ -471,7 +489,7 @@
                         android:id="@+id/tv_fps_label"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="24 fps"
+                        tools:text="24 fps"
                         android:textColor="?attr/appPrimary"
                         android:textSize="14sp"
                         android:textStyle="bold"
@@ -485,32 +503,32 @@
                         android:weightSum="6">
                         <Button android:id="@+id/btn_fps_5"
                             android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:layout_marginEnd="4dp" android:text="5" android:textColor="?attr/appText"
+                            android:layout_marginEnd="4dp" android:text="@string/fps_5" android:textColor="?attr/appText"
                             android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
                             android:backgroundTint="?attr/appSurfaceAlt"/>
                         <Button android:id="@+id/btn_fps_10"
                             android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:layout_marginEnd="4dp" android:text="10" android:textColor="?attr/appText"
+                            android:layout_marginEnd="4dp" android:text="@string/fps_10" android:textColor="?attr/appText"
                             android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
                             android:backgroundTint="?attr/appSurfaceAlt"/>
                         <Button android:id="@+id/btn_fps_15"
                             android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:layout_marginEnd="4dp" android:text="15" android:textColor="?attr/appText"
+                            android:layout_marginEnd="4dp" android:text="@string/fps_15" android:textColor="?attr/appText"
                             android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
                             android:backgroundTint="?attr/appSurfaceAlt"/>
                         <Button android:id="@+id/btn_fps_24"
                             android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:layout_marginEnd="4dp" android:text="24" android:textColor="?attr/appText"
+                            android:layout_marginEnd="4dp" android:text="@string/fps_24" android:textColor="?attr/appText"
                             android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
                             android:backgroundTint="?attr/appSurfaceAlt"/>
                         <Button android:id="@+id/btn_fps_30"
                             android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:layout_marginEnd="4dp" android:text="30" android:textColor="?attr/appText"
+                            android:layout_marginEnd="4dp" android:text="@string/fps_30" android:textColor="?attr/appText"
                             android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
                             android:backgroundTint="?attr/appSurfaceAlt"/>
                         <Button android:id="@+id/btn_fps_60"
                             android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:text="60" android:textColor="?attr/appText"
+                            android:text="@string/fps_60" android:textColor="?attr/appText"
                             android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
                             android:backgroundTint="?attr/appSurfaceAlt"/>
                     </LinearLayout>
@@ -533,7 +551,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="VIDEO SETTINGS"
+                        android:text="@string/video_settings"
                         android:textColor="?attr/appTextMuted"
                         android:textSize="11sp"
                         android:letterSpacing="0.15"/>
@@ -541,7 +559,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="RESOLUTION"
+                        android:text="@string/resolution_label"
                         android:textColor="?attr/appTextMuted"
                         android:textSize="11sp"
                         android:letterSpacing="0.15"/>
@@ -552,6 +570,29 @@
                         android:layout_marginTop="4dp"
                         android:backgroundTint="?attr/appPrimary"
                         android:spinnerMode="dropdown"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/video_codec_label"
+                        android:textColor="?attr/appTextMuted"
+                        android:textSize="11sp"
+                        android:letterSpacing="0.15"/>
+                    <Spinner
+                        android:id="@+id/spinner_video_codec"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:backgroundTint="?attr/appPrimary"
+                        android:spinnerMode="dropdown"/>
+                    <TextView
+                        android:id="@+id/tv_video_codec_hint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/video_codec_hint_mjpeg"
+                        android:textColor="?attr/appTextHint"
+                        android:textSize="11sp"
+                        android:layout_marginTop="2dp"/>
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -559,10 +600,11 @@
                         android:layout_marginTop="12dp"
                         android:gravity="center_vertical">
                         <TextView
+                            android:id="@+id/tv_quality_label"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="JPEG QUALITY"
+                            android:text="@string/quality_label"
                             android:textColor="?attr/appTextMuted"
                             android:textSize="11sp"
                             android:letterSpacing="0.15"/>
@@ -570,7 +612,7 @@
                             android:id="@+id/tv_quality"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="70%"
+                            tools:text="70%"
                             android:textColor="?attr/appPrimary"
                             android:textSize="14sp"
                             android:textStyle="bold"/>
@@ -613,14 +655,14 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="STREAM AUDIO"
+                                android:text="@string/audio_label"
                                 android:textColor="?attr/appTextMuted"
                                 android:textSize="11sp"
                                 android:letterSpacing="0.15"/>
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Capture device audio (Android 10+)"
+                                android:text="@string/audio_hint"
                                 android:textColor="?attr/appTextHint"
                                 android:textSize="11sp"
                                 android:layout_marginTop="2dp"/>
@@ -650,7 +692,29 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="SAMPLE RATE"
+                            android:text="@string/audio_codec_label"
+                            android:textColor="?attr/appTextMuted"
+                            android:textSize="11sp"
+                            android:letterSpacing="0.15"/>
+                        <Spinner
+                            android:id="@+id/spinner_audio_codec"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:backgroundTint="?attr/appPrimary"
+                            android:spinnerMode="dropdown"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="12dp">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/sample_rate_label"
                             android:textColor="?attr/appTextMuted"
                             android:textSize="11sp"
                             android:letterSpacing="0.15"/>
@@ -672,7 +736,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="CHANNELS"
+                            android:text="@string/channels_label"
                             android:textColor="?attr/appTextMuted"
                             android:textSize="11sp"
                             android:letterSpacing="0.15"/>
@@ -694,7 +758,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="ENCODING"
+                            android:text="@string/encoding_label"
                             android:textColor="?attr/appTextMuted"
                             android:textSize="11sp"
                             android:letterSpacing="0.15"/>
@@ -720,14 +784,14 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="HTTP PORT"
+                                android:text="@string/port_label"
                                 android:textColor="?attr/appTextMuted"
                                 android:textSize="11sp"
                                 android:letterSpacing="0.15"/>
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="1 to 65535"
+                                android:text="@string/port_hint"
                                 android:textColor="?attr/appTextHint"
                                 android:textSize="11sp"
                                 android:layout_marginTop="2dp"/>
@@ -737,8 +801,8 @@
                             android:layout_width="90dp"
                             android:layout_height="wrap_content"
                             android:inputType="number"
-                            android:text="8080"
-                            android:hint="8080"
+                            tools:text="8080"
+                            android:hint="@string/port_default"
                             android:textColor="?attr/appText"
                             android:textColorHint="?attr/appTextMuted"
                             android:textSize="14sp"
@@ -772,14 +836,14 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="AUTO-RESTART"
+                                android:text="@string/auto_restart_label"
                                 android:textColor="?attr/appTextMuted"
                                 android:textSize="11sp"
                                 android:letterSpacing="0.15"/>
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Restart stream on client/server interruption"
+                                android:text="@string/auto_restart_hint"
                                 android:textColor="?attr/appTextHint"
                                 android:textSize="11sp"
                                 android:layout_marginTop="2dp"/>
@@ -813,20 +877,61 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="KEEP SCREEN AWAKE"
+                                android:text="@string/keep_awake_label"
                                 android:textColor="?attr/appTextMuted"
                                 android:textSize="11sp"
                                 android:letterSpacing="0.15"/>
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Stay on while streaming, release when stopped"
+                                android:text="@string/keep_awake_hint"
                                 android:textColor="?attr/appTextHint"
                                 android:textSize="11sp"
                                 android:layout_marginTop="2dp"/>
                         </LinearLayout>
                         <androidx.appcompat.widget.SwitchCompat
                             android:id="@+id/switch_keep_awake"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            app:thumbTint="?attr/appPrimary"
+                            app:trackTint="?attr/appTrack"/>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="?attr/appSurfaceAlt"
+                        android:layout_marginTop="14dp"
+                        android:layout_marginBottom="14dp"/>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/mdns_label"
+                                android:textColor="?attr/appTextMuted"
+                                android:textSize="11sp"
+                                android:letterSpacing="0.15"/>
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/mdns_hint"
+                                android:textColor="?attr/appTextHint"
+                                android:textSize="11sp"
+                                android:layout_marginTop="2dp"/>
+                        </LinearLayout>
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switch_mdns"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:checked="true"
@@ -865,14 +970,14 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="AUTHENTICATION"
+                                android:text="@string/auth_label"
                                 android:textColor="?attr/appTextMuted"
                                 android:textSize="11sp"
                                 android:letterSpacing="0.15"/>
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Off by default, anyone on the network can view"
+                                android:text="@string/auth_hint"
                                 android:textColor="?attr/appTextHint"
                                 android:textSize="11sp"
                                 android:layout_marginTop="2dp"/>
@@ -902,7 +1007,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="PIN"
+                                android:text="@string/pin_label"
                                 android:textColor="?attr/appTextMuted"
                                 android:textSize="11sp"
                                 android:letterSpacing="0.15"/>
@@ -910,7 +1015,7 @@
                                 android:id="@+id/tv_pin"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="000000"
+                                tools:text="000000"
                                 android:textColor="?attr/appPrimary"
                                 android:textSize="18sp"
                                 android:fontFamily="monospace"
@@ -921,7 +1026,7 @@
                             android:id="@+id/btn_pin_regen"
                             android:layout_width="wrap_content"
                             android:layout_height="36dp"
-                            android:text="Regenerate"
+                            android:text="@string/regenerate"
                             android:textColor="?attr/appText"
                             android:textSize="12sp"
                             android:stateListAnimator="@null"
@@ -945,7 +1050,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="USERNAME"
+                                android:text="@string/username_label"
                                 android:textColor="?attr/appTextMuted"
                                 android:textSize="11sp"
                                 android:letterSpacing="0.15"/>
@@ -954,7 +1059,7 @@
                                 android:layout_width="140dp"
                                 android:layout_height="wrap_content"
                                 android:inputType="text"
-                                android:text="viewer"
+                                tools:text="viewer"
                                 android:textColor="?attr/appText"
                                 android:textSize="14sp"
                                 android:fontFamily="monospace"
@@ -973,7 +1078,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="PASSWORD"
+                                android:text="@string/password_label"
                                 android:textColor="?attr/appTextMuted"
                                 android:textSize="11sp"
                                 android:letterSpacing="0.15"/>
@@ -994,7 +1099,7 @@
                             android:id="@+id/btn_basic_regen"
                             android:layout_width="wrap_content"
                             android:layout_height="36dp"
-                            android:text="Regenerate password"
+                            android:text="@string/regenerate_password"
                             android:textColor="?attr/appText"
                             android:textSize="12sp"
                             android:stateListAnimator="@null"
@@ -1023,14 +1128,14 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="HTTPS"
+                                android:text="@string/https_label"
                                 android:textColor="?attr/appTextMuted"
                                 android:textSize="11sp"
                                 android:letterSpacing="0.15"/>
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Encrypts the stream. Import your own certificate to avoid browser warnings"
+                                android:text="@string/https_hint"
                                 android:textColor="?attr/appTextHint"
                                 android:textSize="11sp"
                                 android:layout_marginTop="2dp"/>
@@ -1055,7 +1160,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="CERTIFICATE"
+                            android:text="@string/cert_label"
                             android:textColor="?attr/appTextMuted"
                             android:textSize="11sp"
                             android:letterSpacing="0.15"/>
@@ -1064,7 +1169,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Self-signed, generated on this phone"
+                            android:text="@string/cert_self_signed_short"
                             android:textColor="?attr/appText"
                             android:textSize="13sp"/>
                         <LinearLayout
@@ -1078,7 +1183,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="36dp"
                                 android:layout_marginEnd="8dp"
-                                android:text="Remove"
+                                android:text="@string/remove"
                                 android:textColor="?attr/appText"
                                 android:textSize="12sp"
                                 android:stateListAnimator="@null"
@@ -1088,7 +1193,7 @@
                                 android:id="@+id/btn_cert_import"
                                 android:layout_width="wrap_content"
                                 android:layout_height="36dp"
-                                android:text="Import .p12 / .pfx"
+                                android:text="@string/cert_import"
                                 android:textColor="?attr/appText"
                                 android:textSize="12sp"
                                 android:stateListAnimator="@null"
@@ -1122,14 +1227,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="6dp"
-                android:text="·"
+                android:text="@string/separator_dot"
                 android:textColor="?attr/appTextMuted"
                 android:textSize="11sp"/>
             <TextView
                 android:id="@+id/tv_github"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="GitHub"
+                android:text="@string/github"
                 android:textColor="?attr/appPrimary"
                 android:textSize="11sp"
                 android:background="?attr/selectableItemBackground"/>

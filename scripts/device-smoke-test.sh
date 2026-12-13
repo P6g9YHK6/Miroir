@@ -149,6 +149,7 @@ shot 1-streaming
 code=$(curl -s -m 5 -o "$TMP/page.html" -w '%{http_code}' "$BASE/") || true
 [ "$code" = 200 ] || fail "viewer page returned $code"
 grep -q "<title>Miroir</title>" "$TMP/page.html" || fail "viewer page has unexpected content"
+! grep -q "{{" "$TMP/page.html" || fail "viewer page has unfilled placeholders"
 keep "$TMP/page.html" viewer.html
 pass "viewer page served"
 
@@ -167,6 +168,12 @@ pass "SSE sends session and heartbeat"
 
 code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/audio") || true
 case "$code" in 200|000|501|503) pass "audio endpoint answers ($code)";; *) fail "audio returned $code";; esac
+
+# The new codecs are opt-in: a default session is MJPEG and PCM
+grep -q '"video":"mjpeg"' "$TMP/events.txt" || fail "default session isn't MJPEG"
+code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/video.mp4") || true
+[ "$code" = 503 ] || fail "/video.mp4 returned $code in MJPEG mode, expected 503"
+pass "default session stays MJPEG (/video.mp4 is off)"
 
 browser_shot browser
 
@@ -209,6 +216,55 @@ sleep 2
 shot 5-stopped
 if curl -s -m 2 -o /dev/null "$BASE/"; then fail "server still up after STOP_STREAM"; fi
 pass "STOP_STREAM shuts the server down"
+
+# Second session with the opt-in codecs, saved the way the app saves them
+adb shell am force-stop "$PKG"
+adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cat > shared_prefs/miroir_settings.xml'" <<'PREFS'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="video_codec">h264</string>
+    <string name="audio_codec">opus</string>
+</map>
+PREFS
+adb shell am start -W -n "$PKG/$ACT" -a com.miroir.START_STREAM >/dev/null
+for _ in $(seq 1 30); do
+    curl -s -m 2 -o /dev/null "$BASE/" && break
+    sleep 1
+done
+curl -s -N -m 4 "$BASE/events" > "$TMP/events-h264.txt" || true
+if grep -q '"video":"h264"' "$TMP/events-h264.txt"; then
+    curl -s -m 6 "$BASE/video.mp4" -o "$TMP/video.mp4" || true
+    keep "$TMP/video.mp4" video.mp4
+    boxes=$(python3 - "$TMP/video.mp4" <<'PY'
+import struct, sys
+d = open(sys.argv[1], 'rb').read()
+i, types = 0, []
+while i + 8 <= len(d) and len(types) < 4:
+    size = struct.unpack('>I', d[i:i + 4])[0]
+    types.append(d[i + 4:i + 8].decode('latin-1'))
+    if size < 8: break
+    i += size
+print(' '.join(types))
+PY
+)
+    [[ "$boxes" == "ftyp moov moof mdat"* ]] || fail "H.264 stream starts with '$boxes', expected ftyp moov moof mdat"
+    code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/stream") || true
+    [ "$code" = 503 ] || fail "/stream returned $code in H.264 mode, expected 503"
+    pass "H.264 session sends fragmented MP4 ($boxes)"
+else
+    # The phone's encoder refused: the session must have fallen back to MJPEG
+    grep -q '"video":"mjpeg"' "$TMP/events-h264.txt" || fail "no session after asking for H.264"
+    echo "     no H.264 encoder on this device, fell back to MJPEG"
+fi
+if grep -q '"audio":"opus"' "$TMP/events-h264.txt"; then
+    curl -s -m 3 "$BASE/audio.webm" -o "$TMP/audio.webm" || true
+    [ "$(head -c 4 "$TMP/audio.webm" | od -An -tx1 | tr -d ' ')" = 1a45dfa3 ] || fail "Opus stream isn't WebM"
+    pass "Opus session sends WebM"
+else
+    echo "     Opus not active (no encoder or no audio capture on this device)"
+fi
+adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
+sleep 2
 
 if adb logcat -d -b crash | grep -q "$PKG"; then fail "app crashed during the run"; fi
 pass "no crashes"

@@ -83,6 +83,9 @@ public class MiroirService extends Service {
     public static final String ACTION_START      = "ACTION_START";
     public static final String ACTION_STOP       = "ACTION_STOP";
     public static final String ACTION_STOPPED    = "com.miroir.ACTION_STOPPED";
+    public static final String ACTION_PAUSE      = "com.miroir.ACTION_PAUSE";
+    public static final String ACTION_RESUME     = "com.miroir.ACTION_RESUME";
+    public static final String ACTION_PAUSE_CHANGED = "com.miroir.ACTION_PAUSE_CHANGED";
     public static final String EXTRA_USER_STOP   = "EXTRA_USER_STOP";
     public static final String EXTRA_RESULT_CODE = "EXTRA_RESULT_CODE";
     public static final String EXTRA_DATA        = "EXTRA_DATA";
@@ -100,6 +103,12 @@ public class MiroirService extends Service {
     public static final String EXTRA_HTTPS       = "EXTRA_HTTPS";
     public static final String EXTRA_HTTPS_USER_CERT = "EXTRA_HTTPS_USER_CERT";
     public static final String EXTRA_KEEP_AWAKE  = "EXTRA_KEEP_AWAKE";
+    public static final String EXTRA_MDNS        = "EXTRA_MDNS";
+    public static final String EXTRA_VIDEO_CODEC = "EXTRA_VIDEO_CODEC";
+    public static final String EXTRA_AUDIO_CODEC = "EXTRA_AUDIO_CODEC";
+
+    public static final String CODEC_MJPEG = "mjpeg", CODEC_H264 = "h264";
+    public static final String CODEC_PCM   = "pcm",   CODEC_OPUS = "opus";
 
     public static final String EXTRA_MAX_WIDTH  = "EXTRA_MAX_WIDTH";
     public static final String EXTRA_MAX_HEIGHT = "EXTRA_MAX_HEIGHT";
@@ -114,6 +123,12 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  audioEnabled    = new AtomicBoolean(true);
     private static final AtomicBoolean  httpsEnabled    = new AtomicBoolean(false);
     private static final AtomicBoolean  httpsUserCert   = new AtomicBoolean(false);
+    private static final AtomicBoolean  mdnsEnabled     = new AtomicBoolean(true);
+    // Privacy pause: viewers get a "Paused" card and no audio until resumed
+    private static final AtomicBoolean  paused          = new AtomicBoolean(false);
+    // Opt-in codecs; /stream (MJPEG) and /audio (PCM) stay the defaults
+    private static final AtomicReference<String> videoCodec = new AtomicReference<>(CODEC_MJPEG);
+    private static final AtomicReference<String> audioCodec = new AtomicReference<>(CODEC_PCM);
     private static final AtomicInteger  audioSampleRate = new AtomicInteger(44100);
     private static final AtomicInteger  audioChannels   = new AtomicInteger(2);
     private static final AtomicInteger  audioEncoding   = new AtomicInteger(android.media.AudioFormat.ENCODING_PCM_16BIT);
@@ -147,10 +162,23 @@ public class MiroirService extends Service {
     private Thread          audioThread;
     private ServerSocket    serverSocket;
     private Thread          serverThread;
+    private MdnsResponder   mdns;
+    // H.264 session: the virtual display draws into the encoder instead of the ImageReader
+    private volatile boolean      sessionH264;
+    private volatile H264Streamer h264;
+    private volatile OpusStreamer opus;
+    private final FanOut videoFanOut = new FanOut(90, needKeyframe -> {
+        H264Streamer s = h264;
+        if (needKeyframe && s != null) s.requestKeyframe();
+        updateNotification();
+    });
+    private final FanOut audioFanOut = new FanOut(150, null);
     private volatile boolean running = false;
     // Lets a newly created MainActivity see that a stream is already running
     private static volatile boolean streamActive = false;
     private volatile int    currentAudioBits = 16;
+    private volatile int    currentAudioRate = 44100;
+    private volatile ViewerPage viewerPage;
 
     private int    capWidth, capHeight, capDpi;
     private int    savedResultCode;
@@ -170,6 +198,12 @@ public class MiroirService extends Service {
 
     private ExecutorService     rebuildExecutor;
     private ExecutorService     captureExecutor;
+    // Events can be pushed from any thread, the main one included, which mustn't touch sockets
+    private final ExecutorService sseWriter = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "SseWriter");
+        t.setDaemon(true);
+        return t;
+    });
     private final AtomicBoolean rebuildPending = new AtomicBoolean(false);
     private volatile int        lastKnownW = 0, lastKnownH = 0;
     private DisplayManager      displayManager;
@@ -235,6 +269,7 @@ public class MiroirService extends Service {
     public static void setHttpsEnabled(boolean on)  { httpsEnabled.set(on); }
     public static boolean isStreamActive()          { return streamActive; }
     public static boolean isHttpsEnabled()          { return httpsEnabled.get(); }
+    public static boolean isPaused()                { return paused.get(); }
     public static void setAudioSampleRate(int sr)   { audioSampleRate.set(sr); }
     public static void setAudioChannels(int ch)     { audioChannels.set(ch); }
     public static void setAudioEncoding(int enc)    { audioEncoding.set(enc); }
@@ -282,6 +317,12 @@ public class MiroirService extends Service {
             return START_NOT_STICKY;
         }
 
+        if (ACTION_PAUSE.equals(action) || ACTION_RESUME.equals(action)) {
+            // Only meaningful for a running session; otherwise leave the service alone
+            if (running) setPaused(ACTION_PAUSE.equals(action));
+            return START_NOT_STICKY;
+        }
+
         startForeground(NOTIFICATION_ID, buildNotification(savedPort > 0 ? savedPort : 8080));
 
         if (intent == null) {
@@ -304,6 +345,9 @@ public class MiroirService extends Service {
             audioEnabled.set(intent.getBooleanExtra(EXTRA_AUDIO, true));
             httpsEnabled.set(intent.getBooleanExtra(EXTRA_HTTPS, false));
             httpsUserCert.set(intent.getBooleanExtra(EXTRA_HTTPS_USER_CERT, false));
+            mdnsEnabled.set(intent.getBooleanExtra(EXTRA_MDNS, true));
+            videoCodec.set(CODEC_H264.equals(intent.getStringExtra(EXTRA_VIDEO_CODEC)) ? CODEC_H264 : CODEC_MJPEG);
+            audioCodec.set(CODEC_OPUS.equals(intent.getStringExtra(EXTRA_AUDIO_CODEC)) ? CODEC_OPUS : CODEC_PCM);
             audioSampleRate.set(intent.getIntExtra(EXTRA_AUDIO_SR, 44100));
             audioChannels.set(intent.getIntExtra(EXTRA_AUDIO_CH, 2));
             audioEncoding.set(intent.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
@@ -343,7 +387,10 @@ public class MiroirService extends Service {
         if (keepAwake) acquireWakeLock();
         running = true;
         streamActive = true;
+        // The tile class can't even load before Android 7, so check here rather than inside it
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) MiroirTileService.requestUpdate(this);
         int sid = sessionId.incrementAndGet();
+        sessionH264 = CODEC_H264.equals(videoCodec.get());
         encodeScheduled = false;
         lastEncodeMs    = 0;
 
@@ -408,6 +455,10 @@ public class MiroirService extends Service {
             ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
                 "HTTP server failed to start on port " + port + ": " + e.getMessage(), e);
         }
+        if (mdnsEnabled.get()) {
+            mdns = new MdnsResponder(this, "miroir", port, httpsEnabled.get());
+            mdns.start();
+        }
 
         if (audioEnabled.get() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startAudioCapture();
@@ -416,9 +467,48 @@ public class MiroirService extends Service {
                 "Audio requires Android 10+ (current API=" + Build.VERSION.SDK_INT + ")");
         }
 
-        pushSseEvent("{\"type\":\"session\",\"id\":" + sid + ",\"w\":" + capWidth + ",\"h\":" + capHeight + "}");
+        pushSseEvent(sessionJson(sid));
         ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE,
-            "Session " + sid + ": " + capWidth + "x" + capHeight + " @" + targetFps.get() + "fps");
+            "Session " + sid + ": " + capWidth + "x" + capHeight + " @" + targetFps.get() + "fps"
+                + (sessionH264 ? " H.264" : " MJPEG") + (opus != null ? ", Opus" : ""));
+    }
+
+    /** Session details for the viewer page, including which endpoints to use. */
+    private String sessionJson(int sid) {
+        return "{\"type\":\"session\",\"id\":" + sid + ",\"w\":" + streamWidth.get() + ",\"h\":" + streamHeight.get()
+            + ",\"video\":\"" + (sessionH264 ? CODEC_H264 : CODEC_MJPEG) + "\""
+            + ",\"audio\":\"" + (opus != null ? CODEC_OPUS : audioRecord != null ? CODEC_PCM : "none") + "\"}";
+    }
+
+    int viewerCount() { return videoClients.size() + videoFanOut.size(); }
+
+    /** Starts the H.264 encoder at the capture size. Frames are held back while paused. */
+    private void startH264(int w, int h) throws Exception {
+        int fps = targetFps.get();
+        H264Streamer s = new H264Streamer(w, h, fps, H264Streamer.bitrateFor(w, h, fps, jpegQuality.get()),
+            (fragment, key) -> {
+                if (paused.get()) return;
+                framesEncoded.incrementAndGet();
+                videoFanOut.publish(fragment, key);
+            });
+        s.start();
+        h264 = s;
+    }
+
+    private void stopH264() {
+        H264Streamer s = h264;
+        h264 = null;
+        if (s != null) s.stop();
+        // Viewers reconnect and get the init segment for the new size
+        videoFanOut.closeAll();
+    }
+
+    /** The surface the virtual display draws into for this session. */
+    private android.view.Surface captureSurface() {
+        H264Streamer s = h264;
+        if (s != null) return s.surface();
+        ImageReader r = imageReader;
+        return r != null ? r.getSurface() : null;
     }
 
     private void safeRebuild(int newRawW, int newRawH) {
@@ -465,6 +555,7 @@ public class MiroirService extends Service {
                     imageReader = null;
                 }
             }
+            if (sessionH264) stopH264();
 
             Display display = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
             if (display == null) {
@@ -483,13 +574,26 @@ public class MiroirService extends Service {
             final int lH   = capHeight;
             final int lDpi = capDpi;
 
-            imageReader = createImageReader(lW, lH);
+            if (sessionH264) {
+                try {
+                    startH264(lW, lH);
+                } catch (Exception e) {
+                    ErrorReporter.get().error(ErrorReporter.Source.IMAGE_ENCODE,
+                        "H.264 encoder failed after the display changed: " + e.getMessage(), e);
+                    stopCapture();
+                    stopSelf();
+                    return;
+                }
+            } else {
+                imageReader = createImageReader(lW, lH);
+            }
             latestFrame.set(null); // old size/orientation
+            if (paused.get() && imageHandler != null) imageHandler.post(this::publishPauseCard);
 
             if (virtualDisplay != null) {
                 try {
                     virtualDisplay.resize(lW, lH, lDpi);
-                    virtualDisplay.setSurface(imageReader.getSurface());
+                    virtualDisplay.setSurface(captureSurface());
                     pushSseEvent("{\"type\":\"orient\",\"w\":" + lW + ",\"h\":" + lH + "}");
                     ErrorReporter.get().info(ErrorReporter.Source.DISPLAY_CHANGE, "Rebuild done: " + lW + "x" + lH);
                 } catch (SecurityException se) {
@@ -555,7 +659,17 @@ public class MiroirService extends Service {
 
         streamWidth.set(capWidth);
         streamHeight.set(capHeight);
-        imageReader = createImageReader(capWidth, capHeight);
+        if (sessionH264) {
+            try {
+                startH264(capWidth, capHeight);
+            } catch (Exception e) {
+                // Some encoders reject odd sizes or are busy: MJPEG still works everywhere
+                ErrorReporter.get().error(ErrorReporter.Source.IMAGE_ENCODE,
+                    "H.264 encoder unavailable (" + e.getMessage() + "), streaming MJPEG instead", e);
+                sessionH264 = false;
+            }
+        }
+        if (!sessionH264) imageReader = createImageReader(capWidth, capHeight);
 
         ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE,
             "ImageReader: " + capWidth + "x" + capHeight + " dpi=" + capDpi);
@@ -589,9 +703,81 @@ public class MiroirService extends Service {
         return reader;
     }
 
+    private void setPaused(boolean on) {
+        if (paused.getAndSet(on) == on) return;
+        Handler h = imageHandler;
+        if (h != null) {
+            h.post(() -> {
+                dropPendingImage();
+                if (on) {
+                    publishPauseCard();
+                } else {
+                    // The card must not linger: wait for a real frame, asking for one if the screen is static
+                    latestFrame.set(null);
+                    encodePendingOrRequestFrame();
+                }
+            });
+        }
+        H264Streamer s = h264;
+        if (!on && s != null) {
+            // Frames were held back, so the next ones would reference ones viewers never got
+            videoFanOut.restartFromKeyframe();
+            s.requestKeyframe();
+        }
+        pushSseEvent("{\"type\":\"pause\",\"on\":" + on + "}");
+        updateNotification();
+        sendBroadcast(new Intent(ACTION_PAUSE_CHANGED).setPackage(getPackageName()));
+        ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE, on ? "Stream paused" : "Stream resumed");
+    }
+
+    /** Runs on imageHandler. Publishes the card MJPEG viewers see while paused, at the capture size. */
+    private void publishPauseCard() {
+        if (capWidth <= 0 || capHeight <= 0) return;
+        try {
+            byte[] jpeg = renderPauseCard(capWidth, capHeight,
+                getString(R.string.paused_title), getString(R.string.paused_subtitle));
+            if (jpeg != null) publishFrame(jpeg);
+        } catch (OutOfMemoryError | RuntimeException e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Couldn't draw the pause card: " + e.getMessage());
+        }
+    }
+
+    static byte[] renderPauseCard(int w, int h, String title, String subtitle) {
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(bmp);
+        c.drawColor(0xff0b0d12);
+        float unit = Math.min(w, h) / 100f;
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        // Two rounded bars: the universal pause sign
+        p.setColor(0xffe8eaf0);
+        float cx = w / 2f, cy = h / 2f - 6 * unit, barW = 3.2f * unit, barH = 12 * unit, gap = 2.6f * unit;
+        c.drawRoundRect(cx - gap - barW, cy - barH / 2, cx - gap, cy + barH / 2, barW / 2, barW / 2, p);
+        c.drawRoundRect(cx + gap, cy - barH / 2, cx + gap + barW, cy + barH / 2, barW / 2, barW / 2, p);
+        p.setTextAlign(android.graphics.Paint.Align.CENTER);
+        p.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD));
+        p.setTextSize(6 * unit);
+        c.drawText(title, cx, cy + barH / 2 + 10 * unit, p);
+        p.setTypeface(android.graphics.Typeface.DEFAULT);
+        p.setColor(0xff8a90a2);
+        p.setTextSize(3.4f * unit);
+        c.drawText(subtitle, cx, cy + barH / 2 + 16 * unit, p);
+        ByteArrayOutputStream out = new ByteArrayOutputStream(32 * 1024);
+        boolean ok = bmp.compress(Bitmap.CompressFormat.JPEG, 85, out);
+        bmp.recycle();
+        return ok ? out.toByteArray() : null;
+    }
+
     /** Runs on imageHandler. Keeps only the newest image and hands off to the encoder. */
     private void onImageAvailable(ImageReader reader, int w, int h) {
         if (!running || rebuilding.get()) return;
+        if (paused.get()) {
+            // Keep the reader drained, but nothing from the screen goes out while paused
+            dropPendingImage();
+            try (Image ignored = reader.acquireLatestImage()) {
+                // closed right away
+            } catch (Exception ignored) {}
+            return;
+        }
         // Free the held image first: acquireLatestImage() needs the slot (maxImages=2)
         dropPendingImage();
         try {
@@ -615,7 +801,7 @@ public class MiroirService extends Service {
     /** Runs on imageHandler. Encodes the held image if a viewer is connected and the
      *  frame interval has passed, otherwise schedules itself for when it will be due. */
     private void encodePending() {
-        if (pendingImage == null || videoClients.isEmpty() || !running) return;
+        if (pendingImage == null || videoClients.isEmpty() || !running || paused.get()) return;
         long now  = android.os.SystemClock.uptimeMillis();
         long wait = lastEncodeMs + 1000L / Math.max(1, targetFps.get()) - now;
         if (wait > 0) {
@@ -667,11 +853,12 @@ public class MiroirService extends Service {
 
     private void buildVirtualDisplay() {
         if (mediaProjection == null) throw new IllegalStateException("MediaProjection is null");
-        if (imageReader == null)     throw new IllegalStateException("ImageReader is null");
+        android.view.Surface surface = captureSurface();
+        if (surface == null)         throw new IllegalStateException("No capture surface");
         virtualDisplay = mediaProjection.createVirtualDisplay(
             "Miroir", capWidth, capHeight, capDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            imageReader.getSurface(), null, imageHandler
+            surface, null, imageHandler
         );
         if (virtualDisplay == null) throw new IllegalStateException("createVirtualDisplay returned null");
     }
@@ -741,6 +928,7 @@ public class MiroirService extends Service {
 
         running = false;
         streamActive = false;
+        paused.set(false);
         rebuildPending.set(false);
 
         try { displayManager.unregisterDisplayListener(displayListener); }
@@ -752,6 +940,7 @@ public class MiroirService extends Service {
             try { audioRecord.release(); } catch (Exception ignored) {}
             audioRecord = null;
         }
+        stopOpus();
 
         for (OutputStream os : videoClients) { try { os.close(); } catch (IOException ignored) {} }
         for (OutputStream os : sseClients)   { try { os.close(); } catch (IOException ignored) {} }
@@ -768,6 +957,8 @@ public class MiroirService extends Service {
             catch (Exception ignored) {}
             imageReader = null;
         }
+        stopH264();
+        sessionH264 = false;
         if (mediaProjection != null) {
             try { mediaProjection.stop(); } catch (Exception ignored) {}
             mediaProjection = null;
@@ -784,6 +975,8 @@ public class MiroirService extends Service {
         }
         latestFrame.set(null);
 
+        if (mdns != null) { mdns.stop(); mdns = null; }
+
         // Closed so the next start reopens it with the current HTTP/HTTPS setting
         if (serverThread != null) { serverThread.interrupt(); serverThread = null; }
         if (serverSocket != null) {
@@ -792,6 +985,8 @@ public class MiroirService extends Service {
         }
 
         releaseWakeLock();
+        // The tile class can't even load before Android 7, so check here rather than inside it
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) MiroirTileService.requestUpdate(this);
     }
 
     private void acquireWakeLock() {
@@ -823,9 +1018,11 @@ public class MiroirService extends Service {
     private void startAudioCapture() {
         if (!running) return;
         try {
-            int sr    = audioSampleRate.get();
+            // Opus takes 16-bit at 48 kHz; the saved PCM settings are left as they are
+            final boolean useOpus = CODEC_OPUS.equals(audioCodec.get());
+            int sr    = useOpus ? OpusStreamer.SAMPLE_RATE : audioSampleRate.get();
             int ch    = audioChannels.get();
-            int enc   = audioEncoding.get();
+            int enc   = useOpus ? AudioFormat.ENCODING_PCM_16BIT : audioEncoding.get();
             int chCfg = (ch == 1) ? AudioFormat.CHANNEL_IN_MONO : AudioFormat.CHANNEL_IN_STEREO;
 
             int minBuf = AudioRecord.getMinBufferSize(sr, chCfg, enc);
@@ -892,6 +1089,22 @@ public class MiroirService extends Service {
             final AtomicInteger consecutiveErrors = new AtomicInteger(0);
 
             currentAudioBits = bitsPerSample;
+            currentAudioRate = sr;
+
+            OpusStreamer opusLocal = null;
+            if (useOpus) {
+                try {
+                    opusLocal = new OpusStreamer(ch, audioFanOut);
+                    opusLocal.start();
+                } catch (Exception e) {
+                    ErrorReporter.get().warn(ErrorReporter.Source.AUDIO_CAPTURE,
+                        "No Opus encoder on this phone (" + e.getMessage() + "), serving PCM only");
+                    if (opusLocal != null) opusLocal.stop();
+                    opusLocal = null;
+                }
+            }
+            opus = opusLocal;
+            final OpusStreamer finalOpus = opusLocal;
 
             // Own reference: other threads null the field on stop
             final AudioRecord rec = audioRecord;
@@ -923,8 +1136,8 @@ public class MiroirService extends Service {
                         }
                         continue;
                     }
-                    if (audioSampleRate.get() != finalSr || audioChannels.get() != finalCh
-                            || audioEncoding.get() != finalEnc) {
+                    if (audioChannels.get() != finalCh || (!useOpus
+                            && (audioSampleRate.get() != finalSr || audioEncoding.get() != finalEnc))) {
                         ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "Audio config changed");
                         if (imageHandler != null) imageHandler.post(this::restartAudioCapture);
                         break;
@@ -951,7 +1164,8 @@ public class MiroirService extends Service {
                         continue;
                     }
                     consecutiveErrors.set(0);
-                    if (read > 0 && !audioClients.isEmpty()) {
+                    if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read);
+                    if (read > 0 && !audioClients.isEmpty() && !paused.get()) {
                         for (OutputStream os : audioClients) {
                             try { os.write(buf, 0, read); os.flush(); }
                             catch (IOException e) {
@@ -984,7 +1198,15 @@ public class MiroirService extends Service {
             try { audioRecord.stop(); audioRecord.release(); } catch (Exception ignored) {}
             audioRecord = null;
         }
+        stopOpus();
         startAudioCapture();
+    }
+
+    private void stopOpus() {
+        OpusStreamer o = opus;
+        opus = null;
+        if (o != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) o.stop();
+        audioFanOut.closeAll();
     }
 
     private void ensureHttpsKeyExists() throws GeneralSecurityException, IOException {
@@ -1213,9 +1435,11 @@ public class MiroirService extends Service {
             switch (path) {
                 case "/stream": serveMjpegStream(socket); break;
                 case "/audio":  serveAudioStream(socket); break;
+                case "/video.mp4":  serveH264Stream(socket); break;
+                case "/audio.webm": serveOpusStream(socket); break;
                 case "/events": serveSseStream(socket);   break;
                 case "/ping":   servePing(socket);        break;
-                default:        serveHtml(socket);        break;
+                default:        serveHtml(socket, languageChoice(query, headers)); break;
             }
         } catch (java.net.SocketTimeoutException e) {
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
@@ -1353,6 +1577,7 @@ public class MiroirService extends Service {
         OutputStream os = null;
         try {
             if (!running) { sendHttpError(socket, 503, "Stream not active"); return; }
+            if (sessionH264) { sendHttpError(socket, 503, "Stream is in H.264 mode, see /video.mp4"); return; }
             os = new BufferedOutputStream(socket.getOutputStream(), 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\n"
                 + "Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n"
@@ -1420,7 +1645,7 @@ public class MiroirService extends Service {
                 sendHttpError(socket, 503, "Audio not enabled");
                 return;
             }
-            int sr   = audioSampleRate.get();
+            int sr   = currentAudioRate;
             int ch   = audioChannels.get();
             int bits = currentAudioBits;
             BufferedOutputStream bos = new BufferedOutputStream(socket.getOutputStream(), 65536);
@@ -1444,6 +1669,50 @@ public class MiroirService extends Service {
         }
     }
 
+    /** fMP4 H.264 for the viewer page's MediaSource. */
+    private void serveH264Stream(Socket socket) {
+        try {
+            H264Streamer s = h264;
+            if (!running || s == null) { sendHttpError(socket, 503, "H.264 mode is off"); return; }
+            byte[] init = s.awaitInitSegment(3000);
+            if (init == null) { sendHttpError(socket, 503, "Encoder not ready"); return; }
+            OutputStream os = new BufferedOutputStream(socket.getOutputStream(), 64 * 1024);
+            os.write(("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\n"
+                + "X-Video-Codec: " + s.codecString() + "\r\nAccess-Control-Expose-Headers: X-Video-Codec\r\n"
+                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+            ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
+                "H.264 client connected (total=" + (videoFanOut.size() + 1) + ")");
+            videoFanOut.serve(socket, os, init, true);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (IOException e) {
+            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "H.264 client disconnected");
+        } finally {
+            try { socket.close(); } catch (IOException ignored) {}
+        }
+    }
+
+    /** WebM Opus for the viewer page's MediaSource. */
+    private void serveOpusStream(Socket socket) {
+        try {
+            OpusStreamer o = opus;
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !running || o == null) {
+                sendHttpError(socket, 503, "Opus audio is off");
+                return;
+            }
+            OutputStream os = new BufferedOutputStream(socket.getOutputStream(), 16 * 1024);
+            os.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/webm\r\n"
+                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+            audioFanOut.serve(socket, os, o.header(), false);
+        } catch (IOException e) {
+            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Opus client disconnected");
+        } finally {
+            try { socket.close(); } catch (IOException ignored) {}
+        }
+    }
+
     private void serveSseStream(Socket socket) {
         OutputStream os = null;
         try {
@@ -1451,8 +1720,8 @@ public class MiroirService extends Service {
             StringBuilder head = new StringBuilder()
                 .append("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n")
                 .append("Access-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
-                .append("data:{\"type\":\"session\",\"id\":").append(sessionId.get())
-                .append(",\"w\":").append(streamWidth.get()).append(",\"h\":").append(streamHeight.get()).append("}\n\n");
+                .append("data:").append(sessionJson(sessionId.get())).append("\n\n")
+                .append("data:{\"type\":\"pause\",\"on\":").append(paused.get()).append("}\n\n");
             for (ErrorReporter.AppError err : ErrorReporter.get().getRecentErrors()) {
                 head.append("data:{\"type\":\"error\",\"error\":").append(err.toJson()).append("}\n\n");
             }
@@ -1469,7 +1738,8 @@ public class MiroirService extends Service {
                 int count = framesEncoded.get();
                 float fps = (count - lastCount) * 1000f / SSE_PING_MS;
                 lastCount = count;
-                byte[] ping = String.format(Locale.ROOT, "data:{\"type\":\"ping\",\"fps\":%.1f}\n\n", fps)
+                byte[] ping = String.format(Locale.ROOT, "data:{\"type\":\"ping\",\"fps\":%.1f,\"viewers\":%d}\n\n",
+                        fps, viewerCount())
                     .getBytes(StandardCharsets.UTF_8);
                 synchronized (os) { os.write(ping); os.flush(); }
             }
@@ -1495,21 +1765,29 @@ public class MiroirService extends Service {
     private void pushSseEvent(String json) {
         if (sseClients.isEmpty()) return;
         byte[] msg = ("data:" + json + "\n\n").getBytes(StandardCharsets.UTF_8);
-        for (OutputStream os : sseClients) {
-            try {
-                synchronized (os) { os.write(msg); os.flush(); }
-            } catch (IOException e) {
-                sseClients.remove(os);
-                try { os.close(); } catch (IOException ignored) {}
-            }
+        try {
+            sseWriter.execute(() -> {
+                for (OutputStream os : sseClients) {
+                    try {
+                        synchronized (os) { os.write(msg); os.flush(); }
+                    } catch (IOException e) {
+                        sseClients.remove(os);
+                        try { os.close(); } catch (IOException ignored) {}
+                    }
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // service destroyed
         }
     }
 
-    private void serveHtml(Socket socket) throws IOException {
+    private void serveHtml(Socket socket, String languageChoice) throws IOException {
         String pinForClient = (authMode.get() == AuthMode.PIN) ? requiredPin.get() : "";
-        byte[] body = buildViewerHtml(pinForClient).getBytes(StandardCharsets.UTF_8);
+        byte[] body = buildViewerHtml(pinForClient, languageChoice).getBytes(StandardCharsets.UTF_8);
         PrintStream ps = new PrintStream(socket.getOutputStream());
         ps.print("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n");
+        // The language can come from a cookie, and the page can carry the PIN: never cache it
+        ps.print("Cache-Control: no-store\r\n");
         ps.print("Content-Length: " + body.length + "\r\nConnection: close\r\n\r\n");
         ps.flush();
         socket.getOutputStream().write(body);
@@ -1517,335 +1795,22 @@ public class MiroirService extends Service {
         socket.close();
     }
 
-    private static String jsStringLiteral(String s) {
-        if (s == null) s = "";
-        StringBuilder sb = new StringBuilder("'");
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\' || c == '\'') sb.append('\\');
-            sb.append(c);
-        }
-        return sb.append('\'').toString();
+    String buildViewerHtml(String pin, String languageChoice) throws IOException {
+        ViewerPage page = viewerPage;
+        if (page == null) viewerPage = page = new ViewerPage(this);
+        return page.render(pin, languageChoice);
     }
 
-    private String buildViewerHtml(String pin) {
-        return "<!DOCTYPE html><html lang='en'><head>"
-+ "<meta charset='utf-8'>"
-+ "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1'>"
-+ "<title>Miroir</title>"
-+ "<style>"
-+ ":root{--bg:#0a0a0f;--sur:#13131a;--bdr:#1e1e2e;--acc:#4f8ef7;--ac2:#7c5cbf;--txt:#e2e2f0;--mut:#555570;--grn:#22c55e;--red:#ef4444;--yel:#f59e0b;--org:#f97316;}"
-+ "*{margin:0;padding:0;box-sizing:border-box;}"
-+ "html,body{height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overflow:hidden;}"
-+ "#app{display:flex;flex-direction:column;height:100vh;}"
-+ "#topbar{display:flex;align-items:center;padding:8px 14px;background:var(--sur);border-bottom:1px solid var(--bdr);flex-shrink:0;gap:10px;}"
-+ "#topbar h1{font-size:.95rem;font-weight:700;letter-spacing:.06em;background:linear-gradient(90deg,var(--acc),var(--ac2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap;}"
-+ "#badge{display:flex;align-items:center;gap:5px;font-size:.72rem;color:var(--mut);}"
-+ "#dot{width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 5px var(--grn);animation:pulse 2s infinite;}"
-+ "#dot.slow{background:var(--org);box-shadow:0 0 5px var(--org);}"
-+ "#dot.dead{background:var(--red);box-shadow:0 0 5px var(--red);animation:none;}"
-+ "@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}"
-+ "#controls{display:flex;align-items:center;gap:6px;margin-left:auto;}"
-+ ".cb{background:var(--sur);border:1px solid var(--bdr);color:var(--txt);padding:4px 10px;border-radius:5px;cursor:pointer;font-size:.78rem;white-space:nowrap;transition:border-color .15s,color .15s;}"
-+ ".cb:hover{border-color:var(--acc);color:var(--acc);}.cb.on{background:var(--acc);border-color:var(--acc);color:#fff;}"
-+ "#stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:#000;}"
-+ "#si{display:block;width:100%;height:100%;object-fit:contain;}"
-+ "#si:-webkit-full-screen{width:100vw!important;height:100vh!important;max-width:100vw;max-height:100vh;object-fit:contain;background:#000;}"
-+ "#si:fullscreen{width:100vw!important;height:100vh!important;max-width:100vw;max-height:100vh;object-fit:contain;background:#000;}"
-+ "#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.75);}"
-+ "#overlay span{font-size:1rem;color:var(--mut);text-align:center;padding:0 20px;}"
-+ "#spinner{width:36px;height:36px;border:3px solid var(--bdr);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite;}"
-+ "@keyframes spin{to{transform:rotate(360deg)}}"
-+ "#err-toast{position:absolute;bottom:50px;left:50%;transform:translateX(-50%);background:#1a0a0a;border:1px solid var(--red);color:#fca5a5;padding:10px 18px;border-radius:8px;font-size:.82rem;max-width:420px;text-align:center;display:none;z-index:200;box-shadow:0 4px 20px rgba(0,0,0,.6);}"
-+ "#err-toast.warn{border-color:var(--yel);color:#fcd34d;background:#1a1500;}"
-+ "#err-panel{position:absolute;top:0;right:0;bottom:0;width:340px;background:#0d0d14;border-left:1px solid var(--bdr);overflow-y:auto;z-index:150;display:none;flex-direction:column;}"
-+ "#err-panel.open{display:flex;}"
-+ "#err-panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--bdr);flex-shrink:0;}"
-+ "#err-panel-hdr h3{font-size:.85rem;color:var(--txt);}"
-+ "#err-close{background:none;border:none;color:var(--mut);cursor:pointer;font-size:1rem;padding:2px 6px;}"
-+ "#err-list{flex:1;overflow-y:auto;padding:8px;}"
-+ ".err-item{margin-bottom:8px;padding:8px 10px;border-radius:6px;background:#13131a;border-left:3px solid var(--bdr);font-size:.75rem;}"
-+ ".err-item.INFO{border-color:var(--acc);}.err-item.WARNING{border-color:var(--yel);}.err-item.ERROR{border-color:var(--red);}.err-item.FATAL{border-color:var(--red);background:#1a0808;}"
-+ ".err-src{font-weight:700;color:var(--txt);margin-bottom:3px;}.err-msg{color:#aaa;line-height:1.4;}.err-time{color:var(--mut);font-size:.68rem;margin-top:4px;}"
-+ "#bottombar{padding:6px 14px;background:var(--sur);border-top:1px solid var(--bdr);display:flex;align-items:center;gap:10px;flex-shrink:0;font-size:.7rem;color:var(--mut);}"
-+ "#fps{color:var(--acc);font-weight:700;min-width:40px;}"
-+ "#lat{color:var(--yel);font-weight:700;min-width:50px;}"
-+ ".spark{display:inline-block;vertical-align:middle;width:48px;height:1em;margin-left:4px;}"
-+ "#abar-w{flex:1;max-width:140px;height:3px;background:var(--bdr);border-radius:2px;overflow:hidden;}"
-+ "#abar{height:100%;width:0%;background:linear-gradient(90deg,var(--acc),var(--ac2));transition:width .07s;}"
-+ "#res{margin-left:auto;}"
-+ "#err-badge{cursor:pointer;padding:2px 7px;border-radius:4px;background:transparent;font-size:.7rem;display:none;}"
-+ "#err-badge.has-errors{display:inline;background:#2a0a0a;border:1px solid var(--red);color:#fca5a5;}"
-+ "#err-badge.has-warnings{background:#1a1200;border:1px solid var(--yel);color:#fcd34d;}"
-+ "#apanel{display:none;position:absolute;top:46px;right:10px;background:var(--sur);border:1px solid var(--bdr);border-radius:10px;padding:14px;z-index:100;min-width:220px;box-shadow:0 8px 32px rgba(0,0,0,.5);}"
-+ "#apanel.open{display:block;}"
-+ "#apanel h3{font-size:.8rem;color:var(--mut);letter-spacing:.08em;margin-bottom:10px;}"
-+ ".ar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:.8rem;}"
-+ ".ar label{color:var(--txt);}"
-+ ".asel{background:var(--bg);border:1px solid var(--bdr);color:var(--txt);padding:3px 6px;border-radius:5px;font-size:.78rem;}"
-+ "</style></head><body>"
-+ "<div id='app'>"
-+ "<div id='topbar'>"
-+ "<h1>Miroir</h1>"
-+ "<div id='badge'><div id='dot'></div><span id='stxt'>Connecting...</span></div>"
-+ "<div id='controls'>"
-+ "<button class='cb on' id='btn-a' onclick='toggleAudio()'>Audio ON</button>"
-+ "<button class='cb' id='btn-as' onclick='togglePanel()'>Settings</button>"
-+ "<button class='cb' onclick='toggleFs()'>Fullscreen</button>"
-+ "</div></div>"
-+ "<div id='apanel'>"
-+ "<h3>AUDIO SETTINGS</h3>"
-+ "<div class='ar'><label>Latency</label>"
-+ "<select class='asel' id='sel-lat'>"
-+ "<option value='0.08'>Low (80ms)</option>"
-+ "<option value='0.15' selected>Normal (150ms)</option>"
-+ "<option value='0.3'>Stable (300ms)</option>"
-+ "<option value='0.6'>Buffered (600ms)</option>"
-+ "</select></div>"
-+ "</div>"
-+ "<div id='err-panel'>"
-+ "<div id='err-panel-hdr'><h3>Diagnostics</h3><button id='err-close' onclick='closeErrPanel()'>x</button></div>"
-+ "<div id='err-list'><p style='color:var(--mut);font-size:.78rem;padding:10px;'>No events yet.</p></div>"
-+ "</div>"
-+ "<div id='stage'>"
-+ "<img id='si' alt='stream' onload='onLoad()' onerror='onErr()' onabort='onAbort()'/>"
-+ "<div id='overlay'><div id='spinner'></div><span id='ovtxt'>Bonjour! Connecting...</span></div>"
-+ "</div>"
-+ "<div id='err-toast'></div>"
-+ "<div id='bottombar'>"
-+ "<span id='fps'>- fps</span><canvas class='spark' id='fpsSpark'></canvas>"
-+ "<span id='lat'>- ms</span><canvas class='spark' id='latSpark'></canvas>"
-+ "<div id='abar-w'><div id='abar'></div></div>"
-+ "<span id='res'>-</span>"
-+ "<span id='err-badge' onclick='openErrPanel()'></span>"
-+ "</div></div>"
-+ "<script>"
-+ "var PIN=" + jsStringLiteral(pin) + ";"
-+ "var PINQ=PIN?('pin='+encodeURIComponent(PIN)):'';"
-+ "var si=document.getElementById('si');"
-+ "var overlay=document.getElementById('overlay');"
-+ "var ovtxt=document.getElementById('ovtxt');"
-+ "var stxt=document.getElementById('stxt');"
-+ "var fpsCtr=document.getElementById('fps');"
-+ "var latCtr=document.getElementById('lat');"
-+ "var resCtr=document.getElementById('res');"
-+ "var fpsSpark=document.getElementById('fpsSpark');"
-+ "var latSpark=document.getElementById('latSpark');"
-+ "var abar=document.getElementById('abar');"
-+ "var btnA=document.getElementById('btn-a');"
-+ "var errBadge=document.getElementById('err-badge');"
-+ "var errToast=document.getElementById('err-toast');"
-+ "var errCount=0,warnCount=0,toastTimer=null;"
-+ "function showToast(msg,isWarn){"
-+ "  errToast.textContent=msg;errToast.className=isWarn?'warn':'';"
-+ "  errToast.style.display='block';"
-+ "  if(toastTimer)clearTimeout(toastTimer);"
-+ "  toastTimer=setTimeout(function(){errToast.style.display='none';},6000);"
-+ "}"
-+ "function addErrItem(err){"
-+ "  var el=document.createElement('div');"
-+ "  el.className='err-item '+(err.level||'INFO');"
-+ "  var t=new Date(err.ts||Date.now()).toLocaleTimeString();"
-+ "  function add(c,txt){var d=document.createElement('div');d.className=c;d.textContent=txt;el.appendChild(d);}"
-+ "  add('err-src','['+(err.source||'?')+'] '+(err.level||''));add('err-msg',err.msg||'');add('err-time',t);"
-+ "  var list=document.getElementById('err-list');"
-+ "  if(list.children.length===1&&list.children[0].tagName==='P')list.innerHTML='';"
-+ "  list.insertBefore(el,list.firstChild);"
-+ "  while(list.children.length>50)list.removeChild(list.lastChild);"
-+ "}"
-+ "function handleErrEvent(err){"
-+ "  addErrItem(err);"
-+ "  var lvl=err.level||'INFO';"
-+ "  if(lvl==='ERROR'||lvl==='FATAL'){"
-+ "    errCount++;showToast('['+err.source+'] '+err.msg,false);"
-+ "    errBadge.textContent=errCount+' error'+(errCount>1?'s':'');"
-+ "    errBadge.className='has-errors';"
-+ "  } else if(lvl==='WARNING'){"
-+ "    warnCount++;"
-+ "    if(errCount===0){errBadge.textContent=warnCount+' warning'+(warnCount>1?'s':'');errBadge.className='has-warnings';}"
-+ "    showToast('['+err.source+'] '+err.msg,true);"
-+ "  }"
-+ "}"
-+ "function openErrPanel(){document.getElementById('err-panel').classList.add('open');}"
-+ "function closeErrPanel(){document.getElementById('err-panel').classList.remove('open');}"
-+ "var vRetry=0,vTimer=null,knownSession=0,lastSse=Date.now(),es=null;"
-+ "function connectVideo(){si.src='';si.src='/stream?t='+Date.now()+(PINQ?'&'+PINQ:'');}"
-// onload fires for every MJPEG frame, so latency is timed with a separate /ping request.
-// Resource Timing's requestStart..responseStart leaves out the TCP/TLS setup of each new connection.
-+ "var pingBusy=false,lastRtt=0,lastPingOk=Date.now(),live=false;"
-+ "function ping(){"
-+ "  if(pingBusy||document.hidden)return;pingBusy=true;"
-+ "  var url=location.origin+'/ping?t='+Date.now()+(PINQ?'&'+PINQ:''),t0=performance.now();"
-+ "  var ac=window.AbortController?new AbortController():null;"
-+ "  var to=setTimeout(function(){if(ac)ac.abort();},8000);"
-+ "  fetch(url,{cache:'no-store',signal:ac?ac.signal:undefined}).then(function(r){"
-+ "    if(!r.ok)throw new Error(r.status);"
-+ "    var rtt=performance.now()-t0;"
-+ "    var e=performance.getEntriesByName(url).pop();"
-+ "    if(e&&e.requestStart>0&&e.responseStart>=e.requestStart)rtt=e.responseStart-e.requestStart;"
-+ "    if(performance.clearResourceTimings)performance.clearResourceTimings();"
-+ "    rtt=Math.round(rtt);lastRtt=rtt;lastPingOk=Date.now();"
-+ "    latCtr.textContent=rtt+' ms';drawSpark(latSpark,rtt,50);"
-+ "  }).catch(function(){latCtr.textContent='- ms';}).then(function(){clearTimeout(to);pingBusy=false;health();});"
-+ "}"
-+ "setInterval(ping,2000);ping();"
-// Status dot: green when pings are quick, orange when slow or a ping is overdue, red once
-// pings have stopped coming back or the video is down
-+ "var dot=document.getElementById('dot');"
-// The tab title carries the same state, so it shows from another tab
-+ "var TICON={'':'\\u{1F7E2}',slow:'\\u{1F7E0}',dead:'\\u{1F534}'};"
-+ "function setStatus(st,txt){dot.className=st;stxt.textContent=txt;document.title=TICON[st]+' '+txt+' | Miroir';}"
-+ "function health(){"
-+ "  if(!live||document.hidden)return;"
-+ "  var age=Date.now()-lastPingOk,sseAge=Date.now()-lastSse;"
-+ "  var st=age>8000?'dead':(age>4500||lastRtt>250||sseAge>11000)?'slow':'';"
-+ "  setStatus(st,st==='dead'?'Timed out':st==='slow'?'Slow':'Live');"
-+ "}"
-+ "setInterval(health,1000);"
-+ "document.addEventListener('visibilitychange',function(){if(!document.hidden){lastPingOk=Date.now();lastSse=Date.now();ping();}});"
-+ "function onLoad(){"
-+ "  vRetry=0;if(vTimer){clearTimeout(vTimer);vTimer=null;}"
-+ "  overlay.style.display='none';if(!live){live=true;setStatus('','Live');}"
-+ "}"
-+ "function onErr(){"
-+ "  if(vTimer)clearTimeout(vTimer);"
-+ "  var delay=Math.min(8000,1000*Math.pow(2,vRetry));vRetry++;live=false;"
-+ "  overlay.style.display='flex';setStatus('dead','Reconnecting...');"
-+ "  ovtxt.textContent='Retry in '+(delay/1000|0)+'s';"
-// Clear vTimer when it fires, otherwise onAbort and the watchdog think a retry is still pending
-+ "  vTimer=setTimeout(function(){vTimer=null;ovtxt.textContent='Connecting...';connectVideo();},delay);"
-+ "}"
-+ "function onAbort(){"
-+ "  if(!vTimer){"
-+ "    vRetry=0;live=false;setStatus('dead','Reconnecting...');"
-+ "    ovtxt.textContent='Connection lost...';"
-+ "    overlay.style.display='flex';"
-+ "    connectVideo();"
-+ "  }"
-+ "}"
-// No SSE message for 15s (the server pings every 5s) means the connection is dead
-+ "setInterval(function(){"
-+ "  if(Date.now()-lastSse>15000){lastSse=Date.now();if(es)es.close();sse();if(!vTimer)onAbort();}"
-+ "},3000);"
-+ "connectVideo();"
-+ "function drawSpark(c,v,m){if(!c)return;var x=c.getContext('2d');if(!x)return;var h=c._h||(c._h=[]);if(h.length&&Math.abs(v-h[h.length-1])<m*0.02)return;h.push(v);if(h.length>50)h.shift();var M=Math.max(m,Math.max.apply(null,h));x.clearRect(0,0,c.width,c.height);x.strokeStyle='#4f8ef7';x.lineWidth=1;x.beginPath();for(var i=0;i<h.length;i++){var px=h.length>1?(i/(h.length-1))*c.width:0;var py=c.height-1-(h[i]/M)*(c.height-2);if(i===0)x.moveTo(px,py);else x.lineTo(px,py);}x.stroke();}"
-+ "var sseTimer=null;"
-+ "function sse(){"
-+ "  if(sseTimer){clearTimeout(sseTimer);sseTimer=null;}"
-+ "  if(es)es.close();"
-+ "  es=new EventSource('/events'+(PINQ?'?'+PINQ:''));"
-+ "  es.onmessage=function(e){"
-+ "    lastSse=Date.now();"
-+ "    try{"
-+ "      var d=JSON.parse(e.data);"
-+ "      if(d.type==='ping'){if(d.fps!=null){fpsCtr.textContent=d.fps.toFixed(1)+' fps';drawSpark(fpsSpark,d.fps,60);}return;}"
-+ "      if(d.type==='error'&&d.error){handleErrEvent(d.error);return;}"
-+ "      if(d.w&&d.h){"
-+ "        si.setAttribute('width',d.w);si.setAttribute('height',d.h);"
-+ "        si.style.aspectRatio=d.w+'/'+d.h;"
-+ "        resCtr.textContent=(d.w>=d.h?'Landscape':'Portrait')+' '+d.w+'x'+d.h;"
-+ "      }"
-+ "      if(d.type==='session'){"
-+ "        var sid=d.id;"
-+ "        if(sid!==knownSession&&knownSession!==0){"
-+ "          knownSession=sid;"
-+ "          if(vTimer){clearTimeout(vTimer);vTimer=null;}"
-+ "          vRetry=0;ovtxt.textContent='Stream restarted...';overlay.style.display='flex';"
-+ "          setTimeout(connectVideo,300);"
-+ "          if(audioWanted||btnA.textContent==='No audio'){audioWanted=true;_stopAudioInternal();aRetry=0;setTimeout(startAudio,500);}"
-+ "        } else {knownSession=sid;}"
-+ "      }"
-+ "    }catch(ex){console.warn('SSE parse error:',ex);}"
-+ "  };"
-+ "  es.onerror=function(){es.close();if(!sseTimer)sseTimer=setTimeout(sse,3000);};"
-+ "}"
-+ "sse();"
-+ "function toggleFs(){"
-+ "  var inFs=document.fullscreenElement||document.webkitFullscreenElement;"
-+ "  if(!inFs){var r=si.requestFullscreen||si.webkitRequestFullscreen;if(r)r.call(si).catch(function(e){showToast('Fullscreen error: '+e.message,true);});}"
-+ "  else{var x=document.exitFullscreen||document.webkitExitFullscreen;if(x)x.call(document);}"
-+ "}"
-+ "function togglePanel(){document.getElementById('apanel').classList.toggle('open');}"
-+ "document.addEventListener('click',function(e){"
-+ "  var p=document.getElementById('apanel'),b=document.getElementById('btn-as');"
-+ "  if(p.classList.contains('open')&&!p.contains(e.target)&&e.target!==b)p.classList.remove('open');"
-+ "});"
-+ "var actx=null,aActive=false,aReader=null,nextT=0;"
-+ "var SR=44100,CH=2,MAX_AHEAD=1.0;"
-+ "var CHUNK=1024;"
-+ "var aRetry=0,audioWanted=true,aTimer=null;"
-+ "function getLat(){return parseFloat(document.getElementById('sel-lat').value);}"
-+ "async function startAudio(){"
-+ "  if(!audioWanted || aActive)return;"
-+ "  try{"
-+ "    if(actx){try{actx.close().catch(function(){});}catch(e){}actx=null;}"
-+ "    actx=new(window.AudioContext||window.webkitAudioContext)();"
-+ "    await actx.resume();"
-+ "    var analyser=actx.createAnalyser();analyser.fftSize=128;"
-+ "    analyser.connect(actx.destination);"
-+ "    var arr=new Uint8Array(analyser.frequencyBinCount);"
-+ "    (function bar(){if(!aActive)return;analyser.getByteFrequencyData(arr);var s=0;for(var i=0;i<arr.length;i++)s+=arr[i];abar.style.width=Math.min(100,s/arr.length*2.5)+'%';requestAnimationFrame(bar);})();"
-+ "    var resp=await fetch('/audio'+(PINQ?'?'+PINQ:''));"
-+ "    if(!resp.ok)throw new Error('HTTP '+resp.status);"
-+ "    var hSR=resp.headers.get('X-Audio-SampleRate'),hCH=resp.headers.get('X-Audio-Channels'),hBits=resp.headers.get('X-Audio-Bits');"
-+ "    SR=hSR?parseInt(hSR):44100;CH=hCH?parseInt(hCH):2;"
-+ "    var BITS=hBits?parseInt(hBits):16;"
-+ "    var BPS=BITS/8;"
-+ "    var CHUNK_BYTES=CHUNK*CH*BPS;"
-+ "    aReader=resp.body.getReader();"
-+ "    aActive=true;aRetry=0;btnA.textContent='Audio ON';btnA.classList.add('on');"
-+ "    nextT=actx.currentTime+getLat();"
-+ "    var left=new Uint8Array(0);"
-+ "    while(aActive){"
-+ "      var res=await aReader.read();if(res.done||!aActive)break;"
-+ "      var merged=new Uint8Array(left.length+res.value.length);"
-+ "      merged.set(left);merged.set(res.value,left.length);"
-+ "      var off=0;"
-+ "      while(off+CHUNK_BYTES<=merged.length){"
-+ "        var sl=merged.slice(off,off+CHUNK_BYTES);off+=CHUNK_BYTES;"
-+ "        var buf=actx.createBuffer(CH,CHUNK,SR);"
-+ "        var dv=new DataView(sl.buffer,sl.byteOffset);"
-+ "        for(var ch=0;ch<CH;ch++){var c=buf.getChannelData(ch);for(var i=0;i<CHUNK;i++){"
-+ "          var idx=(i*CH+ch)*BPS;"
-+ "          if(BITS===8)c[i]=(dv.getUint8(idx)-128)/128;"
-+ "          else if(BITS===32)c[i]=dv.getFloat32(idx,true);"
-+ "          else c[i]=dv.getInt16(idx,true)/32768;"
-+ "        }}"
-+ "        var src=actx.createBufferSource();src.buffer=buf;src.connect(analyser);"
-+ "        var now=actx.currentTime;"
-+ "        if(nextT<now)nextT=now+getLat();"
-+ "        if(nextT-now>MAX_AHEAD)nextT=now+getLat();"
-+ "        src.start(nextT);nextT+=buf.duration;"
-+ "      }"
-+ "      left=merged.slice(off);"
-+ "    }"
-+ "    if(audioWanted&&aActive)schedAudio();"
-+ "  }catch(e){"
-+ "    var msg=e.message||String(e);"
-+ "    if(msg.indexOf('NotAllowedError')>=0||msg.indexOf('not allowed')>=0)showToast('Audio blocked: click anywhere to enable',true);"
-+ "    else if(msg.indexOf('503')>=0||msg.indexOf('501')>=0){"
-// Audio off or unsupported won't change until a new session, so stop retrying
-+ "      showToast(msg.indexOf('501')>=0?'Audio needs Android 10 or newer on the phone':'Audio is turned off in the app',true);"
-+ "      _stopAudioInternal();audioWanted=false;btnA.textContent='No audio';btnA.classList.remove('on');return;"
-+ "    }"
-+ "    _stopAudioInternal();if(audioWanted)schedAudio();"
-+ "  }"
-+ "}"
-+ "function schedAudio(){_stopAudioInternal();var d=Math.min(8000,500*Math.pow(2,aRetry));aRetry++;aTimer=setTimeout(function(){if(audioWanted)startAudio();},d);}"
-+ "function _stopAudioInternal(){aActive=false;if(aReader){try{aReader.cancel();}catch(e){}aReader=null;}if(actx){try{actx.close().catch(function(){});}catch(e){}actx=null;}abar.style.width='0%';}"
-+ "function stopAudio(){audioWanted=false;if(aTimer){clearTimeout(aTimer);aTimer=null;}_stopAudioInternal();btnA.textContent='Audio OFF';btnA.classList.remove('on');}"
-+ "function toggleAudio(){if(audioWanted){stopAudio();}else if(!aActive){audioWanted=true;aRetry=0;startAudio();}}"
-+ "window.onerror=function(msg,src,line,col,err){handleErrEvent({level:'ERROR',source:'Browser',msg:msg+(line?' (line '+line+')':''),ts:Date.now()});return false;};"
-+ "window.addEventListener('unhandledrejection',function(e){handleErrEvent({level:'WARNING',source:'Browser',msg:'Unhandled promise: '+(e.reason&&e.reason.message?e.reason.message:String(e.reason)),ts:Date.now()});});"
-+ "startAudio().catch(function(){});"
-+ "document.addEventListener('click',function boot(){document.removeEventListener('click',boot);if(!aActive&&audioWanted)startAudio();},{once:true});"
-+ "</script></body></html>";
+    /** A language picked on the page: ?lang= in the address, else the cookie it set. */
+    static String languageChoice(String query, Map<String, String> headers) {
+        String lang = extractQueryParam(query, "lang");
+        return lang != null ? lang : ViewerPage.cookie(headers.get("cookie"), ViewerPage.COOKIE);
     }
 
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel ch = new NotificationChannel(
-                CHANNEL_ID, "Streaming", NotificationManager.IMPORTANCE_LOW);
+                CHANNEL_ID, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW);
             getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
     }
@@ -1854,25 +1819,30 @@ public class MiroirService extends Service {
         PendingIntent stopPi = PendingIntent.getService(this, 0,
             new Intent(this, MiroirService.class).setAction(ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pausePi = PendingIntent.getService(this, 1,
+            new Intent(this, MiroirService.class).setAction(paused.get() ? ACTION_RESUME : ACTION_PAUSE),
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         // Bring the existing activity forward instead of stacking a second one on it
         PendingIntent mainPi = PendingIntent.getActivity(this, 0,
             new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Streaming live")
-            .setContentText("Port " + port + ", " + viewerText(videoClients.size()))
+            .setContentTitle(getString(paused.get() ? R.string.notif_title_paused : R.string.notif_title))
+            .setContentText(getString(R.string.notif_text, port, viewerText(getResources(), viewerCount())))
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentIntent(mainPi)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopPi)
+            .addAction(paused.get() ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause,
+                getString(paused.get() ? R.string.resume : R.string.pause), pausePi)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.stop), stopPi)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build();
     }
 
-    static String viewerText(int n) {
-        return n == 0 ? "no viewers" : n == 1 ? "1 viewer" : n + " viewers";
+    static String viewerText(android.content.res.Resources res, int n) {
+        return n == 0 ? res.getString(R.string.no_viewers) : res.getQuantityString(R.plurals.viewers, n, n);
     }
 
     /** Refreshes the viewer count; skipped once stopped so it can't bring back a dismissed notification. */
@@ -1894,5 +1864,6 @@ public class MiroirService extends Service {
         if (serverThread    != null) serverThread.interrupt();
         if (rebuildExecutor != null) rebuildExecutor.shutdownNow();
         if (captureExecutor != null) captureExecutor.shutdownNow();
+        sseWriter.shutdownNow();
     }
 }
