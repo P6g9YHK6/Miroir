@@ -637,10 +637,32 @@ public class MainActivity extends AppCompatActivity {
             View view = getLayoutInflater().inflate(R.layout.dialog_ip, null);
             Dialog dialog = showCardDialog(view);
             LinearLayout list = view.findViewById(R.id.list_ips);
+            // Mobile data addresses rarely reach a viewer, so they stay folded away
+            LinearLayout mobileList = view.findViewById(R.id.list_ips_mobile);
+            LinearLayout restList = view.findViewById(R.id.list_ips_rest);
+            TextView mobileToggle = view.findViewById(R.id.btn_ip_mobile);
+            String mobileKind = getString(R.string.ip_kind_mobile);
+            int mobileCount = 0;
+            for (String ip : ips) if (mobileKind.equals(kinds.get(ip))) mobileCount++;
+            if (mobileCount > 0) {
+                String label = mobileKind + " (" + mobileCount + ")";
+                mobileToggle.setText("\u25B8  " + label);
+                mobileToggle.setVisibility(View.VISIBLE);
+                mobileToggle.setOnClickListener(t -> {
+                    boolean open = mobileList.getVisibility() != View.VISIBLE;
+                    mobileList.setVisibility(open ? View.VISIBLE : View.GONE);
+                    mobileToggle.setText((open ? "\u25BE  " : "\u25B8  ") + label);
+                });
+            }
+            // Anything listed after mobile data goes below its fold
+            boolean pastMobile = false;
             for (String ip : ips) {
+                boolean isMobile = mobileKind.equals(kinds.get(ip));
+                if (isMobile) pastMobile = true;
+                LinearLayout parent = isMobile ? mobileList : pastMobile ? restList : list;
                 String url = buildUrl(ip);
                 boolean current = url.equals(currentUrl);
-                View row = getLayoutInflater().inflate(R.layout.item_ip, list, false);
+                View row = getLayoutInflater().inflate(R.layout.item_ip, parent, false);
                 ((TextView) row.findViewById(R.id.tv_ip_kind)).setText(kinds.get(ip));
                 ((TextView) row.findViewById(R.id.tv_ip_url)).setText(url);
                 if (current) {
@@ -651,7 +673,7 @@ public class MainActivity extends AppCompatActivity {
                     updateUrlDisplay(ip);
                     dialog.dismiss();
                 });
-                list.addView(row);
+                parent.addView(row);
             }
             view.findViewById(R.id.btn_ip_close).setOnClickListener(c -> dialog.dismiss());
         });
@@ -715,15 +737,15 @@ public class MainActivity extends AppCompatActivity {
             || name.contains("ppp") || name.startsWith("wg") || name.startsWith("ipsec");
     }
 
-    /** IPv4 addresses of all usable interfaces, Ethernet first, then Wi-Fi, then VPN, then the rest. */
+    /** IPv4 addresses of all usable interfaces: VPN, Ethernet, Wi-Fi, mobile data, then the rest. */
     private List<String> getAllLocalIps() {
         return new ArrayList<>(getLocalIpKinds().keySet());
     }
 
     /** Same addresses and order as getAllLocalIps, each with a label for the kind of network. */
     private Map<String, String> getLocalIpKinds() {
-        Map<String, String> wired = new LinkedHashMap<>(), wifi = new LinkedHashMap<>(), vpn = new LinkedHashMap<>(),
-            other = new LinkedHashMap<>();
+        Map<String, String> vpn = new LinkedHashMap<>(), wired = new LinkedHashMap<>(), wifi = new LinkedHashMap<>(),
+            other = new LinkedHashMap<>(), mobile = new LinkedHashMap<>();
         try {
             for (NetworkInterface iface : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 String name = iface.getName().toLowerCase(Locale.ROOT);
@@ -732,7 +754,8 @@ public class MainActivity extends AppCompatActivity {
                 boolean cellular = name.startsWith("rmnet") || name.startsWith("ccmni");
                 Map<String, String> bucket = tunnel ? vpn
                     : (name.startsWith("eth") || name.startsWith("enp")) ? wired
-                    : (name.startsWith("wlan") || name.startsWith("wifi")) ? wifi : other;
+                    : (name.startsWith("wlan") || name.startsWith("wifi")) ? wifi
+                    : cellular ? mobile : other;
                 String kind = tunnel ? getString(R.string.ip_kind_vpn)
                     : bucket == wired ? getString(R.string.ip_kind_ethernet)
                     : bucket == wifi ? getString(R.string.ip_kind_wifi)
@@ -749,9 +772,10 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception e) {
             Log.e(TAG, "IP error", e);
         }
-        Map<String, String> ips = new LinkedHashMap<>(wired);
+        Map<String, String> ips = new LinkedHashMap<>(vpn);
+        for (Map.Entry<String, String> e : wired.entrySet()) if (!ips.containsKey(e.getKey())) ips.put(e.getKey(), e.getValue());
         for (Map.Entry<String, String> e : wifi.entrySet()) if (!ips.containsKey(e.getKey())) ips.put(e.getKey(), e.getValue());
-        for (Map.Entry<String, String> e : vpn.entrySet()) if (!ips.containsKey(e.getKey())) ips.put(e.getKey(), e.getValue());
+        for (Map.Entry<String, String> e : mobile.entrySet()) if (!ips.containsKey(e.getKey())) ips.put(e.getKey(), e.getValue());
         for (Map.Entry<String, String> e : other.entrySet()) if (!ips.containsKey(e.getKey())) ips.put(e.getKey(), e.getValue());
         return ips;
     }
