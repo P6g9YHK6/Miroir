@@ -57,9 +57,6 @@
     <string name="username_label">ИМЯ ПОЛЬЗОВАТЕЛЯ</string>
     <string name="password_label">ПАРОЛЬ</string>
     <string name="regenerate_password">Новый пароль</string>
-    <string name="watch_pin_label">PIN ТОЛЬКО ДЛЯ ПРОСМОТРА</string>
-    <string name="watch_pin_hint">Второй PIN для зрителей, которые видят трансляцию, но не слышат её</string>
-    <string name="watch_pin_share_desc">Поделиться ссылкой только для просмотра</string>
 
     <!-- Video and audio -->
     <string name="frame_rate_label">ЧАСТОТА КАДРОВ</string>

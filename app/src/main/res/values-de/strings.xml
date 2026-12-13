@@ -57,9 +57,6 @@
     <string name="username_label">BENUTZERNAME</string>
     <string name="password_label">PASSWORT</string>
     <string name="regenerate_password">Neues Passwort</string>
-    <string name="watch_pin_label">PIN NUR ZUM ZUSEHEN</string>
-    <string name="watch_pin_hint">Eine zweite PIN für Zuschauer, die das Bild sehen, aber den Ton nicht hören sollen</string>
-    <string name="watch_pin_share_desc">Link nur zum Zusehen teilen</string>
 
     <!-- Video and audio -->
     <string name="frame_rate_label">BILDRATE</string>

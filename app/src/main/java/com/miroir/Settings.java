@@ -18,8 +18,6 @@ public class Settings {
     public static final String KEY_AUTO_RESTART         = "auto_restart";
     public static final String KEY_AUTH_MODE            = "auth_mode";
     public static final String KEY_PIN                  = "pin";
-    public static final String KEY_WATCH_PIN            = "watch_pin";
-    public static final String KEY_WATCH_PIN_ENABLED    = "watch_pin_enabled";
     public static final String KEY_BASIC_USER           = "basic_user";
     public static final String KEY_BASIC_PASS           = "basic_pass";
     public static final String KEY_HTTPS_ENABLED        = "https_enabled";

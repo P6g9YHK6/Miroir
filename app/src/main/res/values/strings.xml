@@ -70,9 +70,6 @@
     <string name="username_label">USERNAME</string>
     <string name="password_label">PASSWORD</string>
     <string name="regenerate_password">Regenerate password</string>
-    <string name="watch_pin_label">WATCH-ONLY PIN</string>
-    <string name="watch_pin_hint">A second PIN for viewers who should see the stream but not hear it</string>
-    <string name="watch_pin_share_desc">Share the watch-only link</string>
 
     <!-- Video and audio -->
     <string name="frame_rate_label">FRAME RATE</string>

@@ -98,7 +98,6 @@ public class MiroirService extends Service {
     public static final String EXTRA_AUDIO_ENC   = "EXTRA_AUDIO_ENC";
     public static final String EXTRA_AUTH_MODE   = "EXTRA_AUTH_MODE";
     public static final String EXTRA_PIN         = "EXTRA_PIN";
-    public static final String EXTRA_WATCH_PIN   = "EXTRA_WATCH_PIN";
     public static final String EXTRA_BASIC_USER  = "EXTRA_BASIC_USER";
     public static final String EXTRA_BASIC_PASS  = "EXTRA_BASIC_PASS";
     public static final String EXTRA_HTTPS       = "EXTRA_HTTPS";
@@ -139,8 +138,6 @@ public class MiroirService extends Service {
 
     private static final AtomicReference<AuthMode> authMode    = new AtomicReference<>(AuthMode.NONE);
     private static final AtomicReference<String>   requiredPin = new AtomicReference<>("");
-    // Optional second PIN: video only, the audio endpoints refuse it. Empty when off.
-    private static final AtomicReference<String>   watchPin    = new AtomicReference<>("");
     private static final AtomicReference<String>   basicUser   = new AtomicReference<>("");
     private static final AtomicReference<String>   basicPass   = new AtomicReference<>("");
 
@@ -278,7 +275,6 @@ public class MiroirService extends Service {
     public static void setAudioEncoding(int enc)    { audioEncoding.set(enc); }
     public static void setAuthMode(AuthMode mode)   { authMode.set(mode != null ? mode : AuthMode.NONE); }
     public static void setRequiredPin(String pin)   { requiredPin.set(pin != null ? pin : ""); }
-    public static void setWatchPin(String pin)      { watchPin.set(pin != null ? pin : ""); }
     public static void setBasicCredentials(String user, String pass) {
         basicUser.set(user != null ? user : "");
         basicPass.set(pass != null ? pass : "");
@@ -357,7 +353,6 @@ public class MiroirService extends Service {
             audioEncoding.set(intent.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
             setAuthMode(parseAuthMode(intent.getStringExtra(EXTRA_AUTH_MODE)));
             setRequiredPin(intent.getStringExtra(EXTRA_PIN));
-            setWatchPin(intent.getStringExtra(EXTRA_WATCH_PIN));
             setBasicCredentials(intent.getStringExtra(EXTRA_BASIC_USER), intent.getStringExtra(EXTRA_BASIC_PASS));
 
             final boolean keepAwake = intent.getBooleanExtra(EXTRA_KEEP_AWAKE, true);
@@ -1446,14 +1441,8 @@ public class MiroirService extends Service {
             Map<String, String> headers = parseHeaders(lines);
             socket.setSoTimeout(0);
 
-            Access access = access(query, headers);
-            if (access == Access.NONE) {
+            if (!isAuthorized(query, headers)) {
                 sendAuthChallenge(socket);
-                return;
-            }
-            boolean audioPath = path.equals("/audio") || path.equals("/audio.webm");
-            if (access == Access.WATCH && audioPath) {
-                sendHttpError(socket, 403, "Forbidden");
                 return;
             }
 
@@ -1464,7 +1453,7 @@ public class MiroirService extends Service {
                 case "/audio.webm": serveOpusStream(socket); break;
                 case "/events": serveSseStream(socket);   break;
                 case "/ping":   servePing(socket);        break;
-                default:        serveHtml(socket, access, languageChoice(query, headers)); break;
+                default:        serveHtml(socket, languageChoice(query, headers)); break;
             }
         } catch (java.net.SocketTimeoutException e) {
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
@@ -1508,29 +1497,14 @@ public class MiroirService extends Service {
         return headers;
     }
 
-    /** What a request may see: everything, the video only (watch-only PIN), or nothing. */
-    enum Access { NONE, WATCH, FULL }
-
     boolean isAuthorized(String query, Map<String, String> headers) {
-        return access(query, headers) != Access.NONE;
-    }
-
-    Access access(String query, Map<String, String> headers) {
-        if (authMode.get() == AuthMode.PIN) {
-            String given = extractQueryParam(query, "pin");
-            String pin = requiredPin.get(), watch = watchPin.get();
-            // Both compared every time, so timing doesn't tell which one matched
-            boolean full = pin != null && !pin.isEmpty() && constantTimeEquals(given, pin);
-            boolean watchOnly = watch != null && !watch.isEmpty() && constantTimeEquals(given, watch);
-            return full ? Access.FULL : watchOnly ? Access.WATCH : Access.NONE;
-        }
-        return isAuthorizedFully(query, headers) ? Access.FULL : Access.NONE;
-    }
-
-    private boolean isAuthorizedFully(String query, Map<String, String> headers) {
         switch (authMode.get()) {
             case NONE:
                 return true;
+            case PIN: {
+                String pin = requiredPin.get();
+                return pin != null && !pin.isEmpty() && constantTimeEquals(extractQueryParam(query, "pin"), pin);
+            }
             case BASIC: {
                 if (basicUser.get().isEmpty() && basicPass.get().isEmpty()) return false;
                 String authz = headers.get("authorization");
@@ -1827,12 +1801,9 @@ public class MiroirService extends Service {
         }
     }
 
-    private void serveHtml(Socket socket, Access access, String languageChoice) throws IOException {
-        // The page carries the PIN it was opened with, never the other one
-        String pinForClient = authMode.get() != AuthMode.PIN ? ""
-            : access == Access.WATCH ? watchPin.get() : requiredPin.get();
-        byte[] body = buildViewerHtml(pinForClient, access != Access.WATCH, languageChoice)
-            .getBytes(StandardCharsets.UTF_8);
+    private void serveHtml(Socket socket, String languageChoice) throws IOException {
+        String pinForClient = (authMode.get() == AuthMode.PIN) ? requiredPin.get() : "";
+        byte[] body = buildViewerHtml(pinForClient, languageChoice).getBytes(StandardCharsets.UTF_8);
         PrintStream ps = new PrintStream(socket.getOutputStream());
         ps.print("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n");
         // The language can come from a cookie, and the page can carry the PIN: never cache it
@@ -1845,13 +1816,9 @@ public class MiroirService extends Service {
     }
 
     String buildViewerHtml(String pin, String languageChoice) throws IOException {
-        return buildViewerHtml(pin, true, languageChoice);
-    }
-
-    String buildViewerHtml(String pin, boolean canHear, String languageChoice) throws IOException {
         ViewerPage page = viewerPage;
         if (page == null) viewerPage = page = new ViewerPage(this);
-        return page.render(pin, canHear, languageChoice);
+        return page.render(pin, languageChoice);
     }
 
     /** A language picked on the page: ?lang= in the address, else the cookie it set. */

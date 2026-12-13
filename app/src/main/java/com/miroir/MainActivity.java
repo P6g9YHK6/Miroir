@@ -122,10 +122,6 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton  btnTheme;
     private EditText editPort, editBasicUser, editBasicPass, editBasicUserSimple, editBasicPassSimple;
     private View     layoutPinRow, layoutPinRowSimple, layoutBasicRow, layoutBasicRowSimple;
-    private View     layoutWatchRow, layoutWatchPin;
-    private SwitchCompat switchWatchPin;
-    private TextView tvWatchPin;
-    private Button   btnWatchRegen;
 
     private Settings settings;
 
@@ -156,8 +152,6 @@ public class MainActivity extends AppCompatActivity {
 
     private MiroirService.AuthMode authMode  = MiroirService.AuthMode.NONE;
     private String currentPin;
-    private String watchPin;
-    private boolean watchPinEnabled;
     private String basicUser;
     private String basicPass;
 
@@ -346,11 +340,6 @@ public class MainActivity extends AppCompatActivity {
         layoutPinRowSimple    = findViewById(R.id.layout_pin_row_simple);
         layoutBasicRow        = findViewById(R.id.layout_basic_row);
         layoutBasicRowSimple  = findViewById(R.id.layout_basic_row_simple);
-        layoutWatchRow        = findViewById(R.id.layout_watch_row);
-        layoutWatchPin        = findViewById(R.id.layout_watch_pin);
-        switchWatchPin        = findViewById(R.id.switch_watch_pin);
-        tvWatchPin            = findViewById(R.id.tv_watch_pin);
-        btnWatchRegen         = findViewById(R.id.btn_watch_regen);
         tvPin                 = findViewById(R.id.tv_pin);
         tvPinSimple           = findViewById(R.id.tv_pin_simple);
         btnQrCode             = findViewById(R.id.btn_qr_code);
@@ -1057,12 +1046,6 @@ public class MainActivity extends AppCompatActivity {
             currentPin = generatePin();
             settings.putString(Settings.KEY_PIN, currentPin);
         }
-        watchPinEnabled = settings.getBoolean(Settings.KEY_WATCH_PIN_ENABLED, false);
-        watchPin = settings.getString(Settings.KEY_WATCH_PIN, null);
-        if (watchPin == null || watchPin.equals(currentPin)) {
-            watchPin = generatePinOtherThan(currentPin);
-            settings.putString(Settings.KEY_WATCH_PIN, watchPin);
-        }
         basicUser = settings.getString(Settings.KEY_BASIC_USER, "viewer");
         basicPass = settings.getString(Settings.KEY_BASIC_PASS, null);
         if (basicPass == null) {
@@ -1089,21 +1072,8 @@ public class MainActivity extends AppCompatActivity {
         }
         refreshAuthViews();
 
-        switchWatchPin.setChecked(watchPinEnabled);
-        switchWatchPin.setOnCheckedChangeListener((btn, checked) -> {
-            watchPinEnabled = checked;
-            settings.putBoolean(Settings.KEY_WATCH_PIN_ENABLED, checked);
-            refreshAuthViews();
-        });
-        btnWatchRegen.setOnClickListener(v -> {
-            watchPin = generatePinOtherThan(currentPin);
-            settings.putString(Settings.KEY_WATCH_PIN, watchPin);
-            refreshAuthViews();
-        });
-        tvWatchPin.setOnClickListener(v -> shareText(watchUrl()));
-
         View.OnClickListener regenPin = v -> {
-            currentPin = generatePinOtherThan(watchPin);
+            currentPin = generatePin();
             settings.putString(Settings.KEY_PIN, currentPin);
             refreshAuthViews();
         };
@@ -1149,9 +1119,6 @@ public class MainActivity extends AppCompatActivity {
         layoutPinRowSimple.setVisibility(pinVis);
         layoutBasicRow.setVisibility(basicVis);
         layoutBasicRowSimple.setVisibility(basicVis);
-        layoutWatchRow.setVisibility(pinVis);
-        layoutWatchPin.setVisibility(watchPinEnabled ? View.VISIBLE : View.GONE);
-        tvWatchPin.setText(watchPin);
         tvPin.setText(currentPin);
         tvPinSimple.setText(currentPin);
         setIfChanged(editBasicUser, basicUser);
@@ -1192,19 +1159,6 @@ public class MainActivity extends AppCompatActivity {
         return String.format(Locale.US, "%06d", secureRandom.nextInt(1_000_000));
     }
 
-    /** The two PINs must differ, or the watch-only one would also unlock the sound. */
-    private String generatePinOtherThan(String other) {
-        String pin;
-        do { pin = generatePin(); } while (pin.equals(other));
-        return pin;
-    }
-
-    /** The stream address with the watch-only PIN instead of the full one. */
-    private String watchUrl() {
-        String url = currentUrl.isEmpty() ? buildUrl(defaultHost()) : currentUrl;
-        return url.replace("pin=" + currentPin, "pin=" + watchPin);
-    }
-
     private String generatePassword() {
         byte[] raw = new byte[9];
         secureRandom.nextBytes(raw);
@@ -1230,13 +1184,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void shareUrl() {
         if (currentUrl.isEmpty()) return;
-        shareText(currentUrl);
-    }
-
-    private void shareText(String url) {
         Intent share = new Intent(Intent.ACTION_SEND);
         share.setType("text/plain");
-        share.putExtra(Intent.EXTRA_TEXT, getString(R.string.share_text, url));
+        share.putExtra(Intent.EXTRA_TEXT, getString(R.string.share_text, currentUrl));
         share.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.share_subject));
         startActivity(Intent.createChooser(share, getString(R.string.share_url_title)));
     }
@@ -1293,7 +1243,6 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_MAX_HEIGHT, maxHeightPref);
         svc.putExtra(MiroirService.EXTRA_AUTH_MODE, authMode.name());
         svc.putExtra(MiroirService.EXTRA_PIN, currentPin);
-        svc.putExtra(MiroirService.EXTRA_WATCH_PIN, watchPinEnabled ? watchPin : "");
         svc.putExtra(MiroirService.EXTRA_BASIC_USER, basicUser);
         svc.putExtra(MiroirService.EXTRA_BASIC_PASS, basicPass);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
@@ -1367,8 +1316,6 @@ public class MainActivity extends AppCompatActivity {
         spinnerVideoCodec.setEnabled(on);
         spinnerAudioCodec.setEnabled(on);
         btnPinRegen.setEnabled(on);
-        switchWatchPin.setEnabled(on);
-        btnWatchRegen.setEnabled(on);
         btnPinRegenSimple.setEnabled(on);
         btnBasicRegen.setEnabled(on);
         btnBasicRegenSimple.setEnabled(on);
