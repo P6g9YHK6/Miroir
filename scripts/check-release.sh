@@ -15,6 +15,13 @@ if [[ -z "$TAG" && "${GITHUB_REF:-}" == refs/tags/v* ]]; then
     TAG=${GITHUB_REF#refs/tags/}
 fi
 
+# Everything below reads the working tree, so it has to be the tagged commit
+if [[ -n "$TAG" ]] && git rev-parse -q --verify "$TAG^{commit}" >/dev/null \
+        && [[ "$(git rev-parse HEAD)" != "$(git rev-parse "$TAG^{commit}")" ]]; then
+    echo "FAIL: $TAG is not checked out; run this from it (git checkout $TAG)" >&2
+    exit 1
+fi
+
 STORE=fastlane/metadata/android/en-US
 RECIPE=metadata/com.miroir.yml
 errors=0
@@ -79,8 +86,16 @@ else
     # Only a warning on branches: main can land a moment before its tag does
     if [[ -n "$(git tag --points-at "$r_commit" "v$r_name")" ]]; then
         pass "recipe commit is tagged v$r_name"
+    elif [[ -n "$TAG" && "$r_name" == "$version_name" ]]; then
+        # The tagged commit's own recipe already names this release, at another commit
+        fail "this commit's recipe already names $r_name at ${r_commit:0:7}: tag that commit," \
+            "or tag one whose recipe still names the previous release"
     elif [[ -n "$TAG" ]]; then
         fail "recipe commit ${r_commit:0:7} isn't tagged v$r_name"
+    elif ! git diff --quiet "$r_commit" HEAD -- app; then
+        # A fix after the recipe commit wouldn't ship: F-Droid builds that commit
+        fail "app/ changed after ${r_commit:0:7}, which the recipe names for the untagged $r_name:" \
+            "point the recipe at the commit that should ship before tagging"
     else
         echo "::warning::recipe commit ${r_commit:0:7} isn't tagged v$r_name yet"
     fi
@@ -101,7 +116,7 @@ if [[ -n "$TAG" ]]; then
         || fail "tagged commit isn't on origin/main, push main first (or rebase and retag)"
 
     # versionCode must go up from the previous release
-    prev=$(git describe --tags --abbrev=0 --match 'v*' "HEAD^" 2>/dev/null || true)
+    prev=$(git describe --tags --abbrev=0 --match 'v*' --exclude "$TAG" HEAD 2>/dev/null || true)
     if [[ -n "$prev" ]]; then
         prev_code=$(git show "$prev:app/build.gradle" | gradle_value versionCode)
         (( version_code > prev_code )) \
