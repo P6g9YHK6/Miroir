@@ -16,7 +16,7 @@ Binaries: https://github.com/P6g9YHK6/Miroir/releases/download/v%v/app-release.a
 Builds:
   - versionName: '2.6'
     versionCode: 12
-    commit: 767fb8c6fa3390101d43645a84140602039517b4
+    commit: 984aafb3cc986a07d46721d159ea5417ed57eb25
     subdir: app
     gradle:
       - yes
