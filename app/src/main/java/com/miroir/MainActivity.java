@@ -663,7 +663,7 @@ public class MainActivity extends AppCompatActivity {
         return tv.data;
     }
 
-    private static boolean isVirtualInterface(String name) {
+    static boolean isVirtualInterface(String name) {
         return name.contains("tun") || name.contains("tap") || name.contains("vpn")
             || name.contains("ppp") || name.contains("docker") || name.contains("veth")
             || name.equals("lo") || name.startsWith("lo:");
