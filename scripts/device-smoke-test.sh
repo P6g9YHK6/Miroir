@@ -23,7 +23,9 @@ TMP=$(mktemp -d)
 OUT=${SMOKE_OUT:-}
 
 ORIG_ACCEL=
+TILE=
 cleanup() {
+    [ -z "$TILE" ] || adb shell cmd statusbar remove-tile "$TILE" >/dev/null 2>&1 || true
     [ -n "$OUT" ] && adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
     # Put the screen back the way it was if the rotation and fold checks ran
     if [ -n "$ORIG_ACCEL" ]; then
@@ -119,6 +121,18 @@ check_frame() {
     read -r w h <<<"$(jpeg_dims "$TMP/shape.jpg")"
     is_shape "$2" "$w" "$h" || fail "the $2 stream sends ${w}x${h} frames"
 }
+# Taps one of the app's views, found by its resource id
+tap_id() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    local b x1 y1 x2 y2
+    b=$(adb shell cat /sdcard/ui.xml | grep -o "resource-id=\"$PKG:id/$1\"[^>]*bounds=\"[^\"]*\"" \
+        | grep -o '\[[0-9,]*\]\[[0-9,]*\]' | head -1)
+    [ -n "$b" ] || fail "$1 isn't on screen"
+    read -r x1 y1 x2 y2 <<<"$(echo "$b" | tr -c '0-9' ' ')"
+    adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
+}
+pause_state() { curl -s -N -m 3 "$BASE/events" | grep -o '"type":"pause","on":[a-z]*' | head -1 | sed 's/.*://'; }
+
 # 0 = portrait, 1 = landscape. The settings work on Android 9, wm on 10 and later.
 rotate() {
     adb shell settings put system accelerometer_rotation 0
@@ -211,11 +225,49 @@ frames=$(grep -a -c -- '--frame' "$TMP/stream-home.bin" || true)
 [ -z "$OUT" ] || first_jpeg "$TMP/stream-home.bin" "$OUT/frame-after-home.jpg" || true
 pass "stream survives leaving the app"
 
+# Pause: viewers keep a valid stream (the "Paused" card), and it resumes
+adb shell am start -W -n "$PKG/$ACT" >/dev/null
+sleep 1
+tap_id btn_pause
+sleep 1
+[ "$(pause_state)" = true ] || fail "pause button didn't pause the stream"
+curl -s -m 3 "$BASE/stream" -o "$TMP/stream-paused.bin" || true
+paused_frame=${OUT:+$OUT/frame-paused.jpg}
+first_jpeg "$TMP/stream-paused.bin" "${paused_frame:--}" || fail "no frame while paused"
+shot 4b-paused
+pass "pause shows viewers the pause card"
+tap_id btn_pause
+sleep 1
+[ "$(pause_state)" = false ] || fail "resume button didn't resume the stream"
+pass "and resumes"
+
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
 sleep 2
 shot 5-stopped
 if curl -s -m 2 -o /dev/null "$BASE/"; then fail "server still up after STOP_STREAM"; fi
 pass "STOP_STREAM shuts the server down"
+
+# Quick Settings tile: starts a stopped stream, stops a running one
+if adb shell cmd statusbar add-tile "$PKG/com.miroir.MiroirTileService" >/dev/null 2>&1; then
+    TILE="$PKG/com.miroir.MiroirTileService"
+    adb shell cmd statusbar click-tile "$TILE" >/dev/null
+    up=
+    for _ in $(seq 1 20); do
+        curl -s -m 2 -o /dev/null "$BASE/" && { up=1; break; }
+        sleep 1
+    done
+    [ -n "$up" ] || fail "the tile didn't start the stream"
+    pass "tile starts the stream"
+    adb shell cmd statusbar click-tile "$TILE" >/dev/null
+    sleep 2
+    if curl -s -m 2 -o /dev/null "$BASE/"; then fail "the tile didn't stop the stream"; fi
+    pass "and stops it"
+    adb shell cmd statusbar remove-tile "$TILE" >/dev/null 2>&1 || true
+    TILE=
+    adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+else
+    echo "     no 'cmd statusbar' on this Android, tile not tested"
+fi
 
 # Second session with the opt-in codecs, saved the way the app saves them
 adb shell am force-stop "$PKG"
