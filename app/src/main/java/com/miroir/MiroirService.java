@@ -503,6 +503,20 @@ public class MiroirService extends Service {
         videoFanOut.closeAll();
     }
 
+    /** Runs on imageHandler. Re-attaching the surface makes the system render a fresh frame. */
+    private void requestH264Frame() {
+        VirtualDisplay vd = virtualDisplay;
+        H264Streamer s = h264;
+        if (vd == null || s == null || rebuilding.get()) return;
+        try {
+            vd.setSurface(null);
+            vd.setSurface(s.surface());
+        } catch (Exception e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.VIRTUAL_DISPLAY,
+                "Couldn't request a first H.264 frame: " + e.getMessage());
+        }
+    }
+
     /** The surface the virtual display draws into for this session. */
     private android.view.Surface captureSurface() {
         H264Streamer s = h264;
@@ -1674,7 +1688,13 @@ public class MiroirService extends Service {
         try {
             H264Streamer s = h264;
             if (!running || s == null) { sendHttpError(socket, 503, "H.264 mode is off"); return; }
-            byte[] init = s.awaitInitSegment(3000);
+            byte[] init = s.awaitInitSegment(500);
+            if (init == null) {
+                // A fully static screen never draws a frame, so the encoder has nothing to start from
+                Handler h = imageHandler;
+                if (h != null) h.post(this::requestH264Frame);
+                init = s.awaitInitSegment(3000);
+            }
             if (init == null) { sendHttpError(socket, 503, "Encoder not ready"); return; }
             OutputStream os = new BufferedOutputStream(socket.getOutputStream(), 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\n"
