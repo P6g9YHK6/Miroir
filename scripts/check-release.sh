@@ -38,8 +38,12 @@ check_len() {
     if (( n > max )); then fail "$file is $n characters, limit is $max"; else pass "$file ($n/$max)"; fi
 }
 check_len "$STORE/title.txt" 50
-check_len "$STORE/short_description.txt" 80
-check_len "$STORE/full_description.txt" 4000
+# Every translated listing has the same limits
+for dir in "${STORE%/*}"/*/; do
+    dir=${dir%/}
+    check_len "$dir/short_description.txt" 80
+    check_len "$dir/full_description.txt" 4000
+done
 for f in "$STORE"/changelogs/*.txt; do check_len "$f" 500; done
 
 if [[ -f "$STORE/changelogs/$version_code.txt" ]]; then

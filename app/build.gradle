@@ -12,7 +12,7 @@ android {
         targetSdk 36
         versionCode 11
         versionName "2.5"
-        resConfigs "en"
+        resConfigs "en", "fr", "de", "es", "it", "pt-rBR", "nl", "pl", "ru", "uk", "tr", "zh-rCN", "ja", "ko"
     }
 
     signingConfigs {
@@ -58,6 +58,18 @@ android {
     // Ensure deterministic Java compilation
     tasks.withType(JavaCompile).configureEach {
         options.compilerArgs << "-g:none" // No debug info for reproducibility
+    }
+
+    // Lists the translations in Android 13+'s per-app language setting
+    androidResources {
+        generateLocaleConfig true
+    }
+
+    // The viewer page is served in the browser's language, so every language must ship
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     buildFeatures {

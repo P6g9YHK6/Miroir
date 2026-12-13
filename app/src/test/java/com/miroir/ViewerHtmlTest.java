@@ -40,6 +40,25 @@ public class ViewerHtmlTest {
     }
 
     @Test
+    @Config(qualifiers = "fr")
+    public void pageFollowsThePhoneLanguage() throws Exception {
+        String html = service.buildViewerHtml("", null);
+        assertTrue(html.contains("<html lang=\"fr\">"));
+        assertTrue(html.contains("\"live\":\"En direct\""));
+        assertTrue(html.contains("LANG_CHOICE='';"));
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    public void pickedLanguageWinsOverThePhone() throws Exception {
+        String html = service.buildViewerHtml("", "de");
+        assertTrue(html.contains("<html lang=\"de\">"));
+        assertTrue(html.contains("LANG_CHOICE='de';"));
+        // An unknown choice falls back to the phone, not to English
+        assertTrue(service.buildViewerHtml("", "xx").contains("<html lang=\"fr\">"));
+    }
+
+    @Test
     public void languageTagsMatchSupportedOnes() {
         assertEquals("fr", ViewerPage.matchLanguage("fr-CH"));
         assertEquals("pt-BR", ViewerPage.matchLanguage("pt-PT"));

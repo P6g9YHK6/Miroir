@@ -1,0 +1,1 @@
+Android ekranını Wi-Fi'daki her tarayıcıya yayınla. Bulut yok, hesap yok.
