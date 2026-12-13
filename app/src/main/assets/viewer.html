@@ -184,6 +184,7 @@ button{cursor:pointer;border:0;background:none}
 <script>
 "use strict";
 var PIN={{PIN}};
+var CAN_HEAR={{CAN_HEAR}}; // false with the watch-only PIN: the phone won't send it sound
 var I18N={{I18N}};
 var LANGS={{LANGS}},LANG_CHOICE={{LANG_CHOICE}};
 var PINQ=PIN?("pin="+encodeURIComponent(PIN)):"";
@@ -486,6 +487,7 @@ function setSoundButton(state){
   label(btnSound,state==="none"?t("no_sound"):state==="on"?t("mute"):t("unmute"),state==="none"?null:"M");
 }
 setSoundButton("on");
+if(!CAN_HEAR){soundWanted=false;setSoundButton("none");}
 
 function meter(){
   var arr=new Uint8Array(analyser.frequencyBinCount);

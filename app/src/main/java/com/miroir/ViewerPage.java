@@ -52,13 +52,17 @@ final class ViewerPage {
 
     ViewerPage(Context ctx) { this.ctx = ctx; }
 
-    /** {@code choice} is the language the viewer picked, or null to follow the phone. */
-    String render(String pin, String choice) throws IOException {
+    /**
+     * {@code canHear} is false for the watch-only PIN; {@code choice} is the language the viewer
+     * picked, or null to follow the phone.
+     */
+    String render(String pin, boolean canHear, String choice) throws IOException {
         String picked = matchLanguage(choice);
         String lang = picked != null ? picked : phoneLanguage();
         return template()
             .replace("{{LANG}}", lang)
             .replace("{{PIN}}", jsStringLiteral(pin))
+            .replace("{{CAN_HEAR}}", Boolean.toString(canHear))
             .replace("{{LANG_CHOICE}}", jsStringLiteral(picked))
             .replace("{{LANGS}}", languageList())
             .replace("{{I18N}}", strings(lang));

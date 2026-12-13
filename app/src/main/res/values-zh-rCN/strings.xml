@@ -57,6 +57,9 @@
     <string name="username_label">用户名</string>
     <string name="password_label">密码</string>
     <string name="regenerate_password">重新生成密码</string>
+    <string name="watch_pin_label">仅观看 PIN 码</string>
+    <string name="watch_pin_hint">第二个 PIN 码，供只看画面、不听声音的观众使用</string>
+    <string name="watch_pin_share_desc">分享仅观看链接</string>
 
     <!-- Video and audio -->
     <string name="frame_rate_label">帧率</string>

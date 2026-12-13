@@ -57,6 +57,9 @@
     <string name="username_label">사용자 이름</string>
     <string name="password_label">비밀번호</string>
     <string name="regenerate_password">비밀번호 다시 만들기</string>
+    <string name="watch_pin_label">보기 전용 PIN</string>
+    <string name="watch_pin_hint">화면은 보되 소리는 듣지 않을 시청자를 위한 두 번째 PIN</string>
+    <string name="watch_pin_share_desc">보기 전용 링크 공유</string>
 
     <!-- Video and audio -->
     <string name="frame_rate_label">프레임 속도</string>

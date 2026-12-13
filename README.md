@@ -40,7 +40,7 @@ Stream your Android screen to any browser on your local Wi-Fi. No accounts, no c
 - **Tunable**: 5 to 60 fps, 480p to 1080p, quality or bitrate, audio format, port
 - **Pause** from the app or the notification: viewers see a "Paused" card, never your screen
 - **Find it as `miroir.local`** on the network, no IP to type
-- **Optional PIN or Basic Auth**, and HTTPS with a self-signed or your own certificate
+- **Optional PIN or Basic Auth**, and HTTPS with a self-signed or your own certificate. A second, watch-only PIN can let people see the stream without hearing it
 - **Follows rotation and foldables**, restarts and reconnects on its own
 - **Quick Settings tile** and **launcher shortcuts** to start, stop or pick a preset (also usable from ADB)
 - **A viewer that gets out of the way**: controls hide while you watch; snapshot, fullscreen and mute with S, F and M

@@ -57,6 +57,9 @@
     <string name="username_label">NAZWA UŻYTKOWNIKA</string>
     <string name="password_label">HASŁO</string>
     <string name="regenerate_password">Nowe hasło</string>
+    <string name="watch_pin_label">PIN TYLKO DO OGLĄDANIA</string>
+    <string name="watch_pin_hint">Drugi PIN dla widzów, którzy mają widzieć transmisję, ale jej nie słyszeć</string>
+    <string name="watch_pin_share_desc">Udostępnij link tylko do oglądania</string>
 
     <!-- Video and audio -->
     <string name="frame_rate_label">KLATKI NA SEKUNDĘ</string>
