@@ -110,9 +110,7 @@ final class H264Streamer {
      */
     private void drain() {
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-        byte[] held = null;
-        long heldPts = 0;
-        boolean heldKey = false;
+        FrameDelay delay = new FrameDelay();
         while (running) {
             int idx;
             try {
@@ -133,19 +131,32 @@ final class H264Streamer {
                         byte[] frame = new byte[info.size];
                         buf.position(info.offset);
                         buf.get(frame);
-                        if (held != null) {
-                            long durationUs = Math.max(1000, info.presentationTimeUs - heldPts);
-                            sink.onFragment(m.fragment(held, 0, held.length, heldPts, durationUs, heldKey), heldKey);
-                        }
-                        held = frame;
-                        heldPts = info.presentationTimeUs;
-                        heldKey = (info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
+                        boolean key = (info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
+                        delay.offer(frame, info.presentationTimeUs, key, (f, ptsUs, durationUs, k) ->
+                            sink.onFragment(m.fragment(f, 0, f.length, ptsUs, durationUs, k), k));
                     }
                 }
                 codec.releaseOutputBuffer(idx, false);
             } catch (IllegalStateException e) {
                 break;
             }
+        }
+    }
+
+    /** Holds each frame until the next one arrives, then emits it with the real gap as its duration. */
+    static final class FrameDelay {
+        interface Out { void emit(byte[] frame, long ptsUs, long durationUs, boolean key); }
+
+        private byte[] held;
+        private long heldPts;
+        private boolean heldKey;
+
+        void offer(byte[] frame, long ptsUs, boolean key, Out out) {
+            // 1 ms floor: a zero duration would make the browser drop the frame
+            if (held != null) out.emit(held, heldPts, Math.max(1000, ptsUs - heldPts), heldKey);
+            held = frame;
+            heldPts = ptsUs;
+            heldKey = key;
         }
     }
 
