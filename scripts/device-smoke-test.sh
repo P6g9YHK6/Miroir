@@ -260,11 +260,17 @@ pass "STOP_STREAM shuts the server down"
 # Quick Settings tile: starts a stopped stream, stops a running one
 if adb shell cmd statusbar add-tile "$PKG/com.miroir.MiroirTileService" >/dev/null 2>&1; then
     TILE="$PKG/com.miroir.MiroirTileService"
-    adb shell cmd statusbar click-tile "$TILE" >/dev/null
+    # SystemUI drops a click that lands before it has bound the new tile, so
+    # give it a moment and click again if nothing came up
+    sleep 2
     up=
-    for _ in $(seq 1 20); do
-        curl -s -m 2 -o /dev/null "$BASE/" && { up=1; break; }
-        sleep 1
+    for _ in 1 2 3; do
+        adb shell cmd statusbar click-tile "$TILE" >/dev/null
+        for _ in $(seq 1 10); do
+            curl -s -m 2 -o /dev/null "$BASE/" && { up=1; break; }
+            sleep 1
+        done
+        [ -z "$up" ] || break
     done
     [ -n "$up" ] || fail "the tile didn't start the stream"
     pass "tile starts the stream"
