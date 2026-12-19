@@ -1,0 +1,4 @@
+• Opening the stream without the PIN now shows a page to type it in
+• Ten wrong PINs or logins block that device for 5 minutes
+• Lower latency with H.264 over HTTPS, in browsers that support WebCodecs
+• The viewer page asks for the PIN again after it changes
