@@ -255,4 +255,50 @@
     <string name="login_button">Watch</string>
     <string name="login_wrong">Wrong PIN</string>
     <string name="login_blocked">Too many wrong PINs. Try again in %1$d min.</string>
+
+    <!-- Remote control -->
+    <string-array name="control_mode_labels">
+        <item>None</item>
+        <item>Ask me each time</item>
+        <item>Unlimited</item>
+    </string-array>
+    <string name="control_label">REMOTE CONTROL</string>
+    <string name="control_hint">Let viewers tap and type on this phone</string>
+    <string name="control_need">Needs the accessibility permission</string>
+    <string name="control_ready">Ready</string>
+    <string name="control_turn_on">Turn on</string>
+    <string name="control_http_note">Without HTTPS, what viewers type and paste is sent unencrypted</string>
+    <string name="control_why_title">Turn on remote control</string>
+    <string name="control_why">Android only lets an app tap and type for you through its accessibility permission. Miroir uses it for what a viewer does on the stream page, and to find the text field being typed in. It doesn\'t collect anything.\n\nIn the next screen, open Miroir and turn it on.</string>
+    <string name="control_why_restricted">If Android says the setting is restricted, open App info, tap ⋮, choose Allow restricted settings, then try again.</string>
+    <string name="control_open_settings">Open settings</string>
+    <string name="control_app_info">App info</string>
+    <string name="control_open_title">Let anyone control this phone?</string>
+    <string name="control_open_message">There is no PIN or password, so anyone on your network who opens the stream could use this phone. Add a PIN first, or pick Ask me each time.</string>
+    <string name="control_allow_all">Allow anyone</string>
+    <string name="control_service_desc">Lets viewers you allow tap, scroll and type on this phone from the stream page. Used only for remote control.</string>
+    <string name="control_channel">Control requests</string>
+    <string name="control_request_title">Remote control request</string>
+    <string name="control_request_text">%1$s wants to control this phone</string>
+    <string name="allow">Allow</string>
+    <string name="deny">Deny</string>
+    <string name="notif_control">%1$s is controlling this phone</string>
+    <string name="stop_control">Stop control</string>
+    <string name="viewer_control">Control the phone</string>
+    <string name="viewer_control_stop">Stop controlling</string>
+    <string name="viewer_control_ask">Waiting for someone to allow it on the phone</string>
+    <string name="viewer_control_denied">Control was refused on the phone</string>
+    <string name="viewer_control_no_answer">Nobody answered on the phone</string>
+    <string name="viewer_control_busy">Someone else is already asking</string>
+    <string name="viewer_control_blocked">Too many requests. Try again in a few minutes.</string>
+    <string name="viewer_control_ended">Control ended: it was stopped on the phone, or someone else took over</string>
+    <string name="viewer_control_unavailable">Remote control is not available right now</string>
+    <string name="viewer_control_http">This connection is not encrypted: avoid typing passwords</string>
+    <string name="viewer_back">Back</string>
+    <string name="viewer_home">Home</string>
+    <string name="viewer_recents">Recent apps</string>
+    <string name="viewer_notifications">Notifications</string>
+    <string name="viewer_volume_up">Volume up</string>
+    <string name="viewer_volume_down">Volume down</string>
+    <string name="viewer_keyboard">Keyboard</string>
 </resources>

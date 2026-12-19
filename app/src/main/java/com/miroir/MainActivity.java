@@ -121,6 +121,12 @@ public class MainActivity extends AppCompatActivity {
     private View     layoutPinRow, layoutBasicRow, rowUrlActions;
     private ImageView ivQrInline;
     private AdaptiveLayout layout;
+    private Spinner  spinnerControl;
+    private View     rowControlPermission, tvControlHttp;
+    private TextView tvControlStatus;
+    private Button   btnControlEnable;
+    private ControlSession.Rights controlRights = ControlSession.Rights.NONE;
+    private AlertDialog controlDialog;
 
     private Settings settings;
 
@@ -163,6 +169,13 @@ public class MainActivity extends AppCompatActivity {
             }
             if (MiroirService.ACTION_VIEWERS_CHANGED.equals(intent.getAction())) {
                 if (isStreaming) refreshViewers();
+                return;
+            }
+            if (MiroirService.ACTION_CONTROL_CHANGED.equals(intent.getAction())) {
+                // Stop control in the notification can change the setting
+                controlRights = ControlSession.Rights.parse(settings.getString(Settings.KEY_CONTROL, null));
+                refreshControlViews();
+                showControlRequest();
                 return;
             }
             if (MiroirService.ACTION_STOPPED.equals(intent.getAction())) {
@@ -238,6 +251,7 @@ public class MainActivity extends AppCompatActivity {
         IntentFilter serviceEvents = new IntentFilter(MiroirService.ACTION_STOPPED);
         serviceEvents.addAction(MiroirService.ACTION_PAUSE_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_VIEWERS_CHANGED);
+        serviceEvents.addAction(MiroirService.ACTION_CONTROL_CHANGED);
         ContextCompat.registerReceiver(this, stoppedReceiver, serviceEvents, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         if (MiroirService.isStreamActive()) {
@@ -394,6 +408,7 @@ public class MainActivity extends AppCompatActivity {
         setupAutoRestart();
         setupAuth();
         setupHttps();
+        setupControl();
         setupKeepAwake();
         setupMdns();
         setupIps();
@@ -489,6 +504,7 @@ public class MainActivity extends AppCompatActivity {
             MiroirService.setHttpsEnabled(checked);
             layoutCert.setVisibility(checked ? View.VISIBLE : View.GONE);
             refreshSummaries();
+            refreshControlViews();
         });
 
         // Some file managers label .p12/.pfx files with no or a generic type
@@ -1115,9 +1131,12 @@ public class MainActivity extends AppCompatActivity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         AdapterView.OnItemSelectedListener modeListener = new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                boolean changed = authMode != indexToAuthMode(pos);
                 authMode = indexToAuthMode(pos);
                 settings.putString(Settings.KEY_AUTH_MODE, authMode.name());
                 refreshAuthViews();
+                if (changed && authMode == MiroirService.AuthMode.NONE
+                        && controlRights == ControlSession.Rights.UNLIMITED) confirmOpenControl();
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}
         };
@@ -1148,6 +1167,121 @@ public class MainActivity extends AppCompatActivity {
                 settings.putString(Settings.KEY_BASIC_PASS, basicPass);
             }
         });
+    }
+
+    private void setupControl() {
+        spinnerControl       = findViewById(R.id.spinner_control);
+        rowControlPermission = findViewById(R.id.row_control_permission);
+        tvControlStatus      = findViewById(R.id.tv_control_status);
+        tvControlHttp        = findViewById(R.id.tv_control_http);
+        btnControlEnable     = findViewById(R.id.btn_control_enable);
+        boolean supported = getResources().getBoolean(R.bool.control_supported);
+        findViewById(R.id.layout_control).setVisibility(supported ? View.VISIBLE : View.GONE);
+        controlRights = supported ? ControlSession.Rights.parse(settings.getString(Settings.KEY_CONTROL, null))
+            : ControlSession.Rights.NONE;
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_item, getResources().getStringArray(R.array.control_mode_labels));
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerControl.setAdapter(adapter);
+        spinnerControl.setSelection(controlRights.ordinal());
+        spinnerControl.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                ControlSession.Rights picked = ControlSession.Rights.values()[pos];
+                if (picked == controlRights) return;
+                if (picked == ControlSession.Rights.UNLIMITED && authMode == MiroirService.AuthMode.NONE) {
+                    confirmOpenControl();
+                } else {
+                    setControlRights(picked);
+                    if (picked != ControlSession.Rights.NONE && !MiroirService.isControlReady()) explainControl();
+                }
+            }
+            @Override public void onNothingSelected(AdapterView<?> p) {}
+        });
+        btnControlEnable.setOnClickListener(v -> explainControl());
+        refreshControlViews();
+    }
+
+    /** Works during a stream too, so control can be taken away at any time. */
+    private void setControlRights(ControlSession.Rights rights) {
+        controlRights = rights;
+        settings.putString(Settings.KEY_CONTROL, rights.name());
+        if (isStreaming) {
+            startService(new Intent(this, MiroirService.class).setAction(MiroirService.ACTION_CONTROL_RIGHTS)
+                .putExtra(MiroirService.EXTRA_CONTROL, rights.name()));
+        }
+        refreshControlViews();
+    }
+
+    private void refreshControlViews() {
+        if (spinnerControl.getSelectedItemPosition() != controlRights.ordinal()) {
+            spinnerControl.setSelection(controlRights.ordinal());
+        }
+        boolean on = controlRights != ControlSession.Rights.NONE, ready = on && MiroirService.isControlReady();
+        rowControlPermission.setVisibility(on ? View.VISIBLE : View.GONE);
+        tvControlStatus.setText(ready ? R.string.control_ready : R.string.control_need);
+        btnControlEnable.setVisibility(ready ? View.GONE : View.VISIBLE);
+        tvControlHttp.setVisibility(on && !httpsEnabled ? View.VISIBLE : View.GONE);
+    }
+
+    /** Unlimited control without a PIN or login hands the phone to the whole network. */
+    private void confirmOpenControl() {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.control_open_title)
+            .setMessage(R.string.control_open_message)
+            .setPositiveButton(R.string.control_allow_all, (d, w) -> {
+                setControlRights(ControlSession.Rights.UNLIMITED);
+                if (!MiroirService.isControlReady()) explainControl();
+            })
+            .setNegativeButton(android.R.string.cancel, (d, w) -> d.cancel())
+            .setOnCancelListener(d -> setControlRights(
+                controlRights == ControlSession.Rights.NONE ? controlRights : ControlSession.Rights.REQUEST))
+            .show();
+    }
+
+    private void explainControl() {
+        String message = getString(R.string.control_why);
+        // Only apps installed from a file are restricted, but there's no way to tell beforehand
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            message += "\n\n" + getString(R.string.control_why_restricted);
+        }
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+            .setTitle(R.string.control_why_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.control_open_settings, (d, w) ->
+                openSettings(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+            .setNegativeButton(android.R.string.cancel, null);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            b.setNeutralButton(R.string.control_app_info, (d, w) -> openSettings(new Intent(
+                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
+        }
+        b.show();
+    }
+
+    private void openSettings(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** The same question as the notification, for when the app is on screen. */
+    private void showControlRequest() {
+        if (controlDialog != null) { controlDialog.dismiss(); controlDialog = null; }
+        MiroirService.ControlRequest r = MiroirService.controlRequest();
+        if (r == null || !isResumed) return;
+        controlDialog = new AlertDialog.Builder(this)
+            .setTitle(R.string.control_request_title)
+            .setMessage(getString(R.string.control_request_text, r.who))
+            .setCancelable(false)
+            .setPositiveButton(R.string.allow, (d, w) -> answerControl(r.id, MiroirService.ACTION_CONTROL_ALLOW))
+            .setNegativeButton(R.string.deny, (d, w) -> answerControl(r.id, MiroirService.ACTION_CONTROL_DENY))
+            .show();
+    }
+
+    private void answerControl(int id, String action) {
+        startService(new Intent(this, MiroirService.class).setAction(action).putExtra(MiroirService.EXTRA_CONTROL_ID, id));
     }
 
     private void refreshAuthViews() {
@@ -1288,6 +1422,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_MAX_HEIGHT, maxHeightPref);
         svc.putExtra(MiroirService.EXTRA_AUTH_MODE, authMode.name());
         svc.putExtra(MiroirService.EXTRA_PIN, currentPin);
+        svc.putExtra(MiroirService.EXTRA_CONTROL, controlRights.name());
         svc.putExtra(MiroirService.EXTRA_BASIC_USER, basicUser);
         svc.putExtra(MiroirService.EXTRA_BASIC_PASS, basicPass);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
@@ -1410,6 +1545,9 @@ public class MainActivity extends AppCompatActivity {
         isResumed = true;
         // Another copy of this screen may have started the stream, such as from a shortcut
         if (!isStreaming && MiroirService.isStreamActive()) showActiveStream();
+        // Back from Android's accessibility settings, maybe
+        refreshControlViews();
+        showControlRequest();
         if (pendingAutoRestart) {
             pendingAutoRestart = false;
             if (!isStreaming) requestCapturePermission();
@@ -1420,6 +1558,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         isResumed = false;
+        if (controlDialog != null) { controlDialog.dismiss(); controlDialog = null; }
     }
 
     @Override

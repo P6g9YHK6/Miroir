@@ -45,6 +45,12 @@ final class ViewerPage {
         R.string.viewer_no_events, R.string.viewer_errors, R.string.viewer_warnings,
         R.string.viewer_fullscreen, R.string.viewer_exit_fullscreen, R.string.viewer_fullscreen_error,
         R.string.viewer_close, R.string.viewer_language, R.string.viewer_lang_phone,
+        R.string.viewer_control, R.string.viewer_control_stop, R.string.viewer_control_ask,
+        R.string.viewer_control_denied, R.string.viewer_control_no_answer, R.string.viewer_control_busy,
+        R.string.viewer_control_blocked, R.string.viewer_control_ended, R.string.viewer_control_unavailable,
+        R.string.viewer_control_http, R.string.viewer_back, R.string.viewer_home,
+        R.string.viewer_recents, R.string.viewer_notifications, R.string.viewer_volume_up,
+        R.string.viewer_volume_down, R.string.viewer_keyboard,
     };
 
     private final Context ctx;

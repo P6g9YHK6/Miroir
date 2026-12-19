@@ -239,4 +239,50 @@
     <string name="login_button">Oglądaj</string>
     <string name="login_wrong">Nieprawidłowy kod PIN</string>
     <string name="login_blocked">Zbyt wiele błędnych kodów PIN. Spróbuj ponownie za %1$d min.</string>
+
+    <!-- Remote control -->
+    <string-array name="control_mode_labels">
+        <item>Brak</item>
+        <item>Pytaj za każdym razem</item>
+        <item>Bez ograniczeń</item>
+    </string-array>
+    <string name="control_label">ZDALNE STEROWANIE</string>
+    <string name="control_hint">Pozwól widzom dotykać ekranu i pisać na tym telefonie</string>
+    <string name="control_need">Wymaga uprawnienia ułatwień dostępu</string>
+    <string name="control_ready">Gotowe</string>
+    <string name="control_turn_on">Włącz</string>
+    <string name="control_http_note">Bez HTTPS to, co widzowie piszą i wklejają, jest wysyłane bez szyfrowania</string>
+    <string name="control_why_title">Włącz zdalne sterowanie</string>
+    <string name="control_why">Android pozwala aplikacji dotykać i pisać za Ciebie tylko dzięki uprawnieniu ułatwień dostępu. Miroir używa go do tego, co widz robi na stronie, i do znalezienia aktywnego pola tekstowego. Niczego nie zbiera.\n\nNa następnym ekranie otwórz Miroir i włącz.</string>
+    <string name="control_why_restricted">Jeśli Android zgłosi, że ustawienie jest ograniczone, otwórz Informacje o aplikacji, dotknij ⋮, wybierz Zezwól na ustawienia z ograniczeniami i spróbuj ponownie.</string>
+    <string name="control_open_settings">Otwórz ustawienia</string>
+    <string name="control_app_info">Informacje o aplikacji</string>
+    <string name="control_open_title">Pozwolić każdemu sterować tym telefonem?</string>
+    <string name="control_open_message">Nie ma kodu PIN ani hasła, więc każdy w Twojej sieci, kto otworzy transmisję, mógłby używać tego telefonu. Najpierw ustaw PIN albo wybierz Pytaj za każdym razem.</string>
+    <string name="control_allow_all">Pozwól każdemu</string>
+    <string name="control_service_desc">Pozwala dopuszczonym widzom dotykać, przewijać i pisać na tym telefonie ze strony transmisji. Używane tylko do zdalnego sterowania.</string>
+    <string name="control_channel">Prośby o sterowanie</string>
+    <string name="control_request_title">Prośba o zdalne sterowanie</string>
+    <string name="control_request_text">%1$s chce sterować tym telefonem</string>
+    <string name="allow">Zezwól</string>
+    <string name="deny">Odmów</string>
+    <string name="notif_control">%1$s steruje tym telefonem</string>
+    <string name="stop_control">Zakończ sterowanie</string>
+    <string name="viewer_control">Steruj telefonem</string>
+    <string name="viewer_control_stop">Zakończ sterowanie</string>
+    <string name="viewer_control_ask">Oczekiwanie na zgodę na telefonie</string>
+    <string name="viewer_control_denied">Odmówiono sterowania na telefonie</string>
+    <string name="viewer_control_no_answer">Nikt nie odpowiedział na telefonie</string>
+    <string name="viewer_control_busy">Ktoś inny już o to prosi</string>
+    <string name="viewer_control_blocked">Zbyt wiele próśb. Spróbuj ponownie za kilka minut.</string>
+    <string name="viewer_control_ended">Sterowanie zakończone: zatrzymane na telefonie lub przejęte przez kogoś innego</string>
+    <string name="viewer_control_unavailable">Zdalne sterowanie jest teraz niedostępne</string>
+    <string name="viewer_control_http">To połączenie nie jest szyfrowane: lepiej nie wpisuj haseł</string>
+    <string name="viewer_back">Wstecz</string>
+    <string name="viewer_home">Ekran główny</string>
+    <string name="viewer_recents">Ostatnie aplikacje</string>
+    <string name="viewer_notifications">Powiadomienia</string>
+    <string name="viewer_volume_up">Głośniej</string>
+    <string name="viewer_volume_down">Ciszej</string>
+    <string name="viewer_keyboard">Klawiatura</string>
 </resources>

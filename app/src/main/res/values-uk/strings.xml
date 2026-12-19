@@ -239,4 +239,50 @@
     <string name="login_button">Дивитися</string>
     <string name="login_wrong">Неправильний PIN-код</string>
     <string name="login_blocked">Забагато неправильних PIN-кодів. Спробуйте ще раз через %1$d хв.</string>
+
+    <!-- Remote control -->
+    <string-array name="control_mode_labels">
+        <item>Ні</item>
+        <item>Питати щоразу</item>
+        <item>Без обмежень</item>
+    </string-array>
+    <string name="control_label">ВІДДАЛЕНЕ КЕРУВАННЯ</string>
+    <string name="control_hint">Дозволити глядачам натискати й друкувати на цьому телефоні</string>
+    <string name="control_need">Потрібен дозвіл спеціальних можливостей</string>
+    <string name="control_ready">Готово</string>
+    <string name="control_turn_on">Увімкнути</string>
+    <string name="control_http_note">Без HTTPS усе, що глядачі друкують і вставляють, передається без шифрування</string>
+    <string name="control_why_title">Увімкнути віддалене керування</string>
+    <string name="control_why">Android дозволяє застосунку натискати й друкувати за вас лише через дозвіл спеціальних можливостей. Miroir використовує його для дій глядача на сторінці та щоб знайти активне текстове поле. Нічого не збирається.\n\nНа наступному екрані відкрийте Miroir і увімкніть його.</string>
+    <string name="control_why_restricted">Якщо Android повідомляє, що налаштування обмежене, відкрийте відомості про застосунок, натисніть ⋮, виберіть «Дозволити обмежені налаштування» та спробуйте знову.</string>
+    <string name="control_open_settings">Відкрити налаштування</string>
+    <string name="control_app_info">Про застосунок</string>
+    <string name="control_open_title">Дозволити всім керувати телефоном?</string>
+    <string name="control_open_message">PIN-код і пароль не задано, тож будь-хто у вашій мережі, хто відкриє трансляцію, зможе користуватися цим телефоном. Спершу задайте PIN-код або виберіть «Питати щоразу».</string>
+    <string name="control_allow_all">Дозволити всім</string>
+    <string name="control_service_desc">Дозволяє дозволеним глядачам натискати, прокручувати й друкувати на цьому телефоні зі сторінки трансляції. Використовується лише для віддаленого керування.</string>
+    <string name="control_channel">Запити на керування</string>
+    <string name="control_request_title">Запит на віддалене керування</string>
+    <string name="control_request_text">%1$s хоче керувати цим телефоном</string>
+    <string name="allow">Дозволити</string>
+    <string name="deny">Відхилити</string>
+    <string name="notif_control">%1$s керує цим телефоном</string>
+    <string name="stop_control">Зупинити керування</string>
+    <string name="viewer_control">Керувати телефоном</string>
+    <string name="viewer_control_stop">Припинити керування</string>
+    <string name="viewer_control_ask">Очікування дозволу на телефоні</string>
+    <string name="viewer_control_denied">На телефоні відмовили в керуванні</string>
+    <string name="viewer_control_no_answer">На телефоні ніхто не відповів</string>
+    <string name="viewer_control_busy">Хтось інший уже надіслав запит</string>
+    <string name="viewer_control_blocked">Забагато запитів. Спробуйте за кілька хвилин.</string>
+    <string name="viewer_control_ended">Керування завершено: зупинено на телефоні або перейшло до іншого глядача</string>
+    <string name="viewer_control_unavailable">Віддалене керування зараз недоступне</string>
+    <string name="viewer_control_http">З’єднання не зашифроване: краще не вводити паролі</string>
+    <string name="viewer_back">Назад</string>
+    <string name="viewer_home">Головний екран</string>
+    <string name="viewer_recents">Недавні застосунки</string>
+    <string name="viewer_notifications">Сповіщення</string>
+    <string name="viewer_volume_up">Гучніше</string>
+    <string name="viewer_volume_down">Тихіше</string>
+    <string name="viewer_keyboard">Клавіатура</string>
 </resources>

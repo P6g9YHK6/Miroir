@@ -87,6 +87,15 @@ public class MiroirService extends Service {
     public static final String ACTION_RESUME     = "com.miroir.ACTION_RESUME";
     public static final String ACTION_PAUSE_CHANGED = "com.miroir.ACTION_PAUSE_CHANGED";
     static final String ACTION_VIEWERS_CHANGED      = "com.miroir.ACTION_VIEWERS_CHANGED";
+    static final String ACTION_CONTROL_RIGHTS       = "com.miroir.ACTION_CONTROL_RIGHTS";
+    static final String ACTION_CONTROL_STOP         = "com.miroir.ACTION_CONTROL_STOP";
+    static final String ACTION_CONTROL_ALLOW        = "com.miroir.ACTION_CONTROL_ALLOW";
+    static final String ACTION_CONTROL_DENY         = "com.miroir.ACTION_CONTROL_DENY";
+    static final String ACTION_CONTROL_CHANGED      = "com.miroir.ACTION_CONTROL_CHANGED";
+    static final String EXTRA_CONTROL               = "EXTRA_CONTROL";
+    static final String EXTRA_CONTROL_ID            = "EXTRA_CONTROL_ID";
+    private static final String CONTROL_CHANNEL_ID  = "ControlRequests";
+    private static final int    CONTROL_NOTIFICATION_ID = 2;
     private static volatile int shownViewers;
     public static final String EXTRA_USER_STOP   = "EXTRA_USER_STOP";
     public static final String EXTRA_RESULT_CODE = "EXTRA_RESULT_CODE";
@@ -179,6 +188,20 @@ public class MiroirService extends Service {
     private volatile int    currentAudioBits = 16;
     private volatile int    currentAudioRate = 44100;
     private volatile ViewerPage viewerPage;
+    private volatile ControlSession.Rights controlRights = ControlSession.Rights.NONE;
+    private final ControlSession control = new ControlSession(new ControlSession.Host() {
+        @Override public void ask(int id, String who) { showControlRequest(id, who); }
+        @Override public void askOver() { hideControlRequest(); }
+        @Override public void changed() { onControlChanged(); }
+    }, MiroirService::inputBackend, android.os.SystemClock::elapsedRealtime);
+    /** A viewer waiting for an answer, for MainActivity to ask about while it's on screen. */
+    static final class ControlRequest {
+        final int id;
+        final String who;
+        ControlRequest(int id, String who) { this.id = id; this.who = who; }
+    }
+    private static volatile ControlRequest controlRequest;
+    static ControlRequest controlRequest() { return controlRequest; }
     private final AuthLimiter authLimiter = new AuthLimiter(android.os.SystemClock::elapsedRealtime);
 
     private int    capWidth, capHeight, capDpi;
@@ -292,6 +315,7 @@ public class MiroirService extends Service {
         ErrorReporter.get().init(this);
         ErrorReporter.get().setSsePusher(this::pushSseEvent);
         createNotificationChannel();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) AccessibilityInput.onChange = control::backendChanged;
         displayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
         captureExecutor = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "CaptureStart");
@@ -322,6 +346,11 @@ public class MiroirService extends Service {
         if (ACTION_PAUSE.equals(action) || ACTION_RESUME.equals(action)) {
             // Only meaningful for a running session; otherwise leave the service alone
             if (running) setPaused(ACTION_PAUSE.equals(action));
+            return START_NOT_STICKY;
+        }
+
+        if (action != null && action.startsWith("com.miroir.ACTION_CONTROL_")) {
+            if (running) onControlAction(action, intent);
             return START_NOT_STICKY;
         }
 
@@ -357,6 +386,7 @@ public class MiroirService extends Service {
             setRequiredPin(intent.getStringExtra(EXTRA_PIN));
             setBasicCredentials(intent.getStringExtra(EXTRA_BASIC_USER), intent.getStringExtra(EXTRA_BASIC_PASS));
 
+            controlRights = ControlSession.Rights.parse(intent.getStringExtra(EXTRA_CONTROL));
             final boolean keepAwake = intent.getBooleanExtra(EXTRA_KEEP_AWAKE, true);
             final int     resultCode = savedResultCode;
             final Intent  data       = savedData;
@@ -389,6 +419,7 @@ public class MiroirService extends Service {
         if (keepAwake) acquireWakeLock();
         running = true;
         streamActive = true;
+        control.open(controlRights);
         // The tile class can't even load before Android 7, so check here rather than inside it
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) MiroirTileService.requestUpdate(this);
         int sid = sessionId.incrementAndGet();
@@ -733,6 +764,7 @@ public class MiroirService extends Service {
 
     private void setPaused(boolean on) {
         if (paused.getAndSet(on) == on) return;
+        control.setPaused(on);
         Handler h = imageHandler;
         if (h != null) {
             h.post(() -> {
@@ -958,6 +990,7 @@ public class MiroirService extends Service {
         running = false;
         streamActive = false;
         shownViewers = 0;
+        control.close();
         paused.set(false);
         rebuildPending.set(false);
 
@@ -1440,7 +1473,7 @@ public class MiroirService extends Service {
 
     // Everything else gets the viewer page, or the PIN page in front of it
     private static final java.util.Set<String> STREAM_PATHS = new java.util.HashSet<>(java.util.Arrays.asList(
-        "/stream", "/audio", "/video.mp4", "/video.h264", "/audio.webm", "/events", "/ping"));
+        "/stream", "/audio", "/video.mp4", "/video.h264", "/audio.webm", "/events", "/ping", "/control"));
 
     private void handleClient(Socket socket) {
         try {
@@ -1471,6 +1504,7 @@ public class MiroirService extends Service {
                 case "/audio.webm": serveOpusStream(socket); break;
                 case "/events": serveSseStream(socket);   break;
                 case "/ping":   servePing(socket);        break;
+                case "/control": serveControl(socket, headers); break;
                 default:        serveHtml(socket, languageChoice(query, headers)); break;
             }
         } catch (java.net.SocketTimeoutException e) {
@@ -1655,6 +1689,114 @@ public class MiroirService extends Service {
         }
     }
 
+    /** The WebSocket a viewer controls the phone through, while control is on. */
+    private void serveControl(Socket socket, Map<String, String> headers) throws IOException {
+        String key = headers.get("sec-websocket-key");
+        if (!"websocket".equalsIgnoreCase(headers.get("upgrade")) || key == null
+                || !"13".equals(headers.get("sec-websocket-version"))) {
+            sendHttpError(socket, 400, "Bad Request");
+            return;
+        }
+        // Only with your own certificate does a browser check that a name really is the phone's
+        boolean anyHost = authMode.get() != AuthMode.NONE || (httpsEnabled.get() && httpsUserCert.get());
+        if (!control.available() || !ControlSession.isSameSite(headers, anyHost)) {
+            sendHttpError(socket, 403, "Forbidden");
+            return;
+        }
+        try {
+            socket.setTcpNoDelay(true);
+            // Two of these in a row without an answer and the viewer is gone
+            socket.setSoTimeout(5000);
+            OutputStream os = socket.getOutputStream();
+            os.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                + "Sec-WebSocket-Accept: " + WebSocketConnection.acceptKey(key) + "\r\n\r\n")
+                .getBytes(StandardCharsets.US_ASCII));
+            os.flush();
+            control.serve(new WebSocketConnection(socket.getInputStream(), os), socket,
+                AuthLimiter.keyFor(socket.getInetAddress()), socket.getInetAddress().getHostAddress());
+        } catch (IOException ignored) {
+            // Viewer went away
+        } finally {
+            try { socket.close(); } catch (IOException ignored) {}
+        }
+    }
+
+    /** What input goes through: null while the accessibility permission is off. */
+    private static InputBackend inputBackend() {
+        // The class can't load before Android 7
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ? AccessibilityInput.get() : null;
+    }
+
+    static boolean isControlReady() { return inputBackend() != null; }
+
+    private void onControlAction(String action, Intent intent) {
+        switch (action) {
+            case ACTION_CONTROL_RIGHTS:
+                control.setRights(ControlSession.Rights.parse(intent.getStringExtra(EXTRA_CONTROL)));
+                break;
+            case ACTION_CONTROL_ALLOW:
+            case ACTION_CONTROL_DENY:
+                control.answer(intent.getIntExtra(EXTRA_CONTROL_ID, 0), ACTION_CONTROL_ALLOW.equals(action));
+                break;
+            case ACTION_CONTROL_STOP:
+                // With Unlimited the viewer could take control again right away
+                Settings settings = new Settings(this);
+                if (ControlSession.Rights.parse(settings.getString(Settings.KEY_CONTROL, null)) == ControlSession.Rights.UNLIMITED) {
+                    settings.putString(Settings.KEY_CONTROL, ControlSession.Rights.REQUEST.name());
+                }
+                control.setRights(ControlSession.Rights.REQUEST);
+                control.stopControl();
+                break;
+            default: break;
+        }
+    }
+
+    private String controlJson() { return "{\"type\":\"control\",\"on\":" + control.available() + "}"; }
+
+    private void onControlChanged() {
+        pushSseEvent(controlJson());
+        updateNotification();
+        sendControlBroadcast();
+    }
+
+    private void sendControlBroadcast() { sendBroadcast(new Intent(ACTION_CONTROL_CHANGED).setPackage(getPackageName())); }
+
+    private PendingIntent controlAnswer(String action, int id) {
+        return PendingIntent.getService(this, 2, new Intent(this, MiroirService.class).setAction(action)
+            .putExtra(EXTRA_CONTROL_ID, id), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private void showControlRequest(int id, String who) {
+        controlRequest = new ControlRequest(id, who);
+        Notification n = new NotificationCompat.Builder(this, CONTROL_CHANNEL_ID)
+            .setContentTitle(getString(R.string.control_request_title))
+            .setContentText(getString(R.string.control_request_text, who))
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .addAction(new NotificationCompat.Action.Builder(0, getString(R.string.deny),
+                controlAnswer(ACTION_CONTROL_DENY, id)).build())
+            // Not from the lock screen by whoever picks up the phone
+            .addAction(new NotificationCompat.Action.Builder(0, getString(R.string.allow),
+                controlAnswer(ACTION_CONTROL_ALLOW, id)).setAuthenticationRequired(true).build())
+            .setDeleteIntent(controlAnswer(ACTION_CONTROL_DENY, id))
+            .setTimeoutAfter(ControlSession.ASK_MS)
+            .build();
+        try {
+            getSystemService(NotificationManager.class).notify(CONTROL_NOTIFICATION_ID, n);
+        } catch (RuntimeException e) {
+            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Control request not shown: " + e.getMessage());
+        }
+        sendControlBroadcast();
+    }
+
+    private void hideControlRequest() {
+        controlRequest = null;
+        getSystemService(NotificationManager.class).cancel(CONTROL_NOTIFICATION_ID);
+        sendControlBroadcast();
+    }
+
     /** One sender loop per viewer, so a slow viewer can't hold up the others. */
     private void serveMjpegStream(Socket socket) {
         OutputStream os = null;
@@ -1813,7 +1955,8 @@ public class MiroirService extends Service {
                 .append("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n")
                 .append("Access-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
                 .append("data:").append(sessionJson(sessionId.get())).append("\n\n")
-                .append("data:{\"type\":\"pause\",\"on\":").append(paused.get()).append("}\n\n");
+                .append("data:{\"type\":\"pause\",\"on\":").append(paused.get()).append("}\n\n")
+                .append("data:").append(controlJson()).append("\n\n");
             for (ErrorReporter.AppError err : ErrorReporter.get().getRecentErrors()) {
                 head.append("data:{\"type\":\"error\",\"error\":").append(err.toJson()).append("}\n\n");
             }
@@ -1912,6 +2055,8 @@ public class MiroirService extends Service {
             NotificationChannel ch = new NotificationChannel(
                 CHANNEL_ID, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW);
             getSystemService(NotificationManager.class).createNotificationChannel(ch);
+            getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(
+                CONTROL_CHANNEL_ID, getString(R.string.control_channel), NotificationManager.IMPORTANCE_HIGH));
         }
     }
 
@@ -1927,9 +2072,11 @@ public class MiroirService extends Service {
             new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
+        String controller = control.controllerName();
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(paused.get() ? R.string.notif_title_paused : R.string.notif_title))
-            .setContentText(getString(R.string.notif_text, port, viewerText(getResources(), viewerCount())))
+            .setContentText(controller != null ? getString(R.string.notif_control, controller)
+                : getString(R.string.notif_text, port, viewerText(getResources(), viewerCount())))
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentIntent(mainPi)
             .addAction(paused.get() ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause,
@@ -1937,8 +2084,13 @@ public class MiroirService extends Service {
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.stop), stopPi)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .build();
+            .setOnlyAlertOnce(true);
+        if (controller != null) {
+            b.addAction(0, getString(R.string.stop_control), PendingIntent.getService(this, 3,
+                new Intent(this, MiroirService.class).setAction(ACTION_CONTROL_STOP),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+        return b.build();
     }
 
     static String viewerText(android.content.res.Resources res, int n) {
@@ -1965,6 +2117,8 @@ public class MiroirService extends Service {
     public void onDestroy() {
         super.onDestroy();
         stopCapture();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) AccessibilityInput.onChange = null;
+        control.shutdown();
         try { if (serverSocket != null) serverSocket.close(); } catch (IOException ignored) {}
         if (serverThread    != null) serverThread.interrupt();
         if (rebuildExecutor != null) rebuildExecutor.shutdownNow();

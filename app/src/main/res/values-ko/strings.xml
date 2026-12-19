@@ -236,4 +236,50 @@
     <string name="login_button">보기</string>
     <string name="login_wrong">PIN이 틀렸습니다</string>
     <string name="login_blocked">잘못된 PIN을 너무 많이 입력했습니다. %1$d분 후에 다시 시도하세요.</string>
+
+    <!-- Remote control -->
+    <string-array name="control_mode_labels">
+        <item>없음</item>
+        <item>매번 물어보기</item>
+        <item>제한 없음</item>
+    </string-array>
+    <string name="control_label">원격 제어</string>
+    <string name="control_hint">시청자가 이 휴대전화를 탭하고 입력할 수 있게 합니다</string>
+    <string name="control_need">접근성 권한이 필요합니다</string>
+    <string name="control_ready">준비됨</string>
+    <string name="control_turn_on">켜기</string>
+    <string name="control_http_note">HTTPS가 없으면 시청자가 입력하고 붙여넣는 내용이 암호화되지 않고 전송됩니다</string>
+    <string name="control_why_title">원격 제어 켜기</string>
+    <string name="control_why">Android에서는 앱이 대신 탭하고 입력하려면 접근성 권한이 필요합니다. Miroir는 시청자가 페이지에서 한 동작과 입력 중인 텍스트 칸을 찾는 데에만 이 권한을 사용합니다. 아무것도 수집하지 않습니다.\n\n다음 화면에서 Miroir를 열고 켜세요.</string>
+    <string name="control_why_restricted">설정이 제한되어 있다고 나오면 앱 정보를 열고 ⋮를 탭한 다음 제한된 설정 허용을 선택하고 다시 시도하세요.</string>
+    <string name="control_open_settings">설정 열기</string>
+    <string name="control_app_info">앱 정보</string>
+    <string name="control_open_title">누구나 이 휴대전화를 제어하게 할까요?</string>
+    <string name="control_open_message">PIN이나 비밀번호가 없어서 네트워크에서 방송을 여는 누구나 이 휴대전화를 사용할 수 있습니다. 먼저 PIN을 추가하거나 매번 물어보기를 선택하세요.</string>
+    <string name="control_allow_all">누구나 허용</string>
+    <string name="control_service_desc">허용한 시청자가 방송 페이지에서 이 휴대전화를 탭하고 스크롤하고 입력할 수 있게 합니다. 원격 제어에만 사용됩니다.</string>
+    <string name="control_channel">제어 요청</string>
+    <string name="control_request_title">원격 제어 요청</string>
+    <string name="control_request_text">%1$s에서 이 휴대전화를 제어하려고 합니다</string>
+    <string name="allow">허용</string>
+    <string name="deny">거부</string>
+    <string name="notif_control">%1$s에서 이 휴대전화를 제어 중</string>
+    <string name="stop_control">제어 중지</string>
+    <string name="viewer_control">휴대전화 제어</string>
+    <string name="viewer_control_stop">제어 그만하기</string>
+    <string name="viewer_control_ask">휴대전화에서 허용하기를 기다리는 중</string>
+    <string name="viewer_control_denied">휴대전화에서 제어를 거부했습니다</string>
+    <string name="viewer_control_no_answer">휴대전화에서 응답이 없습니다</string>
+    <string name="viewer_control_busy">다른 사람이 이미 요청 중입니다</string>
+    <string name="viewer_control_blocked">요청이 너무 많습니다. 몇 분 후에 다시 시도하세요.</string>
+    <string name="viewer_control_ended">제어가 끝났습니다. 휴대전화에서 중지했거나 다른 사람이 넘겨받았습니다</string>
+    <string name="viewer_control_unavailable">지금은 원격 제어를 사용할 수 없습니다</string>
+    <string name="viewer_control_http">이 연결은 암호화되지 않았습니다. 비밀번호는 입력하지 마세요</string>
+    <string name="viewer_back">뒤로</string>
+    <string name="viewer_home">홈</string>
+    <string name="viewer_recents">최근 앱</string>
+    <string name="viewer_notifications">알림</string>
+    <string name="viewer_volume_up">볼륨 높이기</string>
+    <string name="viewer_volume_down">볼륨 낮추기</string>
+    <string name="viewer_keyboard">키보드</string>
 </resources>

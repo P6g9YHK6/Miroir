@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sending touches through the accessibility service needs Android 7 -->
+    <bool name="control_supported">false</bool>
+</resources>

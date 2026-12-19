@@ -236,4 +236,50 @@
     <string name="login_button">观看</string>
     <string name="login_wrong">PIN 码错误</string>
     <string name="login_blocked">PIN 码错误次数过多，请在 %1$d 分钟后重试。</string>
+
+    <!-- Remote control -->
+    <string-array name="control_mode_labels">
+        <item>关闭</item>
+        <item>每次询问</item>
+        <item>不限制</item>
+    </string-array>
+    <string name="control_label">远程控制</string>
+    <string name="control_hint">允许观看者在此手机上点按和输入</string>
+    <string name="control_need">需要无障碍权限</string>
+    <string name="control_ready">已就绪</string>
+    <string name="control_turn_on">开启</string>
+    <string name="control_http_note">未使用 HTTPS 时，观看者输入和粘贴的内容不加密传输</string>
+    <string name="control_why_title">开启远程控制</string>
+    <string name="control_why">Android 只允许应用通过无障碍权限代你点按和输入。Miroir 用它来执行观看者在网页上的操作，并找到正在输入的文本框。不会收集任何内容。\n\n请在下一个界面中打开 Miroir 并启用。</string>
+    <string name="control_why_restricted">如果 Android 提示该设置受限，请打开应用信息，点按 ⋮，选择“允许受限制的设置”，然后重试。</string>
+    <string name="control_open_settings">打开设置</string>
+    <string name="control_app_info">应用信息</string>
+    <string name="control_open_title">允许任何人控制此手机？</string>
+    <string name="control_open_message">当前没有 PIN 码或密码，你网络中任何打开直播的人都能使用这部手机。请先设置 PIN 码，或选择“每次询问”。</string>
+    <string name="control_allow_all">允许任何人</string>
+    <string name="control_service_desc">让你允许的观看者从直播页面在此手机上点按、滚动和输入。仅用于远程控制。</string>
+    <string name="control_channel">控制请求</string>
+    <string name="control_request_title">远程控制请求</string>
+    <string name="control_request_text">%1$s 想要控制此手机</string>
+    <string name="allow">允许</string>
+    <string name="deny">拒绝</string>
+    <string name="notif_control">%1$s 正在控制此手机</string>
+    <string name="stop_control">停止控制</string>
+    <string name="viewer_control">控制手机</string>
+    <string name="viewer_control_stop">停止控制</string>
+    <string name="viewer_control_ask">正在等待手机上的允许</string>
+    <string name="viewer_control_denied">手机上拒绝了控制</string>
+    <string name="viewer_control_no_answer">手机上无人回应</string>
+    <string name="viewer_control_busy">已有其他人在请求</string>
+    <string name="viewer_control_blocked">请求次数过多，请过几分钟再试。</string>
+    <string name="viewer_control_ended">控制已结束：已在手机上停止，或被其他人接管</string>
+    <string name="viewer_control_unavailable">远程控制目前不可用</string>
+    <string name="viewer_control_http">此连接未加密：请避免输入密码</string>
+    <string name="viewer_back">返回</string>
+    <string name="viewer_home">主屏幕</string>
+    <string name="viewer_recents">最近的应用</string>
+    <string name="viewer_notifications">通知</string>
+    <string name="viewer_volume_up">调高音量</string>
+    <string name="viewer_volume_down">调低音量</string>
+    <string name="viewer_keyboard">键盘</string>
 </resources>

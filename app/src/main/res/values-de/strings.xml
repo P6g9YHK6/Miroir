@@ -237,4 +237,50 @@
     <string name="login_button">Ansehen</string>
     <string name="login_wrong">Falsche PIN</string>
     <string name="login_blocked">Zu viele falsche PINs. Versuche es in %1$d Min. erneut.</string>
+
+    <!-- Remote control -->
+    <string-array name="control_mode_labels">
+        <item>Keine</item>
+        <item>Jedes Mal fragen</item>
+        <item>Unbegrenzt</item>
+    </string-array>
+    <string name="control_label">FERNSTEUERUNG</string>
+    <string name="control_hint">Zuschauer dürfen auf diesem Handy tippen und schreiben</string>
+    <string name="control_need">Benötigt die Berechtigung für Bedienungshilfen</string>
+    <string name="control_ready">Bereit</string>
+    <string name="control_turn_on">Einschalten</string>
+    <string name="control_http_note">Ohne HTTPS werden Eingaben und eingefügter Text unverschlüsselt übertragen</string>
+    <string name="control_why_title">Fernsteuerung einschalten</string>
+    <string name="control_why">Android erlaubt einer App das Tippen und Schreiben nur über die Berechtigung für Bedienungshilfen. Miroir nutzt sie für das, was ein Zuschauer auf der Seite tut, und um das aktive Textfeld zu finden. Es wird nichts gesammelt.\n\nÖffne auf dem nächsten Bildschirm Miroir und schalte es ein.</string>
+    <string name="control_why_restricted">Falls Android meldet, dass die Einstellung eingeschränkt ist: App-Info öffnen, auf ⋮ tippen, Eingeschränkte Einstellungen zulassen wählen und erneut versuchen.</string>
+    <string name="control_open_settings">Einstellungen öffnen</string>
+    <string name="control_app_info">App-Info</string>
+    <string name="control_open_title">Darf jeder dieses Handy steuern?</string>
+    <string name="control_open_message">Es gibt weder PIN noch Passwort. Jeder in deinem Netzwerk, der die Übertragung öffnet, könnte dieses Handy benutzen. Richte zuerst eine PIN ein oder wähle Jedes Mal fragen.</string>
+    <string name="control_allow_all">Jedem erlauben</string>
+    <string name="control_service_desc">Erlaubte Zuschauer können auf der Übertragungsseite tippen, scrollen und schreiben. Wird nur für die Fernsteuerung verwendet.</string>
+    <string name="control_channel">Steuerungsanfragen</string>
+    <string name="control_request_title">Anfrage zur Fernsteuerung</string>
+    <string name="control_request_text">%1$s möchte dieses Handy steuern</string>
+    <string name="allow">Zulassen</string>
+    <string name="deny">Ablehnen</string>
+    <string name="notif_control">%1$s steuert dieses Handy</string>
+    <string name="stop_control">Steuerung beenden</string>
+    <string name="viewer_control">Handy steuern</string>
+    <string name="viewer_control_stop">Steuerung beenden</string>
+    <string name="viewer_control_ask">Warte auf die Erlaubnis am Handy</string>
+    <string name="viewer_control_denied">Die Steuerung wurde am Handy abgelehnt</string>
+    <string name="viewer_control_no_answer">Am Handy hat niemand geantwortet</string>
+    <string name="viewer_control_busy">Jemand anderes fragt bereits an</string>
+    <string name="viewer_control_blocked">Zu viele Anfragen. Versuche es in ein paar Minuten erneut.</string>
+    <string name="viewer_control_ended">Steuerung beendet: am Handy gestoppt oder von jemand anderem übernommen</string>
+    <string name="viewer_control_unavailable">Die Fernsteuerung ist gerade nicht verfügbar</string>
+    <string name="viewer_control_http">Diese Verbindung ist nicht verschlüsselt: Gib besser keine Passwörter ein</string>
+    <string name="viewer_back">Zurück</string>
+    <string name="viewer_home">Startbildschirm</string>
+    <string name="viewer_recents">Letzte Apps</string>
+    <string name="viewer_notifications">Benachrichtigungen</string>
+    <string name="viewer_volume_up">Lauter</string>
+    <string name="viewer_volume_down">Leiser</string>
+    <string name="viewer_keyboard">Tastatur</string>
 </resources>

@@ -236,4 +236,50 @@
     <string name="login_button">見る</string>
     <string name="login_wrong">PIN が違います</string>
     <string name="login_blocked">PIN の間違いが多すぎます。%1$d 分後にもう一度お試しください。</string>
+
+    <!-- Remote control -->
+    <string-array name="control_mode_labels">
+        <item>なし</item>
+        <item>毎回確認する</item>
+        <item>無制限</item>
+    </string-array>
+    <string name="control_label">リモート操作</string>
+    <string name="control_hint">視聴者がこのスマホをタップ・入力できるようにします</string>
+    <string name="control_need">ユーザー補助の権限が必要です</string>
+    <string name="control_ready">準備完了</string>
+    <string name="control_turn_on">オンにする</string>
+    <string name="control_http_note">HTTPS でない場合、視聴者の入力や貼り付けは暗号化されずに送られます</string>
+    <string name="control_why_title">リモート操作をオンにする</string>
+    <string name="control_why">Android では、アプリが代わりにタップや入力をするにはユーザー補助の権限が必要です。Miroir は視聴者がページで行った操作と、入力中のテキスト欄を見つけるためにだけ使います。情報は収集しません。\n\n次の画面で Miroir を開き、オンにしてください。</string>
+    <string name="control_why_restricted">設定が制限されていると表示されたら、アプリ情報を開いて ⋮ をタップし、「制限付き設定を許可」を選んでからもう一度お試しください。</string>
+    <string name="control_open_settings">設定を開く</string>
+    <string name="control_app_info">アプリ情報</string>
+    <string name="control_open_title">誰でもこのスマホを操作できるようにしますか？</string>
+    <string name="control_open_message">PIN もパスワードもないため、ネットワーク上で配信を開いた人は誰でもこのスマホを使えます。先に PIN を設定するか、「毎回確認する」を選んでください。</string>
+    <string name="control_allow_all">誰でも許可</string>
+    <string name="control_service_desc">許可した視聴者が配信ページからこのスマホをタップ、スクロール、入力できるようにします。リモート操作にのみ使用します。</string>
+    <string name="control_channel">操作リクエスト</string>
+    <string name="control_request_title">リモート操作のリクエスト</string>
+    <string name="control_request_text">%1$s がこのスマホを操作しようとしています</string>
+    <string name="allow">許可</string>
+    <string name="deny">拒否</string>
+    <string name="notif_control">%1$s がこのスマホを操作中</string>
+    <string name="stop_control">操作を停止</string>
+    <string name="viewer_control">スマホを操作</string>
+    <string name="viewer_control_stop">操作をやめる</string>
+    <string name="viewer_control_ask">スマホでの許可を待っています</string>
+    <string name="viewer_control_denied">スマホで操作が拒否されました</string>
+    <string name="viewer_control_no_answer">スマホで応答がありませんでした</string>
+    <string name="viewer_control_busy">ほかの人がすでにリクエスト中です</string>
+    <string name="viewer_control_blocked">リクエストが多すぎます。数分後にもう一度お試しください。</string>
+    <string name="viewer_control_ended">操作が終了しました。スマホで停止されたか、ほかの人に引き継がれました</string>
+    <string name="viewer_control_unavailable">リモート操作は現在利用できません</string>
+    <string name="viewer_control_http">この接続は暗号化されていません。パスワードの入力は避けてください</string>
+    <string name="viewer_back">戻る</string>
+    <string name="viewer_home">ホーム</string>
+    <string name="viewer_recents">最近使ったアプリ</string>
+    <string name="viewer_notifications">通知</string>
+    <string name="viewer_volume_up">音量を上げる</string>
+    <string name="viewer_volume_down">音量を下げる</string>
+    <string name="viewer_keyboard">キーボード</string>
 </resources>

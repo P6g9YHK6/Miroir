@@ -237,4 +237,50 @@
     <string name="login_button">İzle</string>
     <string name="login_wrong">Yanlış PIN</string>
     <string name="login_blocked">Çok fazla yanlış PIN girildi. %1$d dk sonra tekrar deneyin.</string>
+
+    <!-- Remote control -->
+    <string-array name="control_mode_labels">
+        <item>Yok</item>
+        <item>Her seferinde sor</item>
+        <item>Sınırsız</item>
+    </string-array>
+    <string name="control_label">UZAKTAN KONTROL</string>
+    <string name="control_hint">İzleyicilerin bu telefona dokunmasına ve yazmasına izin ver</string>
+    <string name="control_need">Erişilebilirlik izni gerekiyor</string>
+    <string name="control_ready">Hazır</string>
+    <string name="control_turn_on">Aç</string>
+    <string name="control_http_note">HTTPS olmadan izleyicilerin yazdıkları ve yapıştırdıkları şifrelenmeden gönderilir</string>
+    <string name="control_why_title">Uzaktan kontrolü aç</string>
+    <string name="control_why">Android, bir uygulamanın sizin yerinize dokunup yazmasına yalnızca erişilebilirlik izniyle olanak tanır. Miroir bu izni izleyicinin sayfada yaptıkları ve yazılan metin alanını bulmak için kullanır. Hiçbir şey toplamaz.\n\nSonraki ekranda Miroir\'i açıp etkinleştirin.</string>
+    <string name="control_why_restricted">Android ayarın kısıtlı olduğunu söylerse Uygulama bilgileri\'ni açın, ⋮ simgesine dokunun, Kısıtlanmış ayarlara izin ver\'i seçip tekrar deneyin.</string>
+    <string name="control_open_settings">Ayarları aç</string>
+    <string name="control_app_info">Uygulama bilgileri</string>
+    <string name="control_open_title">Herkes bu telefonu kontrol edebilsin mi?</string>
+    <string name="control_open_message">PIN veya parola yok; ağınızda yayını açan herkes bu telefonu kullanabilir. Önce bir PIN ekleyin ya da Her seferinde sor\'u seçin.</string>
+    <string name="control_allow_all">Herkese izin ver</string>
+    <string name="control_service_desc">İzin verdiğiniz izleyicilerin yayın sayfasından bu telefonda dokunmasını, kaydırmasını ve yazmasını sağlar. Yalnızca uzaktan kontrol için kullanılır.</string>
+    <string name="control_channel">Kontrol istekleri</string>
+    <string name="control_request_title">Uzaktan kontrol isteği</string>
+    <string name="control_request_text">%1$s bu telefonu kontrol etmek istiyor</string>
+    <string name="allow">İzin ver</string>
+    <string name="deny">Reddet</string>
+    <string name="notif_control">%1$s bu telefonu kontrol ediyor</string>
+    <string name="stop_control">Kontrolü durdur</string>
+    <string name="viewer_control">Telefonu kontrol et</string>
+    <string name="viewer_control_stop">Kontrolü bırak</string>
+    <string name="viewer_control_ask">Telefonda izin verilmesi bekleniyor</string>
+    <string name="viewer_control_denied">Kontrol telefonda reddedildi</string>
+    <string name="viewer_control_no_answer">Telefonda kimse yanıt vermedi</string>
+    <string name="viewer_control_busy">Başka biri zaten istekte bulundu</string>
+    <string name="viewer_control_blocked">Çok fazla istek. Birkaç dakika sonra tekrar deneyin.</string>
+    <string name="viewer_control_ended">Kontrol sona erdi: telefonda durduruldu veya başka biri devraldı</string>
+    <string name="viewer_control_unavailable">Uzaktan kontrol şu anda kullanılamıyor</string>
+    <string name="viewer_control_http">Bu bağlantı şifreli değil: parola yazmaktan kaçının</string>
+    <string name="viewer_back">Geri</string>
+    <string name="viewer_home">Ana ekran</string>
+    <string name="viewer_recents">Son uygulamalar</string>
+    <string name="viewer_notifications">Bildirimler</string>
+    <string name="viewer_volume_up">Sesi aç</string>
+    <string name="viewer_volume_down">Sesi kıs</string>
+    <string name="viewer_keyboard">Klavye</string>
 </resources>

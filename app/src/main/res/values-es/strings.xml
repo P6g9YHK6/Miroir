@@ -238,4 +238,50 @@
     <string name="login_button">Ver</string>
     <string name="login_wrong">PIN incorrecto</string>
     <string name="login_blocked">Demasiados PIN incorrectos. Vuelve a intentarlo en %1$d min.</string>
+
+    <!-- Remote control -->
+    <string-array name="control_mode_labels">
+        <item>Ninguno</item>
+        <item>Preguntarme cada vez</item>
+        <item>Ilimitado</item>
+    </string-array>
+    <string name="control_label">CONTROL REMOTO</string>
+    <string name="control_hint">Permite a los espectadores tocar y escribir en este teléfono</string>
+    <string name="control_need">Necesita el permiso de accesibilidad</string>
+    <string name="control_ready">Listo</string>
+    <string name="control_turn_on">Activar</string>
+    <string name="control_http_note">Sin HTTPS, lo que los espectadores escriben y pegan se envía sin cifrar</string>
+    <string name="control_why_title">Activar el control remoto</string>
+    <string name="control_why">Android solo permite que una app toque y escriba por ti con el permiso de accesibilidad. Miroir lo usa para lo que un espectador hace en la página y para encontrar el campo de texto activo. No recopila nada.\n\nEn la siguiente pantalla, abre Miroir y actívalo.</string>
+    <string name="control_why_restricted">Si Android dice que el ajuste está restringido, abre Información de la aplicación, toca ⋮, elige Permitir ajustes restringidos y vuelve a intentarlo.</string>
+    <string name="control_open_settings">Abrir ajustes</string>
+    <string name="control_app_info">Información de la app</string>
+    <string name="control_open_title">¿Dejar que cualquiera controle este teléfono?</string>
+    <string name="control_open_message">No hay PIN ni contraseña, así que cualquiera de tu red que abra la transmisión podría usar este teléfono. Añade antes un PIN o elige Preguntarme cada vez.</string>
+    <string name="control_allow_all">Permitir a cualquiera</string>
+    <string name="control_service_desc">Permite a los espectadores autorizados tocar, desplazarse y escribir en este teléfono desde la página de la transmisión. Solo se usa para el control remoto.</string>
+    <string name="control_channel">Solicitudes de control</string>
+    <string name="control_request_title">Solicitud de control remoto</string>
+    <string name="control_request_text">%1$s quiere controlar este teléfono</string>
+    <string name="allow">Permitir</string>
+    <string name="deny">Rechazar</string>
+    <string name="notif_control">%1$s está controlando este teléfono</string>
+    <string name="stop_control">Detener control</string>
+    <string name="viewer_control">Controlar el teléfono</string>
+    <string name="viewer_control_stop">Dejar de controlar</string>
+    <string name="viewer_control_ask">Esperando a que lo permitan en el teléfono</string>
+    <string name="viewer_control_denied">El control se rechazó en el teléfono</string>
+    <string name="viewer_control_no_answer">Nadie respondió en el teléfono</string>
+    <string name="viewer_control_busy">Otra persona ya lo está pidiendo</string>
+    <string name="viewer_control_blocked">Demasiadas solicitudes. Vuelve a intentarlo en unos minutos.</string>
+    <string name="viewer_control_ended">Control terminado: se detuvo en el teléfono o lo tomó otra persona</string>
+    <string name="viewer_control_unavailable">El control remoto no está disponible ahora</string>
+    <string name="viewer_control_http">Esta conexión no está cifrada: evita escribir contraseñas</string>
+    <string name="viewer_back">Atrás</string>
+    <string name="viewer_home">Inicio</string>
+    <string name="viewer_recents">Apps recientes</string>
+    <string name="viewer_notifications">Notificaciones</string>
+    <string name="viewer_volume_up">Subir volumen</string>
+    <string name="viewer_volume_down">Bajar volumen</string>
+    <string name="viewer_keyboard">Teclado</string>
 </resources>

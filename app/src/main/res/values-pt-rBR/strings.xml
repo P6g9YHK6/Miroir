@@ -238,4 +238,50 @@
     <string name="login_button">Assistir</string>
     <string name="login_wrong">PIN incorreto</string>
     <string name="login_blocked">Muitos PINs incorretos. Tente de novo em %1$d min.</string>
+
+    <!-- Remote control -->
+    <string-array name="control_mode_labels">
+        <item>Nenhum</item>
+        <item>Perguntar toda vez</item>
+        <item>Ilimitado</item>
+    </string-array>
+    <string name="control_label">CONTROLE REMOTO</string>
+    <string name="control_hint">Permitir que espectadores toquem e digitem neste celular</string>
+    <string name="control_need">Precisa da permissão de acessibilidade</string>
+    <string name="control_ready">Pronto</string>
+    <string name="control_turn_on">Ativar</string>
+    <string name="control_http_note">Sem HTTPS, o que os espectadores digitam e colam é enviado sem criptografia</string>
+    <string name="control_why_title">Ativar o controle remoto</string>
+    <string name="control_why">O Android só deixa um app tocar e digitar por você com a permissão de acessibilidade. O Miroir a usa para o que um espectador faz na página e para achar o campo de texto em uso. Nada é coletado.\n\nNa próxima tela, abra o Miroir e ative.</string>
+    <string name="control_why_restricted">Se o Android disser que a configuração é restrita, abra Informações do app, toque em ⋮, escolha Permitir configurações restritas e tente de novo.</string>
+    <string name="control_open_settings">Abrir configurações</string>
+    <string name="control_app_info">Informações do app</string>
+    <string name="control_open_title">Deixar qualquer pessoa controlar este celular?</string>
+    <string name="control_open_message">Não há PIN nem senha: qualquer pessoa na sua rede que abrir a transmissão poderia usar este celular. Adicione um PIN antes ou escolha Perguntar toda vez.</string>
+    <string name="control_allow_all">Permitir qualquer pessoa</string>
+    <string name="control_service_desc">Permite que espectadores autorizados toquem, rolem e digitem neste celular pela página da transmissão. Usado só para o controle remoto.</string>
+    <string name="control_channel">Pedidos de controle</string>
+    <string name="control_request_title">Pedido de controle remoto</string>
+    <string name="control_request_text">%1$s quer controlar este celular</string>
+    <string name="allow">Permitir</string>
+    <string name="deny">Recusar</string>
+    <string name="notif_control">%1$s está controlando este celular</string>
+    <string name="stop_control">Parar controle</string>
+    <string name="viewer_control">Controlar o celular</string>
+    <string name="viewer_control_stop">Parar de controlar</string>
+    <string name="viewer_control_ask">Aguardando permissão no celular</string>
+    <string name="viewer_control_denied">O controle foi recusado no celular</string>
+    <string name="viewer_control_no_answer">Ninguém respondeu no celular</string>
+    <string name="viewer_control_busy">Outra pessoa já está pedindo</string>
+    <string name="viewer_control_blocked">Muitos pedidos. Tente de novo em alguns minutos.</string>
+    <string name="viewer_control_ended">Controle encerrado: parado no celular ou assumido por outra pessoa</string>
+    <string name="viewer_control_unavailable">O controle remoto não está disponível agora</string>
+    <string name="viewer_control_http">Esta conexão não é criptografada: evite digitar senhas</string>
+    <string name="viewer_back">Voltar</string>
+    <string name="viewer_home">Início</string>
+    <string name="viewer_recents">Apps recentes</string>
+    <string name="viewer_notifications">Notificações</string>
+    <string name="viewer_volume_up">Aumentar volume</string>
+    <string name="viewer_volume_down">Diminuir volume</string>
+    <string name="viewer_keyboard">Teclado</string>
 </resources>

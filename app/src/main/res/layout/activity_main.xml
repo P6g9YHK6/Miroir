@@ -582,6 +582,44 @@
                                             android:text="@string/cert_import"/>
                                     </LinearLayout>
                                 </LinearLayout>
+                                <LinearLayout
+                                    android:id="@+id/layout_control"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical">
+                                    <View style="@style/Divider"/>
+                                    <TextView style="@style/Label" android:text="@string/control_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/control_hint"/>
+                                    <Spinner
+                                        android:id="@+id/spinner_control"
+                                        style="@style/Picker"
+                                        android:layout_width="match_parent"
+                                        android:layout_marginTop="4dp"/>
+                                    <LinearLayout
+                                        android:id="@+id/row_control_permission"
+                                        style="@style/Row"
+                                        android:layout_marginTop="8dp"
+                                        android:visibility="gone">
+                                        <TextView
+                                            android:id="@+id/tv_control_status"
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginEnd="8dp"
+                                            android:layout_weight="1"
+                                            android:textColor="?attr/appText"
+                                            android:textSize="13sp"/>
+                                        <Button
+                                            android:id="@+id/btn_control_enable"
+                                            style="@style/FlatButton.Small"
+                                            android:text="@string/control_turn_on"/>
+                                    </LinearLayout>
+                                    <TextView
+                                        android:id="@+id/tv_control_http"
+                                        style="@style/Hint"
+                                        android:layout_marginTop="8dp"
+                                        android:text="@string/control_http_note"
+                                        android:visibility="gone"/>
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>

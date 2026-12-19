@@ -56,6 +56,19 @@ public class MiroirServiceLoginTest {
         MiroirService.setAuthMode(MiroirService.AuthMode.NONE);
     }
 
+    /** Off by default, and behind the PIN like everything else. */
+    @Test
+    public void controlIsRefusedWithoutPinOrRights() throws Exception {
+        String r = get("/control");
+        assertTrue(r, r.startsWith("HTTP/1.1 403 "));
+        assertFalse(r.contains("name=\"pin\""));
+        r = get("/control?pin=123456");
+        assertTrue(r, r.startsWith("HTTP/1.1 400 "));
+        r = get("/control?pin=123456", "Origin: http://x", "Upgrade: websocket", "Sec-WebSocket-Version: 13",
+            "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==");
+        assertTrue(r, r.startsWith("HTTP/1.1 403 "));
+    }
+
     @Test
     public void pageWithoutPinAsksForIt() throws Exception {
         String r = get("/");

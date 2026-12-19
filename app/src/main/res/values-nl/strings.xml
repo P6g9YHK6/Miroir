@@ -237,4 +237,50 @@
     <string name="login_button">Kijken</string>
     <string name="login_wrong">Onjuiste pincode</string>
     <string name="login_blocked">Te veel onjuiste pincodes. Probeer het over %1$d min. opnieuw.</string>
+
+    <!-- Remote control -->
+    <string-array name="control_mode_labels">
+        <item>Geen</item>
+        <item>Elke keer vragen</item>
+        <item>Onbeperkt</item>
+    </string-array>
+    <string name="control_label">BEDIENING OP AFSTAND</string>
+    <string name="control_hint">Laat kijkers tikken en typen op deze telefoon</string>
+    <string name="control_need">Heeft de toegankelijkheidsrechten nodig</string>
+    <string name="control_ready">Klaar</string>
+    <string name="control_turn_on">Inschakelen</string>
+    <string name="control_http_note">Zonder HTTPS wordt wat kijkers typen en plakken onversleuteld verstuurd</string>
+    <string name="control_why_title">Bediening op afstand inschakelen</string>
+    <string name="control_why">Android laat een app alleen voor je tikken en typen via de toegankelijkheidsrechten. Miroir gebruikt die voor wat een kijker op de pagina doet en om het actieve tekstveld te vinden. Er wordt niets verzameld.\n\nOpen Miroir in het volgende scherm en zet het aan.</string>
+    <string name="control_why_restricted">Als Android zegt dat de instelling beperkt is: open App-info, tik op ⋮, kies Beperkte instellingen toestaan en probeer het opnieuw.</string>
+    <string name="control_open_settings">Instellingen openen</string>
+    <string name="control_app_info">App-info</string>
+    <string name="control_open_title">Iedereen deze telefoon laten bedienen?</string>
+    <string name="control_open_message">Er is geen pincode of wachtwoord: iedereen op je netwerk die de stream opent, kan deze telefoon gebruiken. Stel eerst een pincode in of kies Elke keer vragen.</string>
+    <string name="control_allow_all">Iedereen toestaan</string>
+    <string name="control_service_desc">Laat kijkers die je toestaat tikken, scrollen en typen op deze telefoon vanaf de streampagina. Alleen gebruikt voor bediening op afstand.</string>
+    <string name="control_channel">Bedieningsverzoeken</string>
+    <string name="control_request_title">Verzoek om bediening op afstand</string>
+    <string name="control_request_text">%1$s wil deze telefoon bedienen</string>
+    <string name="allow">Toestaan</string>
+    <string name="deny">Weigeren</string>
+    <string name="notif_control">%1$s bedient deze telefoon</string>
+    <string name="stop_control">Bediening stoppen</string>
+    <string name="viewer_control">Telefoon bedienen</string>
+    <string name="viewer_control_stop">Stoppen met bedienen</string>
+    <string name="viewer_control_ask">Wachten op toestemming op de telefoon</string>
+    <string name="viewer_control_denied">Bediening is op de telefoon geweigerd</string>
+    <string name="viewer_control_no_answer">Niemand reageerde op de telefoon</string>
+    <string name="viewer_control_busy">Iemand anders vraagt het al</string>
+    <string name="viewer_control_blocked">Te veel verzoeken. Probeer het over een paar minuten opnieuw.</string>
+    <string name="viewer_control_ended">Bediening beëindigd: gestopt op de telefoon of overgenomen door iemand anders</string>
+    <string name="viewer_control_unavailable">Bediening op afstand is nu niet beschikbaar</string>
+    <string name="viewer_control_http">Deze verbinding is niet versleuteld: typ liever geen wachtwoorden</string>
+    <string name="viewer_back">Terug</string>
+    <string name="viewer_home">Startscherm</string>
+    <string name="viewer_recents">Recente apps</string>
+    <string name="viewer_notifications">Meldingen</string>
+    <string name="viewer_volume_up">Volume omhoog</string>
+    <string name="viewer_volume_down">Volume omlaag</string>
+    <string name="viewer_keyboard">Toetsenbord</string>
 </resources>

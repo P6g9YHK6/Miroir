@@ -28,6 +28,8 @@ public class Settings {
     public static final String KEY_VIDEO_CODEC          = "video_codec";
     public static final String KEY_AUDIO_CODEC          = "audio_codec";
 
+    public static final String KEY_CONTROL              = "control";
+
     public static final String KEY_MAX_WIDTH            = "max_width";
     public static final String KEY_MAX_HEIGHT           = "max_height";
 
