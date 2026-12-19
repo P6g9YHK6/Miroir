@@ -32,8 +32,11 @@
     <string name="vpn_warning">VPN увімкнено: пристрої в локальній мережі можуть бути заблоковані; у такому разі додайте Miroir до винятків VPN-застосунку</string>
     <string name="select_ip_desc">Вибрати IP-адресу</string>
     <string name="show_qr_desc">Показати QR-код</string>
-    <string name="tab_simple">ПРОСТО</string>
-    <string name="tab_advanced">ДОДАТКОВО</string>
+    <string name="section_picture">Зображення</string>
+    <string name="section_sound">Звук</string>
+    <string name="section_access">Доступ</string>
+    <string name="section_network">Мережа</string>
+    <string name="sound_off">Вимк.</string>
     <string name="start_streaming">Почати трансляцію</string>
     <string name="stop_streaming">Зупинити трансляцію</string>
     <string name="pause">Пауза</string>
@@ -61,7 +64,6 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">ЧАСТОТА КАДРІВ</string>
     <string name="fps_value">%1$d к/с</string>
-    <string name="video_settings">НАЛАШТУВАННЯ ВІДЕО</string>
     <string name="resolution_label">РОЗДІЛЬНІСТЬ</string>
     <string name="quality_label">ЯКІСТЬ JPEG</string>
     <string name="percent">%1$d%%</string>

@@ -1,1244 +1,716 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
+<!-- As written this is the portrait phone layout. AdaptiveLayout moves block_stream and
+     block_actions into pane_stream for landscape and tablets. -->
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layout_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
     android:background="?attr/appBackground"
+    android:baselineAligned="false"
+    android:orientation="vertical"
     tools:targetApi="26">
 
+    <!-- Stays still beside the settings on wide screens -->
     <LinearLayout
+        android:id="@+id/pane_stream"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="20dp"
-        android:gravity="center_horizontal">
-
-        <!-- Compact title with icon -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="8dp">
-            <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:src="@mipmap/ic_launcher"
-                android:contentDescription="@string/app_name"
-                android:layout_marginEnd="8dp"/>
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/app_name"
-                android:textColor="?attr/appText"
-                android:textSize="26sp"
-                android:textStyle="bold"/>
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                android:text="@string/tagline"
-                android:textColor="?attr/appTextMuted"
-                android:textSize="13sp"
-                android:maxLines="2"
-                android:gravity="end"/>
-            <ImageButton
-                android:id="@+id/btn_theme"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginStart="6dp"
-                android:padding="7dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_theme"
-                app:tint="?attr/appTextMuted"
-                android:contentDescription="@string/theme"
-                android:background="?attr/selectableItemBackgroundBorderless"/>
-        </LinearLayout>
-
-        <!-- Status card (above start button) -->
-        <androidx.cardview.widget.CardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardBackgroundColor="?attr/appSurface"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            android:layout_marginBottom="16dp">
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/status_label"
-                    android:textColor="?attr/appTextMuted"
-                    android:textSize="11sp"
-                    android:letterSpacing="0.15"/>
-                <TextView
-                    android:id="@+id/tv_status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    tools:text="STOPPED"
-                    android:textColor="?attr/appTextMuted"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:layout_marginTop="2dp"/>
-                <TextView
-                    android:id="@+id/tv_url_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/url_label"
-                    android:textColor="?attr/appTextMuted"
-                    android:textSize="11sp"
-                    android:letterSpacing="0.15"
-                    android:layout_marginTop="14dp"
-                    android:visibility="gone"/>
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginTop="2dp"
-                    android:gravity="center_vertical">
-                    <TextView
-                        android:id="@+id/tv_url"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:textColor="?attr/appPrimary"
-                        android:textSize="17sp"
-                        android:maxLines="1"
-                        app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="11sp"
-                        app:autoSizeMaxTextSize="17sp"
-                        android:fontFamily="monospace"
-                        android:textStyle="bold"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingTop="6dp"
-                        android:paddingBottom="6dp"
-                        android:visibility="gone"/>
-                    <ImageButton
-                        android:id="@+id/btn_ip_dropdown"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@android:drawable/arrow_down_float"
-                        app:tint="?attr/appText"
-                        android:contentDescription="@string/select_ip_desc"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:visibility="gone"/>
-                    <ImageButton
-                        android:id="@+id/btn_qr_code"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:src="@drawable/ic_qr_code"
-                        app:tint="?attr/appText"
-                        android:contentDescription="@string/show_qr_desc"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:visibility="gone"/>
-                </LinearLayout>
-                <TextView
-                    android:id="@+id/tv_url_hint"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/url_hint"
-                    android:textColor="?attr/appTextHint"
-                    android:textSize="11sp"
-                    android:layout_marginTop="2dp"
-                    android:visibility="gone"/>
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
-
-        <!-- Tabs: Simple / Advanced -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="12dp">
-            <Button
-                android:id="@+id/btn_tab_simple"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1"
-                android:text="@string/tab_simple"
-                android:textColor="?attr/appOnPrimary"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:backgroundTint="?attr/appPrimary"
-                android:stateListAnimator="@null"
-                android:singleLine="false"
-                android:maxLines="2"
-                android:ellipsize="end"/>
-            <Button
-                android:id="@+id/btn_tab_advanced"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1"
-                android:text="@string/tab_advanced"
-                android:textColor="?attr/appText"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:backgroundTint="?attr/appSurfaceAlt"
-                android:stateListAnimator="@null"
-                android:singleLine="false"
-                android:maxLines="2"
-                android:ellipsize="end"/>
-        </LinearLayout>
-
-        <!-- Start / Stop button, and Pause while live -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="16dp">
-            <Button
-                android:id="@+id/btn_toggle"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_weight="1"
-                android:text="@string/start_streaming"
-                android:textColor="?attr/appOnPrimary"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:backgroundTint="?attr/appPrimary"
-                android:stateListAnimator="@null"/>
-            <Button
-                android:id="@+id/btn_pause"
-                android:layout_width="wrap_content"
-                android:layout_height="56dp"
-                android:layout_marginStart="8dp"
-                android:minWidth="104dp"
-                android:text="@string/pause"
-                android:textColor="?attr/appText"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:backgroundTint="?attr/appSurfaceAlt"
-                android:stateListAnimator="@null"
-                android:visibility="gone"/>
-        </LinearLayout>
-
-        <!-- Simple tab content: Profiles + Auth -->
-        <LinearLayout
-            android:id="@+id/layout_simple"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="visible">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/presets"
-                android:textColor="?attr/appTextMuted"
-                android:textSize="11sp"
-                android:letterSpacing="0.15"
-                android:layout_marginBottom="8dp"/>
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center"
-                android:weightSum="4">
-                <Button
-                    android:id="@+id/btn_preset_presentation"
-                    android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
-                    android:layout_marginEnd="4dp" android:text="@string/preset_presentation" android:textColor="?attr/appText"
-                    android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
-                    android:minWidth="0dp" android:letterSpacing="0"
-                    android:backgroundTint="?attr/appSurfaceAlt"
-                    android:maxLines="1"
-                    app:autoSizeTextType="uniform"
-                    app:autoSizeMinTextSize="8sp"
-                    app:autoSizeMaxTextSize="11sp"/>
-                <Button
-                    android:id="@+id/btn_preset_gaming"
-                    android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
-                    android:layout_marginEnd="4dp" android:text="@string/preset_gaming" android:textColor="?attr/appText"
-                    android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
-                    android:minWidth="0dp" android:letterSpacing="0"
-                    android:backgroundTint="?attr/appSurfaceAlt"
-                    android:maxLines="1"
-                    app:autoSizeTextType="uniform"
-                    app:autoSizeMinTextSize="8sp"
-                    app:autoSizeMaxTextSize="11sp"/>
-                <Button
-                    android:id="@+id/btn_preset_dashboard"
-                    android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
-                    android:layout_marginEnd="4dp" android:text="@string/preset_dashboard" android:textColor="?attr/appText"
-                    android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
-                    android:minWidth="0dp" android:letterSpacing="0"
-                    android:backgroundTint="?attr/appSurfaceAlt"
-                    android:maxLines="1"
-                    app:autoSizeTextType="uniform"
-                    app:autoSizeMinTextSize="8sp"
-                    app:autoSizeMaxTextSize="11sp"/>
-                <Button
-                    android:id="@+id/btn_preset_low_bandwidth"
-                    android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
-                    android:text="@string/preset_low_bw" android:textColor="?attr/appText"
-                    android:textSize="11sp" android:padding="0dp" android:stateListAnimator="@null"
-                    android:minWidth="0dp" android:letterSpacing="0"
-                    android:backgroundTint="?attr/appSurfaceAlt"
-                    android:maxLines="1"
-                    app:autoSizeTextType="uniform"
-                    app:autoSizeMinTextSize="8sp"
-                    app:autoSizeMaxTextSize="11sp"/>
-            </LinearLayout>
-
-            <!-- Auth (always visible in Simple) -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/appSurface"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                android:layout_marginTop="12dp">
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="@integer/auth_row_orientation"
-                    android:gravity="center_vertical">
-                    <LinearLayout
-                        android:layout_width="@integer/auth_label_width"
-                        tools:ignore="InefficientWeight"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/auth_label"
-                            android:textColor="?attr/appTextMuted"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.15"/>
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/auth_hint"
-                            android:textColor="?attr/appTextHint"
-                            android:textSize="11sp"
-                            android:layout_marginTop="2dp"/>
-                    </LinearLayout>
-                    <Spinner
-                        android:id="@+id/spinner_auth_mode_simple"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:backgroundTint="?attr/appPrimary"
-                        android:spinnerMode="dropdown"/>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/layout_pin_row_simple"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginTop="14dp"
-                    android:visibility="gone">
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/pin_label"
-                            android:textColor="?attr/appTextMuted"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.15"/>
-                        <TextView
-                            android:id="@+id/tv_pin_simple"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            tools:text="000000"
-                            android:textColor="?attr/appPrimary"
-                            android:textSize="18sp"
-                            android:fontFamily="monospace"
-                            android:textStyle="bold"
-                            android:layout_marginTop="2dp"/>
-                    </LinearLayout>
-                    <Button
-                        android:id="@+id/btn_pin_regen_simple"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:text="@string/regenerate"
-                        android:textColor="?attr/appText"
-                        android:textSize="12sp"
-                        android:stateListAnimator="@null"
-                        android:backgroundTint="?attr/appSurfaceAlt"/>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/layout_basic_row_simple"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_marginTop="14dp"
-                    android:visibility="gone">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/username_label"
-                            android:textColor="?attr/appTextMuted"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.15"/>
-                        <EditText
-                            android:id="@+id/edit_basic_user_simple"
-                            android:layout_width="140dp"
-                            android:layout_height="wrap_content"
-                            android:inputType="text"
-                            tools:text="viewer"
-                            android:textColor="?attr/appText"
-                            android:textSize="14sp"
-                            android:fontFamily="monospace"
-                            android:gravity="end"
-                            android:background="@android:color/transparent"
-                            android:singleLine="true"
-                            android:autofillHints=""/>
-                    </LinearLayout>
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="10dp">
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/password_label"
-                            android:textColor="?attr/appTextMuted"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.15"/>
-                        <EditText
-                            android:id="@+id/edit_basic_pass_simple"
-                            android:layout_width="140dp"
-                            android:layout_height="wrap_content"
-                            android:inputType="text"
-                            android:textColor="?attr/appText"
-                            android:textSize="14sp"
-                            android:fontFamily="monospace"
-                            android:gravity="end"
-                            android:background="@android:color/transparent"
-                            android:singleLine="true"
-                            android:autofillHints=""/>
-                    </LinearLayout>
-                    <Button
-                        android:id="@+id/btn_basic_regen_simple"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:text="@string/regenerate_password"
-                        android:textColor="?attr/appText"
-                        android:textSize="12sp"
-                        android:stateListAnimator="@null"
-                        android:backgroundTint="?attr/appSurfaceAlt"
-                        android:layout_marginTop="10dp"
-                        android:layout_gravity="end"/>
-                </LinearLayout>
-
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-        </LinearLayout>
-
-        <!-- Advanced tab content: Settings -->
-        <LinearLayout
-            android:id="@+id/layout_advanced"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <!-- FPS presets card -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/appSurface"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                android:layout_marginBottom="12dp">
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/frame_rate_label"
-                        android:textColor="?attr/appTextMuted"
-                        android:textSize="11sp"
-                        android:letterSpacing="0.15"/>
-                    <TextView
-                        android:id="@+id/tv_fps_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        tools:text="24 fps"
-                        android:textColor="?attr/appPrimary"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:layout_marginTop="4dp"/>
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:layout_marginTop="12dp"
-                        android:gravity="center"
-                        android:weightSum="6">
-                        <Button android:id="@+id/btn_fps_5"
-                            android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:layout_marginEnd="4dp" android:text="@string/fps_5" android:textColor="?attr/appText"
-                            android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
-                            android:backgroundTint="?attr/appSurfaceAlt"/>
-                        <Button android:id="@+id/btn_fps_10"
-                            android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:layout_marginEnd="4dp" android:text="@string/fps_10" android:textColor="?attr/appText"
-                            android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
-                            android:backgroundTint="?attr/appSurfaceAlt"/>
-                        <Button android:id="@+id/btn_fps_15"
-                            android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:layout_marginEnd="4dp" android:text="@string/fps_15" android:textColor="?attr/appText"
-                            android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
-                            android:backgroundTint="?attr/appSurfaceAlt"/>
-                        <Button android:id="@+id/btn_fps_24"
-                            android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:layout_marginEnd="4dp" android:text="@string/fps_24" android:textColor="?attr/appText"
-                            android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
-                            android:backgroundTint="?attr/appSurfaceAlt"/>
-                        <Button android:id="@+id/btn_fps_30"
-                            android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:layout_marginEnd="4dp" android:text="@string/fps_30" android:textColor="?attr/appText"
-                            android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
-                            android:backgroundTint="?attr/appSurfaceAlt"/>
-                        <Button android:id="@+id/btn_fps_60"
-                            android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1"
-                            android:text="@string/fps_60" android:textColor="?attr/appText"
-                            android:textSize="12sp" android:padding="0dp" android:stateListAnimator="@null"
-                            android:backgroundTint="?attr/appSurfaceAlt"/>
-                    </LinearLayout>
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Video Settings card -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/appSurface"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                android:layout_marginBottom="12dp">
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/video_settings"
-                        android:textColor="?attr/appTextMuted"
-                        android:textSize="11sp"
-                        android:letterSpacing="0.15"/>
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="@string/resolution_label"
-                        android:textColor="?attr/appTextMuted"
-                        android:textSize="11sp"
-                        android:letterSpacing="0.15"/>
-                    <Spinner
-                        android:id="@+id/spinner_resolution"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:backgroundTint="?attr/appPrimary"
-                        android:spinnerMode="dropdown"/>
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="@string/video_codec_label"
-                        android:textColor="?attr/appTextMuted"
-                        android:textSize="11sp"
-                        android:letterSpacing="0.15"/>
-                    <Spinner
-                        android:id="@+id/spinner_video_codec"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:backgroundTint="?attr/appPrimary"
-                        android:spinnerMode="dropdown"/>
-                    <TextView
-                        android:id="@+id/tv_video_codec_hint"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/video_codec_hint_mjpeg"
-                        android:textColor="?attr/appTextHint"
-                        android:textSize="11sp"
-                        android:layout_marginTop="2dp"/>
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:layout_marginTop="12dp"
-                        android:gravity="center_vertical">
-                        <TextView
-                            android:id="@+id/tv_quality_label"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/quality_label"
-                            android:textColor="?attr/appTextMuted"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.15"/>
-                        <TextView
-                            android:id="@+id/tv_quality"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            tools:text="70%"
-                            android:textColor="?attr/appPrimary"
-                            android:textSize="14sp"
-                            android:textStyle="bold"/>
-                    </LinearLayout>
-                    <SeekBar
-                        android:id="@+id/seekbar_quality"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:min="10"
-                        android:progressTint="?attr/appPrimary"
-                        android:thumbTint="?attr/appPrimary"/>
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Audio card -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/appSurface"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                android:layout_marginBottom="12dp">
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/audio_label"
-                                android:textColor="?attr/appTextMuted"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.15"/>
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/audio_hint"
-                                android:textColor="?attr/appTextHint"
-                                android:textSize="11sp"
-                                android:layout_marginTop="2dp"/>
-                        </LinearLayout>
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switch_audio"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            app:thumbTint="?attr/appPrimary"
-                            app:trackTint="?attr/appTrack"/>
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="?attr/appSurfaceAlt"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginBottom="14dp"/>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/audio_codec_label"
-                            android:textColor="?attr/appTextMuted"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.15"/>
-                        <Spinner
-                            android:id="@+id/spinner_audio_codec"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:backgroundTint="?attr/appPrimary"
-                            android:spinnerMode="dropdown"/>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="12dp">
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/sample_rate_label"
-                            android:textColor="?attr/appTextMuted"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.15"/>
-                        <Spinner
-                            android:id="@+id/spinner_sample_rate"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:backgroundTint="?attr/appPrimary"
-                            android:spinnerMode="dropdown"/>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="12dp">
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/channels_label"
-                            android:textColor="?attr/appTextMuted"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.15"/>
-                        <Spinner
-                            android:id="@+id/spinner_channels"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:backgroundTint="?attr/appPrimary"
-                            android:spinnerMode="dropdown"/>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="12dp">
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/encoding_label"
-                            android:textColor="?attr/appTextMuted"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.15"/>
-                        <Spinner
-                            android:id="@+id/spinner_encoding"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:backgroundTint="?attr/appPrimary"
-                            android:spinnerMode="dropdown"/>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="14dp">
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/port_label"
-                                android:textColor="?attr/appTextMuted"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.15"/>
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/port_hint"
-                                android:textColor="?attr/appTextHint"
-                                android:textSize="11sp"
-                                android:layout_marginTop="2dp"/>
-                        </LinearLayout>
-                        <EditText
-                            android:id="@+id/edit_port"
-                            android:layout_width="90dp"
-                            android:layout_height="wrap_content"
-                            android:inputType="number"
-                            tools:text="8080"
-                            android:hint="@string/port_default"
-                            android:textColor="?attr/appText"
-                            android:textColorHint="?attr/appTextMuted"
-                            android:textSize="14sp"
-                            android:fontFamily="monospace"
-                            android:gravity="end"
-                            android:background="@android:color/transparent"
-                            android:paddingStart="4dp"
-                            android:paddingEnd="4dp"
-                            android:maxLength="5"
-                            android:singleLine="true"
-                            android:autofillHints=""/>
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="?attr/appSurfaceAlt"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginBottom="14dp"/>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/auto_restart_label"
-                                android:textColor="?attr/appTextMuted"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.15"/>
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/auto_restart_hint"
-                                android:textColor="?attr/appTextHint"
-                                android:textSize="11sp"
-                                android:layout_marginTop="2dp"/>
-                        </LinearLayout>
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switch_auto_restart"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="false"
-                            app:thumbTint="?attr/appPrimary"
-                            app:trackTint="?attr/appTrack"/>
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="?attr/appSurfaceAlt"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginBottom="14dp"/>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/keep_awake_label"
-                                android:textColor="?attr/appTextMuted"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.15"/>
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/keep_awake_hint"
-                                android:textColor="?attr/appTextHint"
-                                android:textSize="11sp"
-                                android:layout_marginTop="2dp"/>
-                        </LinearLayout>
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switch_keep_awake"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            app:thumbTint="?attr/appPrimary"
-                            app:trackTint="?attr/appTrack"/>
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="?attr/appSurfaceAlt"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginBottom="14dp"/>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/mdns_label"
-                                android:textColor="?attr/appTextMuted"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.15"/>
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/mdns_hint"
-                                android:textColor="?attr/appTextHint"
-                                android:textSize="11sp"
-                                android:layout_marginTop="2dp"/>
-                        </LinearLayout>
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switch_mdns"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            app:thumbTint="?attr/appPrimary"
-                            app:trackTint="?attr/appTrack"/>
-                    </LinearLayout>
-
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Security card -->
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/appSurface"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                android:layout_marginBottom="12dp">
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="@integer/auth_row_orientation"
-                        android:gravity="center_vertical">
-                        <LinearLayout
-                            android:layout_width="@integer/auth_label_width"
-                            tools:ignore="InefficientWeight"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/auth_label"
-                                android:textColor="?attr/appTextMuted"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.15"/>
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/auth_hint"
-                                android:textColor="?attr/appTextHint"
-                                android:textSize="11sp"
-                                android:layout_marginTop="2dp"/>
-                        </LinearLayout>
-                        <Spinner
-                            android:id="@+id/spinner_auth_mode"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:backgroundTint="?attr/appPrimary"
-                            android:spinnerMode="dropdown"/>
-                    </LinearLayout>
-
-                    <!-- PIN row -->
-                    <LinearLayout
-                        android:id="@+id/layout_pin_row"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="14dp"
-                        android:visibility="gone">
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/pin_label"
-                                android:textColor="?attr/appTextMuted"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.15"/>
-                            <TextView
-                                android:id="@+id/tv_pin"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                tools:text="000000"
-                                android:textColor="?attr/appPrimary"
-                                android:textSize="18sp"
-                                android:fontFamily="monospace"
-                                android:textStyle="bold"
-                                android:layout_marginTop="2dp"/>
-                        </LinearLayout>
-                        <Button
-                            android:id="@+id/btn_pin_regen"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:text="@string/regenerate"
-                            android:textColor="?attr/appText"
-                            android:textSize="12sp"
-                            android:stateListAnimator="@null"
-                            android:backgroundTint="?attr/appSurfaceAlt"/>
-                    </LinearLayout>
-
-                    <!-- Basic Auth rows -->
-                    <LinearLayout
-                        android:id="@+id/layout_basic_row"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:layout_marginTop="14dp"
-                        android:visibility="gone">
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/username_label"
-                                android:textColor="?attr/appTextMuted"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.15"/>
-                            <EditText
-                                android:id="@+id/edit_basic_user"
-                                android:layout_width="140dp"
-                                android:layout_height="wrap_content"
-                                android:inputType="text"
-                                tools:text="viewer"
-                                android:textColor="?attr/appText"
-                                android:textSize="14sp"
-                                android:fontFamily="monospace"
-                                android:gravity="end"
-                                android:background="@android:color/transparent"
-                                android:singleLine="true"
-                                android:autofillHints=""/>
-                        </LinearLayout>
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical"
-                            android:layout_marginTop="10dp">
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/password_label"
-                                android:textColor="?attr/appTextMuted"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.15"/>
-                            <EditText
-                                android:id="@+id/edit_basic_pass"
-                                android:layout_width="140dp"
-                                android:layout_height="wrap_content"
-                                android:inputType="text"
-                                android:textColor="?attr/appText"
-                                android:textSize="14sp"
-                                android:fontFamily="monospace"
-                                android:gravity="end"
-                                android:background="@android:color/transparent"
-                                android:singleLine="true"
-                                android:autofillHints=""/>
-                        </LinearLayout>
-                        <Button
-                            android:id="@+id/btn_basic_regen"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:text="@string/regenerate_password"
-                            android:textColor="?attr/appText"
-                            android:textSize="12sp"
-                            android:stateListAnimator="@null"
-                            android:backgroundTint="?attr/appSurfaceAlt"
-                            android:layout_marginTop="10dp"
-                            android:layout_gravity="end"/>
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="?attr/appSurfaceAlt"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginBottom="14dp"/>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/https_label"
-                                android:textColor="?attr/appTextMuted"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.15"/>
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/https_hint"
-                                android:textColor="?attr/appTextHint"
-                                android:textSize="11sp"
-                                android:layout_marginTop="2dp"/>
-                        </LinearLayout>
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switch_https"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="false"
-                            app:thumbTint="?attr/appPrimary"
-                            app:trackTint="?attr/appTrack"/>
-                    </LinearLayout>
-
-                    <!-- Certificate used for HTTPS (shown while HTTPS is on) -->
-                    <LinearLayout
-                        android:id="@+id/layout_cert"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:layout_marginTop="12dp"
-                        android:visibility="gone">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/cert_label"
-                            android:textColor="?attr/appTextMuted"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.15"/>
-                        <TextView
-                            android:id="@+id/tv_cert_status"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="@string/cert_self_signed_short"
-                            android:textColor="?attr/appText"
-                            android:textSize="13sp"/>
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="end"
-                            android:layout_marginTop="8dp">
-                            <Button
-                                android:id="@+id/btn_cert_remove"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:layout_marginEnd="8dp"
-                                android:text="@string/remove"
-                                android:textColor="?attr/appText"
-                                android:textSize="12sp"
-                                android:stateListAnimator="@null"
-                                android:backgroundTint="?attr/appSurfaceAlt"
-                                android:visibility="gone"/>
-                            <Button
-                                android:id="@+id/btn_cert_import"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:text="@string/cert_import"
-                                android:textColor="?attr/appText"
-                                android:textSize="12sp"
-                                android:stateListAnimator="@null"
-                                android:backgroundTint="?attr/appSurfaceAlt"/>
-                        </LinearLayout>
-                    </LinearLayout>
-
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-        </LinearLayout>
-
-        <!-- Pushes the version label to the bottom when content is short -->
-        <View
+        android:visibility="gone">
+        <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"/>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="16dp">
-            <TextView
-                android:id="@+id/tv_version"
-                android:layout_width="wrap_content"
+            android:layout_weight="1">
+            <FrameLayout
+                android:id="@+id/slot_stream"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="?attr/appTextMuted"
-                android:textSize="11sp"/>
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="6dp"
-                android:text="@string/separator_dot"
-                android:textColor="?attr/appTextMuted"
-                android:textSize="11sp"/>
-            <TextView
-                android:id="@+id/tv_github"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/github"
-                android:textColor="?attr/appPrimary"
-                android:textSize="11sp"
-                android:background="?attr/selectableItemBackground"/>
-        </LinearLayout>
-
+                android:paddingStart="20dp"
+                android:paddingEnd="0dp"
+                android:paddingTop="20dp"/>
+        </ScrollView>
     </LinearLayout>
-</ScrollView>
+
+    <ScrollView
+        android:id="@+id/scroll_settings"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+        <LinearLayout
+            android:id="@+id/layout_settings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <LinearLayout
+                android:id="@+id/block_stream"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <LinearLayout style="@style/Row" android:layout_marginBottom="8dp">
+                    <ImageView
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="8dp"
+                        android:contentDescription="@string/app_name"
+                        android:src="@mipmap/ic_launcher"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/app_name"
+                        android:textColor="?attr/appText"
+                        android:textSize="26sp"
+                        android:textStyle="bold"/>
+                    <TextView
+                        android:id="@+id/tv_tagline"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:maxLines="2"
+                        android:text="@string/tagline"
+                        android:textColor="?attr/appTextMuted"
+                        android:textSize="13sp"/>
+                    <ImageButton
+                        android:id="@+id/btn_theme"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="-12dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/theme"
+                        android:padding="14dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_theme"
+                        app:tint="?attr/appTextMuted"/>
+                </LinearLayout>
+
+                <androidx.cardview.widget.CardView style="@style/Card">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+                        <TextView
+                            android:id="@+id/tv_status_label"
+                            style="@style/Label"
+                            android:text="@string/status_label"/>
+                        <LinearLayout style="@style/Row" android:layout_marginTop="2dp">
+                            <TextView
+                                android:id="@+id/tv_status"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:textColor="?attr/appTextMuted"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                tools:text="STOPPED"/>
+                            <TextView
+                                android:id="@+id/tv_viewers"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:textColor="?attr/appTextMuted"
+                                android:textSize="13sp"
+                                android:visibility="gone"
+                                tools:text="2 viewers"/>
+                        </LinearLayout>
+                        <ImageView
+                            android:id="@+id/iv_qr_inline"
+                            android:layout_width="match_parent"
+                            android:layout_height="168dp"
+                            android:layout_marginTop="14dp"
+                            android:contentDescription="@string/qr_image_desc"
+                            android:scaleType="fitCenter"
+                            android:visibility="gone"/>
+                        <TextView
+                            android:id="@+id/tv_url_label"
+                            style="@style/Label"
+                            android:layout_marginTop="14dp"
+                            android:text="@string/url_label"
+                            android:visibility="gone"/>
+                        <LinearLayout style="@style/Row">
+                            <TextView
+                                android:id="@+id/tv_url"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_weight="1"
+                                android:background="?attr/selectableItemBackground"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:fontFamily="monospace"
+                                android:gravity="center_vertical"
+                                android:maxLines="2"
+                                android:paddingTop="4dp"
+                                android:paddingBottom="4dp"
+                                android:textColor="?attr/appPrimary"
+                                android:textSize="17sp"
+                                android:textStyle="bold"
+                                android:visibility="gone"
+                                app:autoSizeMaxTextSize="17sp"
+                                app:autoSizeMinTextSize="11sp"
+                                app:autoSizeTextType="uniform"/>
+                            <ImageButton
+                                android:id="@+id/btn_ip_dropdown"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="@string/select_ip_desc"
+                                android:src="@drawable/ic_expand"
+                                android:visibility="gone"
+                                app:tint="?attr/appText"/>
+                        </LinearLayout>
+                        <TextView
+                            android:id="@+id/tv_url_hint"
+                            style="@style/Hint"
+                            android:text="@string/url_hint"
+                            android:visibility="gone"/>
+                        <LinearLayout
+                            android:id="@+id/row_url_actions"
+                            style="@style/Row"
+                            android:layout_marginTop="10dp"
+                            android:visibility="gone">
+                            <ImageButton
+                                android:id="@+id/btn_qr_code"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:layout_marginEnd="4dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="@string/show_qr_desc"
+                                android:src="@drawable/ic_qr_code"
+                                app:tint="?attr/appText"/>
+                            <Button
+                                android:id="@+id/btn_share"
+                                style="@style/FlatButton"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_weight="1"
+                                android:text="@string/share"/>
+                        </LinearLayout>
+                    </LinearLayout>
+                </androidx.cardview.widget.CardView>
+            </LinearLayout>
+
+            <TextView
+                style="@style/Label"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="8dp"
+                android:text="@string/presets"/>
+            <LinearLayout
+                android:id="@+id/layout_presets"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:baselineAligned="false"
+                android:orientation="vertical">
+                <LinearLayout android:id="@+id/row_presets_1" style="@style/Row">
+                    <Button
+                        android:id="@+id/btn_preset_presentation"
+                        style="@style/FlatButton.Choice"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="6dp"
+                        android:letterSpacing="0"
+                        android:text="@string/preset_presentation"
+                        app:autoSizeMaxTextSize="13sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeTextType="uniform"/>
+                    <Button
+                        android:id="@+id/btn_preset_gaming"
+                        style="@style/FlatButton.Choice"
+                        android:layout_height="48dp"
+                        android:letterSpacing="0"
+                        android:text="@string/preset_gaming"
+                        app:autoSizeMaxTextSize="13sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeTextType="uniform"/>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/row_presets_2" style="@style/Row">
+                    <Button
+                        android:id="@+id/btn_preset_dashboard"
+                        style="@style/FlatButton.Choice"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="6dp"
+                        android:letterSpacing="0"
+                        android:text="@string/preset_dashboard"
+                        app:autoSizeMaxTextSize="13sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeTextType="uniform"/>
+                    <Button
+                        android:id="@+id/btn_preset_low_bandwidth"
+                        style="@style/FlatButton.Choice"
+                        android:layout_height="48dp"
+                        android:letterSpacing="0"
+                        android:text="@string/preset_low_bw"
+                        app:autoSizeMaxTextSize="13sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeTextType="uniform"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+                <LinearLayout
+                    android:id="@+id/column_start"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <androidx.cardview.widget.CardView android:id="@+id/section_picture" style="@style/Card">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <LinearLayout android:id="@+id/header_picture" style="@style/SectionHeader">
+                                <TextView style="@style/SectionTitle" android:text="@string/section_picture"/>
+                                <TextView android:id="@+id/summary_picture" style="@style/SectionSummary"/>
+                                <ImageView
+                                    android:id="@+id/arrow_picture"
+                                    style="@style/SectionArrow"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_expand"/>
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/body_picture" style="@style/SectionBody">
+                                <TextView style="@style/Label" android:text="@string/resolution_label"/>
+                                <Spinner
+                                    android:id="@+id/spinner_resolution"
+                                    style="@style/Picker"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginTop="4dp"/>
+                                <LinearLayout style="@style/Row" android:layout_marginTop="14dp">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:text="@string/frame_rate_label"/>
+                                    </LinearLayout>
+                                    <TextView
+                                        android:id="@+id/tv_fps_label"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:textColor="?attr/appPrimary"
+                                        android:textSize="14sp"
+                                        android:textStyle="bold"
+                                        tools:text="24 fps"/>
+                                </LinearLayout>
+                                <LinearLayout style="@style/Row" android:layout_marginTop="4dp">
+                                    <Button
+                                        android:id="@+id/btn_fps_5"
+                                        style="@style/FlatButton.Choice"
+                                        android:layout_height="40dp"
+                                        android:layout_marginEnd="4dp"
+                                        android:textSize="12sp"
+                                        android:text="@string/fps_5"/>
+                                    <Button
+                                        android:id="@+id/btn_fps_10"
+                                        style="@style/FlatButton.Choice"
+                                        android:layout_height="40dp"
+                                        android:layout_marginEnd="4dp"
+                                        android:textSize="12sp"
+                                        android:text="@string/fps_10"/>
+                                    <Button
+                                        android:id="@+id/btn_fps_15"
+                                        style="@style/FlatButton.Choice"
+                                        android:layout_height="40dp"
+                                        android:layout_marginEnd="4dp"
+                                        android:textSize="12sp"
+                                        android:text="@string/fps_15"/>
+                                    <Button
+                                        android:id="@+id/btn_fps_24"
+                                        style="@style/FlatButton.Choice"
+                                        android:layout_height="40dp"
+                                        android:layout_marginEnd="4dp"
+                                        android:textSize="12sp"
+                                        android:text="@string/fps_24"/>
+                                    <Button
+                                        android:id="@+id/btn_fps_30"
+                                        style="@style/FlatButton.Choice"
+                                        android:layout_height="40dp"
+                                        android:layout_marginEnd="4dp"
+                                        android:textSize="12sp"
+                                        android:text="@string/fps_30"/>
+                                    <Button
+                                        android:id="@+id/btn_fps_60"
+                                        style="@style/FlatButton.Choice"
+                                        android:layout_height="40dp"
+                                        android:textSize="12sp"
+                                        android:text="@string/fps_60"/>
+                                </LinearLayout>
+                                <TextView
+                                    style="@style/Label"
+                                    android:layout_marginTop="14dp"
+                                    android:text="@string/video_codec_label"/>
+                                <Spinner
+                                    android:id="@+id/spinner_video_codec"
+                                    style="@style/Picker"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginTop="4dp"/>
+                                <TextView
+                                    android:id="@+id/tv_video_codec_hint"
+                                    style="@style/Hint"
+                                    android:text="@string/video_codec_hint_mjpeg"/>
+                                <LinearLayout style="@style/Row" android:layout_marginTop="14dp">
+                                    <TextView
+                                        android:id="@+id/tv_quality_label"
+                                        style="@style/Label"
+                                        android:layout_width="0dp"
+                                        android:layout_weight="1"
+                                        android:text="@string/quality_label"/>
+                                    <TextView
+                                        android:id="@+id/tv_quality"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:textColor="?attr/appPrimary"
+                                        android:textSize="14sp"
+                                        android:textStyle="bold"
+                                        tools:text="70%"/>
+                                </LinearLayout>
+                                <SeekBar
+                                    android:id="@+id/seekbar_quality"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:min="10"
+                                    android:progressTint="?attr/appPrimary"
+                                    android:thumbTint="?attr/appPrimary"/>
+                                <View style="@style/Divider"/>
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:text="@string/keep_awake_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/keep_awake_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_keep_awake" style="@style/Toggle"/>
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+
+                    <androidx.cardview.widget.CardView android:id="@+id/section_sound" style="@style/Card">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <LinearLayout android:id="@+id/header_sound" style="@style/SectionHeader">
+                                <TextView style="@style/SectionTitle" android:text="@string/section_sound"/>
+                                <TextView android:id="@+id/summary_sound" style="@style/SectionSummary"/>
+                                <ImageView
+                                    android:id="@+id/arrow_sound"
+                                    style="@style/SectionArrow"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_expand"/>
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/body_sound" style="@style/SectionBody">
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:text="@string/audio_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/audio_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_audio" style="@style/Toggle"/>
+                                </LinearLayout>
+                                <View style="@style/Divider"/>
+                                <TextView style="@style/Label" android:text="@string/audio_codec_label"/>
+                                <Spinner
+                                    android:id="@+id/spinner_audio_codec"
+                                    style="@style/Picker"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginTop="4dp"/>
+                                <TextView
+                                    style="@style/Label"
+                                    android:layout_marginTop="14dp"
+                                    android:text="@string/sample_rate_label"/>
+                                <Spinner
+                                    android:id="@+id/spinner_sample_rate"
+                                    style="@style/Picker"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginTop="4dp"/>
+                                <TextView
+                                    style="@style/Label"
+                                    android:layout_marginTop="14dp"
+                                    android:text="@string/channels_label"/>
+                                <Spinner
+                                    android:id="@+id/spinner_channels"
+                                    style="@style/Picker"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginTop="4dp"/>
+                                <TextView
+                                    style="@style/Label"
+                                    android:layout_marginTop="14dp"
+                                    android:text="@string/encoding_label"/>
+                                <Spinner
+                                    android:id="@+id/spinner_encoding"
+                                    style="@style/Picker"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginTop="4dp"/>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+
+                    <androidx.cardview.widget.CardView android:id="@+id/section_access" style="@style/Card">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <LinearLayout android:id="@+id/header_access" style="@style/SectionHeader">
+                                <TextView style="@style/SectionTitle" android:text="@string/section_access"/>
+                                <TextView android:id="@+id/summary_access" style="@style/SectionSummary"/>
+                                <ImageView
+                                    android:id="@+id/arrow_access"
+                                    style="@style/SectionArrow"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_expand"/>
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/body_access" style="@style/SectionBody">
+                                <LinearLayout style="@style/Row" android:orientation="@integer/auth_row_orientation">
+                                    <LinearLayout
+                                        android:layout_width="@integer/auth_label_width"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical"
+                                        tools:ignore="InefficientWeight">
+                                        <TextView style="@style/Label" android:text="@string/auth_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/auth_hint"/>
+                                    </LinearLayout>
+                                    <Spinner android:id="@+id/spinner_auth_mode" style="@style/Picker"/>
+                                </LinearLayout>
+                                <LinearLayout
+                                    android:id="@+id/layout_pin_row"
+                                    style="@style/Row"
+                                    android:layout_marginTop="14dp"
+                                    android:visibility="gone">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:text="@string/pin_label"/>
+                                        <TextView
+                                            android:id="@+id/tv_pin"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="2dp"
+                                            android:fontFamily="monospace"
+                                            android:textColor="?attr/appPrimary"
+                                            android:textSize="18sp"
+                                            android:textStyle="bold"
+                                            tools:text="000000"/>
+                                    </LinearLayout>
+                                    <Button
+                                        android:id="@+id/btn_pin_regen"
+                                        style="@style/FlatButton.Small"
+                                        android:text="@string/regenerate"/>
+                                </LinearLayout>
+                                <LinearLayout
+                                    android:id="@+id/layout_basic_row"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="14dp"
+                                    android:orientation="vertical"
+                                    android:visibility="gone">
+                                    <LinearLayout style="@style/Row">
+                                        <TextView
+                                            style="@style/Label"
+                                            android:layout_width="0dp"
+                                            android:layout_weight="1"
+                                            android:labelFor="@+id/edit_basic_user"
+                                            android:text="@string/username_label"/>
+                                        <EditText
+                                            android:id="@+id/edit_basic_user"
+                                            style="@style/Field"
+                                            android:autofillHints=""
+                                            android:inputType="text"/>
+                                    </LinearLayout>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="10dp">
+                                        <TextView
+                                            style="@style/Label"
+                                            android:layout_width="0dp"
+                                            android:layout_weight="1"
+                                            android:labelFor="@+id/edit_basic_pass"
+                                            android:text="@string/password_label"/>
+                                        <EditText
+                                            android:id="@+id/edit_basic_pass"
+                                            style="@style/Field"
+                                            android:autofillHints=""
+                                            android:inputType="text"/>
+                                    </LinearLayout>
+                                    <Button
+                                        android:id="@+id/btn_basic_regen"
+                                        style="@style/FlatButton.Small"
+                                        android:layout_marginTop="10dp"
+                                        android:layout_gravity="end"
+                                        android:text="@string/regenerate_password"/>
+                                </LinearLayout>
+                                <View style="@style/Divider"/>
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:text="@string/https_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/https_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_https" style="@style/Toggle"/>
+                                </LinearLayout>
+                                <!-- Certificate used for HTTPS (shown while HTTPS is on) -->
+                                <LinearLayout
+                                    android:id="@+id/layout_cert"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="12dp"
+                                    android:orientation="vertical"
+                                    android:visibility="gone">
+                                    <TextView style="@style/Label" android:text="@string/cert_label"/>
+                                    <TextView
+                                        android:id="@+id/tv_cert_status"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:text="@string/cert_self_signed_short"
+                                        android:textColor="?attr/appText"
+                                        android:textSize="13sp"/>
+                                    <LinearLayout
+                                        style="@style/Row"
+                                        android:layout_marginTop="8dp"
+                                        android:gravity="end">
+                                        <Button
+                                            android:id="@+id/btn_cert_remove"
+                                            style="@style/FlatButton.Small"
+                                            android:layout_marginEnd="8dp"
+                                            android:text="@string/remove"
+                                            android:visibility="gone"/>
+                                        <Button
+                                            android:id="@+id/btn_cert_import"
+                                            style="@style/FlatButton.Small"
+                                            android:text="@string/cert_import"/>
+                                    </LinearLayout>
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+
+                    <androidx.cardview.widget.CardView android:id="@+id/section_network" style="@style/Card">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <LinearLayout android:id="@+id/header_network" style="@style/SectionHeader">
+                                <TextView style="@style/SectionTitle" android:text="@string/section_network"/>
+                                <TextView android:id="@+id/summary_network" style="@style/SectionSummary"/>
+                                <ImageView
+                                    android:id="@+id/arrow_network"
+                                    style="@style/SectionArrow"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_expand"/>
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/body_network" style="@style/SectionBody">
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:text="@string/port_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/port_hint"/>
+                                    </LinearLayout>
+                                    <EditText
+                                        android:id="@+id/edit_port"
+                                        style="@style/Field"
+                                        android:layout_width="90dp"
+                                        android:autofillHints=""
+                                        android:hint="@string/port_default"
+                                        android:inputType="number"
+                                        android:maxLength="5"
+                                        tools:text="8080"/>
+                                </LinearLayout>
+                                <View style="@style/Divider"/>
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:text="@string/mdns_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/mdns_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_mdns" style="@style/Toggle"/>
+                                </LinearLayout>
+                                <View style="@style/Divider"/>
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:text="@string/auto_restart_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/auto_restart_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_auto_restart" style="@style/Toggle"/>
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/column_end"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:visibility="gone"/>
+            </LinearLayout>
+
+            <!-- Pushes the version label to the bottom when content is short -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"/>
+            <LinearLayout
+                style="@style/Row"
+                android:layout_width="wrap_content"
+                android:layout_marginTop="4dp">
+                <TextView
+                    android:id="@+id/tv_version"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="?attr/appTextMuted"
+                    android:textSize="11sp"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="6dp"
+                    android:text="@string/separator_dot"
+                    android:textColor="?attr/appTextMuted"
+                    android:textSize="11sp"/>
+                <TextView
+                    android:id="@+id/tv_github"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:text="@string/github"
+                    android:textColor="?attr/appPrimary"
+                    android:textSize="11sp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/block_actions"
+        style="@style/Row"
+        android:paddingStart="20dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="12dp">
+        <Button
+            android:id="@+id/btn_toggle"
+            style="@style/FlatButton"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:text="@string/start_streaming"
+            android:textColor="?attr/appOnPrimary"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            app:autoSizeMaxTextSize="15sp"
+            app:autoSizeMinTextSize="10sp"
+            app:autoSizeTextType="uniform"
+            app:backgroundTint="?attr/appPrimary"/>
+        <Button
+            android:id="@+id/btn_pause"
+            style="@style/FlatButton"
+            android:layout_height="56dp"
+            android:layout_marginStart="8dp"
+            android:minWidth="104dp"
+            android:text="@string/pause"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:visibility="gone"/>
+    </LinearLayout>
+</LinearLayout>

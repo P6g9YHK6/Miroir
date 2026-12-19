@@ -32,8 +32,11 @@
     <string name="vpn_warning">VPN actief: apparaten in je lokale netwerk worden mogelijk geblokkeerd; zonder Miroir dan uit in je VPN-app</string>
     <string name="select_ip_desc">IP-adres kiezen</string>
     <string name="show_qr_desc">QR-code tonen</string>
-    <string name="tab_simple">EENVOUDIG</string>
-    <string name="tab_advanced">GEAVANCEERD</string>
+    <string name="section_picture">Beeld</string>
+    <string name="section_sound">Geluid</string>
+    <string name="section_access">Toegang</string>
+    <string name="section_network">Netwerk</string>
+    <string name="sound_off">Uit</string>
     <string name="start_streaming">Uitzending starten</string>
     <string name="stop_streaming">Uitzending stoppen</string>
     <string name="pause">Pauzeren</string>
@@ -61,7 +64,6 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">BEELDEN PER SECONDE</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="video_settings">VIDEO-INSTELLINGEN</string>
     <string name="resolution_label">RESOLUTIE</string>
     <string name="quality_label">JPEG-KWALITEIT</string>
     <string name="percent">%1$d%%</string>

@@ -32,8 +32,11 @@
     <string name="vpn_warning">VPN включён: устройства в локальной сети могут быть заблокированы; в этом случае добавьте Miroir в исключения VPN-приложения</string>
     <string name="select_ip_desc">Выбрать IP-адрес</string>
     <string name="show_qr_desc">Показать QR-код</string>
-    <string name="tab_simple">ПРОСТО</string>
-    <string name="tab_advanced">ДОПОЛНИТЕЛЬНО</string>
+    <string name="section_picture">Изображение</string>
+    <string name="section_sound">Звук</string>
+    <string name="section_access">Доступ</string>
+    <string name="section_network">Сеть</string>
+    <string name="sound_off">Выкл.</string>
     <string name="start_streaming">Начать трансляцию</string>
     <string name="stop_streaming">Остановить трансляцию</string>
     <string name="pause">Пауза</string>
@@ -61,7 +64,6 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">ЧАСТОТА КАДРОВ</string>
     <string name="fps_value">%1$d к/с</string>
-    <string name="video_settings">НАСТРОЙКИ ВИДЕО</string>
     <string name="resolution_label">РАЗРЕШЕНИЕ</string>
     <string name="quality_label">КАЧЕСТВО JPEG</string>
     <string name="percent">%1$d %%</string>

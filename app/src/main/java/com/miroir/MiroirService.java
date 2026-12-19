@@ -86,6 +86,8 @@ public class MiroirService extends Service {
     public static final String ACTION_PAUSE      = "com.miroir.ACTION_PAUSE";
     public static final String ACTION_RESUME     = "com.miroir.ACTION_RESUME";
     public static final String ACTION_PAUSE_CHANGED = "com.miroir.ACTION_PAUSE_CHANGED";
+    static final String ACTION_VIEWERS_CHANGED      = "com.miroir.ACTION_VIEWERS_CHANGED";
+    private static volatile int shownViewers;
     public static final String EXTRA_USER_STOP   = "EXTRA_USER_STOP";
     public static final String EXTRA_RESULT_CODE = "EXTRA_RESULT_CODE";
     public static final String EXTRA_DATA        = "EXTRA_DATA";
@@ -267,6 +269,7 @@ public class MiroirService extends Service {
     public static void setAudioEnabled(boolean on)  { audioEnabled.set(on); }
     public static void setHttpsEnabled(boolean on)  { httpsEnabled.set(on); }
     public static boolean isStreamActive()          { return streamActive; }
+    static int viewers()                            { return shownViewers; }
     public static boolean isHttpsEnabled()          { return httpsEnabled.get(); }
     public static boolean isPaused()                { return paused.get(); }
     public static void setAudioSampleRate(int sr)   { audioSampleRate.set(sr); }
@@ -954,6 +957,7 @@ public class MiroirService extends Service {
 
         running = false;
         streamActive = false;
+        shownViewers = 0;
         paused.set(false);
         rebuildPending.set(false);
 
@@ -1947,6 +1951,11 @@ public class MiroirService extends Service {
         // Never let a failed notification update take a viewer's stream down with it
         try {
             getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, buildNotification(savedPort));
+            int count = viewerCount();
+            if (count != shownViewers) {
+                shownViewers = count;
+                sendBroadcast(new Intent(ACTION_VIEWERS_CHANGED).setPackage(getPackageName()));
+            }
         } catch (RuntimeException e) {
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Notification update failed: " + e.getMessage());
         }

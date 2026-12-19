@@ -13,6 +13,11 @@
     <string name="fps_60" translatable="false">60</string>
     <string name="resolution_value" translatable="false">%1$dx%2$d (%2$dp)</string>
 
+    <string name="height_p" translatable="false">%1$dp</string>
+    <string name="codec_pcm" translatable="false">PCM</string>
+    <string name="codec_opus" translatable="false">Opus</string>
+    <string name="summary_pair" translatable="false">%1$s, %2$s</string>
+
     <!-- Shortcuts -->
     <string name="shortcut_start_stream">Start Stream</string>
     <string name="shortcut_start_stream_long">Start screen streaming</string>
@@ -45,8 +50,11 @@
     <string name="vpn_warning">VPN active: viewers on your local network may be blocked; if so, exclude Miroir in your VPN app</string>
     <string name="select_ip_desc">Select IP address</string>
     <string name="show_qr_desc">Show QR code</string>
-    <string name="tab_simple">SIMPLE</string>
-    <string name="tab_advanced">ADVANCED</string>
+    <string name="section_picture">Picture</string>
+    <string name="section_sound">Sound</string>
+    <string name="section_access">Access</string>
+    <string name="section_network">Network</string>
+    <string name="sound_off">Off</string>
     <string name="start_streaming">Start Streaming</string>
     <string name="stop_streaming">Stop Streaming</string>
     <string name="pause">Pause</string>
@@ -74,7 +82,6 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">FRAME RATE</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="video_settings">VIDEO SETTINGS</string>
     <string name="resolution_label">RESOLUTION</string>
     <string name="quality_label">JPEG QUALITY</string>
     <string name="percent">%1$d%%</string>

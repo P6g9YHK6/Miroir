@@ -32,8 +32,11 @@
     <string name="vpn_warning">VPN aktywny: urządzenia w sieci lokalnej mogą być zablokowane; w takim razie wyklucz Miroir w aplikacji VPN</string>
     <string name="select_ip_desc">Wybierz adres IP</string>
     <string name="show_qr_desc">Pokaż kod QR</string>
-    <string name="tab_simple">PROSTE</string>
-    <string name="tab_advanced">ZAAWANSOWANE</string>
+    <string name="section_picture">Obraz</string>
+    <string name="section_sound">Dźwięk</string>
+    <string name="section_access">Dostęp</string>
+    <string name="section_network">Sieć</string>
+    <string name="sound_off">Wyłączony</string>
     <string name="start_streaming">Rozpocznij transmisję</string>
     <string name="stop_streaming">Zatrzymaj transmisję</string>
     <string name="pause">Wstrzymaj</string>
@@ -61,7 +64,6 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">KLATKI NA SEKUNDĘ</string>
     <string name="fps_value">%1$d kl./s</string>
-    <string name="video_settings">USTAWIENIA OBRAZU</string>
     <string name="resolution_label">ROZDZIELCZOŚĆ</string>
     <string name="quality_label">JAKOŚĆ JPEG</string>
     <string name="percent">%1$d%%</string>

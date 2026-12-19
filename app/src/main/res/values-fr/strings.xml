@@ -32,8 +32,11 @@
     <string name="vpn_warning">VPN actif : les appareils du réseau local sont peut-être bloqués ; si c\'est le cas, excluez Miroir dans votre appli VPN</string>
     <string name="select_ip_desc">Choisir l\'adresse IP</string>
     <string name="show_qr_desc">Afficher le QR code</string>
-    <string name="tab_simple">SIMPLE</string>
-    <string name="tab_advanced">AVANCÉ</string>
+    <string name="section_picture">Image</string>
+    <string name="section_sound">Son</string>
+    <string name="section_access">Accès</string>
+    <string name="section_network">Réseau</string>
+    <string name="sound_off">Désactivé</string>
     <string name="start_streaming">Lancer la diffusion</string>
     <string name="stop_streaming">Arrêter la diffusion</string>
     <string name="pause">Pause</string>
@@ -61,7 +64,6 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">IMAGES PAR SECONDE</string>
     <string name="fps_value">%1$d i/s</string>
-    <string name="video_settings">RÉGLAGES VIDÉO</string>
     <string name="resolution_label">RÉSOLUTION</string>
     <string name="quality_label">QUALITÉ JPEG</string>
     <string name="percent">%1$d %%</string>

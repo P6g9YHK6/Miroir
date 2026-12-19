@@ -32,8 +32,11 @@
     <string name="vpn_warning">VPN이 켜져 있습니다. 로컬 네트워크의 기기가 차단될 수 있으니, 그런 경우 VPN 앱에서 Miroir를 제외하세요</string>
     <string name="select_ip_desc">IP 주소 선택</string>
     <string name="show_qr_desc">QR 코드 보기</string>
-    <string name="tab_simple">간단히</string>
-    <string name="tab_advanced">고급</string>
+    <string name="section_picture">영상</string>
+    <string name="section_sound">소리</string>
+    <string name="section_access">접근</string>
+    <string name="section_network">네트워크</string>
+    <string name="sound_off">꺼짐</string>
     <string name="start_streaming">방송 시작</string>
     <string name="stop_streaming">방송 중지</string>
     <string name="pause">일시중지</string>
@@ -61,7 +64,6 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">프레임 속도</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="video_settings">영상 설정</string>
     <string name="resolution_label">해상도</string>
     <string name="quality_label">JPEG 화질</string>
     <string name="percent">%1$d%%</string>

@@ -98,9 +98,9 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private TextView tvStatus, tvUrl, tvUrlLabel, tvUrlHint, tvQuality, tvFpsLabel, tvPin, tvPinSimple;
+    private TextView tvStatus, tvUrl, tvUrlLabel, tvUrlHint, tvQuality, tvFpsLabel, tvPin, tvViewers;
     private Button   btnToggle, btnPause, btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60;
-    private Button   btnPinRegen, btnPinRegenSimple, btnBasicRegen, btnBasicRegenSimple;
+    private Button   btnPinRegen, btnBasicRegen, btnShare;
     private SeekBar      seekBarQuality;
     private SwitchCompat switchAudio;
     private SwitchCompat switchAutoRestart;
@@ -110,18 +110,17 @@ public class MainActivity extends AppCompatActivity {
     private Button   btnCertImport, btnCertRemove;
     private SwitchCompat switchKeepAwake;
     private SwitchCompat switchMdns;
-    private Button     btnTabSimple, btnTabAdvanced;
-    private LinearLayout layoutSimple, layoutAdvanced;
     private Button     btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding, spinnerAuthMode;
     private ImageButton btnIpDropdown;
-    private Spinner  spinnerAuthModeSimple;
     private Spinner  spinnerResolution, spinnerVideoCodec, spinnerAudioCodec;
     private TextView tvQualityLabel, tvVideoCodecHint;
     private ImageButton  btnQrCode;
     private ImageButton  btnTheme;
-    private EditText editPort, editBasicUser, editBasicPass, editBasicUserSimple, editBasicPassSimple;
-    private View     layoutPinRow, layoutPinRowSimple, layoutBasicRow, layoutBasicRowSimple;
+    private EditText editPort, editBasicUser, editBasicPass;
+    private View     layoutPinRow, layoutBasicRow, rowUrlActions;
+    private ImageView ivQrInline;
+    private AdaptiveLayout layout;
 
     private Settings settings;
 
@@ -160,6 +159,10 @@ public class MainActivity extends AppCompatActivity {
         public void onReceive(Context context, Intent intent) {
             if (MiroirService.ACTION_PAUSE_CHANGED.equals(intent.getAction())) {
                 if (isStreaming) refreshPauseButton();
+                return;
+            }
+            if (MiroirService.ACTION_VIEWERS_CHANGED.equals(intent.getAction())) {
+                if (isStreaming) refreshViewers();
                 return;
             }
             if (MiroirService.ACTION_STOPPED.equals(intent.getAction())) {
@@ -210,11 +213,13 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
 
+        layout = new AdaptiveLayout(this, savedInstanceState);
         bindViewsAndListeners();
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -232,6 +237,7 @@ public class MainActivity extends AppCompatActivity {
         // For the whole activity lifetime, so a stop while in the background still updates the UI
         IntentFilter serviceEvents = new IntentFilter(MiroirService.ACTION_STOPPED);
         serviceEvents.addAction(MiroirService.ACTION_PAUSE_CHANGED);
+        serviceEvents.addAction(MiroirService.ACTION_VIEWERS_CHANGED);
         ContextCompat.registerReceiver(this, stoppedReceiver, serviceEvents, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         if (MiroirService.isStreamActive()) {
@@ -290,7 +296,7 @@ public class MainActivity extends AppCompatActivity {
         switchAudio.setChecked(preset.audio);
         switchKeepAwake.setChecked(preset.keepAwake);
 
-        // Set directly: the spinners sit on the hidden Advanced tab, and a Spinner that isn't
+        // Set directly: the spinners can be in a folded section, and a Spinner that isn't
         // laid out never fires onItemSelected
         maxWidthPref       = preset.maxW;
         maxHeightPref      = preset.maxH;
@@ -309,6 +315,8 @@ public class MainActivity extends AppCompatActivity {
         spinnerSampleRate.setSelection(indexOf(SAMPLE_RATES, selectedSampleRate, 2));
         spinnerChannels.setSelection(1);
         spinnerEncoding.setSelection(0);
+        updateQualityLabel(seekBarQuality.getProgress());
+        refreshSummaries();
     }
 
     private void bindViewsAndListeners() {
@@ -319,6 +327,10 @@ public class MainActivity extends AppCompatActivity {
         tvQuality         = findViewById(R.id.tv_quality);
         tvFpsLabel        = findViewById(R.id.tv_fps_label);
         btnToggle         = findViewById(R.id.btn_toggle);
+        btnShare          = findViewById(R.id.btn_share);
+        tvViewers         = findViewById(R.id.tv_viewers);
+        ivQrInline        = findViewById(R.id.iv_qr_inline);
+        rowUrlActions     = findViewById(R.id.row_url_actions);
         btnPause          = findViewById(R.id.btn_pause);
         seekBarQuality    = findViewById(R.id.seekbar_quality);
         switchAudio       = findViewById(R.id.switch_audio);
@@ -334,24 +346,16 @@ public class MainActivity extends AppCompatActivity {
         btnFps30          = findViewById(R.id.btn_fps_30);
         btnFps60          = findViewById(R.id.btn_fps_60);
         spinnerAuthMode        = findViewById(R.id.spinner_auth_mode);
-        spinnerAuthModeSimple = findViewById(R.id.spinner_auth_mode_simple);
         btnIpDropdown         = findViewById(R.id.btn_ip_dropdown);
         layoutPinRow          = findViewById(R.id.layout_pin_row);
-        layoutPinRowSimple    = findViewById(R.id.layout_pin_row_simple);
         layoutBasicRow        = findViewById(R.id.layout_basic_row);
-        layoutBasicRowSimple  = findViewById(R.id.layout_basic_row_simple);
         tvPin                 = findViewById(R.id.tv_pin);
-        tvPinSimple           = findViewById(R.id.tv_pin_simple);
         btnQrCode             = findViewById(R.id.btn_qr_code);
         btnTheme              = findViewById(R.id.btn_theme);
         btnPinRegen           = findViewById(R.id.btn_pin_regen);
-        btnPinRegenSimple     = findViewById(R.id.btn_pin_regen_simple);
         btnBasicRegen         = findViewById(R.id.btn_basic_regen);
-        btnBasicRegenSimple   = findViewById(R.id.btn_basic_regen_simple);
         editBasicUser         = findViewById(R.id.edit_basic_user);
-        editBasicUserSimple   = findViewById(R.id.edit_basic_user_simple);
         editBasicPass         = findViewById(R.id.edit_basic_pass);
-        editBasicPassSimple   = findViewById(R.id.edit_basic_pass_simple);
         switchHttps            = findViewById(R.id.switch_https);
         layoutCert             = findViewById(R.id.layout_cert);
         tvCertStatus           = findViewById(R.id.tv_cert_status);
@@ -359,10 +363,6 @@ public class MainActivity extends AppCompatActivity {
         btnCertRemove          = findViewById(R.id.btn_cert_remove);
         switchKeepAwake    = findViewById(R.id.switch_keep_awake);
         switchMdns         = findViewById(R.id.switch_mdns);
-        btnTabSimple       = findViewById(R.id.btn_tab_simple);
-        btnTabAdvanced     = findViewById(R.id.btn_tab_advanced);
-        layoutSimple       = findViewById(R.id.layout_simple);
-        layoutAdvanced     = findViewById(R.id.layout_advanced);
         btnPresetPres      = findViewById(R.id.btn_preset_presentation);
         btnPresetGaming    = findViewById(R.id.btn_preset_gaming);
         btnPresetDashboard = findViewById(R.id.btn_preset_dashboard);
@@ -394,23 +394,7 @@ public class MainActivity extends AppCompatActivity {
         setupMdns();
         setupIps();
         setupThemePicker();
-
-        btnTabSimple.setOnClickListener(v -> {
-            layoutSimple.setVisibility(View.VISIBLE);
-            layoutAdvanced.setVisibility(View.GONE);
-            btnTabSimple.setBackgroundTintList(ColorStateList.valueOf(themeColor(R.attr.appPrimary)));
-            btnTabSimple.setTextColor(themeColor(R.attr.appOnPrimary));
-            btnTabAdvanced.setBackgroundTintList(ColorStateList.valueOf(themeColor(R.attr.appSurfaceAlt)));
-            btnTabAdvanced.setTextColor(themeColor(R.attr.appText));
-        });
-        btnTabAdvanced.setOnClickListener(v -> {
-            layoutSimple.setVisibility(View.GONE);
-            layoutAdvanced.setVisibility(View.VISIBLE);
-            btnTabAdvanced.setBackgroundTintList(ColorStateList.valueOf(themeColor(R.attr.appPrimary)));
-            btnTabAdvanced.setTextColor(themeColor(R.attr.appOnPrimary));
-            btnTabSimple.setBackgroundTintList(ColorStateList.valueOf(themeColor(R.attr.appSurfaceAlt)));
-            btnTabSimple.setTextColor(themeColor(R.attr.appText));
-        });
+        refreshSummaries();
 
         btnPresetPres.setOnClickListener(v -> applyPreset(Preset.PRESENTATION));
         btnPresetGaming.setOnClickListener(v -> applyPreset(Preset.GAMING));
@@ -423,6 +407,8 @@ public class MainActivity extends AppCompatActivity {
         tvUrl.setOnClickListener(v -> shareUrl());
         tvUrl.setOnLongClickListener(v -> { openInBrowser(); return true; });
         btnQrCode.setOnClickListener(v -> showQrCode());
+        ivQrInline.setOnClickListener(v -> showQrCode());
+        btnShare.setOnClickListener(v -> shareUrl());
     }
 
     private void setupQuality() {
@@ -465,14 +451,15 @@ public class MainActivity extends AppCompatActivity {
         settings.putInt(Settings.KEY_FPS, fps);
         tvFpsLabel.setText(getString(R.string.fps_value, fps));
         updateQualityLabel(seekBarQuality.getProgress());
+        refreshSummaries();
         int active   = themeColor(R.attr.appPrimary);
         int inactive = themeColor(R.attr.appSurfaceAlt);
-        btnFps5.setBackgroundColor(fps == 5   ? active : inactive);
-        btnFps10.setBackgroundColor(fps == 10 ? active : inactive);
-        btnFps15.setBackgroundColor(fps == 15 ? active : inactive);
-        btnFps24.setBackgroundColor(fps == 24 ? active : inactive);
-        btnFps30.setBackgroundColor(fps == 30 ? active : inactive);
-        btnFps60.setBackgroundColor(fps == 60 ? active : inactive);
+        int[] rates = {5, 10, 15, 24, 30, 60};
+        Button[] buttons = {btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60};
+        for (int i = 0; i < rates.length; i++) {
+            buttons[i].setBackgroundColor(rates[i] == fps ? active : inactive);
+            buttons[i].setTextColor(themeColor(rates[i] == fps ? R.attr.appOnPrimary : R.attr.appText));
+        }
     }
 
     private void setupAudio() {
@@ -483,6 +470,7 @@ public class MainActivity extends AppCompatActivity {
             audioEnabled = checked;
             MiroirService.setAudioEnabled(checked);
             settings.putBoolean(Settings.KEY_AUDIO_ENABLED, checked);
+            refreshSummaries();
         });
     }
 
@@ -496,6 +484,7 @@ public class MainActivity extends AppCompatActivity {
             httpsEnabled = checked;
             MiroirService.setHttpsEnabled(checked);
             layoutCert.setVisibility(checked ? View.VISIBLE : View.GONE);
+            refreshSummaries();
         });
 
         // Some file managers label .p12/.pfx files with no or a generic type
@@ -795,15 +784,32 @@ public class MainActivity extends AppCompatActivity {
         currentUrl = buildUrl(ip);
         tvUrl.setText(currentUrl);
         tvUrl.setVisibility(View.VISIBLE);
-        tvUrlLabel.setVisibility(View.VISIBLE);
         tvUrlHint.setVisibility(View.VISIBLE);
         // With a VPN up, Android only accepts this app's traffic through the tunnel,
         // unless the viewer comes in through that tunnel too
         boolean blocked = isVpnActive() && !getString(R.string.ip_kind_vpn).equals(getLocalIpKinds().get(ip));
         tvUrlHint.setText(blocked ? R.string.vpn_warning : R.string.url_hint);
         tvUrlHint.setTextColor(themeColor(blocked ? R.attr.appBad : R.attr.appTextHint));
-        btnQrCode.setVisibility(View.VISIBLE);
+        rowUrlActions.setVisibility(View.VISIBLE);
         btnIpDropdown.setVisibility(View.VISIBLE);
+        refreshUrlViews();
+    }
+
+    /** Tablets have room to always show the QR code, the others open it from a button. */
+    private void refreshUrlViews() {
+        boolean tablet = layout.format() == AdaptiveLayout.Format.TABLET;
+        Bitmap qr = tablet && !currentUrl.isEmpty() ? qrBitmap(currentUrl) : null;
+        ivQrInline.setImageBitmap(qr);
+        ivQrInline.setVisibility(qr != null ? View.VISIBLE : View.GONE);
+        btnQrCode.setVisibility(qr != null ? View.GONE : View.VISIBLE);
+        // Height is short beside the settings, and the address speaks for itself
+        tvUrlLabel.setVisibility(!currentUrl.isEmpty() && layout.format() == AdaptiveLayout.Format.PORTRAIT
+            ? View.VISIBLE : View.GONE);
+    }
+
+    private void refreshViewers() {
+        tvViewers.setText(MiroirService.viewerText(getResources(), MiroirService.viewers()));
+        tvViewers.setVisibility(View.VISIBLE);
     }
 
     private boolean isVpnActive() {
@@ -816,11 +822,11 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void showQrCode() {
-        if (currentUrl == null || currentUrl.isEmpty()) return;
+    /** The QR code of {@code url}, or null if it can't be made. */
+    private static Bitmap qrBitmap(String url) {
         try {
             // One pixel per module with a 2 module quiet zone, then scaled up by a whole number so edges stay sharp
-            BitMatrix matrix = new QRCodeWriter().encode(currentUrl, BarcodeFormat.QR_CODE, 0, 0,
+            BitMatrix matrix = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 0, 0,
                 Collections.singletonMap(EncodeHintType.MARGIN, 2));
             int width = matrix.getWidth(), height = matrix.getHeight();
             int[] pixels = new int[width * height];
@@ -831,26 +837,34 @@ public class MainActivity extends AppCompatActivity {
             }
             Bitmap small = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888);
             int scale = Math.max(1, 720 / width);
-            Bitmap bitmap = Bitmap.createScaledBitmap(small, width * scale, height * scale, false);
-
-            View view = getLayoutInflater().inflate(R.layout.dialog_qr, null);
-            ImageView imageView = view.findViewById(R.id.iv_qr);
-            imageView.setImageBitmap(bitmap);
-            TextView url = view.findViewById(R.id.tv_qr_url);
-            url.setText(currentUrl);
-            url.setOnClickListener(v -> {
-                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.stream_url), currentUrl));
-                Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
-            });
-
-            Dialog dialog = showCardDialog(view);
-            view.findViewById(R.id.btn_qr_close).setOnClickListener(v -> dialog.dismiss());
-            view.findViewById(R.id.btn_qr_share).setOnClickListener(v -> shareQrCode(bitmap));
+            return Bitmap.createScaledBitmap(small, width * scale, height * scale, false);
         } catch (Exception e) {
             Log.e(TAG, "QR code generation failed", e);
-            Toast.makeText(this, R.string.qr_failed, Toast.LENGTH_SHORT).show();
+            return null;
         }
+    }
+
+    private void showQrCode() {
+        if (currentUrl == null || currentUrl.isEmpty()) return;
+        Bitmap bitmap = qrBitmap(currentUrl);
+        if (bitmap == null) {
+            Toast.makeText(this, R.string.qr_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        View view = getLayoutInflater().inflate(R.layout.dialog_qr, null);
+        ImageView imageView = view.findViewById(R.id.iv_qr);
+        imageView.setImageBitmap(bitmap);
+        TextView url = view.findViewById(R.id.tv_qr_url);
+        url.setText(currentUrl);
+        url.setOnClickListener(v -> {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.stream_url), currentUrl));
+            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
+        });
+
+        Dialog dialog = showCardDialog(view);
+        view.findViewById(R.id.btn_qr_close).setOnClickListener(v -> dialog.dismiss());
+        view.findViewById(R.id.btn_qr_share).setOnClickListener(v -> shareQrCode(bitmap));
     }
 
     /** Shows a rounded card layout as a dialog, phone-width even on tablets. */
@@ -981,6 +995,7 @@ public class MainActivity extends AppCompatActivity {
                 settings.putInt(Settings.KEY_MAX_WIDTH, maxWidthPref);
                 settings.putInt(Settings.KEY_MAX_HEIGHT, maxHeightPref);
                 updateQualityLabel(seekBarQuality.getProgress());
+                refreshSummaries();
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}
         });
@@ -1029,6 +1044,7 @@ public class MainActivity extends AppCompatActivity {
         boolean pcmOptions = !isStreaming && !MiroirService.CODEC_OPUS.equals(audioCodec);
         spinnerSampleRate.setEnabled(pcmOptions);
         spinnerEncoding.setEnabled(pcmOptions);
+        refreshSummaries();
     }
 
     private void updateQualityLabel(int quality) {
@@ -1074,7 +1090,6 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /** Both tabs have their own auth controls; they share one state. */
     private void setupAuth() {
         authMode = parseAuthModeName(settings.getString(Settings.KEY_AUTH_MODE, MiroirService.AuthMode.NONE.name()));
 
@@ -1102,66 +1117,54 @@ public class MainActivity extends AppCompatActivity {
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}
         };
-        for (Spinner sp : new Spinner[]{spinnerAuthMode, spinnerAuthModeSimple}) {
-            sp.setAdapter(adapter);
-            sp.setSelection(authModeToIndex(authMode));
-            sp.setOnItemSelectedListener(modeListener);
-        }
+        spinnerAuthMode.setAdapter(adapter);
+        spinnerAuthMode.setSelection(authModeToIndex(authMode));
+        spinnerAuthMode.setOnItemSelectedListener(modeListener);
         refreshAuthViews();
 
-        View.OnClickListener regenPin = v -> {
+        btnPinRegen.setOnClickListener(v -> {
             currentPin = generatePin();
             settings.putString(Settings.KEY_PIN, currentPin);
             refreshAuthViews();
-        };
-        btnPinRegen.setOnClickListener(regenPin);
-        btnPinRegenSimple.setOnClickListener(regenPin);
-
-        View.OnClickListener regenPass = v -> {
+        });
+        btnBasicRegen.setOnClickListener(v -> {
             basicPass = generatePassword();
             settings.putString(Settings.KEY_BASIC_PASS, basicPass);
             refreshAuthViews();
-        };
-        btnBasicRegen.setOnClickListener(regenPass);
-        btnBasicRegenSimple.setOnClickListener(regenPass);
-
-        for (EditText et : new EditText[]{editBasicUser, editBasicUserSimple}) {
-            et.setOnFocusChangeListener((v, hasFocus) -> {
-                if (!hasFocus) {
-                    basicUser = et.getText().toString();
-                    settings.putString(Settings.KEY_BASIC_USER, basicUser);
-                    refreshAuthViews();
-                }
-            });
-        }
-        for (EditText et : new EditText[]{editBasicPass, editBasicPassSimple}) {
-            et.setOnFocusChangeListener((v, hasFocus) -> {
-                if (!hasFocus) {
-                    basicPass = et.getText().toString();
-                    settings.putString(Settings.KEY_BASIC_PASS, basicPass);
-                    refreshAuthViews();
-                }
-            });
-        }
+        });
+        editBasicUser.setOnFocusChangeListener((v, hasFocus) -> {
+            if (!hasFocus) {
+                basicUser = editBasicUser.getText().toString();
+                settings.putString(Settings.KEY_BASIC_USER, basicUser);
+            }
+        });
+        editBasicPass.setOnFocusChangeListener((v, hasFocus) -> {
+            if (!hasFocus) {
+                basicPass = editBasicPass.getText().toString();
+                settings.putString(Settings.KEY_BASIC_PASS, basicPass);
+            }
+        });
     }
 
-    /** Copy the current auth state into both tabs' controls. */
     private void refreshAuthViews() {
-        int idx = authModeToIndex(authMode);
-        if (spinnerAuthMode.getSelectedItemPosition() != idx)       spinnerAuthMode.setSelection(idx);
-        if (spinnerAuthModeSimple.getSelectedItemPosition() != idx) spinnerAuthModeSimple.setSelection(idx);
-        int pinVis   = authMode == MiroirService.AuthMode.PIN   ? View.VISIBLE : View.GONE;
-        int basicVis = authMode == MiroirService.AuthMode.BASIC ? View.VISIBLE : View.GONE;
-        layoutPinRow.setVisibility(pinVis);
-        layoutPinRowSimple.setVisibility(pinVis);
-        layoutBasicRow.setVisibility(basicVis);
-        layoutBasicRowSimple.setVisibility(basicVis);
+        layoutPinRow.setVisibility(authMode == MiroirService.AuthMode.PIN ? View.VISIBLE : View.GONE);
+        layoutBasicRow.setVisibility(authMode == MiroirService.AuthMode.BASIC ? View.VISIBLE : View.GONE);
         tvPin.setText(currentPin);
-        tvPinSimple.setText(currentPin);
         setIfChanged(editBasicUser, basicUser);
-        setIfChanged(editBasicUserSimple, basicUser);
         setIfChanged(editBasicPass, basicPass);
-        setIfChanged(editBasicPassSimple, basicPass);
+        refreshSummaries();
+    }
+
+    /** The current choices, shown beside each section's title so it can stay folded. */
+    private void refreshSummaries() {
+        layout.setSummary(AdaptiveLayout.PICTURE, getString(R.string.summary_pair,
+            getString(R.string.height_p, maxHeightPref), getString(R.string.fps_value, selectedFps)));
+        layout.setSummary(AdaptiveLayout.SOUND, getString(!audioEnabled ? R.string.sound_off
+            : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm));
+        String auth = getResources().getStringArray(R.array.auth_mode_labels)[authModeToIndex(authMode)];
+        layout.setSummary(AdaptiveLayout.ACCESS, httpsEnabled
+            ? getString(R.string.summary_pair, auth, getString(R.string.https_label)) : auth);
+        layout.setSummary(AdaptiveLayout.NETWORK, String.valueOf(selectedPort));
     }
 
     private static void setIfChanged(EditText et, String value) {
@@ -1213,6 +1216,7 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 selectedPort = port;
                 settings.putInt(Settings.KEY_PORT, selectedPort);
+                refreshSummaries();
             }
         } catch (NumberFormatException e) {
             editPort.setText(String.valueOf(selectedPort));
@@ -1303,6 +1307,7 @@ public class MainActivity extends AppCompatActivity {
         btnToggle.setBackgroundColor(themeColor(R.attr.appBad));
         btnPause.setVisibility(View.VISIBLE);
         refreshPauseButton();
+        refreshViewers();
         updateUrlDisplay(defaultHost());
         setOptionsEnabled(false);
         if (keepAwake) {
@@ -1320,8 +1325,10 @@ public class MainActivity extends AppCompatActivity {
         tvUrlLabel.setVisibility(View.GONE);
         tvUrlHint.setVisibility(View.GONE);
         btnIpDropdown.setVisibility(View.GONE);
-        btnQrCode.setVisibility(View.GONE);
+        rowUrlActions.setVisibility(View.GONE);
+        tvViewers.setVisibility(View.GONE);
         currentUrl = "";
+        refreshUrlViews();
         setOptionsEnabled(true);
         getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
@@ -1348,16 +1355,11 @@ public class MainActivity extends AppCompatActivity {
         editPort.setEnabled(on);
         switchAutoRestart.setEnabled(on);
         spinnerAuthMode.setEnabled(on);
-        spinnerAuthModeSimple.setEnabled(on);
         spinnerResolution.setEnabled(on);
         spinnerVideoCodec.setEnabled(on);
         spinnerAudioCodec.setEnabled(on);
         btnPinRegen.setEnabled(on);
-        btnPinRegenSimple.setEnabled(on);
         btnBasicRegen.setEnabled(on);
-        btnBasicRegenSimple.setEnabled(on);
-        editBasicUserSimple.setEnabled(on);
-        editBasicPassSimple.setEnabled(on);
         for (Button b : new Button[]{btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW})
             b.setEnabled(on);
         editBasicUser.setEnabled(on);
@@ -1388,6 +1390,14 @@ public class MainActivity extends AppCompatActivity {
     public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         // Handled here (see configChanges) so rotating doesn't recreate the activity
+        layout.apply(newConfig);
+        refreshUrlViews();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        layout.save(out);
     }
 
     @Override

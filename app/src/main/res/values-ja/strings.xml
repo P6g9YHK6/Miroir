@@ -32,8 +32,11 @@
     <string name="vpn_warning">VPN が有効です：ローカルネットワークの端末がブロックされる場合があります。その場合は VPN アプリで Miroir を除外してください</string>
     <string name="select_ip_desc">IP アドレスを選択</string>
     <string name="show_qr_desc">QR コードを表示</string>
-    <string name="tab_simple">かんたん</string>
-    <string name="tab_advanced">詳細</string>
+    <string name="section_picture">映像</string>
+    <string name="section_sound">音声</string>
+    <string name="section_access">アクセス</string>
+    <string name="section_network">ネットワーク</string>
+    <string name="sound_off">オフ</string>
     <string name="start_streaming">配信を開始</string>
     <string name="stop_streaming">配信を停止</string>
     <string name="pause">一時停止</string>
@@ -61,7 +64,6 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">フレームレート</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="video_settings">映像の設定</string>
     <string name="resolution_label">解像度</string>
     <string name="quality_label">JPEG 画質</string>
     <string name="percent">%1$d%%</string>
