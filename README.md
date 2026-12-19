@@ -76,6 +76,7 @@ Requires Android 6.0+.
 | --- | --- | --- |
 | MJPEG (default) | `/stream` | Any browser, VLC, Home Assistant and other MJPEG tools |
 | H.264 | `/video.mp4` (fragmented MP4) | Browsers with Media Source Extensions: Chrome, Edge, Firefox, Safari (iPhone: iOS 17.1+) |
+| H.264, low latency | `/video.h264` (raw frames for the viewer page) | Browsers with WebCodecs, over HTTPS only; picked automatically, the others use `/video.mp4` |
 | PCM (default) | `/audio` (raw, format in `X-Audio-*` headers) | Any browser with Web Audio |
 | Opus | `/audio.webm`, plus `/audio` as a fallback | Chrome, Edge, Firefox |
 

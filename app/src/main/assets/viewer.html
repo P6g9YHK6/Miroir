@@ -129,6 +129,7 @@ button{cursor:pointer;border:0;background:none}
 <body>
 <div id="app">
   <img id="mjpeg" class="media" alt="">
+  <canvas id="h264raw" class="media"></canvas>
   <video id="h264" class="media" muted playsinline autoplay disablepictureinpicture></video>
 
   <div id="veil">
@@ -197,7 +198,7 @@ function t(key){
 document.querySelectorAll("[data-t]").forEach(function(el){el.textContent=t(el.dataset.t);});
 function label(el,text,key){el.setAttribute("aria-label",text);el.title=key?text+" ("+key+")":text;}
 
-var app=$("app"),img=$("mjpeg"),video=$("h264"),veil=$("veil"),veilTitle=$("veil-title"),veilText=$("veil-text");
+var app=$("app"),img=$("mjpeg"),video=$("h264"),canvas=$("h264raw"),veil=$("veil"),veilTitle=$("veil-title"),veilText=$("veil-text");
 var stxt=$("stxt"),dot=$("dot"),toastEl=$("toast"),badge=$("badge");
 var MS=window.ManagedMediaSource||window.MediaSource;
 
@@ -284,7 +285,7 @@ function spark(c,v,floor){
 
 /* ---------- Session state ---------- */
 var session={id:0,video:"mjpeg",audio:"pcm"},live=false,paused=false;
-function mediaEl(){return session.video==="h264"?video:img;}
+function mediaEl(){return session.video==="h264"?(canvas.classList.contains("on")?canvas:video):img;}
 function goLive(){
   vRetry=0;clearTimeout(vTimer);vTimer=null;
   if(paused)return;
@@ -409,9 +410,89 @@ function msePipe(el,url,typeFor,target,onPlaying,onFail){
   return {stop:function(){done=true;clearInterval(chase);ac.abort();try{if(reader)reader.cancel();}catch(e){}if(objUrl)URL.revokeObjectURL(objUrl);el.removeAttribute("src");try{el.load();}catch(e){}}};
 }
 
+/* ---------- WebCodecs streaming (H.264 video) ---------- */
+// Decodes each frame as it arrives, with no media buffer to wait for. Only on secure pages
+// (HTTPS or localhost). An iPhone can only put a <video> in fullscreen, so it keeps that.
+var rawOk=!!(window.isSecureContext&&window.VideoDecoder&&window.EncodedVideoChunk&&(app.requestFullscreen||app.webkitRequestFullscreen||!MS));
+function rawPipe(url,onPlaying,onFail){
+  var ac=new AbortController(),done=false,reader=null,dec=null,needKey=true,started=false,lastData=Date.now(),watch=null;
+  var ctx=canvas.getContext("2d",{alpha:false}),buf=new Uint8Array(1<<18),len=0;
+  function close(){
+    done=true;clearInterval(watch);ac.abort();
+    try{if(reader)reader.cancel().catch(function(){});}catch(e){}
+    try{if(dec&&dec.state!=="closed")dec.close();}catch(e){}
+  }
+  function fail(reason){if(done)return;close();onFail(reason);}
+  function draw(frame){
+    if(!done){
+      if(canvas.width!==frame.displayWidth||canvas.height!==frame.displayHeight){canvas.width=frame.displayWidth;canvas.height=frame.displayHeight;}
+      ctx.drawImage(frame,0,0,canvas.width,canvas.height);
+      if(!started){started=true;onPlaying();}
+    }
+    frame.close();
+  }
+  function append(chunk){
+    if(len+chunk.length>buf.length){
+      var bigger=new Uint8Array(Math.max(buf.length*2,len+chunk.length));
+      bigger.set(buf.subarray(0,len));buf=bigger;
+    }
+    buf.set(chunk,len);len+=chunk.length;
+  }
+  // Records: u32 size, u8 flags (1 = keyframe), u64 timestamp in us, then the frame
+  function records(){
+    var at=0,view=new DataView(buf.buffer);
+    while(len-at>=13){
+      var size=view.getUint32(at);
+      if(len-at<13+size)break;
+      var key=(view.getUint8(at+4)&1)===1,ts=view.getUint32(at+5)*4294967296+view.getUint32(at+9);
+      // Too slow to keep up: let the backlog go and continue from a keyframe
+      if(!key&&dec.decodeQueueSize>30)needKey=true;
+      if(key||!needKey){
+        needKey=false;
+        dec.decode(new EncodedVideoChunk({type:key?"key":"delta",timestamp:ts,data:buf.slice(at+13,at+13+size)}));
+      }
+      at+=13+size;
+    }
+    if(at){buf.copyWithin(0,at,len);len-=at;}
+  }
+  fetch(url,{cache:"no-store",signal:ac.signal}).then(function(r){
+    if(!r.ok){fail("http "+r.status);return;}
+    var config={codec:r.headers.get("X-Video-Codec")||"avc1.42e01f",optimizeForLatency:true};
+    return VideoDecoder.isConfigSupported(config).catch(function(){return {supported:false};}).then(function(s){
+      if(done)return;
+      if(!s.supported){fail("decoder");return;}
+      dec=new VideoDecoder({output:draw,error:function(){fail("decoder");}});
+      dec.configure(config);
+      reader=r.body.getReader();
+      (function pump(){
+        reader.read().then(function(res){
+          if(done)return;
+          if(res.done){fail("ended");return;}
+          lastData=Date.now();append(res.value);
+          try{records();}catch(e){fail("decoder");return;}
+          pump();
+        }).catch(function(){fail("network");});
+      })();
+    });
+  }).catch(function(){fail("network");});
+  watch=setInterval(function(){if(!paused&&Date.now()-lastData>6000)fail("stalled");},1000);
+  return {stop:close};
+}
+
 var h264Pipe=null;
 function connectH264(){
   if(h264Pipe)h264Pipe.stop();
+  canvas.classList.toggle("on",rawOk);video.classList.toggle("on",!rawOk);
+  if(rawOk){
+    h264Pipe=rawPipe("/video.h264?t="+Date.now()+q(),goLive,function(reason){
+      h264Pipe=null;
+      if(session.video!=="h264")return;
+      // This browser can't decode it by itself after all: use the media element from now on
+      if(reason==="decoder"){rawOk=false;connectH264();return;}
+      retryVideo();
+    });
+    return;
+  }
   h264Pipe=msePipe(video,"/video.mp4?t="+Date.now()+q(),function(r){
     return 'video/mp4; codecs="'+(r.headers.get("X-Video-Codec")||"avc1.42e01f")+'"';
   },function(){return 0.1;},goLive,function(reason){
@@ -424,7 +505,8 @@ function connectH264(){
 
 function connectVideo(){
   var h=session.video==="h264";
-  img.classList.toggle("on",!h);video.classList.toggle("on",h);
+  img.classList.toggle("on",!h);
+  if(!h){video.classList.remove("on");canvas.classList.remove("on");}
   if(h){img.removeAttribute("src");connectH264();}
   else{if(h264Pipe){h264Pipe.stop();h264Pipe=null;}connectMjpeg();}
 }
@@ -593,7 +675,7 @@ document.addEventListener("click",function boot(){
 function pad(n){return String(n).padStart(2,"0");}
 function snapshot(){
   if(paused||!live)return;
-  var el=mediaEl(),w=el.naturalWidth||el.videoWidth,h=el.naturalHeight||el.videoHeight;
+  var el=mediaEl(),w=el.naturalWidth||el.videoWidth||el.width,h=el.naturalHeight||el.videoHeight||el.height;
   if(!w||!h)return;
   var c=document.createElement("canvas");c.width=w;c.height=h;
   c.getContext("2d").drawImage(el,0,0,w,h);

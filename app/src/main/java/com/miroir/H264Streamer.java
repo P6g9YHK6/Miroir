@@ -12,15 +12,20 @@ import java.util.List;
 
 /**
  * Hardware H.264 encoding of the virtual display. The display renders straight into the
- * encoder's input surface; each encoded frame becomes an fMP4 fragment for a {@link FanOut}.
+ * encoder's input surface; each encoded frame becomes an fMP4 fragment and a raw record, each
+ * for its own {@link FanOut}.
  */
 final class H264Streamer {
 
     interface FrameSink {
+        /** An fMP4 fragment, one frame late (see {@link #drain}). */
         void onFragment(byte[] fragment, boolean keyframe);
+        /** The same frame as a {@link #rawRecord}, as soon as it's encoded. */
+        void onRaw(byte[] record, boolean keyframe);
     }
 
     private static final long REPEAT_US = 100_000;
+    static final int RAW_HEADER = 13;
 
     private final int width, height, fps, bitrate;
     private final FrameSink sink;
@@ -31,6 +36,7 @@ final class H264Streamer {
     private volatile boolean running;
     private volatile Fmp4Muxer muxer;
     private volatile byte[] initSegment;
+    private volatile byte[] parameterSets;
 
     H264Streamer(int width, int height, int fps, int bitrate, FrameSink sink) {
         this.width = width;
@@ -132,6 +138,7 @@ final class H264Streamer {
                         buf.position(info.offset);
                         buf.get(frame);
                         boolean key = (info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
+                        sink.onRaw(rawRecord(key ? parameterSets : null, frame, info.presentationTimeUs, key), key);
                         delay.offer(frame, info.presentationTimeUs, key, (f, ptsUs, durationUs, k) ->
                             sink.onFragment(m.fragment(f, 0, f.length, ptsUs, durationUs, k), k));
                     }
@@ -141,6 +148,32 @@ final class H264Streamer {
                 break;
             }
         }
+    }
+
+    /**
+     * One frame for a viewer that decodes by itself: u32 size of the data, u8 flags (1 for a
+     * keyframe), u64 timestamp in microseconds, then the data with start codes. Keyframes get
+     * {@code parameterSets} (SPS and PPS) in front unless the encoder already put them there.
+     */
+    static byte[] rawRecord(byte[] parameterSets, byte[] frame, long ptsUs, boolean key) {
+        byte[] prefix = parameterSets != null && !startsWithSps(frame) ? parameterSets : new byte[0];
+        return ByteBuffer.allocate(RAW_HEADER + prefix.length + frame.length)
+            .putInt(prefix.length + frame.length).put((byte) (key ? 1 : 0)).putLong(ptsUs)
+            .put(prefix).put(frame).array();
+    }
+
+    private static boolean startsWithSps(byte[] frame) {
+        int i = 0;
+        while (i < frame.length && frame[i] == 0) i++;
+        return i + 1 < frame.length && frame[i] == 1 && (frame[i + 1] & 0x1f) == 7;
+    }
+
+    static byte[] withStartCodes(byte[]... nals) {
+        int size = 0;
+        for (byte[] n : nals) size += 4 + n.length;
+        ByteBuffer b = ByteBuffer.allocate(size);
+        for (byte[] n : nals) b.putInt(1).put(n);
+        return b.array();
     }
 
     /** Holds each frame until the next one arrives, then emits it with the real gap as its duration. */
@@ -168,6 +201,7 @@ final class H264Streamer {
             ErrorReporter.get().error(ErrorReporter.Source.IMAGE_ENCODE, "H.264 encoder gave no SPS/PPS");
             return;
         }
+        parameterSets = withStartCodes(sps, pps);
         Fmp4Muxer m = new Fmp4Muxer(sps, pps, width, height);
         muxer = m;
         synchronized (initLock) {

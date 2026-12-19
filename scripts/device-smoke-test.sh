@@ -6,8 +6,9 @@
 #
 #   scripts/device-smoke-test.sh [path/to/app-debug.apk]
 #
-# Uses whatever device adb picks; set ANDROID_SERIAL to choose one. The rotation
-# and screen size are put back when the test ends, even if it fails.
+# Uses whatever device adb picks; set ANDROID_SERIAL to choose one, and SMOKE_PORT to
+# test two at once (local port, 18080 by default). The rotation and screen size are put
+# back when the test ends, even if it fails.
 # Set SMOKE_OUT to a directory to keep evidence of the run there: the log,
 # phone screenshots, frames pulled from the stream, the viewer page, the SSE
 # capture, logcat, and (if Chrome is installed) a browser screenshot.
@@ -17,7 +18,7 @@ APK=${1:-app/build/outputs/apk/debug/app-debug.apk}
 PKG=com.miroir.debug
 ACT=com.miroir.MainActivity
 PORT=8080
-LOCAL=18080
+LOCAL=${SMOKE_PORT:-18080}
 BASE=http://127.0.0.1:$LOCAL
 TMP=$(mktemp -d)
 OUT=${SMOKE_OUT:-}
@@ -328,6 +329,24 @@ print(' '.join(types))
 PY
 )
     [[ "$boxes" == "ftyp moov moof mdat"* ]] || fail "H.264 stream starts with '$boxes', expected ftyp moov moof mdat"
+    curl -s -m 6 "$BASE/video.h264?pin=123456" -o "$TMP/video.h264raw" || true
+    keep "$TMP/video.h264raw" video.h264raw
+    records=$(python3 - "$TMP/video.h264raw" <<'PY'
+import struct, sys
+d = open(sys.argv[1], 'rb').read()
+i, n, last = 0, 0, -1
+while i + 13 <= len(d):
+    size, flags, pts = struct.unpack('>IBQ', d[i:i + 13])
+    if i + 13 + size > len(d): break
+    nal = d[i + 13:i + 13 + size].lstrip(b'\0')
+    if n == 0 and not (flags == 1 and nal[0] == 1 and nal[1] & 0x1f == 7): sys.exit('first frame is not a keyframe with SPS')
+    if pts <= last: sys.exit('timestamps go back')
+    last, n, i = pts, n + 1, i + 13 + size
+print(n)
+PY
+) || fail "raw H.264 stream is malformed"
+    [ "${records:-0}" -ge 2 ] || fail "raw H.264 stream sent ${records:-0} frames, expected at least 2"
+    pass "raw H.264 starts with a keyframe ($records frames)"
     code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/stream?pin=123456") || true
     [ "$code" = 503 ] || fail "/stream returned $code in H.264 mode, expected 503"
     pass "H.264 session sends fragmented MP4 ($boxes)"

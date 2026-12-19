@@ -167,11 +167,9 @@ public class MiroirService extends Service {
     private volatile boolean      sessionH264;
     private volatile H264Streamer h264;
     private volatile OpusStreamer opus;
-    private final FanOut videoFanOut = new FanOut(90, needKeyframe -> {
-        H264Streamer s = h264;
-        if (needKeyframe && s != null) s.requestKeyframe();
-        updateNotification();
-    });
+    private final FanOut videoFanOut = new FanOut(90, this::onH264ViewersChanged);
+    // The same frames for browsers that decode them without MediaSource
+    private final FanOut rawFanOut   = new FanOut(90, this::onH264ViewersChanged);
     private final FanOut audioFanOut = new FanOut(150, null);
     private volatile boolean running = false;
     // Lets a newly created MainActivity see that a stream is already running
@@ -481,16 +479,27 @@ public class MiroirService extends Service {
             + ",\"audio\":\"" + (opus != null ? CODEC_OPUS : audioRecord != null ? CODEC_PCM : "none") + "\"}";
     }
 
-    int viewerCount() { return videoClients.size() + videoFanOut.size(); }
+    int viewerCount() { return videoClients.size() + videoFanOut.size() + rawFanOut.size(); }
+
+    private void onH264ViewersChanged(boolean needKeyframe) {
+        H264Streamer s = h264;
+        if (needKeyframe && s != null) s.requestKeyframe();
+        updateNotification();
+    }
 
     /** Starts the H.264 encoder at the capture size. Frames are held back while paused. */
     private void startH264(int w, int h) throws Exception {
         int fps = targetFps.get();
         H264Streamer s = new H264Streamer(w, h, fps, H264Streamer.bitrateFor(w, h, fps, jpegQuality.get()),
-            (fragment, key) -> {
-                if (paused.get()) return;
-                framesEncoded.incrementAndGet();
-                videoFanOut.publish(fragment, key);
+            new H264Streamer.FrameSink() {
+                @Override public void onFragment(byte[] fragment, boolean key) {
+                    if (paused.get()) return;
+                    framesEncoded.incrementAndGet();
+                    videoFanOut.publish(fragment, key);
+                }
+                @Override public void onRaw(byte[] record, boolean key) {
+                    if (!paused.get()) rawFanOut.publish(record, key);
+                }
             });
         s.start();
         h264 = s;
@@ -502,6 +511,7 @@ public class MiroirService extends Service {
         if (s != null) s.stop();
         // Viewers reconnect and get the init segment for the new size
         videoFanOut.closeAll();
+        rawFanOut.closeAll();
     }
 
     /** Runs on imageHandler. Re-attaching the surface makes the system render a fresh frame. */
@@ -737,6 +747,7 @@ public class MiroirService extends Service {
         if (!on && s != null) {
             // Frames were held back, so the next ones would reference ones viewers never got
             videoFanOut.restartFromKeyframe();
+            rawFanOut.restartFromKeyframe();
             s.requestKeyframe();
         }
         pushSseEvent("{\"type\":\"pause\",\"on\":" + on + "}");
@@ -1425,7 +1436,7 @@ public class MiroirService extends Service {
 
     // Everything else gets the viewer page, or the PIN page in front of it
     private static final java.util.Set<String> STREAM_PATHS = new java.util.HashSet<>(java.util.Arrays.asList(
-        "/stream", "/audio", "/video.mp4", "/audio.webm", "/events", "/ping"));
+        "/stream", "/audio", "/video.mp4", "/video.h264", "/audio.webm", "/events", "/ping"));
 
     private void handleClient(Socket socket) {
         try {
@@ -1451,7 +1462,8 @@ public class MiroirService extends Service {
             switch (path) {
                 case "/stream": serveMjpegStream(socket); break;
                 case "/audio":  serveAudioStream(socket); break;
-                case "/video.mp4":  serveH264Stream(socket); break;
+                case "/video.mp4":  serveH264Stream(socket, false); break;
+                case "/video.h264": serveH264Stream(socket, true); break;
                 case "/audio.webm": serveOpusStream(socket); break;
                 case "/events": serveSseStream(socket);   break;
                 case "/ping":   servePing(socket);        break;
@@ -1736,8 +1748,8 @@ public class MiroirService extends Service {
         }
     }
 
-    /** fMP4 H.264 for the viewer page's MediaSource. */
-    private void serveH264Stream(Socket socket) {
+    /** H.264 for the viewer page: fMP4 for its MediaSource, or {@code raw} records for its own decoder. */
+    private void serveH264Stream(Socket socket, boolean raw) {
         try {
             H264Streamer s = h264;
             if (!running || s == null) { sendHttpError(socket, 503, "H.264 mode is off"); return; }
@@ -1749,14 +1761,17 @@ public class MiroirService extends Service {
                 init = s.awaitInitSegment(3000);
             }
             if (init == null) { sendHttpError(socket, 503, "Encoder not ready"); return; }
+            // Send the end of each frame right away instead of waiting for an acknowledgement
+            socket.setTcpNoDelay(true);
             OutputStream os = new BufferedOutputStream(socket.getOutputStream(), 64 * 1024);
-            os.write(("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\n"
+            os.write(("HTTP/1.1 200 OK\r\nContent-Type: " + (raw ? "application/octet-stream" : "video/mp4") + "\r\n"
                 + "X-Video-Codec: " + s.codecString() + "\r\nAccess-Control-Expose-Headers: X-Video-Codec\r\n"
                 + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
-                "H.264 client connected (total=" + (videoFanOut.size() + 1) + ")");
-            videoFanOut.serve(socket, os, init, true);
+                "H.264 client connected (total=" + (viewerCount() + 1) + ")");
+            if (raw) rawFanOut.serve(socket, os, new byte[0], true);
+            else videoFanOut.serve(socket, os, init, true);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (IOException e) {
