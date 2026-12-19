@@ -18,5 +18,6 @@ Things that matter most:
 - PIN and Basic Auth (bypasses, brute force, leaking credentials)
 - Imported certificates and their storage
 - Anything that exposes the screen or audio to someone who shouldn't see it
+- Remote control: anything that lets someone touch or type on the phone without the rights set in the app, or lets another website do it through a viewer's browser
 
-Out of scope: the browser warning on the built-in self-signed certificate (expected, see the README), and attacks that need root or physical access to an unlocked phone.
+Out of scope: the browser warning on the built-in self-signed certificate (expected, see the README), typing that can be read on the network when control is used over plain HTTP (the app and the page both warn about it), and attacks that need root or physical access to an unlocked phone.

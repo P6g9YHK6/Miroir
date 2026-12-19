@@ -26,6 +26,7 @@ OUT=${SMOKE_OUT:-}
 ORIG_ACCEL=
 TILE=
 PREFS_SAVED=
+A11Y_BEFORE=
 cleanup() {
     # Give the debug build its own settings back after the codec session
     if [ -n "$PREFS_SAVED" ]; then
@@ -35,6 +36,10 @@ cleanup() {
         else
             adb shell run-as "$PKG" rm -f shared_prefs/miroir_settings.xml || true
         fi
+    fi
+    if [ -n "$A11Y_BEFORE" ]; then
+        if [ "$A11Y_BEFORE" = null ]; then adb shell settings delete secure enabled_accessibility_services >/dev/null 2>&1 || true
+        else adb shell settings put secure enabled_accessibility_services "$A11Y_BEFORE" || true; fi
     fi
     [ -z "$TILE" ] || adb shell cmd statusbar remove-tile "$TILE" >/dev/null 2>&1 || true
     [ -n "$OUT" ] && adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
@@ -142,7 +147,54 @@ tap_id() {
     read -r x1 y1 x2 y2 <<<"$(echo "$b" | tr -c '0-9' ' ')"
     adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
 }
-pause_state() { curl -s -N -m 3 "$BASE/events" | grep -o '"type":"pause","on":[a-z]*' | head -1 | sed 's/.*://'; }
+pause_state() { curl -s -N -m 3 "$BASE/events${1:-}" | grep -o '"type":"pause","on":[a-z]*' | head -1 | sed 's/.*://'; }
+
+# Prints the centre of a view as fractions of the screen, "x y"
+spot_of() {
+    local size
+    # Not inside the pipeline, where adb would read what's meant for Python
+    size=$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    adb shell cat /sdcard/ui.xml | python3 -c '
+import re, sys
+d = sys.stdin.read()
+v = re.search(sys.argv[1] + r"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", d)
+if not v: sys.exit("not on screen: " + sys.argv[1])
+x1, y1, x2, y2 = map(int, v.groups())
+w, h = map(int, sys.argv[2].split("x"))
+print((x1 + x2) / 2 / w, (y1 + y2) / 2 / h)' "$1" "$size"
+}
+# Controls the phone like the viewer page does. Each further argument is a message to send, or
+# "sleep N". Prints what the phone answered; fails if it doesn't hand over control.
+control() {
+    python3 - "$LOCAL" "$@" <<'EOF'
+import base64, json, os, socket, struct, sys, time
+port, path = int(sys.argv[1]), sys.argv[2]
+host = '127.0.0.1:%d' % port
+s = socket.create_connection(('127.0.0.1', port), 5)
+s.sendall(('GET %s HTTP/1.1\r\nHost: %s\r\nOrigin: http://%s\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n'
+           'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: %s\r\n\r\n'
+           % (path, host, host, base64.b64encode(os.urandom(16)).decode())).encode())
+f = s.makefile('rb')
+status = f.readline().decode()
+if ' 101 ' not in status: sys.exit('refused: ' + status.strip())
+while f.readline().strip(): pass
+def send(text):
+    d, mask = text.encode(), os.urandom(4)
+    size = bytes([0x80 | len(d)]) if len(d) < 126 else b'\xfe' + struct.pack('>H', len(d))
+    s.sendall(b'\x81' + size + mask + bytes(c ^ mask[i % 4] for i, c in enumerate(d)))
+send('{"t":"start"}')
+n = f.read(2)[1]
+if n == 126: n = struct.unpack('>H', f.read(2))[0]
+answer = json.loads(f.read(n))
+print(json.dumps(answer))
+if answer['state'] != 'on': sys.exit('no control')
+for m in sys.argv[3:]:
+    if m.startswith('sleep '): time.sleep(float(m[6:]))
+    else: send(m)
+time.sleep(.5)
+EOF
+}
 
 # 0 = portrait, 1 = landscape. The settings work on Android 9, wm on 10 and later.
 rotate() {
@@ -199,6 +251,12 @@ grep -q '"video":"mjpeg"' "$TMP/events.txt" || fail "default session isn't MJPEG
 code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/video.mp4") || true
 [ "$code" = 503 ] || fail "/video.mp4 returned $code in MJPEG mode, expected 503"
 pass "default session stays MJPEG (/video.mp4 is off)"
+
+# Remote control is opt-in too
+grep -q '"type":"control","on":false' "$TMP/events.txt" || fail "control isn't announced as off"
+if control /control >/dev/null 2>"$TMP/control.txt"; then fail "control was given without rights"; fi
+grep -q ' 403 ' "$TMP/control.txt" || fail "control without rights: $(cat "$TMP/control.txt")"
+pass "remote control is off by default"
 
 browser_shot browser
 
@@ -297,6 +355,7 @@ adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cat > shared_prefs/miroir
     <string name="audio_codec">opus</string>
     <string name="auth_mode">PIN</string>
     <string name="pin">123456</string>
+    <string name="control">UNLIMITED</string>
 </map>
 PREFS
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.START_STREAM >/dev/null
@@ -362,6 +421,36 @@ if grep -q '"audio":"opus"' "$TMP/events-h264.txt"; then
 else
     echo "     Opus not active (no encoder or no audio capture on this device)"
 fi
+# Remote control, with the accessibility service turned on next to any the phone already uses
+A11Y_BEFORE=$(adb shell settings get secure enabled_accessibility_services | tr -d '\r')
+[ -n "$A11Y_BEFORE" ] || A11Y_BEFORE=null
+others=; [ "$A11Y_BEFORE" = null ] || others="$A11Y_BEFORE:"
+adb shell settings put secure enabled_accessibility_services "$others$PKG/com.miroir.AccessibilityInput"
+# Reading the screen with uiautomator turns accessibility services off for a moment
+wait_control() {
+    for _ in $(seq 1 10); do
+        curl -s -N -m 2 "$BASE/events?pin=123456" > "$TMP/control.txt" || true
+        grep -q '"type":"control","on":true' "$TMP/control.txt" && return 0
+    done
+    fail "control never became available"
+}
+tap_at() { echo "{\"t\":\"touch\",\"a\":0,\"p\":1,\"x\":$1,\"y\":$2}" "{\"t\":\"touch\",\"a\":1,\"p\":1,\"x\":$1,\"y\":$2}"; }
+read -r x y <<<"$(spot_of "$PKG:id/btn_pause")"
+[ -n "$y" ] || fail "no Pause button to tap"
+wait_control
+read -r down up <<<"$(tap_at "$x" "$y")"
+control "/control?pin=123456" "$down" "$up" "sleep 1" >"$TMP/control.txt" || fail "no control: $(cat "$TMP/control.txt")"
+[ "$(pause_state '?pin=123456')" = true ] || fail "a remote tap on Pause did nothing"
+pass "a remote tap reaches the phone"
+# Ignored while paused, as the viewer can't see what it would hit
+control "/control?pin=123456" "$down" "$up" "sleep 1" >/dev/null || fail "lost control while paused"
+[ "$(pause_state '?pin=123456')" = true ] || fail "remote input got through while paused"
+pass "and is ignored while paused"
+tap_id btn_pause
+wait_control
+control "/control?pin=123456" '{"t":"button","name":"home"}' "sleep 1" >/dev/null || fail "no control for the Home button"
+if adb shell dumpsys window | grep mCurrentFocus | grep -q "$PKG"; then fail "the remote Home button did nothing"; fi
+pass "remote Home button works"
 # Last, as it locks this computer out of the session
 for i in 0 1 2 3 4 5 6 7 8 9; do
     code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$BASE/ping?pin=00000$i") || true
