@@ -1,0 +1,32 @@
+package com.miroir;
+
+import java.util.List;
+
+/** Something that can act on the phone for a viewer. Called on the main thread. */
+interface InputBackend {
+
+    int DOWN = 0, UP = 1, MOVE = 2, CANCEL = 3;
+
+    // Feature names, also sent to the page so it only offers what works
+    String TOUCH = "touch", TEXT = "text", BACK = "back", HOME = "home", RECENTS = "recents",
+        NOTIFICATIONS = "notifications", VOLUME_UP = "volume_up", VOLUME_DOWN = "volume_down";
+
+    List<String> features();
+
+    /** One finger; {@code x} and {@code y} go from 0 to 1 across the screen as it is now turned. */
+    void touch(int action, int pointer, float x, float y);
+
+    /** Mouse wheel at a point. Positive {@code dy} shows what's further down; 1 is a screen height. */
+    void scroll(float x, float y, float dx, float dy);
+
+    void text(String text);
+
+    /** A key that isn't text: Enter, Backspace, Delete or an arrow, by its browser name. */
+    void key(String name);
+
+    /** One of the button features. */
+    void button(String name);
+
+    /** Lets go of everything still pressed. */
+    void release();
+}
