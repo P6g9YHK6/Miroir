@@ -231,4 +231,9 @@
     <string name="viewer_close">Fechar</string>
     <string name="viewer_language">Idioma</string>
     <string name="viewer_lang_phone">Igual ao celular</string>
+    <string name="login_title">Digite o PIN</string>
+    <string name="login_hint">Ele aparece no Miroir, no celular.</string>
+    <string name="login_button">Assistir</string>
+    <string name="login_wrong">PIN incorreto</string>
+    <string name="login_blocked">Muitos PINs incorretos. Tente de novo em %1$d min.</string>
 </resources>

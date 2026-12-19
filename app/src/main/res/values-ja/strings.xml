@@ -229,4 +229,9 @@
     <string name="viewer_close">閉じる</string>
     <string name="viewer_language">言語</string>
     <string name="viewer_lang_phone">スマホと同じ</string>
+    <string name="login_title">PIN を入力</string>
+    <string name="login_hint">スマートフォンの Miroir に表示されています。</string>
+    <string name="login_button">見る</string>
+    <string name="login_wrong">PIN が違います</string>
+    <string name="login_blocked">PIN の間違いが多すぎます。%1$d 分後にもう一度お試しください。</string>
 </resources>

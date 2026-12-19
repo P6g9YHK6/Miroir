@@ -179,6 +179,7 @@ public class MiroirService extends Service {
     private volatile int    currentAudioBits = 16;
     private volatile int    currentAudioRate = 44100;
     private volatile ViewerPage viewerPage;
+    private final AuthLimiter authLimiter = new AuthLimiter(android.os.SystemClock::elapsedRealtime);
 
     private int    capWidth, capHeight, capDpi;
     private int    savedResultCode;
@@ -1422,6 +1423,10 @@ public class MiroirService extends Service {
         return "Failed to bind port " + port + ": " + msg;
     }
 
+    // Everything else gets the viewer page, or the PIN page in front of it
+    private static final java.util.Set<String> STREAM_PATHS = new java.util.HashSet<>(java.util.Arrays.asList(
+        "/stream", "/audio", "/video.mp4", "/audio.webm", "/events", "/ping"));
+
     private void handleClient(Socket socket) {
         try {
             socket.setSoTimeout(5000);
@@ -1441,10 +1446,7 @@ public class MiroirService extends Service {
             Map<String, String> headers = parseHeaders(lines);
             socket.setSoTimeout(0);
 
-            if (!isAuthorized(query, headers)) {
-                sendAuthChallenge(socket);
-                return;
-            }
+            if (!checkAuth(socket, path, query, headers)) return;
 
             switch (path) {
                 case "/stream": serveMjpegStream(socket); break;
@@ -1526,6 +1528,55 @@ public class MiroirService extends Service {
         }
     }
 
+    /** Lets an authorized request through, otherwise answers it and returns false. */
+    private boolean checkAuth(Socket socket, String path, String query, Map<String, String> headers) throws IOException {
+        if (authMode.get() == AuthMode.NONE) return true;
+        String client = AuthLimiter.keyFor(socket.getInetAddress());
+        boolean page = !STREAM_PATHS.contains(path);
+        long blocked = authLimiter.blockedMs(client);
+        String tried = null;
+        if (blocked == 0) {
+            if (isAuthorized(query, headers)) {
+                // Not for every request: a viewer's pings would keep wiping the count
+                // of someone guessing from the same address
+                if (page) authLimiter.right(client);
+                return true;
+            }
+            tried = triedCredential(query, headers);
+            if (tried != null) {
+                blocked = authLimiter.wrong(client, tried);
+                if (blocked > 0) {
+                    ErrorReporter.get().warn(ErrorReporter.Source.NETWORK,
+                        "Too many wrong PINs or logins from " + socket.getInetAddress().getHostAddress()
+                            + ", blocked for " + AuthLimiter.BLOCK_MS / 60_000 + " minutes");
+                }
+            }
+        }
+        if (page && authMode.get() == AuthMode.PIN) {
+            serveLogin(socket, query, headers, tried != null, blocked);
+        } else if (blocked > 0) {
+            sendHttpError(socket, 429, "Too Many Requests", "Retry-After: " + (blocked + 999) / 1000 + "\r\n");
+        } else {
+            sendAuthChallenge(socket);
+        }
+        return false;
+    }
+
+    /** The PIN or login a request came with, or null if it had none. */
+    static String triedCredential(String query, Map<String, String> headers) {
+        String tried = authMode.get() == AuthMode.PIN ? extractQueryParam(query, "pin") : headers.get("authorization");
+        return tried == null || tried.isEmpty() ? null : tried;
+    }
+
+    private void serveLogin(Socket socket, String query, Map<String, String> headers, boolean wrongPin, long blockedMs)
+            throws IOException {
+        int minutes = (int) ((blockedMs + 59_999) / 60_000);
+        byte[] body = viewerPage().renderLogin(languageChoice(query, headers), extractQueryParam(query, "lang"),
+            wrongPin, minutes).getBytes(StandardCharsets.UTF_8);
+        sendPage(socket, blockedMs > 0 ? "429 Too Many Requests" : "403 Forbidden",
+            blockedMs > 0 ? "Retry-After: " + (blockedMs + 999) / 1000 + "\r\n" : "", body);
+    }
+
     private void sendAuthChallenge(Socket socket) {
         try {
             if (authMode.get() == AuthMode.BASIC) {
@@ -1561,11 +1612,13 @@ public class MiroirService extends Service {
         return MessageDigest.isEqual(ab, bb);
     }
 
-    private void sendHttpError(Socket socket, int code, String text) {
+    private void sendHttpError(Socket socket, int code, String text) { sendHttpError(socket, code, text, ""); }
+
+    private void sendHttpError(Socket socket, int code, String text, String extraHeaders) {
         try {
             String body = "<h1>" + code + " " + text + "</h1>";
             PrintStream ps = new PrintStream(socket.getOutputStream());
-            ps.print("HTTP/1.1 " + code + " " + text + "\r\n");
+            ps.print("HTTP/1.1 " + code + " " + text + "\r\n" + extraHeaders);
             ps.print("Content-Type: text/html\r\nContent-Length: " + body.length() + "\r\nConnection: close\r\n\r\n");
             ps.print(body);
             ps.flush();
@@ -1804,8 +1857,12 @@ public class MiroirService extends Service {
     private void serveHtml(Socket socket, String languageChoice) throws IOException {
         String pinForClient = (authMode.get() == AuthMode.PIN) ? requiredPin.get() : "";
         byte[] body = buildViewerHtml(pinForClient, languageChoice).getBytes(StandardCharsets.UTF_8);
+        sendPage(socket, "200 OK", "", body);
+    }
+
+    private static void sendPage(Socket socket, String status, String extraHeaders, byte[] body) throws IOException {
         PrintStream ps = new PrintStream(socket.getOutputStream());
-        ps.print("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n");
+        ps.print("HTTP/1.1 " + status + "\r\nContent-Type: text/html; charset=utf-8\r\n" + extraHeaders);
         // The language can come from a cookie, and the page can carry the PIN: never cache it
         ps.print("Cache-Control: no-store\r\n");
         ps.print("Content-Length: " + body.length + "\r\nConnection: close\r\n\r\n");
@@ -1816,9 +1873,13 @@ public class MiroirService extends Service {
     }
 
     String buildViewerHtml(String pin, String languageChoice) throws IOException {
+        return viewerPage().render(pin, languageChoice);
+    }
+
+    private ViewerPage viewerPage() {
         ViewerPage page = viewerPage;
         if (page == null) viewerPage = page = new ViewerPage(this);
-        return page.render(pin, languageChoice);
+        return page;
     }
 
     /** A language picked on the page: ?lang= in the address, else the cookie it set. */

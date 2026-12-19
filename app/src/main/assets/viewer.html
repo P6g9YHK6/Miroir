@@ -306,6 +306,8 @@ function ping(){
   var ac=window.AbortController?new AbortController():null;
   var to=setTimeout(function(){if(ac)ac.abort();},8000);
   fetch(url,{cache:"no-store",signal:ac?ac.signal:undefined}).then(function(r){
+    // The PIN changed or was turned on: the address now leads to the page that asks for it
+    if(r.status===403)location.reload();
     if(!r.ok)throw new Error(r.status);
     var rtt=performance.now()-t0,e=performance.getEntriesByName(url).pop();
     if(e&&e.requestStart>0&&e.responseStart>=e.requestStart)rtt=e.responseStart-e.requestStart;

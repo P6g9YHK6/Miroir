@@ -230,4 +230,9 @@
     <string name="viewer_close">Sluiten</string>
     <string name="viewer_language">Taal</string>
     <string name="viewer_lang_phone">Zoals de telefoon</string>
+    <string name="login_title">Voer de pincode in</string>
+    <string name="login_hint">Die staat in Miroir op de telefoon.</string>
+    <string name="login_button">Kijken</string>
+    <string name="login_wrong">Onjuiste pincode</string>
+    <string name="login_blocked">Te veel onjuiste pincodes. Probeer het over %1$d min. opnieuw.</string>
 </resources>

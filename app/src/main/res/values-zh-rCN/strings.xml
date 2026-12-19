@@ -229,4 +229,9 @@
     <string name="viewer_close">关闭</string>
     <string name="viewer_language">语言</string>
     <string name="viewer_lang_phone">与手机相同</string>
+    <string name="login_title">输入 PIN 码</string>
+    <string name="login_hint">可在手机上的 Miroir 中查看。</string>
+    <string name="login_button">观看</string>
+    <string name="login_wrong">PIN 码错误</string>
+    <string name="login_blocked">PIN 码错误次数过多，请在 %1$d 分钟后重试。</string>
 </resources>

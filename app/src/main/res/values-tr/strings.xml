@@ -230,4 +230,9 @@
     <string name="viewer_close">Kapat</string>
     <string name="viewer_language">Dil</string>
     <string name="viewer_lang_phone">Telefonla aynı</string>
+    <string name="login_title">PIN\'i girin</string>
+    <string name="login_hint">Telefondaki Miroir uygulamasında görünür.</string>
+    <string name="login_button">İzle</string>
+    <string name="login_wrong">Yanlış PIN</string>
+    <string name="login_blocked">Çok fazla yanlış PIN girildi. %1$d dk sonra tekrar deneyin.</string>
 </resources>

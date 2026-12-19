@@ -243,4 +243,9 @@
     <string name="viewer_close">Close</string>
     <string name="viewer_language">Language</string>
     <string name="viewer_lang_phone">Same as the phone</string>
+    <string name="login_title">Enter the PIN</string>
+    <string name="login_hint">It\'s shown in Miroir on the phone.</string>
+    <string name="login_button">Watch</string>
+    <string name="login_wrong">Wrong PIN</string>
+    <string name="login_blocked">Too many wrong PINs. Try again in %1$d min.</string>
 </resources>

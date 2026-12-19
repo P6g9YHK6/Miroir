@@ -229,4 +229,9 @@
     <string name="viewer_close">닫기</string>
     <string name="viewer_language">언어</string>
     <string name="viewer_lang_phone">휴대전화와 같게</string>
+    <string name="login_title">PIN 입력</string>
+    <string name="login_hint">휴대전화의 Miroir에 표시됩니다.</string>
+    <string name="login_button">보기</string>
+    <string name="login_wrong">PIN이 틀렸습니다</string>
+    <string name="login_blocked">잘못된 PIN을 너무 많이 입력했습니다. %1$d분 후에 다시 시도하세요.</string>
 </resources>

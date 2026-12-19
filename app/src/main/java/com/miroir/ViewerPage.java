@@ -3,6 +3,7 @@ package com.miroir;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.text.TextUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -64,6 +65,27 @@ final class ViewerPage {
             .replace("{{I18N}}", strings(lang));
     }
 
+    /**
+     * The page that asks for the PIN. {@code langParam} is the ?lang= of the address, kept for
+     * the next page; {@code blockedMinutes} above 0 means no more tries for that long.
+     */
+    String renderLogin(String choice, String langParam, boolean wrongPin, int blockedMinutes) throws IOException {
+        String picked = matchLanguage(choice);
+        String lang = picked != null ? picked : phoneLanguage();
+        Resources res = resources(lang);
+        String kept = matchLanguage(langParam);
+        String error = blockedMinutes > 0 ? res.getString(R.string.login_blocked, blockedMinutes)
+            : wrongPin ? res.getString(R.string.login_wrong) : "";
+        return readAsset("login.html")
+            .replace("{{LANG}}", lang)
+            .replace("{{TITLE}}", TextUtils.htmlEncode(res.getString(R.string.login_title)))
+            .replace("{{HINT}}", TextUtils.htmlEncode(res.getString(R.string.login_hint)))
+            .replace("{{BUTTON}}", TextUtils.htmlEncode(res.getString(R.string.login_button)))
+            .replace("{{ERROR}}", TextUtils.htmlEncode(error))
+            .replace("{{DISABLED}}", blockedMinutes > 0 ? "disabled" : "")
+            .replace("{{LANG_FIELD}}", kept != null ? "<input type=\"hidden\" name=\"lang\" value=\"" + kept + "\">" : "");
+    }
+
     /** The app's language, which follows the phone (or Android 13+'s per-app setting). */
     @SuppressWarnings("deprecation")
     private String phoneLanguage() {
@@ -85,26 +107,31 @@ final class ViewerPage {
 
     private String template() throws IOException {
         String t = template;
-        if (t == null) {
-            try (InputStream in = ctx.getAssets().open("viewer.html")) {
-                ByteArrayOutputStream buf = new ByteArrayOutputStream(48 * 1024);
-                byte[] chunk = new byte[8192];
-                int n;
-                while ((n = in.read(chunk)) != -1) buf.write(chunk, 0, n);
-                t = buf.toString("UTF-8");
-            }
-            template = t;
-        }
+        if (t == null) template = t = readAsset("viewer.html");
         return t;
+    }
+
+    private String readAsset(String name) throws IOException {
+        try (InputStream in = ctx.getAssets().open(name)) {
+            ByteArrayOutputStream buf = new ByteArrayOutputStream(48 * 1024);
+            byte[] chunk = new byte[8192];
+            int n;
+            while ((n = in.read(chunk)) != -1) buf.write(chunk, 0, n);
+            return buf.toString("UTF-8");
+        }
+    }
+
+    private Resources resources(String lang) {
+        Configuration conf = new Configuration(ctx.getResources().getConfiguration());
+        conf.setLocale(Locale.forLanguageTag(lang));
+        return ctx.createConfigurationContext(conf).getResources();
     }
 
     /** The viewer strings in {@code lang} as a JSON object, keys without the "viewer_" prefix. */
     private String strings(String lang) {
         String cached = stringsByLanguage.get(lang);
         if (cached != null) return cached;
-        Configuration conf = new Configuration(ctx.getResources().getConfiguration());
-        conf.setLocale(Locale.forLanguageTag(lang));
-        Resources res = ctx.createConfigurationContext(conf).getResources();
+        Resources res = resources(lang);
         StringBuilder sb = new StringBuilder("{");
         for (int id : STRINGS) {
             if (sb.length() > 1) sb.append(',');

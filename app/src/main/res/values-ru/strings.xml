@@ -232,4 +232,9 @@
     <string name="viewer_close">Закрыть</string>
     <string name="viewer_language">Язык</string>
     <string name="viewer_lang_phone">Как на телефоне</string>
+    <string name="login_title">Введите PIN-код</string>
+    <string name="login_hint">Он показан в Miroir на телефоне.</string>
+    <string name="login_button">Смотреть</string>
+    <string name="login_wrong">Неверный PIN-код</string>
+    <string name="login_blocked">Слишком много неверных PIN-кодов. Повторите через %1$d мин.</string>
 </resources>

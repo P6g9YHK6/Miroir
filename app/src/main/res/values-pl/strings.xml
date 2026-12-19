@@ -232,4 +232,9 @@
     <string name="viewer_close">Zamknij</string>
     <string name="viewer_language">Język</string>
     <string name="viewer_lang_phone">Jak w telefonie</string>
+    <string name="login_title">Wpisz kod PIN</string>
+    <string name="login_hint">Znajdziesz go w Miroir na telefonie.</string>
+    <string name="login_button">Oglądaj</string>
+    <string name="login_wrong">Nieprawidłowy kod PIN</string>
+    <string name="login_blocked">Zbyt wiele błędnych kodów PIN. Spróbuj ponownie za %1$d min.</string>
 </resources>

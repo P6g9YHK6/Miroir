@@ -285,7 +285,7 @@ else
     echo "     no 'cmd statusbar' on this Android, tile not tested"
 fi
 
-# Second session with the opt-in codecs, saved the way the app saves them
+# Second session with the opt-in codecs and a PIN, saved the way the app saves them
 adb shell am force-stop "$PKG"
 adb shell "run-as $PKG sh -c 'cat shared_prefs/miroir_settings.xml 2>/dev/null'" > "$TMP/prefs.xml" || true
 PREFS_SAVED=1
@@ -294,6 +294,8 @@ adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cat > shared_prefs/miroir
 <map>
     <string name="video_codec">h264</string>
     <string name="audio_codec">opus</string>
+    <string name="auth_mode">PIN</string>
+    <string name="pin">123456</string>
 </map>
 PREFS
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.START_STREAM >/dev/null
@@ -301,9 +303,17 @@ for _ in $(seq 1 30); do
     curl -s -m 2 -o /dev/null "$BASE/" && break
     sleep 1
 done
-curl -s -N -m 4 "$BASE/events" > "$TMP/events-h264.txt" || true
+code=$(curl -s -m 5 -o "$TMP/login.html" -w '%{http_code}' "$BASE/") || true
+[ "$code" = 403 ] || fail "page without the PIN returned $code, expected 403"
+grep -q 'name="pin"' "$TMP/login.html" || fail "no PIN form on the page"
+! grep -q "{{" "$TMP/login.html" || fail "PIN page has unfilled placeholders"
+keep "$TMP/login.html" login.html
+code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$BASE/?pin=123456") || true
+[ "$code" = 200 ] || fail "page with the right PIN returned $code"
+pass "PIN page asks for the PIN and the right one opens the stream"
+curl -s -N -m 4 "$BASE/events?pin=123456" > "$TMP/events-h264.txt" || true
 if grep -q '"video":"h264"' "$TMP/events-h264.txt"; then
-    curl -s -m 6 "$BASE/video.mp4" -o "$TMP/video.mp4" || true
+    curl -s -m 6 "$BASE/video.mp4?pin=123456" -o "$TMP/video.mp4" || true
     keep "$TMP/video.mp4" video.mp4
     boxes=$(python3 - "$TMP/video.mp4" <<'PY'
 import struct, sys
@@ -318,7 +328,7 @@ print(' '.join(types))
 PY
 )
     [[ "$boxes" == "ftyp moov moof mdat"* ]] || fail "H.264 stream starts with '$boxes', expected ftyp moov moof mdat"
-    code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/stream") || true
+    code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/stream?pin=123456") || true
     [ "$code" = 503 ] || fail "/stream returned $code in H.264 mode, expected 503"
     pass "H.264 session sends fragmented MP4 ($boxes)"
 else
@@ -327,12 +337,20 @@ else
     echo "     no H.264 encoder on this device, fell back to MJPEG"
 fi
 if grep -q '"audio":"opus"' "$TMP/events-h264.txt"; then
-    curl -s -m 3 "$BASE/audio.webm" -o "$TMP/audio.webm" || true
+    curl -s -m 3 "$BASE/audio.webm?pin=123456" -o "$TMP/audio.webm" || true
     [ "$(head -c 4 "$TMP/audio.webm" | od -An -tx1 | tr -d ' ')" = 1a45dfa3 ] || fail "Opus stream isn't WebM"
     pass "Opus session sends WebM"
 else
     echo "     Opus not active (no encoder or no audio capture on this device)"
 fi
+# Last, as it locks this computer out of the session
+for i in 0 1 2 3 4 5 6 7 8 9; do
+    code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$BASE/ping?pin=00000$i") || true
+done
+[ "$code" = 429 ] || fail "10th wrong PIN returned $code, expected 429"
+code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$BASE/?pin=123456") || true
+[ "$code" = 429 ] || fail "right PIN returned $code while blocked, expected 429"
+pass "ten wrong PINs block further tries"
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
 sleep 2
 

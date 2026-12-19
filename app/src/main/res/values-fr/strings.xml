@@ -231,4 +231,9 @@
     <string name="viewer_close">Fermer</string>
     <string name="viewer_language">Langue</string>
     <string name="viewer_lang_phone">Comme le téléphone</string>
+    <string name="login_title">Saisissez le code PIN</string>
+    <string name="login_hint">Il est affiché dans Miroir sur le téléphone.</string>
+    <string name="login_button">Regarder</string>
+    <string name="login_wrong">Code PIN incorrect</string>
+    <string name="login_blocked">Trop de codes PIN incorrects. Réessayez dans %1$d min.</string>
 </resources>
