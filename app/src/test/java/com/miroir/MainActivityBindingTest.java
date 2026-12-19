@@ -9,6 +9,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 
@@ -68,5 +69,24 @@ public class MainActivityBindingTest {
             buttonBefore, buttonAfter);
 
         controller.destroy();
+    }
+
+    /** Going back to a screen opened before another one started the stream. */
+    @Test
+    public void resumingShowsAStreamStartedElsewhere() throws Exception {
+        java.lang.reflect.Field active = MiroirService.class.getDeclaredField("streamActive");
+        active.setAccessible(true);
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        android.widget.TextView status = controller.get().findViewById(R.id.tv_status);
+        assertEquals(controller.get().getString(R.string.status_stopped), status.getText().toString());
+        try {
+            controller.pause();
+            active.set(null, true);
+            controller.resume();
+            assertEquals(controller.get().getString(R.string.status_live), status.getText().toString());
+        } finally {
+            active.set(null, false);
+            controller.pause().stop().destroy();
+        }
     }
 }

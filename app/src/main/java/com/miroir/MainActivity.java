@@ -241,16 +241,20 @@ public class MainActivity extends AppCompatActivity {
         ContextCompat.registerReceiver(this, stoppedReceiver, serviceEvents, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         if (MiroirService.isStreamActive()) {
-            // Stream still running: show it. HTTPS starts off in the UI, so take the service's value.
-            isStreaming  = true;
-            httpsEnabled = MiroirService.isHttpsEnabled();
-            switchHttps.setChecked(httpsEnabled);
-            updateStatusRunning();
+            showActiveStream();
         } else {
             updateStatusStopped();
         }
         // Not on recreation: getIntent() would replay the shortcut and start a second capture
         if (savedInstanceState == null) handleShortcutIntent(getIntent());
+    }
+
+    /** Picks up a stream this screen didn't start. HTTPS starts off in the UI, so take the service's value. */
+    private void showActiveStream() {
+        isStreaming  = true;
+        httpsEnabled = MiroirService.isHttpsEnabled();
+        switchHttps.setChecked(httpsEnabled);
+        updateStatusRunning();
     }
 
     @Override
@@ -1404,6 +1408,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         isResumed = true;
+        // Another copy of this screen may have started the stream, such as from a shortcut
+        if (!isStreaming && MiroirService.isStreamActive()) showActiveStream();
         if (pendingAutoRestart) {
             pendingAutoRestart = false;
             if (!isStreaming) requestCapturePermission();
