@@ -130,13 +130,21 @@ wait_shape() {
     echo "     stream is ${w:-?}x${h:-?}, expected $1"
     return 1
 }
-# Pulls a live frame, keeps it as evidence ($1.jpg) and checks the picture itself has shape $2
+# Pulls a live frame, keeps it as evidence ($1.jpg) and checks the picture itself has shape $2.
+# A slow emulator can still send a frame from before the change, or none yet, so it tries for 10s
 check_frame() {
-    curl -s -m 3 "$BASE/stream" -o "$TMP/shape.bin" || true
-    first_jpeg "$TMP/shape.bin" "$TMP/shape.jpg" || fail "no frame in the $2 stream"
+    local w= h= got=
+    for _ in $(seq 1 5); do
+        curl -s -m 3 "$BASE/stream" -o "$TMP/shape.bin" || true
+        if first_jpeg "$TMP/shape.bin" "$TMP/shape.jpg"; then
+            got=1
+            read -r w h <<<"$(jpeg_dims "$TMP/shape.jpg")"
+            is_shape "$2" "$w" "$h" && break
+        fi
+        sleep 1
+    done
+    [ -n "$got" ] || fail "no frame in the $2 stream"
     keep "$TMP/shape.jpg" "$1.jpg"
-    local w h
-    read -r w h <<<"$(jpeg_dims "$TMP/shape.jpg")"
     is_shape "$2" "$w" "$h" || fail "the $2 stream sends ${w}x${h} frames"
 }
 # Taps one of the app's views, found by its resource id
