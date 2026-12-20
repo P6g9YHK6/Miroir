@@ -278,7 +278,7 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null) handleShortcutIntent(getIntent());
     }
 
-    /** Picks up a stream this screen didn't start. HTTPS starts off in the UI, so take the service's value. */
+    /** Picks up a stream this screen didn't start. HTTPS can differ from what was saved, so take the service's value. */
     private void showActiveStream() {
         isStreaming  = true;
         httpsEnabled = MiroirService.isHttpsEnabled();
@@ -531,13 +531,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupHttps() {
-        // Always off at launch: TLS support in AndroidKeyStore varies too much between devices
-        // to carry it over silently
-        httpsEnabled = false;
-        switchHttps.setChecked(false);
+        // Kept only with the user's own certificate: the built-in one depends on AndroidKeyStore,
+        // whose TLS support varies too much between devices to carry it over silently
+        httpsEnabled = settings.getBoolean(Settings.KEY_HTTPS_ENABLED, false) && UserCertificate.isInstalled(this);
+        switchHttps.setChecked(httpsEnabled);
+        layoutCert.setVisibility(httpsEnabled ? View.VISIBLE : View.GONE);
         switchHttps.setOnCheckedChangeListener((btn, checked) -> {
             boolean changed = httpsEnabled != checked;
             httpsEnabled = checked;
+            if (changed) settings.putBoolean(Settings.KEY_HTTPS_ENABLED, checked);
             // An imported certificate brings its own host names
             if (changed && isStreaming) currentHost = defaultHost();
             applyToStream();

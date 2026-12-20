@@ -159,6 +159,33 @@ public class MainActivityBindingTest {
         controller.pause().stop().destroy();
     }
 
+    /** The built-in certificate doesn't work on every phone, so only the user's own keeps HTTPS on. */
+    @Test
+    public void httpsStaysOnWithTheUsersCertificate() throws Exception {
+        android.content.Context ctx = org.robolectric.RuntimeEnvironment.getApplication();
+        assertEquals(false, httpsAfterReopening(true));
+        UserCertificate.install(ctx, getClass().getClassLoader().getResourceAsStream("certs/modern.p12"), "test-pass");
+        try {
+            assertEquals(true, httpsAfterReopening(true));
+            assertEquals(false, httpsAfterReopening(false));
+        } finally {
+            UserCertificate.remove(ctx);
+        }
+    }
+
+    private static boolean httpsAfterReopening(boolean on) {
+        ActivityController<MainActivity> first = Robolectric.buildActivity(MainActivity.class).setup();
+        androidx.appcompat.widget.SwitchCompat https = first.get().findViewById(R.id.switch_https);
+        https.setChecked(on);
+        first.pause().stop().destroy();
+        ActivityController<MainActivity> again = Robolectric.buildActivity(MainActivity.class).setup();
+        https = again.get().findViewById(R.id.switch_https);
+        assertEquals(https.isChecked() ? android.view.View.VISIBLE : android.view.View.GONE,
+            again.get().findViewById(R.id.layout_cert).getVisibility());
+        again.pause().stop().destroy();
+        return https.isChecked();
+    }
+
     private static void type(android.widget.EditText field, String text) {
         field.requestFocus();
         field.setText(text);
