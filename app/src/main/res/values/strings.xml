@@ -320,6 +320,7 @@
     <string name="setup_risk">This gives Miroir the same access to this phone as a computer connected for debugging. Miroir uses it only on this screen and while a stream with remote control runs. The key never leaves this phone, and you can remove it here at any time.</string>
     <string name="setup_accept">I understand, continue</string>
     <string name="setup_step" translatable="false">%1$d. %2$s</string>
+    <string name="setup_done" translatable="false">✓ %1$s</string>
     <string name="setup_step1_text">Skip this if they are on already. In About phone, tap Build number 7 times.</string>
     <string name="setup_about">About phone</string>
     <string name="setup_step2_text">Connect to Wi-Fi, then turn on Wireless debugging in Developer options.</string>

@@ -26,7 +26,7 @@ public class ControlSetupActivity extends AppCompatActivity {
     private com.miroir.Settings settings;
     private View steps, paired, unpair, about, developerButton, pairButton;
     private Button accept;
-    private TextView status, step1, step2, step3;
+    private TextView status, step1, step2, step3, done1, done2, done3;
     private AdbMdns search;
     private volatile boolean found;
     private SwitchCompat auto;
@@ -44,12 +44,19 @@ public class ControlSetupActivity extends AppCompatActivity {
         super.onCreate(state);
         setContentView(R.layout.activity_control_setup);
         MainActivity.padForBars(this);
+        // Lines as wide as an unfolded phone or a tablet are hard to read. A resize recreates this screen.
+        View page = findViewById(R.id.setup_page);
+        int side = Math.round((getResources().getConfiguration().screenWidthDp - 600) / 2f * getResources().getDisplayMetrics().density);
+        if (side > page.getPaddingLeft()) page.setPadding(side, page.getPaddingTop(), side, page.getPaddingBottom());
         steps  = findViewById(R.id.setup_steps);
         paired = findViewById(R.id.setup_paired);
         unpair = findViewById(R.id.setup_unpair);
         accept = findViewById(R.id.btn_setup_accept);
         status = findViewById(R.id.tv_setup_status);
         step1  = findViewById(R.id.tv_setup_step1_text);
+        done1  = findViewById(R.id.tv_setup_step1_done);
+        done2  = findViewById(R.id.tv_setup_step2_done);
+        done3  = findViewById(R.id.tv_setup_step3_done);
         step3  = findViewById(R.id.tv_setup_step3_text);
         pairButton = findViewById(R.id.btn_setup_pair);
         step2  = findViewById(R.id.tv_setup_step2_text);
@@ -109,18 +116,35 @@ public class ControlSetupActivity extends AppCompatActivity {
         paired.setVisibility(isPaired ? View.VISIBLE : View.GONE);
         unpair.setVisibility(isPaired ? View.VISIBLE : View.GONE);
         status.setText(label(s, true));
+        status.setTextColor(MainActivity.themeColor(this, color(s)));
         boolean wireless = found || WirelessDebugging.isDebuggingOn(this);
         boolean developer = wireless || developerOptionsOn();
         boolean needsPairing = !isPaired || s == WirelessDebugging.State.PAIRING_LOST;
-        String on = "\u2713 " + getString(R.string.control_on);
-        step1.setText(developer ? on : getString(R.string.setup_step1_text));
-        step2.setText(wireless ? on : getString(R.string.setup_step2_text));
-        step3.setText(needsPairing ? getString(R.string.setup_step3_text) : "\u2713 " + getString(R.string.setup_paired));
+        showStep(step1, done1, developer, R.string.control_on);
+        showStep(step2, done2, wireless, R.string.control_on);
+        showStep(step3, done3, !needsPairing, R.string.setup_paired);
         developerButton.setVisibility(wireless ? View.GONE : View.VISIBLE);
         pairButton.setVisibility(needsPairing ? View.VISIBLE : View.GONE);
         about.setVisibility(developer ? View.GONE : View.VISIBLE);
         auto.setEnabled(s == WirelessDebugging.State.ON || auto.isChecked());
         auto.setChecked(settings.getBoolean(com.miroir.Settings.KEY_WIRELESS_AUTO, false));
+    }
+
+    /** A finished step only shows its tick. */
+    private void showStep(TextView how, TextView tick, boolean done, int doneText) {
+        how.setVisibility(done ? View.GONE : View.VISIBLE);
+        tick.setText(getString(R.string.setup_done, getString(doneText)));
+        tick.setVisibility(done ? View.VISIBLE : View.GONE);
+    }
+
+    private static int color(WirelessDebugging.State s) {
+        switch (s) {
+            case ON:            return R.attr.appGood;
+            case DEBUGGING_OFF:
+            case NOT_FOUND:
+            case PAIRING_LOST:  return R.attr.appBad;
+            default:            return R.attr.appText;
+        }
     }
 
     /** {@code testing} is true on this screen, which connects by itself. */

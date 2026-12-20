@@ -17,6 +17,11 @@
         <item name="colorPrimary">#4f8ef7</item>
         <item name="colorPrimaryDark">#3a6fd8</item>
         <item name="colorAccent">#4f8ef7</item>
+        <!-- What dialogs and menus use -->
+        <item name="colorSurface">#13131a</item>
+        <item name="colorBackgroundFloating">#13131a</item>
+        <item name="colorOnSurface">#e2e2f0</item>
+        <item name="colorOnPrimary">#ffffff</item>
         <item name="android:windowBackground">#0a0a0f</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
@@ -29,6 +34,9 @@
         <item name="appSurface">#0b0b10</item>
         <item name="appSurfaceAlt">#17171f</item>
         <item name="appTrack">#1a1a36</item>
+        <!-- What dialogs and menus use -->
+        <item name="colorSurface">#0b0b10</item>
+        <item name="colorBackgroundFloating">#0b0b10</item>
         <item name="android:windowBackground">#000000</item>
     </style>
 
@@ -48,6 +56,11 @@
         <item name="colorPrimary">#ffd60a</item>
         <item name="colorPrimaryDark">#000000</item>
         <item name="colorAccent">#ffd60a</item>
+        <!-- What dialogs and menus use -->
+        <item name="colorSurface">#000000</item>
+        <item name="colorBackgroundFloating">#000000</item>
+        <item name="colorOnSurface">#ffffff</item>
+        <item name="colorOnPrimary">#000000</item>
         <item name="android:windowBackground">#000000</item>
     </style>
 
@@ -66,6 +79,11 @@
         <item name="colorPrimary">#2f6fe0</item>
         <item name="colorPrimaryDark">#2457b8</item>
         <item name="colorAccent">#2f6fe0</item>
+        <!-- What dialogs and menus use -->
+        <item name="colorSurface">#ffffff</item>
+        <item name="colorBackgroundFloating">#ffffff</item>
+        <item name="colorOnSurface">#1a1a26</item>
+        <item name="colorOnPrimary">#ffffff</item>
         <item name="android:windowBackground">#f4f4f8</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

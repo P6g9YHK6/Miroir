@@ -689,6 +689,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     static void padForBars(Activity a) {
+        // Shows behind the bars, which stay black on older Android otherwise
+        a.findViewById(android.R.id.content).setBackgroundColor(themeColor(a, R.attr.appBackground));
         ViewCompat.setOnApplyWindowInsetsListener(a.findViewById(android.R.id.content), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                 | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
@@ -737,9 +739,11 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private int themeColor(int attr) {
+    private int themeColor(int attr) { return themeColor(this, attr); }
+
+    static int themeColor(Context c, int attr) {
         TypedValue tv = new TypedValue();
-        getTheme().resolveAttribute(attr, tv, true);
+        c.getTheme().resolveAttribute(attr, tv, true);
         return tv.data;
     }
 

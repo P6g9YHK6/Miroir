@@ -15,6 +15,11 @@
         <item name="colorPrimary">@android:color/system_accent1_200</item>
         <item name="colorPrimaryDark">@android:color/system_accent1_300</item>
         <item name="colorAccent">@android:color/system_accent1_200</item>
+        <!-- What dialogs and menus use -->
+        <item name="colorSurface">@android:color/system_neutral1_800</item>
+        <item name="colorBackgroundFloating">@android:color/system_neutral1_800</item>
+        <item name="colorOnSurface">@android:color/system_neutral1_50</item>
+        <item name="colorOnPrimary">@android:color/system_accent1_800</item>
         <item name="android:windowBackground">@android:color/system_neutral1_900</item>
     </style>
 
@@ -31,6 +36,11 @@
         <item name="colorPrimary">@android:color/system_accent1_600</item>
         <item name="colorPrimaryDark">@android:color/system_accent1_700</item>
         <item name="colorAccent">@android:color/system_accent1_600</item>
+        <!-- What dialogs and menus use -->
+        <item name="colorSurface">@android:color/system_neutral1_10</item>
+        <item name="colorBackgroundFloating">@android:color/system_neutral1_10</item>
+        <item name="colorOnSurface">@android:color/system_neutral1_900</item>
+        <item name="colorOnPrimary">@android:color/system_accent1_0</item>
         <item name="android:windowBackground">@android:color/system_neutral1_50</item>
     </style>
 </resources>
