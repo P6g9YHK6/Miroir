@@ -290,6 +290,7 @@
     <string name="viewer_volume_up">Sesi aç</string>
     <string name="viewer_volume_down">Sesi kıs</string>
     <string name="viewer_keyboard">Klavye</string>
+    <string name="viewer_typing">Yazmanız yeterli: klavyeniz telefona yazar. Önce oradaki bir metin alanına tıklayın.</string>
     <string name="control_either">Bunlardan birini açın. Her biri tek başına çalışır.</string>
     <string name="control_one">Biri yeterli. Diğeri isteğe bağlı.</string>
     <string name="control_both">İkisi de ayarlı. Metin alanlarına yazma erişilebilirliği, diğer her şey kablosuz hata ayıklamayı kullanır. Biri durursa diğeri devralır.</string>

@@ -50,7 +50,7 @@ final class ViewerPage {
         R.string.viewer_control_blocked, R.string.viewer_control_ended, R.string.viewer_control_unavailable,
         R.string.viewer_control_http, R.string.viewer_back, R.string.viewer_home,
         R.string.viewer_recents, R.string.viewer_notifications, R.string.viewer_volume_up,
-        R.string.viewer_volume_down, R.string.viewer_keyboard,
+        R.string.viewer_volume_down, R.string.viewer_keyboard, R.string.viewer_typing,
         R.string.viewer_rotate, R.string.viewer_screen, R.string.viewer_power, R.string.viewer_power_confirm,
         R.string.viewer_copied, R.string.viewer_copied_here, R.string.viewer_copy,
         R.string.viewer_why_disabled, R.string.viewer_why_permission, R.string.viewer_why_partial,

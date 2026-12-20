@@ -289,6 +289,7 @@
     <string name="viewer_volume_up">音量を上げる</string>
     <string name="viewer_volume_down">音量を下げる</string>
     <string name="viewer_keyboard">キーボード</string>
+    <string name="viewer_typing">そのまま入力すると、スマートフォンに文字が入ります。先にテキスト欄をクリックしてください。</string>
     <string name="control_either">どちらか一方をオンにしてください。それぞれ単独で使えます。</string>
     <string name="control_one">一方だけで十分です。もう一方は任意です。</string>
     <string name="control_both">両方とも設定済みです。テキスト欄への入力はユーザー補助、それ以外はワイヤレス デバッグを使います。一方が止まると、もう一方が引き継ぎます。</string>

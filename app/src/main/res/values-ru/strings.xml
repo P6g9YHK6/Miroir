@@ -292,6 +292,7 @@
     <string name="viewer_volume_up">Громче</string>
     <string name="viewer_volume_down">Тише</string>
     <string name="viewer_keyboard">Клавиатура</string>
+    <string name="viewer_typing">Просто печатайте: текст вводится на телефоне. Сначала щёлкните там по текстовому полю.</string>
     <string name="control_either">Включите что-то одно. Каждый способ работает сам по себе.</string>
     <string name="control_one">Достаточно одного. Второй необязателен.</string>
     <string name="control_both">Настроены оба. Ввод в текстовые поля идёт через специальные возможности, всё остальное через отладку по Wi-Fi. Если один способ остановится, его заменит другой.</string>

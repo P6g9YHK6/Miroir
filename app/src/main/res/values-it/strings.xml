@@ -291,6 +291,7 @@
     <string name="viewer_volume_up">Alza volume</string>
     <string name="viewer_volume_down">Abbassa volume</string>
     <string name="viewer_keyboard">Tastiera</string>
+    <string name="viewer_typing">Scrivi e basta: la tastiera scrive sul telefono. Prima fai clic su un campo di testo.</string>
     <string name="control_either">Attivane uno. Ciascuno funziona da solo.</string>
     <string name="control_one">Ne basta uno. L\'altro è facoltativo.</string>
     <string name="control_both">Sono configurati entrambi. La scrittura nei campi di testo usa l\'accessibilità, tutto il resto il debug wireless. Se uno si ferma, subentra l\'altro.</string>

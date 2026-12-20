@@ -290,6 +290,7 @@
     <string name="viewer_volume_up">Lauter</string>
     <string name="viewer_volume_down">Leiser</string>
     <string name="viewer_keyboard">Tastatur</string>
+    <string name="viewer_typing">Einfach tippen: Deine Tastatur schreibt auf dem Telefon. Klicke dort zuerst in ein Textfeld.</string>
     <string name="control_either">Schalte eines davon ein. Jedes funktioniert für sich allein.</string>
     <string name="control_one">Eines genügt. Das andere ist optional.</string>
     <string name="control_both">Beide sind eingerichtet. Texteingabe läuft über Bedienungshilfen, alles andere über Debugging über WLAN. Fällt eines aus, übernimmt das andere.</string>

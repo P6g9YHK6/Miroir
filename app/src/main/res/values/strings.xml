@@ -309,6 +309,7 @@
     <string name="viewer_volume_up">Volume up</string>
     <string name="viewer_volume_down">Volume down</string>
     <string name="viewer_keyboard">Keyboard</string>
+    <string name="viewer_typing">Just type: your keyboard writes on the phone. Click a text field there first.</string>
     <!-- The two ways to control the phone -->
     <string name="control_either">Turn on one of these. Each works on its own.</string>
     <string name="control_one">One is enough. The other is optional.</string>

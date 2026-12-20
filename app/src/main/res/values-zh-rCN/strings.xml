@@ -289,6 +289,7 @@
     <string name="viewer_volume_up">调高音量</string>
     <string name="viewer_volume_down">调低音量</string>
     <string name="viewer_keyboard">键盘</string>
+    <string name="viewer_typing">直接打字即可输入到手机。请先点击手机上的文本框。</string>
     <string name="control_either">开启其中一项即可，两者可各自独立使用。</string>
     <string name="control_one">一项就够，另一项可选。</string>
     <string name="control_both">两项都已设置。在文本框中输入使用无障碍，其他操作使用无线调试。其中一项停止时，另一项会接替。</string>

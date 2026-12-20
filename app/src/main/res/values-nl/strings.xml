@@ -290,6 +290,7 @@
     <string name="viewer_volume_up">Volume omhoog</string>
     <string name="viewer_volume_down">Volume omlaag</string>
     <string name="viewer_keyboard">Toetsenbord</string>
+    <string name="viewer_typing">Typ gewoon: je toetsenbord schrijft op de telefoon. Klik daar eerst op een tekstveld.</string>
     <string name="control_either">Zet een van deze aan. Elk werkt op zichzelf.</string>
     <string name="control_one">Eén is genoeg. De andere is optioneel.</string>
     <string name="control_both">Beide zijn ingesteld. Typen in tekstvelden gaat via toegankelijkheid, al het andere via draadloze foutopsporing. Stopt de ene, dan neemt de andere het over.</string>

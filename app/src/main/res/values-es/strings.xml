@@ -291,6 +291,7 @@
     <string name="viewer_volume_up">Subir volumen</string>
     <string name="viewer_volume_down">Bajar volumen</string>
     <string name="viewer_keyboard">Teclado</string>
+    <string name="viewer_typing">Solo escribe: tu teclado escribe en el teléfono. Haz clic antes en un campo de texto.</string>
     <string name="control_either">Activa uno de estos. Cada uno funciona por sí solo.</string>
     <string name="control_one">Con uno basta. El otro es opcional.</string>
     <string name="control_both">Los dos están configurados. Escribir en campos de texto usa la accesibilidad y todo lo demás, la depuración inalámbrica. Si uno se detiene, el otro toma el relevo.</string>

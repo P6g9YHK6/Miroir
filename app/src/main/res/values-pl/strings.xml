@@ -292,6 +292,7 @@
     <string name="viewer_volume_up">Głośniej</string>
     <string name="viewer_volume_down">Ciszej</string>
     <string name="viewer_keyboard">Klawiatura</string>
+    <string name="viewer_typing">Po prostu pisz: klawiatura pisze na telefonie. Najpierw kliknij tam pole tekstowe.</string>
     <string name="control_either">Włącz jedno z nich. Każde działa samodzielnie.</string>
     <string name="control_one">Wystarczy jedno. Drugie jest opcjonalne.</string>
     <string name="control_both">Oba są skonfigurowane. Pisanie w polach tekstowych korzysta z ułatwień dostępu, a wszystko inne z debugowania bezprzewodowego. Gdy jedno przestanie działać, zastąpi je drugie.</string>

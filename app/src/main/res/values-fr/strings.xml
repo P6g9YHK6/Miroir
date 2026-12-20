@@ -291,6 +291,7 @@
     <string name="viewer_volume_up">Augmenter le volume</string>
     <string name="viewer_volume_down">Baisser le volume</string>
     <string name="viewer_keyboard">Clavier</string>
+    <string name="viewer_typing">Tapez simplement : votre clavier écrit sur le téléphone. Cliquez d’abord sur un champ de texte.</string>
     <string name="control_either">Activez l\'un des deux. Chacun fonctionne seul.</string>
     <string name="control_one">Un seul suffit. L\'autre est facultatif.</string>
     <string name="control_both">Les deux sont configurés. La saisie dans les champs de texte passe par l\'accessibilité, tout le reste par le débogage sans fil. Si l\'un s\'arrête, l\'autre prend le relais.</string>
