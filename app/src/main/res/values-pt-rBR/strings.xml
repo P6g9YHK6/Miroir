@@ -311,8 +311,8 @@
     <string name="setup_paired">Pareado</string>
     <string name="setup_auto">Ativar a depuração por Wi-Fi quando necessário</string>
     <string name="setup_auto_hint">Opcional. Permite que o Miroir a reative ao iniciar uma transmissão, por exemplo após reiniciar.</string>
-    <string name="setup_remove">Remover do Miroir</string>
-    <string name="setup_remove_message">O Miroir apaga sua chave e não pode mais usar a depuração por Wi-Fi. Você também pode desativá-la nas Opções do desenvolvedor.</string>
+    <string name="setup_remove">Desparear o Miroir</string>
+    <string name="setup_remove_message">O Miroir apaga sua chave e não pode usar a depuração por Wi-Fi até você pareá-lo de novo. O controle pela acessibilidade não muda.</string>
     <string name="setup_back">Voltar</string>
     <string name="pair_waiting">Em Depuração por Wi-Fi, toque em Parear o dispositivo com um código de pareamento</string>
     <string name="pair_enter">Digite o código de 6 dígitos mostrado pelo Android</string>

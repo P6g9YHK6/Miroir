@@ -310,8 +310,8 @@
     <string name="setup_paired">Gekoppelt</string>
     <string name="setup_auto">Debugging über WLAN bei Bedarf einschalten</string>
     <string name="setup_auto_hint">Optional. Miroir kann es beim Start einer Übertragung wieder einschalten, etwa nach einem Neustart.</string>
-    <string name="setup_remove">Aus Miroir entfernen</string>
-    <string name="setup_remove_message">Miroir löscht seinen Schlüssel und kann Debugging über WLAN nicht mehr nutzen. Du kannst es auch in den Entwickleroptionen ausschalten.</string>
+    <string name="setup_remove">Miroir entkoppeln</string>
+    <string name="setup_remove_message">Miroir löscht seinen Schlüssel und kann Debugging über WLAN erst wieder nutzen, wenn du es neu koppelst. Die Steuerung über Bedienungshilfen ist nicht betroffen.</string>
     <string name="setup_back">Zurück</string>
     <string name="pair_waiting">Tippe in Debugging über WLAN auf Gerät über einen Kopplungscode koppeln</string>
     <string name="pair_enter">Gib den 6-stelligen Code ein, den Android anzeigt</string>

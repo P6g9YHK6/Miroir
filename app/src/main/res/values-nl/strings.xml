@@ -310,8 +310,8 @@
     <string name="setup_paired">Gekoppeld</string>
     <string name="setup_auto">Draadloze foutopsporing aanzetten wanneer nodig</string>
     <string name="setup_auto_hint">Optioneel. Laat Miroir het weer aanzetten als een stream begint, bijvoorbeeld na opnieuw opstarten.</string>
-    <string name="setup_remove">Uit Miroir verwijderen</string>
-    <string name="setup_remove_message">Miroir verwijdert zijn sleutel en kan draadloze foutopsporing niet meer gebruiken. Je kunt het ook uitzetten in Ontwikkelaarsopties.</string>
+    <string name="setup_remove">Miroir ontkoppelen</string>
+    <string name="setup_remove_message">Miroir verwijdert zijn sleutel en kan draadloze foutopsporing pas weer gebruiken als je het opnieuw koppelt. Bediening via toegankelijkheid verandert niet.</string>
     <string name="setup_back">Terug</string>
     <string name="pair_waiting">Tik in Draadloze foutopsporing op Apparaat koppelen met koppelingscode</string>
     <string name="pair_enter">Typ de 6-cijferige code die Android toont</string>

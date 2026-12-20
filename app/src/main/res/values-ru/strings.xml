@@ -312,8 +312,8 @@
     <string name="setup_paired">Подключено</string>
     <string name="setup_auto">Включать отладку по Wi-Fi при необходимости</string>
     <string name="setup_auto_hint">Необязательно. Miroir сможет снова включить её в начале трансляции, например после перезагрузки.</string>
-    <string name="setup_remove">Удалить из Miroir</string>
-    <string name="setup_remove_message">Miroir удалит свой ключ и больше не сможет использовать отладку по Wi-Fi. Её также можно выключить в разделе Для разработчиков.</string>
+    <string name="setup_remove">Отключить Miroir</string>
+    <string name="setup_remove_message">Miroir удалит свой ключ и не сможет использовать отладку по Wi-Fi, пока вы не подключите его заново. На управление через специальные возможности это не влияет.</string>
     <string name="setup_back">Назад</string>
     <string name="pair_waiting">В Отладке по Wi-Fi нажмите Подключить устройство с помощью кода подключения</string>
     <string name="pair_enter">Введите 6-значный код, который показывает Android</string>

@@ -311,8 +311,8 @@
     <string name="setup_paired">Accoppiato</string>
     <string name="setup_auto">Attiva il debug wireless quando serve</string>
     <string name="setup_auto_hint">Facoltativo. Permette a Miroir di riattivarlo all\'inizio di una trasmissione, ad esempio dopo un riavvio.</string>
-    <string name="setup_remove">Rimuovi da Miroir</string>
-    <string name="setup_remove_message">Miroir elimina la sua chiave e non può più usare il debug wireless. Puoi anche disattivarlo nelle Opzioni sviluppatore.</string>
+    <string name="setup_remove">Disaccoppia Miroir</string>
+    <string name="setup_remove_message">Miroir elimina la sua chiave e non può usare il debug wireless finché non lo accoppi di nuovo. Il controllo tramite accessibilità non cambia.</string>
     <string name="setup_back">Indietro</string>
     <string name="pair_waiting">In Debug wireless, tocca Accoppia dispositivo con codice di accoppiamento</string>
     <string name="pair_enter">Scrivi il codice di 6 cifre mostrato da Android</string>

@@ -50,6 +50,7 @@ public final class ControlHelper {
     // Longer text is pasted, as typing it key by key takes a while
     private static final int MAX_TYPED = 100;
     private static final long PASTE_MS = 500;
+    private static final int ECHO_MS = 1000;
 
     private final DataOutputStream out;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -60,6 +61,7 @@ public final class ControlHelper {
     private ClipboardManager clipboard;
     private String lastClip;
     private boolean pasting, screenOff;
+    private long restoredAt = -ECHO_MS;
     private ClipData beforePaste;
     private String autoRotate;
 
@@ -292,6 +294,7 @@ public final class ControlHelper {
 
     private final Runnable afterPaste = () -> {
         pasting = false;
+        restoredAt = SystemClock.uptimeMillis();
         try {
             if (beforePaste != null) clipboard.setPrimaryClip(beforePaste);
             else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) clipboard.clearPrimaryClip();
@@ -431,7 +434,9 @@ public final class ControlHelper {
         if (pasting) return;
         try {
             String text = clipText();
-            if (text == null || text.isEmpty() || text.equals(lastClip) || text.length() > MAX_TEXT / 4) return;
+            if (text == null || text.isEmpty() || text.length() > MAX_TEXT / 4) return;
+            // Our own doing when the clipboard is put back, but copying the same text again counts
+            if (text.equals(lastClip) && SystemClock.uptimeMillis() - restoredAt < ECHO_MS) return;
             lastClip = text;
             send(CLIP, text);
         } catch (Exception e) {

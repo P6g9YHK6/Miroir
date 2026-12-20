@@ -330,8 +330,8 @@
     <string name="setup_paired">Paired</string>
     <string name="setup_auto">Turn Wireless debugging on when needed</string>
     <string name="setup_auto_hint">Optional. Lets Miroir switch it back on when a stream starts, such as after a restart.</string>
-    <string name="setup_remove">Remove from Miroir</string>
-    <string name="setup_remove_message">Miroir deletes its key and can no longer use wireless debugging. You can also turn it off in Developer options.</string>
+    <string name="setup_remove">Unpair Miroir</string>
+    <string name="setup_remove_message">Miroir deletes its key and can\'t use wireless debugging until you pair it again. Control through accessibility isn\'t affected.</string>
     <string name="setup_back">Back</string>
     <string name="pair_waiting">In Wireless debugging, tap Pair device with pairing code</string>
     <string name="pair_enter">Type the 6-digit code Android shows</string>
@@ -347,6 +347,7 @@
     <string name="viewer_power">Power</string>
     <string name="viewer_power_confirm">This locks the phone, which can end the stream. Click again to do it.</string>
     <string name="viewer_copied">Copied on the phone</string>
+    <string name="viewer_copied_here" translatable="false">@string/copied</string>
     <string name="viewer_copy">Copy here</string>
     <string name="viewer_why_disabled">Remote control is turned off. To use it, open Miroir on the phone and choose who may control it under Remote control.</string>
     <string name="viewer_why_permission">Remote control is turned on, but Android hasn\'t given Miroir permission yet. On the phone, turn on accessibility or wireless debugging under Remote control.</string>

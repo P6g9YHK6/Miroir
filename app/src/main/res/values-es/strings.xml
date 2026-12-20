@@ -311,8 +311,8 @@
     <string name="setup_paired">Vinculado</string>
     <string name="setup_auto">Activar la depuración inalámbrica cuando haga falta</string>
     <string name="setup_auto_hint">Opcional. Permite que Miroir la vuelva a activar al empezar una transmisión, por ejemplo tras reiniciar.</string>
-    <string name="setup_remove">Quitar de Miroir</string>
-    <string name="setup_remove_message">Miroir elimina su clave y ya no puede usar la depuración inalámbrica. También puedes desactivarla en las opciones para desarrolladores.</string>
+    <string name="setup_remove">Desvincular Miroir</string>
+    <string name="setup_remove_message">Miroir elimina su clave y no puede usar la depuración inalámbrica hasta que lo vincules de nuevo. El control mediante accesibilidad no cambia.</string>
     <string name="setup_back">Volver</string>
     <string name="pair_waiting">En Depuración inalámbrica, toca Vincular dispositivo con código de sincronización</string>
     <string name="pair_enter">Escribe el código de 6 dígitos que muestra Android</string>

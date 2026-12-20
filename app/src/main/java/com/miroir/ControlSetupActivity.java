@@ -24,7 +24,7 @@ import io.github.muntashirakon.adb.android.AdbMdns;
 public class ControlSetupActivity extends AppCompatActivity {
 
     private com.miroir.Settings settings;
-    private View steps, paired, about, developerButton, pairButton;
+    private View steps, paired, unpair, about, developerButton, pairButton;
     private Button accept;
     private TextView status, step1, step2, step3;
     private AdbMdns search;
@@ -46,6 +46,7 @@ public class ControlSetupActivity extends AppCompatActivity {
         MainActivity.padForBars(this);
         steps  = findViewById(R.id.setup_steps);
         paired = findViewById(R.id.setup_paired);
+        unpair = findViewById(R.id.setup_unpair);
         accept = findViewById(R.id.btn_setup_accept);
         status = findViewById(R.id.tv_setup_status);
         step1  = findViewById(R.id.tv_setup_step1_text);
@@ -72,7 +73,7 @@ public class ControlSetupActivity extends AppCompatActivity {
             .setTitle(R.string.setup_remove)
             .setMessage(R.string.setup_remove_message)
             .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.remove, (d, w) -> {
+            .setPositiveButton(R.string.setup_remove, (d, w) -> {
                 settings.putBoolean(com.miroir.Settings.KEY_WIRELESS_AUTO, false);
                 settings.putBoolean(com.miroir.Settings.KEY_WIRELESS_ACCEPTED, false);
                 WirelessDebugging.remove(this, this::finish);
@@ -106,6 +107,7 @@ public class ControlSetupActivity extends AppCompatActivity {
         accept.setVisibility(accepted ? View.GONE : View.VISIBLE);
         steps.setVisibility(accepted ? View.VISIBLE : View.GONE);
         paired.setVisibility(isPaired ? View.VISIBLE : View.GONE);
+        unpair.setVisibility(isPaired ? View.VISIBLE : View.GONE);
         status.setText(label(s, true));
         boolean wireless = found || WirelessDebugging.isDebuggingOn(this);
         boolean developer = wireless || developerOptionsOn();

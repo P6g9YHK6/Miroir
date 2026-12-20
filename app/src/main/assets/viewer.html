@@ -822,23 +822,42 @@ function ctlState(state){
   btnCtl.setAttribute("aria-pressed",String(on));
   label(btnCtl,on?t("control_stop"):t("control"));
 }
-// Copied on the phone. Browsers only let a page copy by itself on HTTPS; otherwise it takes a click.
+// Copied on the phone, and still to be copied here. Over HTTP a page may only copy just after a click,
+// and browsers don't offer a permission for it: the click that copied on the phone often still counts,
+// or else the next one does.
+var clipWaiting=null,clipTimer=null;
 function copied(text){
-  if(navigator.clipboard&&window.isSecureContext&&document.hasFocus())navigator.clipboard.writeText(text).then(function(){toast(t("copied"));},offer);
-  else offer();
-  function offer(){
-    toast(t("copied")+" ");
-    var b=document.createElement("button");b.className="copy";b.textContent=t("copy");
-    b.onclick=function(){
-      var a=document.createElement("textarea");a.value=text;a.style.cssText="position:fixed;opacity:0";
-      document.body.appendChild(a);a.select();
-      try{document.execCommand("copy");}catch(e){}
-      a.remove();toastEl.className="";refocus();
-    };
-    toastEl.appendChild(b);
-  }
+  clipWaiting=text;
+  // Long enough to turn from the phone to this page, but not to replace something copied here since
+  clearTimeout(clipTimer);clipTimer=setTimeout(function(){clipWaiting=null;},60000);
+  if(navigator.clipboard&&window.isSecureContext&&document.hasFocus())
+    navigator.clipboard.writeText(text).then(function(){if(clipWaiting===text)clipDone();},function(){if(clipWaiting===text)clipAsk();});
+  else clipAsk();
 }
+function clipAsk(){
+  if(clipNow())return;
+  toast(t("copied")+" ");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){toastEl.className="";},20000);
+  // Any click will do, see below, but this says so
+  var b=document.createElement("button");b.className="copy";b.textContent=t("copy");
+  toastEl.appendChild(b);
+}
+function clipDone(){clipWaiting=null;clearTimeout(clipTimer);toast(t("copied_here"));}
+function clipNow(){
+  if(clipWaiting===null||composing)return false;
+  var before=document.activeElement,a=document.createElement("textarea"),ok=false;
+  a.value=clipWaiting;a.readOnly=true;a.style.cssText="position:fixed;top:0;opacity:0";
+  app.appendChild(a);a.focus({preventScroll:true});a.select();
+  try{ok=document.execCommand("copy");}catch(e){}
+  a.remove();
+  if(before&&before.focus)before.focus({preventScroll:true});
+  if(ok)clipDone();
+  return ok;
+}
+["pointerup","click"].forEach(function(type){document.addEventListener(type,function(){if(clipWaiting!==null)clipNow();},true);});
+window.addEventListener("focus",function(){if(clipWaiting!==null&&window.isSecureContext)copied(clipWaiting);});
 function ctlOff(){
+  clipWaiting=null;
   clearTimeout(ctl.timer);ctl.timer=null;
   var ws=ctl.ws;ctl.ws=null;
   if(ws){ws.onclose=ws.onmessage=null;ws.close();}

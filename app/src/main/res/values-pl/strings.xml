@@ -312,8 +312,8 @@
     <string name="setup_paired">Sparowano</string>
     <string name="setup_auto">Włączaj debugowanie bezprzewodowe, gdy potrzebne</string>
     <string name="setup_auto_hint">Opcjonalne. Pozwala Miroirowi włączyć je ponownie na początku transmisji, na przykład po restarcie.</string>
-    <string name="setup_remove">Usuń z Miroira</string>
-    <string name="setup_remove_message">Miroir usunie swój klucz i nie będzie mógł używać debugowania bezprzewodowego. Możesz je też wyłączyć w Opcjach programisty.</string>
+    <string name="setup_remove">Rozparuj Miroir</string>
+    <string name="setup_remove_message">Miroir usunie swój klucz i nie będzie mógł używać debugowania bezprzewodowego, dopóki nie sparujesz go ponownie. Sterowanie przez ułatwienia dostępu się nie zmieni.</string>
     <string name="setup_back">Wstecz</string>
     <string name="pair_waiting">W Debugowaniu bezprzewodowym dotknij Sparuj urządzenie za pomocą kodu parowania</string>
     <string name="pair_enter">Wpisz 6-cyfrowy kod wyświetlany przez Androida</string>

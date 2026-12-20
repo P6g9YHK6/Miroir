@@ -310,8 +310,8 @@
     <string name="setup_paired">Eşlendi</string>
     <string name="setup_auto">Gerektiğinde kablosuz hata ayıklamayı aç</string>
     <string name="setup_auto_hint">İsteğe bağlı. Miroir\'in yayın başlarken, örneğin yeniden başlatmadan sonra, bunu tekrar açmasını sağlar.</string>
-    <string name="setup_remove">Miroir\'den kaldır</string>
-    <string name="setup_remove_message">Miroir anahtarını siler ve artık kablosuz hata ayıklamayı kullanamaz. Bunu Geliştirici seçenekleri\'nden de kapatabilirsiniz.</string>
+    <string name="setup_remove">Miroir eşlemesini kaldır</string>
+    <string name="setup_remove_message">Miroir anahtarını siler ve yeniden eşleyene kadar kablosuz hata ayıklamayı kullanamaz. Erişilebilirlik üzerinden kontrol etkilenmez.</string>
     <string name="setup_back">Geri</string>
     <string name="pair_waiting">Kablosuz hata ayıklama\'da Cihazı eşleme koduyla eşle\'ye dokunun</string>
     <string name="pair_enter">Android\'in gösterdiği 6 haneli kodu yazın</string>

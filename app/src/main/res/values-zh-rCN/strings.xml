@@ -309,8 +309,8 @@
     <string name="setup_paired">已配对</string>
     <string name="setup_auto">需要时开启无线调试</string>
     <string name="setup_auto_hint">可选。允许 Miroir 在投屏开始时重新开启它，例如重启之后。</string>
-    <string name="setup_remove">从 Miroir 中移除</string>
-    <string name="setup_remove_message">Miroir 会删除其密钥，不能再使用无线调试。您也可以在开发者选项中将其关闭。</string>
+    <string name="setup_remove">取消配对 Miroir</string>
+    <string name="setup_remove_message">Miroir 会删除其密钥，重新配对之前无法使用无线调试。通过无障碍进行的控制不受影响。</string>
     <string name="setup_back">返回</string>
     <string name="pair_waiting">在“无线调试”中点按“使用配对码配对设备”</string>
     <string name="pair_enter">输入 Android 显示的 6 位配对码</string>

@@ -311,8 +311,8 @@
     <string name="setup_paired">Associé</string>
     <string name="setup_auto">Activer le débogage sans fil au besoin</string>
     <string name="setup_auto_hint">Facultatif. Miroir peut le réactiver au début d\'une diffusion, par exemple après un redémarrage.</string>
-    <string name="setup_remove">Retirer de Miroir</string>
-    <string name="setup_remove_message">Miroir supprime sa clé et ne peut plus utiliser le débogage sans fil. Vous pouvez aussi désactiver celui-ci dans les options pour les développeurs.</string>
+    <string name="setup_remove">Dissocier Miroir</string>
+    <string name="setup_remove_message">Miroir supprime sa clé et ne peut plus utiliser le débogage sans fil tant que vous ne l\'associez pas de nouveau. Le contrôle par l\'accessibilité ne change pas.</string>
     <string name="setup_back">Retour</string>
     <string name="pair_waiting">Dans Débogage sans fil, touchez Associer l\'appareil avec un code d\'association</string>
     <string name="pair_enter">Saisissez le code à 6 chiffres affiché par Android</string>

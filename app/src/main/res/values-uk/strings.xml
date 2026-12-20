@@ -312,8 +312,8 @@
     <string name="setup_paired">Підключено</string>
     <string name="setup_auto">Вмикати налагодження через Wi-Fi за потреби</string>
     <string name="setup_auto_hint">Необов\'язково. Miroir зможе знову ввімкнути його на початку трансляції, наприклад після перезавантаження.</string>
-    <string name="setup_remove">Видалити з Miroir</string>
-    <string name="setup_remove_message">Miroir видалить свій ключ і більше не зможе використовувати налагодження через Wi-Fi. Його також можна вимкнути в Параметрах розробника.</string>
+    <string name="setup_remove">Відключити Miroir</string>
+    <string name="setup_remove_message">Miroir видалить свій ключ і не зможе використовувати налагодження через Wi-Fi, доки ви не підключите його знову. На керування через спеціальні можливості це не впливає.</string>
     <string name="setup_back">Назад</string>
     <string name="pair_waiting">У Налагодженні через Wi-Fi натисніть Підключити пристрій за допомогою коду підключення</string>
     <string name="pair_enter">Введіть 6-значний код, який показує Android</string>

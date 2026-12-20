@@ -309,8 +309,8 @@
     <string name="setup_paired">ペア設定済み</string>
     <string name="setup_auto">必要なときにワイヤレス デバッグをオンにする</string>
     <string name="setup_auto_hint">任意です。再起動後など、配信の開始時に Miroir が再びオンにできるようにします。</string>
-    <string name="setup_remove">Miroir から削除</string>
-    <string name="setup_remove_message">Miroir は鍵を削除し、ワイヤレス デバッグを使えなくなります。開発者向けオプションでオフにすることもできます。</string>
+    <string name="setup_remove">Miroir のペア設定を解除</string>
+    <string name="setup_remove_message">Miroir は鍵を削除し、もう一度ペア設定するまでワイヤレス デバッグを使えません。ユーザー補助による操作には影響しません。</string>
     <string name="setup_back">戻る</string>
     <string name="pair_waiting">ワイヤレス デバッグで「ペア設定コードによるデバイスのペア設定」をタップ</string>
     <string name="pair_enter">Android に表示された 6 桁のコードを入力</string>
