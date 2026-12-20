@@ -1,8 +1,7 @@
 • Control the phone from the browser: touch, typing and buttons, off by default
-• Optional wireless debugging setup: copying, shortcuts, rotate, screen off
-• New layouts for portrait, landscape and tablets
-• Change every setting while streaming
-• Any resolution or frame rate
-• Follow a certificate file renewed elsewhere; HTTPS stays on with your own certificate
-• A key and a tooltip for every button on the viewer page
-• Easier to read and to use with TalkBack, a keyboard or large text
+• Works through accessibility or wireless debugging, either one is enough
+• A simpler main screen, with layouts for portrait, landscape and tablets
+• Change every setting while streaming, any resolution or frame rate
+• Follow a certificate file renewed elsewhere; HTTPS stays on with your own one
+• Every button on the viewer page has a name, a key and a tooltip
+• Easier to use with TalkBack, a keyboard or large text
