@@ -5,7 +5,7 @@ FUNKTIONEN
 • Bild und Ton in jedem Browser, ohne Plug-ins (Ton braucht Android 10+)
 • Optionale Fernsteuerung: im Browser tippen, wischen und schreiben, standardmäßig aus
 • Optional H.264 und Opus für viel weniger WLAN-Verkehr; MJPEG und PCM bleiben Standard und laufen überall
-• Profile: Präsentation, Spielen, Dashboard und wenig Bandbreite, auch als Verknüpfungen
+• Profile: Präsentation, Spielen, Dashboard und Sparsam, auch als Verknüpfungen
 • Schnelleinstellungs-Kachel zum Starten und Beenden
 • Pause in der App oder der Benachrichtigung: Zuschauer sehen eine Pausenanzeige, nie deinen Bildschirm
 • Unter miroir.local auffindbar, keine IP-Adresse eintippen

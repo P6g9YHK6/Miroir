@@ -5,7 +5,7 @@ Android ekranını yerel Wi-Fi ağındaki her tarayıcıya yayınla. Hesap yok, 
 • Her tarayıcıda görüntü ve ses, eklenti gerekmez (ses için Android 10+ gerekir)
 • İsteğe bağlı uzaktan kontrol: tarayıcıdan telefona dokun, kaydır ve yaz; varsayılan olarak kapalı
 • Çok daha az Wi-Fi trafiği için isteğe bağlı H.264 ve Opus; MJPEG ve PCM varsayılan kalır ve her yerde çalışır
-• Profiller: Sunum, Oyun, Pano ve Düşük bant, kısayol olarak da
+• Profiller: Sunum, Oyun, Pano ve Tasarruf, kısayol olarak da
 • Başlatıp durdurmak için Hızlı Ayarlar kutucuğu
 • Uygulamadan ya da bildirimden duraklat: izleyenler ekranını değil, bir duraklatma kartını görür
 • Yayını miroir.local adıyla bul, IP yazmaya gerek yok

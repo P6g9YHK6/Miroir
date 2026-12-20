@@ -5,7 +5,7 @@ FUNCTIES
 • Beeld en geluid in elke browser, zonder plug-ins (geluid vereist Android 10+)
 • Optionele bediening op afstand: tik, veeg en typ op de telefoon vanuit de browser, standaard uit
 • Optioneel H.264 en Opus voor veel minder wifiverkeer; MJPEG en PCM blijven standaard en werken overal
-• Profielen: Presentatie, Gamen, Dashboard en Weinig bandbreedte, ook als snelkoppelingen
+• Profielen: Presentatie, Gamen, Dashboard en Zuinig, ook als snelkoppelingen
 • Tegel in Snelle instellingen om te starten en te stoppen
 • Pauzeren vanuit de app of de melding: kijkers zien een pauzescherm, nooit jouw scherm
 • Vind de uitzending als miroir.local, geen IP-adres typen

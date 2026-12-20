@@ -5,7 +5,7 @@ RECURSOS
 • Vídeo e som em qualquer navegador, sem plug-ins (o som precisa do Android 10+)
 • Controle remoto opcional: toque, deslize e digite no celular pelo navegador; desativado por padrão
 • H.264 e Opus opcionais para muito menos tráfego no Wi-Fi; MJPEG e PCM continuam como padrão e funcionam em tudo
-• Perfis: Apresentação, Jogos, Painel e Pouca banda, também como atalhos
+• Perfis: Apresentação, Jogos, Painel e Economia, também como atalhos
 • Bloco de configurações rápidas para começar e parar
 • Pausa pelo app ou pela notificação: quem assiste vê um aviso de pausa, nunca a sua tela
 • Encontre a transmissão como miroir.local, sem digitar IP

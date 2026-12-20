@@ -54,12 +54,14 @@ async function pickLocalName() {
   await tap('btn_ip_dropdown');
   await tap('tv_ip_url', 'miroir');
 }
+// No sound: an emulator may have no way to record it, and the error would cover the screen
 async function settings(theme, control = 'REQUEST') {
   shell(`am force-stop ${PKG}`);
   const xml = `<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map><string name="theme">${theme}</string><string name="auth_mode">PIN</string><string name="pin">${PIN}</string>
 <string name="control">${control}</string><int name="quality" value="95" />
-<int name="max_width" value="1920" /><int name="max_height" value="1080" /></map>`;
+<int name="max_width" value="1920" /><int name="max_height" value="1080" />
+<boolean name="audio_enabled" value="false" /></map>`;
   const dir = `/data/data/${PKG}/shared_prefs`;
   const owner = shell(`stat -c %u:%g /data/data/${PKG}`);
   execFileSync('adb', ['shell', `mkdir -p ${dir} && cat > ${dir}/miroir_settings.xml && chown -R ${owner} ${dir} && restorecon -R ${dir} 2>/dev/null`], {input: xml, stdio: ['pipe', 'ignore', 'inherit']});
