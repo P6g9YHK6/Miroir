@@ -205,6 +205,35 @@ public class AdaptiveLayoutTest {
         controller.destroy();
     }
 
+    /** Letting anyone control the phone without a PIN asks once, and Cancel doesn't ask again. */
+    @Test
+    public void openControlIsAskedOnce() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class);
+        MainActivity a = controller.setup().get();
+        a.findViewById(R.id.switch_control).performClick();
+        org.robolectric.shadows.ShadowDialog.reset();
+        a.findViewById(R.id.radio_control_anyone).performClick();
+        assertEquals(1, org.robolectric.shadows.ShadowDialog.getShownDialogs().size());
+        android.app.AlertDialog asked = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        asked.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertEquals(1, org.robolectric.shadows.ShadowDialog.getShownDialogs().size());
+        assertEquals(R.id.radio_control_ask, ((RadioGroup) a.findViewById(R.id.group_control)).getCheckedRadioButtonId());
+        assertEquals("Ask me each time", text(a, R.id.summary_control));
+
+        // Set from code too, such as coming back to the screen
+        controller.pause().resume();
+        a.findViewById(R.id.radio_control_anyone).performClick();
+        assertEquals(2, org.robolectric.shadows.ShadowDialog.getShownDialogs().size());
+        ((android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog())
+            .getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        controller.pause().resume();
+        assertEquals(2, org.robolectric.shadows.ShadowDialog.getShownDialogs().size());
+        assertEquals("Anyone watching", text(a, R.id.summary_control));
+        controller.destroy();
+    }
+
     @Test
     public void startPageWarnsWhenAnyoneCanWatch() {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class);

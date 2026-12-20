@@ -1428,6 +1428,7 @@ public class MainActivity extends AppCompatActivity {
         ((RadioButton) findViewById(R.id.radio_auth_basic)).setText(twoLines(R.string.who_password, R.string.who_password_hint));
         groupAuth.check(AUTH_RADIOS[authModeToIndex(authMode)]);
         groupAuth.setOnCheckedChangeListener((g, id) -> {
+            if (!picked(g, id)) return;
             for (int i = 0; i < AUTH_RADIOS.length; i++) if (AUTH_RADIOS[i] == id) setAuthMode(indexToAuthMode(i));
         });
         refreshAuthViews();
@@ -1464,6 +1465,15 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int[] AUTH_RADIOS = {R.id.radio_auth_none, R.id.radio_auth_pin, R.id.radio_auth_basic};
 
+    /**
+     * RadioGroup.check() first reports the choice it's leaving, as if it had been picked: only a
+     * choice that is now checked counts.
+     */
+    private static boolean picked(RadioGroup group, int id) {
+        View choice = group.findViewById(id);
+        return choice instanceof RadioButton && ((RadioButton) choice).isChecked();
+    }
+
     private void setAuthMode(MiroirService.AuthMode mode) {
         if (mode == authMode) return;
         authMode = mode;
@@ -1499,6 +1509,7 @@ public class MainActivity extends AppCompatActivity {
             if (on && InputSources.accessibility() == null && !WirelessDebugging.isSetUp(this)) explainControl();
         });
         groupControl.setOnCheckedChangeListener((g, id) -> {
+            if (!picked(g, id)) return;
             ControlSession.Rights picked = id == R.id.radio_control_anyone ? ControlSession.Rights.UNLIMITED : ControlSession.Rights.REQUEST;
             if (picked == controlRights || controlRights == ControlSession.Rights.NONE) return;
             if (picked == ControlSession.Rights.UNLIMITED && authMode == MiroirService.AuthMode.NONE) confirmOpenControl();
