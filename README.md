@@ -69,7 +69,7 @@ Tap, swipe and type on the phone from the stream page, with buttons for Back, Ho
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="80%" alt="The stream page while controlling the phone, with the control buttons under the picture" />
 </p>
 
-Open **Remote control** in the app, turn on **Let viewers control this phone** and choose **Ask me each time** or **Anyone watching**. Then turn on one of these; one is enough, and with both, each covers for the other. The second one is under **Get more features**.
+Open **Remote control** in the app, turn on **Let viewers control this phone** and choose **Ask me each time** or **Anyone watching**. Then turn on one of these; one is enough, and with both, each covers for the other. Both are under **Permissions** on that page.
 
 | | Accessibility | Wireless debugging |
 | --- | --- | --- |

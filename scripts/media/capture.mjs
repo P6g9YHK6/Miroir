@@ -23,14 +23,33 @@ if (shell('getprop ro.kernel.qemu') !== '1' && shell('getprop ro.boot.qemu') !==
   throw new Error('this is not an emulator, and it would lose its Miroir settings');
 
 mkdirSync(out, {recursive: true});
-const shot = name => { writeFileSync(`${out}/${name}.png`, adb('exec-out', 'screencap', '-p')); console.log(`     ${out}/${name}.png`); };
+const shot = name => {
+  // Not over a system dialog
+  for (let i = 0; i < 5; i++) {
+    try { shell('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml'); } catch { /* still moving */ }
+    if (!waitPast(shell('cat /sdcard/ui.xml 2>/dev/null || true').match(/<node[^>]*>/g) ?? [])) break;
+    execFileSync('sleep', ['1']);
+  }
+  writeFileSync(`${out}/${name}.png`, adb('exec-out', 'screencap', '-p')); console.log(`     ${out}/${name}.png`);
+};
 
 // Where a view is on the screen, or null: by its id in the app, and the text in it if there are several
 function find(id, text = '') {
   // A failed dump must not leave an older screen to be read
   try { shell('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml'); } catch { /* the screen was still moving */ }
-  const node = shell('cat /sdcard/ui.xml 2>/dev/null || true').match(/<node[^>]*>/g)?.find(n => n.includes(`resource-id="${PKG}:id/${id}"`) && n.match(/ text="([^"]*)"/)[1].includes(text));
+  const nodes = shell('cat /sdcard/ui.xml 2>/dev/null || true').match(/<node[^>]*>/g) ?? [];
+  if (waitPast(nodes)) return null;
+  const node = nodes.find(n => n.includes(`resource-id="${PKG}:id/${id}"`) && n.match(/ text="([^"]*)"/)[1].includes(text));
   return node ? node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number) : null;
+}
+// A slow emulator can say an app isn't responding, over whatever is on screen: wait for it
+function waitPast(nodes) {
+  const wait = nodes.find(n => n.includes('resource-id="android:id/aerr_wait"'));
+  if (!wait) return false;
+  const [x1, y1, x2, y2] = wait.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number);
+  shell(`input tap ${(x1 + x2) >> 1} ${(y1 + y2) >> 1}`);
+  console.log('     (an app was not responding, waited for it)');
+  return true;
 }
 // A busy emulator can take a while to get somewhere
 async function until(what, check) {
