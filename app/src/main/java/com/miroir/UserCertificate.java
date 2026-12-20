@@ -1,6 +1,10 @@
 package com.miroir;
 
 import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -14,6 +18,7 @@ import java.security.UnrecoverableKeyException;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
@@ -27,6 +32,8 @@ import javax.security.auth.x500.X500Principal;
 /**
  * An imported PKCS#12 certificate (.p12/.pfx) used for HTTPS instead of the self-signed one.
  * Kept in no-backup storage and loaded with the software keystore, not AndroidKeyStore.
+ * It can follow a file elsewhere on the phone that something else renews: {@link #refresh} then
+ * updates the copy kept here, which stays in use whenever that file can't be read.
  */
 public final class UserCertificate {
 
@@ -47,6 +54,8 @@ public final class UserCertificate {
         public boolean isExpired() { return notAfter.before(new Date()); }
     }
 
+    private static volatile String problem;
+
     private UserCertificate() {}
 
     static File file(Context ctx) {
@@ -58,8 +67,11 @@ public final class UserCertificate {
     }
 
     /** Validates the PKCS#12 data and, if usable, stores it as the HTTPS certificate. */
-    public static Info install(Context ctx, InputStream in, String password) throws IOException, GeneralSecurityException {
-        byte[] data = readAll(in);
+    public static synchronized Info install(Context ctx, InputStream in, String password) throws IOException, GeneralSecurityException {
+        return install(ctx, readAll(in), password);
+    }
+
+    private static Info install(Context ctx, byte[] data, String password) throws IOException, GeneralSecurityException {
         Info info = inspect(load(data, password));
 
         File target = file(ctx);
@@ -76,7 +88,106 @@ public final class UserCertificate {
         return info;
     }
 
-    public static void remove(Context ctx) {
+    /** Installs the certificate in {@code uri} and keeps following that file. */
+    static synchronized Info follow(Context ctx, Uri uri, String password) throws IOException, GeneralSecurityException {
+        try {
+            // Or the file could only be read until the app closes
+            ctx.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException e) {
+            throw new IOException("The app this file is in doesn't give lasting access to it. "
+                + "Choose one from the phone's storage.", e);
+        }
+        Info info;
+        try {
+            info = install(ctx, read(ctx, uri), password);
+        } catch (IOException | GeneralSecurityException e) {
+            if (!uri.equals(followed(ctx))) release(ctx, uri);
+            throw e;
+        }
+        Uri before = followed(ctx);
+        if (before != null && !before.equals(uri)) release(ctx, before);
+        Settings settings = new Settings(ctx);
+        settings.putString(Settings.KEY_HTTPS_CERT_LINK, uri.toString());
+        settings.putString(Settings.KEY_HTTPS_CERT_LINK_NAME, nameOf(ctx, uri));
+        problem = null;
+        return info;
+    }
+
+    /**
+     * Takes over the followed file if it changed, and returns whether it did. Anything wrong with
+     * it, such as being half written, is kept for {@link #problem} and the last version stays.
+     */
+    static synchronized boolean refresh(Context ctx) {
+        Uri uri = followed(ctx);
+        if (uri == null) return false;
+        try {
+            byte[] data = read(ctx, uri);
+            boolean changed = !isInstalled(ctx) || !Arrays.equals(data, installedBytes(ctx));
+            if (changed) install(ctx, data, passwordOf(ctx));
+            problem = null;
+            return changed;
+        } catch (IOException | GeneralSecurityException | RuntimeException e) {
+            String now = e instanceof java.io.FileNotFoundException || e instanceof SecurityException
+                ? "File not found" : e.getMessage() != null ? e.getMessage() : e.toString();
+            if (!now.equals(problem)) {
+                ErrorReporter.get().warn(ErrorReporter.Source.HTTP_SERVER,
+                    "Couldn't update the certificate from its file, using the last version: " + now);
+            }
+            problem = now;
+            return false;
+        }
+    }
+
+    /** Why the followed file couldn't be used the last time, or null. */
+    static String problem() { return problem; }
+
+    /** The name of the followed file, or null if the certificate doesn't follow one. */
+    static String followedName(Context ctx) {
+        return followed(ctx) == null ? null : new Settings(ctx).getString(Settings.KEY_HTTPS_CERT_LINK_NAME, "");
+    }
+
+    static synchronized void unfollow(Context ctx) {
+        Uri uri = followed(ctx);
+        if (uri == null) return;
+        release(ctx, uri);
+        Settings settings = new Settings(ctx);
+        settings.putString(Settings.KEY_HTTPS_CERT_LINK, null);
+        settings.putString(Settings.KEY_HTTPS_CERT_LINK_NAME, null);
+        problem = null;
+    }
+
+    private static Uri followed(Context ctx) {
+        String uri = new Settings(ctx).getString(Settings.KEY_HTTPS_CERT_LINK, null);
+        return uri != null ? Uri.parse(uri) : null;
+    }
+
+    private static void release(Context ctx, Uri uri) {
+        try {
+            ctx.getContentResolver().releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException ignored) {
+            // Already gone
+        }
+    }
+
+    private static byte[] read(Context ctx, Uri uri) throws IOException {
+        try (InputStream in = ctx.getContentResolver().openInputStream(uri)) {
+            if (in == null) throw new IOException("Couldn't open the file");
+            return readAll(in);
+        }
+    }
+
+    private static String nameOf(Context ctx, Uri uri) {
+        try (Cursor c = ctx.getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0);
+        } catch (RuntimeException ignored) {
+            // Not every app offering files names them
+        }
+        String last = uri.getLastPathSegment();
+        return last != null ? last.substring(last.lastIndexOf('/') + 1) : uri.toString();
+    }
+
+    public static synchronized void remove(Context ctx) {
+        unfollow(ctx);
         file(ctx).delete();
         new Settings(ctx).putString(Settings.KEY_HTTPS_CERT_PASS, null);
     }
@@ -111,8 +222,12 @@ public final class UserCertificate {
     }
 
     private static KeyStore loadInstalled(Context ctx) throws IOException, GeneralSecurityException {
+        return load(installedBytes(ctx), passwordOf(ctx));
+    }
+
+    private static byte[] installedBytes(Context ctx) throws IOException {
         try (InputStream in = new java.io.FileInputStream(file(ctx))) {
-            return load(readAll(in), passwordOf(ctx));
+            return readAll(in);
         }
     }
 

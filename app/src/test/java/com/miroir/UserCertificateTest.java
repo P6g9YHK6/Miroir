@@ -96,6 +96,39 @@ public class UserCertificateTest {
         assertNull(UserCertificate.installedInfo(ctx));
     }
 
+    /** Another system renews the file: each good version is taken over, anything else changes nothing. */
+    @Test
+    public void followedFileIsKeptUpToDate() throws Exception {
+        android.net.Uri uri = android.net.Uri.parse("content://files/cert.p12");
+        String[] now = {"modern.p12"};
+        org.robolectric.Shadows.shadowOf(ctx.getContentResolver()).registerInputStreamSupplier(uri, () -> {
+            if (now[0] == null) throw new IllegalStateException("gone");
+            return now[0].isEmpty() ? new java.io.ByteArrayInputStream(new byte[]{1, 2, 3}) : fixture(now[0]);
+        });
+        UserCertificate.follow(ctx, uri, "test-pass");
+        assertEquals("cert.p12", UserCertificate.followedName(ctx));
+        assertFalse("nothing new", UserCertificate.refresh(ctx));
+
+        now[0] = "legacy.p12";
+        long before = UserCertificate.file(ctx).length();
+        assertTrue(UserCertificate.refresh(ctx));
+        assertTrue(UserCertificate.file(ctx).length() != before);
+
+        for (String bad : new String[]{"", "no-key.p12", null}) {
+            now[0] = bad;
+            assertFalse(UserCertificate.refresh(ctx));
+            assertNotNull(UserCertificate.problem());
+            assertEquals("the last good one stays", "miroir.test", UserCertificate.installedInfo(ctx).subject);
+        }
+        now[0] = "modern.p12";
+        assertTrue(UserCertificate.refresh(ctx));
+        assertNull(UserCertificate.problem());
+
+        UserCertificate.remove(ctx);
+        assertNull(UserCertificate.followedName(ctx));
+        assertFalse(UserCertificate.refresh(ctx));
+    }
+
     @Test
     public void httpsServerPresentsTheImportedCertificate() throws Exception {
         UserCertificate.install(ctx, fixture("modern.p12"), "test-pass");

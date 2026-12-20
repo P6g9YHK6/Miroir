@@ -130,6 +130,10 @@
     <string name="cert_self_signed">Zelfondertekend, gemaakt op deze telefoon (browsers tonen een waarschuwing)</string>
     <string name="cert_import">.p12 / .pfx importeren</string>
     <string name="cert_replace">Vervangen</string>
+    <string name="cert_follow">Bestand volgen</string>
+    <string name="cert_follow_hint">Voor een certificaat dat elders wordt vernieuwd: Miroir blijft dit bestand lezen en gebruikt elke nieuwe versie, ook tijdens een stream. Het wachtwoord moet gelijk blijven.\n\nOpen het bestand via de opslag van de telefoon, niet via Recent of Downloads, anders kan het bij vervanging kwijtraken.</string>
+    <string name="cert_following">Volgt %1$s</string>
+    <string name="cert_follow_problem">Kan %1$s niet gebruiken, de laatste versie blijft actief: %2$s</string>
     <string name="remove">Verwijderen</string>
     <string name="cert_remove_title">Certificaat verwijderen?</string>
     <string name="cert_remove_message">HTTPS gaat dan terug naar het zelfondertekende certificaat, waarvoor browsers waarschuwen.</string>

@@ -130,6 +130,10 @@
     <string name="cert_self_signed">Kendinden imzalı, bu telefonda oluşturuldu (tarayıcılar uyarı gösterir)</string>
     <string name="cert_import">.p12 / .pfx içe aktar</string>
     <string name="cert_replace">Değiştir</string>
+    <string name="cert_follow">Dosyayı izle</string>
+    <string name="cert_follow_hint">Başka bir sistemin yenilediği sertifikalar için: Miroir bu dosyayı okumaya devam eder ve yayın sırasında bile her yeni sürümü kullanır. Parola aynı kalmalıdır.\n\nDosyayı Son kullanılanlar veya İndirilenler yerine telefonun depolamasından açın, yoksa değiştirildiğinde kaybolabilir.</string>
+    <string name="cert_following">%1$s izleniyor</string>
+    <string name="cert_follow_problem">%1$s kullanılamıyor, son sürüm kullanılmaya devam ediyor: %2$s</string>
     <string name="remove">Kaldır</string>
     <string name="cert_remove_title">Sertifika kaldırılsın mı?</string>
     <string name="cert_remove_message">HTTPS, tarayıcıların uyarı verdiği kendinden imzalı sertifikaya geri döner.</string>

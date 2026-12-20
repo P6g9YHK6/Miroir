@@ -90,6 +90,9 @@ public class MiroirService extends Service {
     static final String ACTION_VIEWERS_CHANGED      = "com.miroir.ACTION_VIEWERS_CHANGED";
     /** The settings changed during a stream; carries the same extras as ACTION_START, minus the capture grant. */
     static final String ACTION_SETTINGS             = "com.miroir.ACTION_SETTINGS";
+    /** The file the certificate follows was renewed, or can't be used any more. */
+    static final String ACTION_CERT_CHANGED         = "com.miroir.ACTION_CERT_CHANGED";
+    private static final int CERT_CHECK_S = 30;
     /** A new port or HTTPS couldn't be used, so the stream stayed where it was. */
     static final String ACTION_ADDRESS_KEPT         = "com.miroir.ACTION_ADDRESS_KEPT";
     static final String ACTION_CONTROL_RIGHTS       = "com.miroir.ACTION_CONTROL_RIGHTS";
@@ -215,10 +218,11 @@ public class MiroirService extends Service {
     private int    capWidth, capHeight, capDpi;
     private int    savedResultCode;
     private Intent savedData;
+    private java.util.concurrent.ScheduledExecutorService certWatcher;
     private volatile int savedPort = 8080;
     private static volatile int servedPort = 8080;
     // When the imported certificate being served was installed, to notice a new one
-    private long   servedCert;
+    private volatile long servedCert;
 
     // Encoder state (imageHandler thread only). The newest image waits here until a
     // frame is due and a viewer is connected.
@@ -334,6 +338,12 @@ public class MiroirService extends Service {
             t.setDaemon(true);
             return t;
         });
+        certWatcher = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "CertWatcher");
+            t.setDaemon(true);
+            return t;
+        });
+        certWatcher.scheduleWithFixedDelay(this::checkCertificate, CERT_CHECK_S, CERT_CHECK_S, TimeUnit.SECONDS);
     }
 
     @Override
@@ -446,6 +456,21 @@ public class MiroirService extends Service {
             case BASIC: return "basic " + basicUser + ":" + basicPass;
             default:    return "";
         }
+    }
+
+    /** Looks at the file the certificate follows, if any: not every app announces changes to its files. */
+    private void checkCertificate() {
+        if (!running || !httpsEnabled.get() || !httpsUserCert.get()) return;
+        String problem = UserCertificate.problem();
+        boolean changed = UserCertificate.refresh(this);
+        if (changed) {
+            rebuildExecutor.execute(() -> {
+                if (running) moveServer(savedPort, httpsEnabled.get(), httpsUserCert.get());
+            });
+        } else if (java.util.Objects.equals(problem, UserCertificate.problem())) {
+            return;
+        }
+        sendBroadcast(new Intent(ACTION_CERT_CHANGED).setPackage(getPackageName()));
     }
 
     private long certStamp() { return httpsUserCert.get() ? UserCertificate.file(this).lastModified() : 0; }
@@ -1542,6 +1567,10 @@ public class MiroirService extends Service {
         // Making the HTTPS key takes a while the first time
         serverThread = new Thread(() -> {
             try {
+                if (httpsEnabled.get() && httpsUserCert.get() && UserCertificate.refresh(this)) {
+                    servedCert = certStamp();
+                    sendBroadcast(new Intent(ACTION_CERT_CHANGED).setPackage(getPackageName()));
+                }
                 ServerSocket socket = openServer(port);
                 serverSocket = socket;
                 // The stream can have been stopped in the meantime
@@ -2341,6 +2370,7 @@ public class MiroirService extends Service {
         control.shutdown();
         try { if (serverSocket != null) serverSocket.close(); } catch (IOException ignored) {}
         if (serverThread    != null) serverThread.interrupt();
+        if (certWatcher     != null) certWatcher.shutdownNow();
         if (rebuildExecutor != null) rebuildExecutor.shutdownNow();
         if (captureExecutor != null) captureExecutor.shutdownNow();
         sseWriter.shutdownNow();

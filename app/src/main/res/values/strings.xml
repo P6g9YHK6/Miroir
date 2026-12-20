@@ -149,6 +149,10 @@
     <string name="cert_self_signed">Self-signed, generated on this phone (browsers will show a warning)</string>
     <string name="cert_import">Import .p12 / .pfx</string>
     <string name="cert_replace">Replace</string>
+    <string name="cert_follow">Follow a file</string>
+    <string name="cert_follow_hint">For a certificate something else renews: Miroir keeps reading this file and uses each new version, even during a stream. The password has to stay the same.\n\nOpen the file through the phone\'s storage, not Recent or Downloads, or it may be lost when it\'s replaced.</string>
+    <string name="cert_following">Follows %1$s</string>
+    <string name="cert_follow_problem">Can\'t use %1$s, so the last version stays in use: %2$s</string>
     <string name="remove">Remove</string>
     <string name="cert_remove_title">Remove certificate?</string>
     <string name="cert_remove_message">HTTPS will go back to the self-signed certificate, which browsers warn about.</string>

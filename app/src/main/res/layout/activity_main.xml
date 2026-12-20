@@ -632,20 +632,37 @@
                                         android:text="@string/cert_self_signed_short"
                                         android:textColor="?attr/appText"
                                         android:textSize="13sp"/>
-                                    <LinearLayout
-                                        style="@style/Row"
-                                        android:layout_marginTop="8dp"
-                                        android:gravity="end">
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
                                         <Button
                                             android:id="@+id/btn_cert_remove"
-                                            style="@style/FlatButton.Small"
-                                            android:layout_marginEnd="8dp"
+                                            style="@style/FlatButton.Choice"
+                                            android:layout_height="40dp"
+                                            android:layout_marginEnd="4dp"
+                                            android:letterSpacing="0"
                                             android:text="@string/remove"
-                                            android:visibility="gone"/>
+                                            android:visibility="gone"
+                                            app:autoSizeMaxTextSize="12sp"
+                                            app:autoSizeMinTextSize="8sp"
+                                            app:autoSizeTextType="uniform"/>
+                                        <Button
+                                            android:id="@+id/btn_cert_follow"
+                                            style="@style/FlatButton.Choice"
+                                            android:layout_height="40dp"
+                                            android:layout_marginEnd="4dp"
+                                            android:letterSpacing="0"
+                                            android:text="@string/cert_follow"
+                                            app:autoSizeMaxTextSize="12sp"
+                                            app:autoSizeMinTextSize="8sp"
+                                            app:autoSizeTextType="uniform"/>
                                         <Button
                                             android:id="@+id/btn_cert_import"
-                                            style="@style/FlatButton.Small"
-                                            android:text="@string/cert_import"/>
+                                            style="@style/FlatButton.Choice"
+                                            android:layout_height="40dp"
+                                            android:letterSpacing="0"
+                                            android:text="@string/cert_import"
+                                            app:autoSizeMaxTextSize="12sp"
+                                            app:autoSizeMinTextSize="8sp"
+                                            app:autoSizeTextType="uniform"/>
                                     </LinearLayout>
                                 </LinearLayout>
                             </LinearLayout>

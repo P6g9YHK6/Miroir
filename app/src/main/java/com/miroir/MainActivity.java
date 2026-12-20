@@ -112,7 +112,7 @@ public class MainActivity extends AppCompatActivity {
     private SwitchCompat switchHttps;
     private View     layoutCert;
     private TextView tvCertStatus;
-    private Button   btnCertImport, btnCertRemove;
+    private Button   btnCertImport, btnCertFollow, btnCertRemove;
     private SwitchCompat switchKeepAwake;
     private SwitchCompat switchMdns;
     private Button     btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
@@ -174,6 +174,10 @@ public class MainActivity extends AppCompatActivity {
                 if (isStreaming) refreshPauseButton();
                 return;
             }
+            if (MiroirService.ACTION_CERT_CHANGED.equals(intent.getAction())) {
+                refreshCertViews();
+                return;
+            }
             if (MiroirService.ACTION_ADDRESS_KEPT.equals(intent.getAction())) {
                 if (isStreaming) showKeptAddress();
                 return;
@@ -214,7 +218,12 @@ public class MainActivity extends AppCompatActivity {
     // Needed for playback capture too, not just the microphone
     private final ActivityResultLauncher<String[]> certPicker =
         registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
-            if (uri != null) askCertPassword(uri);
+            if (uri != null) askCertPassword(uri, false);
+        });
+
+    private final ActivityResultLauncher<String[]> certFilePicker =
+        registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+            if (uri != null) askCertPassword(uri, true);
         });
 
     private final ActivityResultLauncher<String> audioPermissionLauncher =
@@ -256,6 +265,7 @@ public class MainActivity extends AppCompatActivity {
         serviceEvents.addAction(MiroirService.ACTION_PAUSE_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_VIEWERS_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_ADDRESS_KEPT);
+        serviceEvents.addAction(MiroirService.ACTION_CERT_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_CONTROL_CHANGED);
         ContextCompat.registerReceiver(this, stoppedReceiver, serviceEvents, ContextCompat.RECEIVER_NOT_EXPORTED);
 
@@ -388,6 +398,7 @@ public class MainActivity extends AppCompatActivity {
         tvCertStatus           = findViewById(R.id.tv_cert_status);
         btnCertImport          = findViewById(R.id.btn_cert_import);
         btnCertRemove          = findViewById(R.id.btn_cert_remove);
+        btnCertFollow          = findViewById(R.id.btn_cert_follow);
         switchKeepAwake    = findViewById(R.id.switch_keep_awake);
         switchMdns         = findViewById(R.id.switch_mdns);
         btnPresetPres      = findViewById(R.id.btn_preset_presentation);
@@ -536,8 +547,9 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Some file managers label .p12/.pfx files with no or a generic type
-        btnCertImport.setOnClickListener(v -> certPicker.launch(new String[]{
-            "application/x-pkcs12", "application/pkcs12", "application/octet-stream", "*/*"}));
+        String[] types = {"application/x-pkcs12", "application/pkcs12", "application/octet-stream", "*/*"};
+        btnCertImport.setOnClickListener(v -> certPicker.launch(types));
+        btnCertFollow.setOnClickListener(v -> certFilePicker.launch(types));
         btnCertRemove.setOnClickListener(v -> new AlertDialog.Builder(this)
             .setTitle(R.string.cert_remove_title)
             .setMessage(R.string.cert_remove_message)
@@ -547,7 +559,8 @@ public class MainActivity extends AppCompatActivity {
         refreshCertViews();
     }
 
-    private void askCertPassword(Uri uri) {
+    /** {@code follow} keeps using that file from then on, instead of importing a copy of it. */
+    private void askCertPassword(Uri uri, boolean follow) {
         EditText input = new EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         input.setHint(R.string.cert_password_hint);
@@ -558,20 +571,27 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         new AlertDialog.Builder(this)
             .setTitle(R.string.cert_password_title)
+            .setMessage(follow ? getString(R.string.cert_follow_hint) : null)
             .setView(box)
-            .setPositiveButton(R.string.cert_import_button, (d, w) -> importCert(uri, input.getText().toString()))
+            .setPositiveButton(follow ? R.string.cert_follow : R.string.cert_import_button,
+                (d, w) -> importCert(uri, input.getText().toString(), follow))
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }
 
-    private void importCert(Uri uri, String password) {
+    private void importCert(Uri uri, String password, boolean follow) {
         // .p12 key derivation can take a moment
         new Thread(() -> {
             String error = null;
             UserCertificate.Info info = null;
-            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-                if (in == null) throw new java.io.IOException("Couldn't open the file");
-                info = UserCertificate.install(this, in, password);
+            try {
+                if (follow) {
+                    info = UserCertificate.follow(this, uri, password);
+                } else try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                    if (in == null) throw new java.io.IOException("Couldn't open the file");
+                    info = UserCertificate.install(this, in, password);
+                    UserCertificate.unfollow(this);
+                }
             } catch (Exception e) {
                 error = e.getMessage() != null ? e.getMessage() : e.toString();
             }
@@ -609,10 +629,28 @@ public class MainActivity extends AppCompatActivity {
         if (!info.names.isEmpty()) {
             text.append('\n').append(getString(R.string.cert_covers, android.text.TextUtils.join(", ", info.names)));
         }
+        String followed = UserCertificate.followedName(this), problem = UserCertificate.problem();
+        if (followed != null) {
+            text.append('\n').append(problem == null ? getString(R.string.cert_following, followed)
+                : getString(R.string.cert_follow_problem, followed, problem));
+        }
         tvCertStatus.setText(text);
-        tvCertStatus.setTextColor(themeColor(info.isExpired() ? R.attr.appBad : R.attr.appGood));
+        tvCertStatus.setTextColor(themeColor(info.isExpired() || (followed != null && problem != null) ? R.attr.appBad : R.attr.appGood));
         btnCertRemove.setVisibility(View.VISIBLE);
         btnCertImport.setText(R.string.cert_replace);
+    }
+
+    /** A followed file can have changed while nothing was looking. */
+    private void checkCertFile() {
+        if (UserCertificate.followedName(this) == null) return;
+        new Thread(() -> {
+            boolean changed = UserCertificate.refresh(this);
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                refreshCertViews();
+                if (changed) applyToStream();
+            });
+        }, "CertCheck").start();
     }
 
     /** URL host on start: prefer an address the imported certificate covers. */
@@ -1689,6 +1727,7 @@ public class MainActivity extends AppCompatActivity {
         isResumed = true;
         // Another copy of this screen may have started the stream, such as from a shortcut
         if (!isStreaming && MiroirService.isStreamActive()) showActiveStream();
+        checkCertFile();
         // Back from Android's accessibility settings, maybe
         refreshControlViews();
         showControlRequest();

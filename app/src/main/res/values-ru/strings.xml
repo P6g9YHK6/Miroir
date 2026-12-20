@@ -130,6 +130,10 @@
     <string name="cert_self_signed">Самоподписанный, создан на этом телефоне (браузеры покажут предупреждение)</string>
     <string name="cert_import">Импорт .p12 / .pfx</string>
     <string name="cert_replace">Заменить</string>
+    <string name="cert_follow">Следить за файлом</string>
+    <string name="cert_follow_hint">Для сертификата, который обновляет другая система: Miroir перечитывает этот файл и использует каждую новую версию, даже во время трансляции. Пароль должен оставаться прежним.\n\nОткройте файл через память телефона, а не через «Недавние» или «Загрузки», иначе после замены он может потеряться.</string>
+    <string name="cert_following">Следит за %1$s</string>
+    <string name="cert_follow_problem">Не удаётся использовать %1$s, действует последняя версия: %2$s</string>
     <string name="remove">Удалить</string>
     <string name="cert_remove_title">Удалить сертификат?</string>
     <string name="cert_remove_message">HTTPS вернётся к самоподписанному сертификату, о котором браузеры предупреждают.</string>

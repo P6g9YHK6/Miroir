@@ -130,6 +130,10 @@
     <string name="cert_self_signed">自签名，在本机生成（浏览器会显示警告）</string>
     <string name="cert_import">导入 .p12 / .pfx</string>
     <string name="cert_replace">替换</string>
+    <string name="cert_follow">跟随文件</string>
+    <string name="cert_follow_hint">适用于由其他系统更新的证书：Miroir 会持续读取此文件并使用每个新版本，直播期间也一样。密码必须保持不变。\n\n请通过手机存储打开文件，不要通过“最近”或“下载”，否则文件被替换后可能找不到。</string>
+    <string name="cert_following">正在跟随 %1$s</string>
+    <string name="cert_follow_problem">无法使用 %1$s，继续使用上一个版本：%2$s</string>
     <string name="remove">移除</string>
     <string name="cert_remove_title">要移除证书吗？</string>
     <string name="cert_remove_message">HTTPS 将改回使用自签名证书，浏览器会对其显示警告。</string>

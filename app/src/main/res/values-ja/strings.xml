@@ -130,6 +130,10 @@
     <string name="cert_self_signed">自己署名、この端末で生成（ブラウザに警告が表示されます）</string>
     <string name="cert_import">.p12 / .pfx を読み込む</string>
     <string name="cert_replace">置き換え</string>
+    <string name="cert_follow">ファイルを追跡</string>
+    <string name="cert_follow_hint">別のシステムが更新する証明書向けです。Miroirはこのファイルを読み続け、配信中でも新しいバージョンを使います。パスワードは同じままにしてください。\n\n「最近」や「ダウンロード」ではなく、スマートフォンのストレージから開いてください。そうしないと、置き換え時に見失うことがあります。</string>
+    <string name="cert_following">%1$s を追跡中</string>
+    <string name="cert_follow_problem">%1$s を使えないため、最後のバージョンを使い続けます: %2$s</string>
     <string name="remove">削除</string>
     <string name="cert_remove_title">証明書を削除しますか？</string>
     <string name="cert_remove_message">HTTPS はブラウザが警告を出す自己署名証明書に戻ります。</string>

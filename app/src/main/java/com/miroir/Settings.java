@@ -22,6 +22,9 @@ public class Settings {
     public static final String KEY_BASIC_PASS           = "basic_pass";
     public static final String KEY_HTTPS_ENABLED        = "https_enabled";
     public static final String KEY_HTTPS_CERT_PASS      = "https_cert_pass";
+    // The file the certificate is kept up to date from, if it follows one
+    public static final String KEY_HTTPS_CERT_LINK      = "https_cert_link";
+    public static final String KEY_HTTPS_CERT_LINK_NAME = "https_cert_link_name";
     public static final String KEY_KEEP_AWAKE           = "keep_awake";
     public static final String KEY_THEME                = "theme";
     public static final String KEY_MDNS                 = "mdns";

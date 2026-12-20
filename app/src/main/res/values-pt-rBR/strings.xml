@@ -130,6 +130,10 @@
     <string name="cert_self_signed">Autoassinado, gerado neste celular (os navegadores vão mostrar um aviso)</string>
     <string name="cert_import">Importar .p12 / .pfx</string>
     <string name="cert_replace">Substituir</string>
+    <string name="cert_follow">Seguir um arquivo</string>
+    <string name="cert_follow_hint">Para um certificado renovado por outro sistema: o Miroir relê este arquivo e usa cada nova versão, mesmo durante uma transmissão. A senha precisa continuar a mesma.\n\nAbra o arquivo pelo armazenamento do telefone, não por Recentes ou Downloads, ou ele pode se perder ao ser substituído.</string>
+    <string name="cert_following">Segue %1$s</string>
+    <string name="cert_follow_problem">Não foi possível usar %1$s, a última versão continua em uso: %2$s</string>
     <string name="remove">Remover</string>
     <string name="cert_remove_title">Remover o certificado?</string>
     <string name="cert_remove_message">O HTTPS volta a usar o certificado autoassinado, que gera avisos nos navegadores.</string>
