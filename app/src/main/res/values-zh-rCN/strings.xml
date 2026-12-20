@@ -15,7 +15,6 @@
     <string name="shortcut_low_bandwidth_long">开始直播（低带宽模式）</string>
 
     <!-- Main screen -->
-    <string name="tagline">Voilà，你的屏幕无处不在。</string>
     <string name="theme">主题</string>
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
@@ -24,39 +23,24 @@
     <string name="theme_contrast">高对比度</string>
     <string name="theme_you">Material You</string>
     <string name="status_label">状态</string>
-    <string name="status_live">● 直播中</string>
     <string name="status_stopped">○ 已停止</string>
-    <string name="status_paused">❚❚ 已暂停</string>
-    <string name="url_label">在浏览器中打开</string>
-    <string name="url_hint">点按分享  /  长按在浏览器中打开</string>
     <string name="vpn_warning">VPN 已开启：局域网内的设备可能被阻止；如有此情况，请在 VPN 应用中排除 Miroir</string>
-    <string name="select_ip_desc">选择 IP 地址</string>
-    <string name="show_qr_desc">显示二维码</string>
     <string name="section_picture">画面</string>
     <string name="section_sound">声音</string>
     <string name="section_access">谁可以观看</string>
     <string name="section_control">远程控制</string>
     <string name="section_network">网络</string>
-    <string name="section_other">其他</string>
     <string name="sound_off">关闭</string>
     <string name="start_streaming">开始直播</string>
     <string name="stop_streaming">停止直播</string>
     <string name="pause">暂停</string>
     <string name="resume">继续</string>
-    <string name="presets">预设</string>
     <string name="preset_presentation">演示</string>
     <string name="preset_gaming">游戏</string>
     <string name="preset_dashboard">看板</string>
     <string name="preset_low_bw">省流量</string>
 
     <!-- Authentication -->
-    <string name="auth_label">身份验证</string>
-    <string name="auth_hint">默认关闭：网络中的任何人都能观看</string>
-    <string-array name="auth_mode_labels">
-        <item>无</item>
-        <item>PIN 码</item>
-        <item>Basic Auth</item>
-    </string-array>
     <string name="pin_label">PIN 码</string>
     <string name="regenerate">重新生成</string>
     <string name="username_label">用户名</string>
@@ -67,7 +51,6 @@
     <string name="frame_rate_label">流畅度</string>
     <string name="fps_value">%1$d 帧/秒</string>
     <string name="resolution_label">清晰度</string>
-    <string name="resolution_custom">自定义</string>
     <string name="width">宽度</string>
     <string name="height">高度</string>
     <string name="resolution_custom_hint">精确的像素尺寸，用于其他宽高比。其余部分以黑边填充。</string>
@@ -252,12 +235,6 @@
     <string name="login_blocked">PIN 码错误次数过多，请在 %1$d 分钟后重试。</string>
 
     <!-- Remote control -->
-    <string-array name="control_mode_labels">
-        <item>关闭</item>
-        <item>每次询问</item>
-        <item>不限制</item>
-    </string-array>
-    <string name="control_hint">允许观看者在此手机上点按和输入</string>
     <string name="control_turn_on">开启</string>
     <string name="control_http_note">开启 HTTPS 以保护输入内容</string>
     <string name="control_why">Miroir 用它来执行观看者在网页上的操作，并找到正在输入的文本框。不会收集任何内容。\n\n请在下一个界面中打开 Miroir 并启用。</string>
@@ -293,13 +270,9 @@
     <string name="viewer_volume_down">调低音量</string>
     <string name="viewer_keyboard">键盘</string>
     <string name="viewer_typing">直接打字即可输入到手机。请先点击手机上的文本框。</string>
-    <string name="control_either">开启其中一项即可，两者可各自独立使用。</string>
-    <string name="control_one">一项就够，另一项可选。</string>
-    <string name="control_both">两项都已设置。在文本框中输入使用无障碍，其他操作使用无线调试。其中一项停止时，另一项会接替。</string>
     <string name="control_on">已开启</string>
     <string name="control_off">已关闭</string>
     <string name="control_accessibility">无障碍</string>
-    <string name="control_accessibility_benefit">最容易开启，任何网络都能用，重启后仍然有效。点按、滑动、滚动、输入任意字符、返回、主屏幕、最近任务、通知和音量。</string>
     <string name="control_wireless_benefit">功能更多，但需要 Wi-Fi 和一次性设置。具备无障碍的全部功能且触控更流畅，还支持键盘快捷键、从手机复制到电脑、旋转、电源键，以及在投屏时关闭手机屏幕。</string>
     <string name="wireless_not_set_up">未设置</string>
     <string name="wireless_ready">已设置，随投屏启动</string>

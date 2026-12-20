@@ -15,7 +15,6 @@
     <string name="shortcut_low_bandwidth_long">Yayın başlat (düşük bant genişliği)</string>
 
     <!-- Main screen -->
-    <string name="tagline">Voilà, ekranın artık her yerde.</string>
     <string name="theme">Tema</string>
     <string name="theme_system">Sistemle aynı</string>
     <string name="theme_light">Açık</string>
@@ -24,39 +23,24 @@
     <string name="theme_contrast">Yüksek kontrast</string>
     <string name="theme_you">Material You</string>
     <string name="status_label">DURUM</string>
-    <string name="status_live">● CANLI</string>
     <string name="status_stopped">○ DURDU</string>
-    <string name="status_paused">❚❚ DURAKLATILDI</string>
-    <string name="url_label">TARAYICIDA AÇ</string>
-    <string name="url_hint">Paylaşmak için dokun  /  Tarayıcıda açmak için basılı tut</string>
     <string name="vpn_warning">VPN açık: yerel ağdaki cihazlar engellenmiş olabilir; öyleyse Miroir\'ı VPN uygulamasında hariç tut</string>
-    <string name="select_ip_desc">IP adresi seç</string>
-    <string name="show_qr_desc">QR kodunu göster</string>
     <string name="section_picture">Görüntü</string>
     <string name="section_sound">Ses</string>
     <string name="section_access">Kimler izleyebilir</string>
     <string name="section_control">Uzaktan kontrol</string>
     <string name="section_network">Ağ</string>
-    <string name="section_other">Diğer</string>
     <string name="sound_off">Kapalı</string>
     <string name="start_streaming">Yayını başlat</string>
     <string name="stop_streaming">Yayını durdur</string>
     <string name="pause">Duraklat</string>
     <string name="resume">Sürdür</string>
-    <string name="presets">PROFİLLER</string>
     <string name="preset_presentation">Sunum</string>
     <string name="preset_gaming">Oyun</string>
     <string name="preset_dashboard">Pano</string>
     <string name="preset_low_bw">Tasarruf</string>
 
     <!-- Authentication -->
-    <string name="auth_label">KİMLİK DOĞRULAMA</string>
-    <string name="auth_hint">Varsayılan olarak kapalı: ağdaki herkes izleyebilir</string>
-    <string-array name="auth_mode_labels">
-        <item>Yok</item>
-        <item>PIN</item>
-        <item>Basic Auth</item>
-    </string-array>
     <string name="pin_label">PIN</string>
     <string name="regenerate">Yenile</string>
     <string name="username_label">Kullanıcı adı</string>
@@ -67,7 +51,6 @@
     <string name="frame_rate_label">Akıcılık</string>
     <string name="fps_value">%1$d fps</string>
     <string name="resolution_label">Netlik</string>
-    <string name="resolution_custom">Özel</string>
     <string name="width">Genişlik</string>
     <string name="height">Yükseklik</string>
     <string name="resolution_custom_hint">Başka bir en boy oranı için piksel cinsinden tam boyut. Kalanı siyah şeritler doldurur.</string>
@@ -253,12 +236,6 @@
     <string name="login_blocked">Çok fazla yanlış PIN girildi. %1$d dk sonra tekrar deneyin.</string>
 
     <!-- Remote control -->
-    <string-array name="control_mode_labels">
-        <item>Yok</item>
-        <item>Her seferinde sor</item>
-        <item>Sınırsız</item>
-    </string-array>
-    <string name="control_hint">İzleyicilerin bu telefona dokunmasına ve yazmasına izin ver</string>
     <string name="control_turn_on">Aç</string>
     <string name="control_http_note">Korumak için HTTPS’i aç</string>
     <string name="control_why">Miroir bu izni izleyicinin sayfada yaptıkları ve yazılan metin alanını bulmak için kullanır. Hiçbir şey toplamaz.\n\nSonraki ekranda Miroir\'i açıp etkinleştirin.</string>
@@ -294,13 +271,9 @@
     <string name="viewer_volume_down">Sesi kıs</string>
     <string name="viewer_keyboard">Klavye</string>
     <string name="viewer_typing">Yazmanız yeterli: klavyeniz telefona yazar. Önce oradaki bir metin alanına tıklayın.</string>
-    <string name="control_either">Bunlardan birini açın. Her biri tek başına çalışır.</string>
-    <string name="control_one">Biri yeterli. Diğeri isteğe bağlı.</string>
-    <string name="control_both">İkisi de ayarlı. Metin alanlarına yazma erişilebilirliği, diğer her şey kablosuz hata ayıklamayı kullanır. Biri durursa diğeri devralır.</string>
     <string name="control_on">Açık</string>
     <string name="control_off">Kapalı</string>
     <string name="control_accessibility">Erişilebilirlik</string>
-    <string name="control_accessibility_benefit">Açması en kolayı, her ağda çalışır ve yeniden başlatmadan sonra açık kalır. Dokunma, kaydırma, her karakteri yazma, Geri, Ana ekran, Son uygulamalar, bildirimler ve ses.</string>
     <string name="control_wireless_benefit">Daha fazlasını yapar ama Wi-Fi ve tek seferlik kurulum ister. Erişilebilirliğin yaptığı her şey daha akıcı dokunmayla, ayrıca klavye kısayolları, telefondan bilgisayara kopyalama, döndürme, güç düğmesi ve yayın sırasında telefon ekranını kapatma.</string>
     <string name="wireless_not_set_up">Ayarlanmadı</string>
     <string name="wireless_ready">Ayarlandı, yayınla birlikte başlar</string>

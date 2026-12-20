@@ -15,7 +15,6 @@
     <string name="shortcut_low_bandwidth_long">配信開始（低帯域モード）</string>
 
     <!-- Main screen -->
-    <string name="tagline">Voilà、あなたの画面をどこへでも。</string>
     <string name="theme">テーマ</string>
     <string name="theme_system">システムに合わせる</string>
     <string name="theme_light">ライト</string>
@@ -24,39 +23,24 @@
     <string name="theme_contrast">ハイコントラスト</string>
     <string name="theme_you">Material You</string>
     <string name="status_label">状態</string>
-    <string name="status_live">● 配信中</string>
     <string name="status_stopped">○ 停止中</string>
-    <string name="status_paused">❚❚ 一時停止中</string>
-    <string name="url_label">ブラウザで開く</string>
-    <string name="url_hint">タップで共有  /  長押しでブラウザで開く</string>
     <string name="vpn_warning">VPN が有効です：ローカルネットワークの端末がブロックされる場合があります。その場合は VPN アプリで Miroir を除外してください</string>
-    <string name="select_ip_desc">IP アドレスを選択</string>
-    <string name="show_qr_desc">QR コードを表示</string>
     <string name="section_picture">映像</string>
     <string name="section_sound">音声</string>
     <string name="section_access">視聴できる人</string>
     <string name="section_control">リモート操作</string>
     <string name="section_network">ネットワーク</string>
-    <string name="section_other">その他</string>
     <string name="sound_off">オフ</string>
     <string name="start_streaming">配信を開始</string>
     <string name="stop_streaming">配信を停止</string>
     <string name="pause">一時停止</string>
     <string name="resume">再開</string>
-    <string name="presets">プリセット</string>
     <string name="preset_presentation">プレゼン</string>
     <string name="preset_gaming">ゲーム</string>
     <string name="preset_dashboard">ダッシュボード</string>
     <string name="preset_low_bw">省データ</string>
 
     <!-- Authentication -->
-    <string name="auth_label">認証</string>
-    <string name="auth_hint">初期設定はオフ：ネットワーク上の誰でも視聴できます</string>
-    <string-array name="auth_mode_labels">
-        <item>なし</item>
-        <item>PIN</item>
-        <item>Basic 認証</item>
-    </string-array>
     <string name="pin_label">PIN</string>
     <string name="regenerate">再生成</string>
     <string name="username_label">ユーザー名</string>
@@ -67,7 +51,6 @@
     <string name="frame_rate_label">なめらかさ</string>
     <string name="fps_value">%1$d fps</string>
     <string name="resolution_label">画質</string>
-    <string name="resolution_custom">カスタム</string>
     <string name="width">幅</string>
     <string name="height">高さ</string>
     <string name="resolution_custom_hint">別のアスペクト比にするための正確なサイズ（ピクセル）。余白は黒い帯になります。</string>
@@ -252,12 +235,6 @@
     <string name="login_blocked">PIN の間違いが多すぎます。%1$d 分後にもう一度お試しください。</string>
 
     <!-- Remote control -->
-    <string-array name="control_mode_labels">
-        <item>なし</item>
-        <item>毎回確認する</item>
-        <item>無制限</item>
-    </string-array>
-    <string name="control_hint">視聴者がこのスマホをタップ・入力できるようにします</string>
     <string name="control_turn_on">オンにする</string>
     <string name="control_http_note">保護するには HTTPS をオンにします</string>
     <string name="control_why">Miroir は視聴者がページで行った操作と、入力中のテキスト欄を見つけるためにだけ使います。情報は収集しません。\n\n次の画面で Miroir を開き、オンにしてください。</string>
@@ -293,13 +270,9 @@
     <string name="viewer_volume_down">音量を下げる</string>
     <string name="viewer_keyboard">キーボード</string>
     <string name="viewer_typing">そのまま入力すると、スマートフォンに文字が入ります。先にテキスト欄をクリックしてください。</string>
-    <string name="control_either">どちらか一方をオンにしてください。それぞれ単独で使えます。</string>
-    <string name="control_one">一方だけで十分です。もう一方は任意です。</string>
-    <string name="control_both">両方とも設定済みです。テキスト欄への入力はユーザー補助、それ以外はワイヤレス デバッグを使います。一方が止まると、もう一方が引き継ぎます。</string>
     <string name="control_on">オン</string>
     <string name="control_off">オフ</string>
     <string name="control_accessibility">ユーザー補助</string>
-    <string name="control_accessibility_benefit">最も簡単にオンにでき、どのネットワークでも使え、再起動後も有効です。タップ、スワイプ、スクロール、あらゆる文字の入力、戻る、ホーム、履歴、通知、音量。</string>
     <string name="control_wireless_benefit">より多くのことができますが、Wi-Fi と初回の設定が必要です。ユーザー補助の機能すべてがより滑らかなタッチで使え、さらにキーボード ショートカット、スマホからパソコンへのコピー、回転、電源ボタン、配信中のスマホ画面オフに対応します。</string>
     <string name="wireless_not_set_up">未設定</string>
     <string name="wireless_ready">設定済み、配信と同時に開始</string>

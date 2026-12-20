@@ -15,7 +15,6 @@
     <string name="shortcut_low_bandwidth_long">Трансляція (для слабкої мережі)</string>
 
     <!-- Main screen -->
-    <string name="tagline">Voilà, ваш екран усюди.</string>
     <string name="theme">Тема</string>
     <string name="theme_system">Як у системі</string>
     <string name="theme_light">Світла</string>
@@ -24,39 +23,24 @@
     <string name="theme_contrast">Висока контрастність</string>
     <string name="theme_you">Material You</string>
     <string name="status_label">СТАН</string>
-    <string name="status_live">● В ЕФІРІ</string>
     <string name="status_stopped">○ ЗУПИНЕНО</string>
-    <string name="status_paused">❚❚ ПАУЗА</string>
-    <string name="url_label">ВІДКРИТИ В БРАУЗЕРІ</string>
-    <string name="url_hint">Торкніться, щоб поділитися  /  Утримуйте, щоб відкрити в браузері</string>
     <string name="vpn_warning">VPN увімкнено: пристрої в локальній мережі можуть бути заблоковані; у такому разі додайте Miroir до винятків VPN-застосунку</string>
-    <string name="select_ip_desc">Вибрати IP-адресу</string>
-    <string name="show_qr_desc">Показати QR-код</string>
     <string name="section_picture">Зображення</string>
     <string name="section_sound">Звук</string>
     <string name="section_access">Хто може дивитися</string>
     <string name="section_control">Віддалене керування</string>
     <string name="section_network">Мережа</string>
-    <string name="section_other">Інше</string>
     <string name="sound_off">Вимк.</string>
     <string name="start_streaming">Почати трансляцію</string>
     <string name="stop_streaming">Зупинити трансляцію</string>
     <string name="pause">Пауза</string>
     <string name="resume">Продовжити</string>
-    <string name="presets">ПРОФІЛІ</string>
     <string name="preset_presentation">Презентація</string>
     <string name="preset_gaming">Ігри</string>
     <string name="preset_dashboard">Панель</string>
     <string name="preset_low_bw">Економія</string>
 
     <!-- Authentication -->
-    <string name="auth_label">ВХІД</string>
-    <string name="auth_hint">Типово вимкнено: дивитися може будь-хто в мережі</string>
-    <string-array name="auth_mode_labels">
-        <item>Немає</item>
-        <item>PIN-код</item>
-        <item>Basic Auth</item>
-    </string-array>
     <string name="pin_label">PIN-код</string>
     <string name="regenerate">Новий</string>
     <string name="username_label">Імʼя користувача</string>
@@ -67,7 +51,6 @@
     <string name="frame_rate_label">Плавність</string>
     <string name="fps_value">%1$d к/с</string>
     <string name="resolution_label">Чіткість</string>
-    <string name="resolution_custom">Свій</string>
     <string name="width">Ширина</string>
     <string name="height">Висота</string>
     <string name="resolution_custom_hint">Точний розмір у пікселях для іншого співвідношення сторін. Решту заповнять чорні смуги.</string>
@@ -255,12 +238,6 @@
     <string name="login_blocked">Забагато неправильних PIN-кодів. Спробуйте ще раз через %1$d хв.</string>
 
     <!-- Remote control -->
-    <string-array name="control_mode_labels">
-        <item>Ні</item>
-        <item>Питати щоразу</item>
-        <item>Без обмежень</item>
-    </string-array>
-    <string name="control_hint">Дозволити глядачам натискати й друкувати на цьому телефоні</string>
     <string name="control_turn_on">Увімкнути</string>
     <string name="control_http_note">Увімкніть HTTPS, щоб захистити його</string>
     <string name="control_why">Miroir використовує його для дій глядача на сторінці та щоб знайти активне текстове поле. Нічого не збирається.\n\nНа наступному екрані відкрийте Miroir і увімкніть його.</string>
@@ -296,13 +273,9 @@
     <string name="viewer_volume_down">Тихіше</string>
     <string name="viewer_keyboard">Клавіатура</string>
     <string name="viewer_typing">Просто друкуйте: текст вводиться на телефоні. Спочатку клацніть там текстове поле.</string>
-    <string name="control_either">Увімкніть щось одне. Кожен спосіб працює сам по собі.</string>
-    <string name="control_one">Достатньо одного. Другий необов\'язковий.</string>
-    <string name="control_both">Налаштовано обидва. Введення в текстові поля йде через спеціальні можливості, усе інше через налагодження через Wi-Fi. Якщо один спосіб зупиниться, його замінить інший.</string>
     <string name="control_on">Увімкнено</string>
     <string name="control_off">Вимкнено</string>
     <string name="control_accessibility">Спеціальні можливості</string>
-    <string name="control_accessibility_benefit">Найпростіше ввімкнути, працює в будь-якій мережі й залишається після перезавантаження. Дотики, свайпи, прокручування, введення будь-яких символів, Назад, Головний екран, Нещодавні, сповіщення та гучність.</string>
     <string name="control_wireless_benefit">Уміє більше, але потребує Wi-Fi та одноразового налаштування. Усе те саме, що й спеціальні можливості, з плавнішим дотиком, а також комбінації клавіш, копіювання з телефона на комп\'ютер, поворот, кнопка живлення та вимкнення екрана телефона під час трансляції.</string>
     <string name="wireless_not_set_up">Не налаштовано</string>
     <string name="wireless_ready">Налаштовано, запускається з трансляцією</string>

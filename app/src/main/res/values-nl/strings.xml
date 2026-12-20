@@ -15,7 +15,6 @@
     <string name="shortcut_low_bandwidth_long">Uitzenden (weinig bandbreedte)</string>
 
     <!-- Main screen -->
-    <string name="tagline">Voilà, je scherm is overal.</string>
     <string name="theme">Thema</string>
     <string name="theme_system">Systeem volgen</string>
     <string name="theme_light">Licht</string>
@@ -24,39 +23,24 @@
     <string name="theme_contrast">Hoog contrast</string>
     <string name="theme_you">Material You</string>
     <string name="status_label">STATUS</string>
-    <string name="status_live">● LIVE</string>
     <string name="status_stopped">○ GESTOPT</string>
-    <string name="status_paused">❚❚ GEPAUZEERD</string>
-    <string name="url_label">OPENEN IN BROWSER</string>
-    <string name="url_hint">Tik om te delen  /  Houd vast om in de browser te openen</string>
     <string name="vpn_warning">VPN actief: apparaten in je lokale netwerk worden mogelijk geblokkeerd; zonder Miroir dan uit in je VPN-app</string>
-    <string name="select_ip_desc">IP-adres kiezen</string>
-    <string name="show_qr_desc">QR-code tonen</string>
     <string name="section_picture">Beeld</string>
     <string name="section_sound">Geluid</string>
     <string name="section_access">Wie mag kijken</string>
     <string name="section_control">Afstandsbediening</string>
     <string name="section_network">Netwerk</string>
-    <string name="section_other">Overig</string>
     <string name="sound_off">Uit</string>
     <string name="start_streaming">Uitzending starten</string>
     <string name="stop_streaming">Uitzending stoppen</string>
     <string name="pause">Pauzeren</string>
     <string name="resume">Hervatten</string>
-    <string name="presets">PROFIELEN</string>
     <string name="preset_presentation">Presentatie</string>
     <string name="preset_gaming">Gamen</string>
     <string name="preset_dashboard">Dashboard</string>
     <string name="preset_low_bw">Zuinig</string>
 
     <!-- Authentication -->
-    <string name="auth_label">AANMELDEN</string>
-    <string name="auth_hint">Standaard uit: iedereen op het netwerk kan meekijken</string>
-    <string-array name="auth_mode_labels">
-        <item>Geen</item>
-        <item>Pincode</item>
-        <item>Basic Auth</item>
-    </string-array>
     <string name="pin_label">Pincode</string>
     <string name="regenerate">Opnieuw maken</string>
     <string name="username_label">Gebruikersnaam</string>
@@ -67,7 +51,6 @@
     <string name="frame_rate_label">Vloeiendheid</string>
     <string name="fps_value">%1$d fps</string>
     <string name="resolution_label">Scherpte</string>
-    <string name="resolution_custom">Eigen</string>
     <string name="width">Breedte</string>
     <string name="height">Hoogte</string>
     <string name="resolution_custom_hint">Exact formaat in pixels, voor een andere beeldverhouding. Zwarte balken vullen de rest.</string>
@@ -253,12 +236,6 @@
     <string name="login_blocked">Te veel onjuiste pincodes. Probeer het over %1$d min. opnieuw.</string>
 
     <!-- Remote control -->
-    <string-array name="control_mode_labels">
-        <item>Geen</item>
-        <item>Elke keer vragen</item>
-        <item>Onbeperkt</item>
-    </string-array>
-    <string name="control_hint">Laat kijkers tikken en typen op deze telefoon</string>
     <string name="control_turn_on">Inschakelen</string>
     <string name="control_http_note">Zet HTTPS aan om het te beschermen</string>
     <string name="control_why">Miroir gebruikt die voor wat een kijker op de pagina doet en om het actieve tekstveld te vinden. Er wordt niets verzameld.\n\nOpen Miroir in het volgende scherm en zet het aan.</string>
@@ -294,13 +271,9 @@
     <string name="viewer_volume_down">Volume omlaag</string>
     <string name="viewer_keyboard">Toetsenbord</string>
     <string name="viewer_typing">Typ gewoon: je toetsenbord schrijft op de telefoon. Klik daar eerst op een tekstveld.</string>
-    <string name="control_either">Zet een van deze aan. Elk werkt op zichzelf.</string>
-    <string name="control_one">Eén is genoeg. De andere is optioneel.</string>
-    <string name="control_both">Beide zijn ingesteld. Typen in tekstvelden gaat via toegankelijkheid, al het andere via draadloze foutopsporing. Stopt de ene, dan neemt de andere het over.</string>
     <string name="control_on">Aan</string>
     <string name="control_off">Uit</string>
     <string name="control_accessibility">Toegankelijkheid</string>
-    <string name="control_accessibility_benefit">Het eenvoudigst aan te zetten, werkt op elk netwerk en blijft aan na opnieuw opstarten. Tikken, vegen, scrollen, elk teken typen, Terug, Startscherm, Recent, meldingen en volume.</string>
     <string name="control_wireless_benefit">Kan meer, maar heeft wifi en een eenmalige instelling nodig. Alles wat toegankelijkheid doet met vloeiender aanraken, plus sneltoetsen, kopiëren van de telefoon naar de computer, draaien, de aan/uit-knop en het telefoonscherm uit tijdens het streamen.</string>
     <string name="wireless_not_set_up">Niet ingesteld</string>
     <string name="wireless_ready">Ingesteld, start met de stream</string>

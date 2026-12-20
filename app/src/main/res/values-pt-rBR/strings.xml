@@ -15,7 +15,6 @@
     <string name="shortcut_low_bandwidth_long">Transmitir (pouca banda)</string>
 
     <!-- Main screen -->
-    <string name="tagline">Voilà, sua tela está em todo lugar.</string>
     <string name="theme">Tema</string>
     <string name="theme_system">Igual ao sistema</string>
     <string name="theme_light">Claro</string>
@@ -24,39 +23,24 @@
     <string name="theme_contrast">Alto contraste</string>
     <string name="theme_you">Material You</string>
     <string name="status_label">STATUS</string>
-    <string name="status_live">● AO VIVO</string>
     <string name="status_stopped">○ PARADO</string>
-    <string name="status_paused">❚❚ PAUSADO</string>
-    <string name="url_label">ABRIR NO NAVEGADOR</string>
-    <string name="url_hint">Toque para compartilhar  /  Toque e segure para abrir no navegador</string>
     <string name="vpn_warning">VPN ativa: aparelhos da rede local podem estar bloqueados; se estiverem, exclua o Miroir no app da VPN</string>
-    <string name="select_ip_desc">Escolher endereço IP</string>
-    <string name="show_qr_desc">Mostrar QR code</string>
     <string name="section_picture">Imagem</string>
     <string name="section_sound">Som</string>
     <string name="section_access">Quem pode assistir</string>
     <string name="section_control">Controle remoto</string>
     <string name="section_network">Rede</string>
-    <string name="section_other">Outros</string>
     <string name="sound_off">Desativado</string>
     <string name="start_streaming">Começar a transmitir</string>
     <string name="stop_streaming">Parar de transmitir</string>
     <string name="pause">Pausar</string>
     <string name="resume">Retomar</string>
-    <string name="presets">PERFIS</string>
     <string name="preset_presentation">Apresentação</string>
     <string name="preset_gaming">Jogos</string>
     <string name="preset_dashboard">Painel</string>
     <string name="preset_low_bw">Economia</string>
 
     <!-- Authentication -->
-    <string name="auth_label">AUTENTICAÇÃO</string>
-    <string name="auth_hint">Desativada por padrão: qualquer pessoa na rede pode assistir</string>
-    <string-array name="auth_mode_labels">
-        <item>Nenhuma</item>
-        <item>PIN</item>
-        <item>Basic Auth</item>
-    </string-array>
     <string name="pin_label">PIN</string>
     <string name="regenerate">Gerar outro</string>
     <string name="username_label">Usuário</string>
@@ -67,7 +51,6 @@
     <string name="frame_rate_label">Fluidez</string>
     <string name="fps_value">%1$d fps</string>
     <string name="resolution_label">Nitidez</string>
-    <string name="resolution_custom">Outro</string>
     <string name="width">Largura</string>
     <string name="height">Altura</string>
     <string name="resolution_custom_hint">Tamanho exato em pixels, para outra proporção. Barras pretas preenchem o resto.</string>
@@ -254,12 +237,6 @@
     <string name="login_blocked">Muitos PINs incorretos. Tente de novo em %1$d min.</string>
 
     <!-- Remote control -->
-    <string-array name="control_mode_labels">
-        <item>Nenhum</item>
-        <item>Perguntar toda vez</item>
-        <item>Ilimitado</item>
-    </string-array>
-    <string name="control_hint">Permitir que espectadores toquem e digitem neste celular</string>
     <string name="control_turn_on">Ativar</string>
     <string name="control_http_note">Ative o HTTPS para protegê-lo</string>
     <string name="control_why">O Miroir a usa para o que um espectador faz na página e para achar o campo de texto em uso. Nada é coletado.\n\nNa próxima tela, abra o Miroir e ative.</string>
@@ -295,13 +272,9 @@
     <string name="viewer_volume_down">Diminuir volume</string>
     <string name="viewer_keyboard">Teclado</string>
     <string name="viewer_typing">É só digitar: seu teclado escreve no telefone. Clique antes em um campo de texto.</string>
-    <string name="control_either">Ative um destes. Cada um funciona sozinho.</string>
-    <string name="control_one">Um basta. O outro é opcional.</string>
-    <string name="control_both">Os dois estão configurados. Digitar em campos de texto usa a acessibilidade e todo o resto usa a depuração por Wi-Fi. Se um parar, o outro assume.</string>
     <string name="control_on">Ativado</string>
     <string name="control_off">Desativado</string>
     <string name="control_accessibility">Acessibilidade</string>
-    <string name="control_accessibility_benefit">O mais simples de ativar, funciona em qualquer rede e continua ativo após reiniciar. Tocar, deslizar, rolar, digitar qualquer caractere, Voltar, Início, Recentes, notificações e volume.</string>
     <string name="control_wireless_benefit">Faz mais, mas precisa de Wi-Fi e de uma configuração única. Tudo o que a acessibilidade faz com toque mais suave, além de atalhos de teclado, copiar do celular para o computador, girar, botão liga/desliga e desligar a tela do celular durante a transmissão.</string>
     <string name="wireless_not_set_up">Não configurado</string>
     <string name="wireless_ready">Configurado, inicia com a transmissão</string>
