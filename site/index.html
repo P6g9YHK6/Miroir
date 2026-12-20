@@ -37,7 +37,7 @@
           <a class="button" href="https://f-droid.org/packages/com.miroir/">Get it on F-Droid</a>
           <a class="button plain" href="https://github.com/P6g9YHK6/Miroir/releases/latest">Download the APK</a>
         </p>
-        <p class="small">Version {{VERSION}}, for Android 6 and newer. Free and open source.</p>
+        <p class="small">Version <span class="version">{{VERSION}}</span>, for Android 6 and newer. Free and open source.</p>
       </div>
     </div>
     <div class="stage">
@@ -120,8 +120,8 @@
   <section class="end">
     <div class="wrap">
       <div>
-        <h2>New in {{VERSION}}</h2>
-        <ul>
+        <h2>New in <span class="version">{{VERSION}}</span></h2>
+        <ul id="changes">
 {{CHANGES}}
         </ul>
         <p><a href="https://github.com/P6g9YHK6/Miroir/releases">All releases</a></p>
@@ -142,5 +142,6 @@
   </section>
 </main>
 <script src="mist.js"></script>
+<script src="latest.js"></script>
 </body>
 </html>

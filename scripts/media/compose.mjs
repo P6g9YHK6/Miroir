@@ -9,6 +9,7 @@ import {appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSyn
 import {resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {openChrome} from './chrome.mjs';
+import {execFileSync} from 'node:child_process';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const raw = resolve(process.argv[2] || root + 'build/media/raw');
@@ -81,11 +82,15 @@ try {
 } finally { await browser.close(); }
 copyFileSync(repo + '/graphics/social-preview.png', site + '/media/social.png');
 
-// The site says which version it shows, and what that one changed
-const gradle = readFileSync(root + 'app/build.gradle', 'utf8');
+// The site names the newest release, not the version being worked on, and what that one changed.
+// latest.js keeps it right between two builds of the site.
+const git = (...args) => execFileSync('git', ['-C', root, ...args], {encoding: 'utf8'}).trim();
+const tag = git('tag', '--list', 'v*', '--sort=-v:refname').split('\n')[0];
+const at = path => tag ? git('show', `${tag}:${path}`) : readFileSync(root + path, 'utf8');
+const gradle = at('app/build.gradle');
 const code = gradle.match(/versionCode (\d+)/)[1], version = gradle.match(/versionName "([^"]+)"/)[1];
 const escape = s => s.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
-const changes = readFileSync(`${root}fastlane/metadata/android/en-US/changelogs/${code}.txt`, 'utf8').trim().split('\n')
+const changes = at(`fastlane/metadata/android/en-US/changelogs/${code}.txt`).trim().split('\n')
   .map(line => line.replace(/^•\s*/, '').trim()).filter(Boolean).map(line => `<li>${escape(line)}</li>`).join('\n');
 const page = readFileSync(site + '/index.html', 'utf8').replaceAll('{{VERSION}}', version).replace('{{CHANGES}}', changes);
 if (page.includes('{{')) throw new Error('index.html has a placeholder nothing fills in');

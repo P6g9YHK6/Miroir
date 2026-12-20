@@ -40,6 +40,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # The site names the newest release tag
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6
