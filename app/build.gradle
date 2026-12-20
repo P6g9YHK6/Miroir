@@ -86,6 +86,8 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            // Stripped only where the NDK is installed, which would break reproducible builds
+            keepDebugSymbols += "**/*.so"
         }
     }
 
