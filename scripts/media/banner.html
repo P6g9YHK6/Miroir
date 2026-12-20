@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Banner</title>
+<!-- The README, store and social banners: ?kind=hero|feature|social&raw=<directory of the screenshots> -->
+<style>
+@font-face{font-family:Bricolage;src:url(../../site/fonts/bricolage.woff2);font-weight:200 800}
+*{box-sizing:border-box;margin:0}
+/* Everything is sized in u, 1% of the width */
+body{--u:1vw;height:100vh;overflow:hidden;position:relative;background:#e6f1f6;color:#082f4a;font-family:Bricolage,sans-serif}
+.water{position:absolute;left:0;right:0;bottom:0;height:var(--shore);background:linear-gradient(#0c6aba,#083c63)}
+.copy{position:absolute;left:calc(5*var(--u));top:var(--top);width:calc(35*var(--u))}
+.brand{display:flex;align-items:center;gap:calc(1.2*var(--u));font-weight:700;font-size:calc(3.1*var(--u));letter-spacing:-.02em}
+.brand img{width:calc(5.2*var(--u));border-radius:23%}
+h1{margin-top:calc(2.6*var(--u));font-size:calc(5.1*var(--u));line-height:1;letter-spacing:-.035em;font-weight:750;text-wrap:balance}
+p{margin-top:calc(1.8*var(--u));font-size:calc(1.75*var(--u));line-height:1.35;color:#2b546d;width:calc(22*var(--u))}
+.set{position:absolute;left:0;right:0;bottom:var(--shore)}
+.browser,.phone{position:absolute;bottom:0;-webkit-box-reflect:below 0 linear-gradient(transparent 55%,rgba(0,0,0,.42))}
+.browser{right:calc(4*var(--u));width:calc(52*var(--u));border-radius:calc(1*var(--u)) calc(1*var(--u)) 0 0;overflow:hidden;background:#0d1d28}
+.bar{height:calc(3*var(--u));display:flex;align-items:center;justify-content:center;color:#b9d3e0;font-size:calc(1.25*var(--u))}
+.browser img{display:block;width:100%}
+.phone{right:calc(44*var(--u));width:calc(25*var(--u));padding:calc(.65*var(--u));border-radius:calc(2.2*var(--u));background:#06202f;box-shadow:0 0 0 calc(.12*var(--u)) #5f8ba3}
+.phone img{display:block;width:100%;border-radius:calc(1.6*var(--u))}
+.hero{--shore:21vh;--top:11vh}
+.social,.feature{--shore:17vh;--top:10vh}
+.social p,.feature p{display:none}
+.social h1,.feature h1{font-size:calc(4.6*var(--u));margin-top:calc(2*var(--u))}
+.social .browser,.feature .browser{width:calc(50*var(--u))}
+.social .phone,.feature .phone{width:calc(23*var(--u));right:calc(44*var(--u))}
+</style>
+<body>
+<div class="water"></div>
+<div class="copy">
+  <div class="brand"><img src="../../graphics/icon.svg" alt="">Miroir</div>
+  <h1>Your phone’s screen, in any browser</h1>
+  <p>Over your own Wi-Fi. Nothing to install on the other side.</p>
+</div>
+<div class="set">
+  <div class="browser"><div class="bar">miroir.local:8080</div><img data-shot="viewer"></div>
+  <div class="phone"><img data-shot="phone-lake"></div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+document.body.className = q.get('kind');
+for (const i of document.querySelectorAll('[data-shot]')) i.src = q.get('raw') + '/' + i.dataset.shot + '.png';
+</script>

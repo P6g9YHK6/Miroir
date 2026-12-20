@@ -1,0 +1,11 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lake</title>
+<style>
+html,body{margin:0;height:100%;background:#2f7fb8;overflow:hidden}
+img{display:block;width:100vw;height:100vh;object-fit:cover}
+/* Something always moves, so the stream runs at its normal frame rate */
+i{position:fixed;left:30vw;top:61vh;width:14vw;height:3px;border-radius:2px;background:#fff8;animation:drift 4s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translateX(24vw)}}
+</style>
+<img src="/lake.svg" onclick="document.documentElement.requestFullscreen()"><i></i>

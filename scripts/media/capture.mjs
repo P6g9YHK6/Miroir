@@ -1,0 +1,189 @@
+// Takes the screenshots used by the README, the store listing and the site: the app on an emulator,
+// and the viewer page in Chrome while that emulator really streams to it.
+//
+//   node scripts/media/capture.mjs app-release.apk [output directory, build/media/raw by default]
+//   ONLY=viewer node scripts/media/capture.mjs ...     just one part: app, viewer or dark
+//
+// It wipes Miroir's settings, so it only runs on an emulator, one with root (a google_apis image).
+// With several devices connected, set ANDROID_SERIAL.
+import {execFileSync} from 'node:child_process';
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {openChrome, sleep} from './chrome.mjs';
+
+const [apk, out = 'build/media/raw'] = process.argv.slice(2);
+if (!apk) { console.error('usage: capture.mjs <signed release apk> [output directory]'); process.exit(2); }
+const PKG = 'com.miroir', PIN = '284617', LOCAL = 18090, SCENE = 18091;
+const wants = part => !process.env.ONLY || process.env.ONLY === part;
+const here = path => new URL(path, import.meta.url);
+
+const adb = (...args) => execFileSync('adb', args, {maxBuffer: 1 << 28, timeout: 60000, stdio: ['pipe', 'pipe', 'pipe']});
+const shell = command => adb('shell', command).toString().trim();
+if (shell('getprop ro.kernel.qemu') !== '1' && shell('getprop ro.boot.qemu') !== '1')
+  throw new Error('this is not an emulator, and it would lose its Miroir settings');
+
+mkdirSync(out, {recursive: true});
+const shot = name => { writeFileSync(`${out}/${name}.png`, adb('exec-out', 'screencap', '-p')); console.log(`     ${out}/${name}.png`); };
+
+// Where a view is on the screen, or null: by its id in the app, and the text in it if there are several
+function find(id, text = '') {
+  for (let i = 0; i < 4; i++) {
+    try { shell('uiautomator dump /sdcard/ui.xml'); break; } catch { /* the screen was still moving */ }
+  }
+  const node = shell('cat /sdcard/ui.xml').match(/<node[^>]*>/g)?.find(n => n.includes(`resource-id="${PKG}:id/${id}"`) && n.match(/ text="([^"]*)"/)[1].includes(text));
+  return node ? node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number) : null;
+}
+async function tap(id, text) {
+  const b = find(id, text);
+  if (!b) throw new Error(id + " isn't on screen");
+  shell(`input tap ${(b[0] + b[2]) >> 1} ${(b[1] + b[3]) >> 1}`);
+  await sleep(700);
+}
+// Shows the stream's name instead of the emulator's made-up address
+async function pickLocalName() {
+  await tap('btn_ip_dropdown');
+  await tap('tv_ip_url', 'miroir');
+}
+// Scrolls until the view sits near the top of the settings
+async function bringUp(id) {
+  for (let i = 0, before; i < 5; i++) {
+    const b = find(id);
+    // Near the top, or as far as it goes
+    if (b && (b[1] < 450 || b[1] === before)) return;
+    before = b && b[1];
+    shell(`input swipe 540 1900 540 ${b ? Math.max(500, 1900 - (b[1] - 230)) : 900} 900`);
+    await sleep(500);
+  }
+}
+async function settings(theme, control = 'REQUEST') {
+  shell(`am force-stop ${PKG}`);
+  const xml = `<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map><string name="theme">${theme}</string><string name="auth_mode">PIN</string><string name="pin">${PIN}</string>
+<string name="control">${control}</string><int name="quality" value="95" />
+<int name="max_width" value="1920" /><int name="max_height" value="1080" /></map>`;
+  const dir = `/data/data/${PKG}/shared_prefs`;
+  const owner = shell(`stat -c %u:%g /data/data/${PKG}`);
+  execFileSync('adb', ['shell', `mkdir -p ${dir} && cat > ${dir}/miroir_settings.xml && chown -R ${owner} ${dir} && restorecon -R ${dir} 2>/dev/null`], {input: xml, stdio: ['pipe', 'ignore', 'inherit']});
+}
+async function start(action = '') {
+  shell(`am start -W -n ${PKG}/.MainActivity ${action}`);
+  await sleep(1500);
+}
+async function stream(theme, control) {
+  await settings(theme, control);
+  await start('-a com.miroir.START_STREAM');
+  // Not earlier: stopping an app also turns its accessibility service off
+  shell(`settings put secure enabled_accessibility_services ${PKG}/com.miroir.AccessibilityInput; settings put secure accessibility_enabled 1`);
+  for (let i = 0; i < 60; i++) {
+    const ok = await fetch(`http://127.0.0.1:${LOCAL}/ping?pin=${PIN}`, {signal: AbortSignal.timeout(2000)}).then(r => r.ok, () => false);
+    if (ok) return sleep(1500);
+    await sleep(500);
+  }
+  throw new Error('the stream did not start');
+}
+
+// ---- The phone ----
+
+adb('root'); adb('wait-for-device');
+adb('install', '-r', '-g', apk);
+shell(`pm clear ${PKG}`);
+shell(`pm grant ${PKG} android.permission.RECORD_AUDIO; pm grant ${PKG} android.permission.POST_NOTIFICATIONS; appops set ${PKG} PROJECT_MEDIA allow`);
+shell('settings put system accelerometer_rotation 0; wm user-rotation lock 0; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
+// Noon, full battery and no notifications, whatever the emulator is up to
+shell('settings put global sysui_demo_allowed 1; settings put secure immersive_mode_confirmations confirmed');
+for (const c of ['enter', 'clock -e hhmm 1200', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'network -e mobile hide', 'notifications -e visible false'])
+  shell('am broadcast -a com.android.systemui.demo -e command ' + c);
+adb('forward', `tcp:${LOCAL}`, 'tcp:8080');
+
+// What the phone shows while it streams: a full-screen picture in its browser, without Chrome's welcome
+const scene = createServer((req, res) => {
+  const lake = req.url === '/lake.svg';
+  res.writeHead(200, {'Content-Type': lake ? 'image/svg+xml' : 'text/html; charset=utf-8'});
+  res.end(readFileSync(lake ? here('../../site/lake.svg') : here('demo.html')));
+}).listen(SCENE, '127.0.0.1');
+adb('reverse', `tcp:${SCENE}`, `tcp:${SCENE}`);
+shell("echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome");
+shell('pm clear com.android.chrome; pm grant com.android.chrome android.permission.POST_NOTIFICATIONS');
+
+let browser;
+try {
+  browser = await openChrome();
+  if (wants('app')) {
+    console.log('The app');
+    await settings('light');
+    await start();
+    shot('app-home');
+    await stream('light');
+    const watching = await browser.open(`http://127.0.0.1:${LOCAL}/?pin=${PIN}`, 1280, 800);
+    await pickLocalName();
+    shot('app-live');
+    await tap('btn_qr_code');
+    shot('app-qr');
+    await tap('btn_qr_close');
+    await tap('header_access');
+    await tap('header_picture');
+    await bringUp('header_picture');
+    shot('app-picture');
+    await tap('header_picture');
+    await bringUp('header_control');
+    await tap('header_control');
+    await bringUp('header_control');
+    shot('app-control');
+    await watching.close();
+  }
+
+  if (wants('viewer')) {
+    console.log('The viewer page');
+    await stream('light', 'UNLIMITED');
+    shell(`am start -W -a android.intent.action.VIEW -d http://localhost:${SCENE}/ com.android.chrome`);
+    await sleep(4000);
+    shell('input tap 540 1200');
+    const viewer = `http://127.0.0.1:${LOCAL}/`;
+    const login = await browser.open(viewer, 1280, 800, 2);
+    await login.until('document.querySelector("input[name=pin]")');
+    await login.save(`${out}/viewer-login.png`);
+    await login.close();
+    // Chrome explains how to leave full screen for a few seconds
+    await sleep(5000);
+
+    const page = await browser.open(viewer + '?pin=' + PIN, 1280, 800, 2);
+    const quiet = () => page.until('!toastEl.classList.contains("show")', 15000);
+    await page.until('typeof live!=="undefined"&&live&&img.naturalHeight>img.naturalWidth');
+    await page.until('ctl.offered');
+    await page.js('btnCtl.click()');
+    await page.until('ctl.state==="on"', 5000);
+    // The hint about typing over HTTP goes away by itself
+    await quiet();
+    await page.hover(1200, 60);
+    await sleep(400);
+    await page.save(`${out}/viewer-control.png`);
+    await page.js('btnCtl.click()');
+
+    shell('wm user-rotation lock 1');
+    await page.until('img.naturalWidth>img.naturalHeight');
+    // Turning the phone brings Chrome's hint back
+    await sleep(7000);
+    await quiet();
+    shot('phone-lake');
+    await page.hover(640, 300);
+    await page.hover(660, 320);
+    await sleep(500);
+    await page.save(`${out}/viewer.png`);
+    await page.close();
+    shell('wm user-rotation lock 0');
+  }
+
+  if (wants('dark')) {
+    console.log('The dark theme');
+    await stream('dark');
+    const watching = await browser.open(`http://127.0.0.1:${LOCAL}/?pin=${PIN}`, 1280, 800);
+    await pickLocalName();
+    shot('app-dark');
+    await watching.close();
+  }
+} finally {
+  if (browser) await browser.close();
+  scene.close();
+  shell(`am force-stop ${PKG}; am broadcast -a com.android.systemui.demo -e command exit; wm user-rotation free`);
+  shell('settings delete secure enabled_accessibility_services');
+}
