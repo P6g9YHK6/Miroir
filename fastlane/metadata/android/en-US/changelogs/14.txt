@@ -1,0 +1,1 @@
+• Fixed a freeze or crash when stopping the stream while a viewer had a slow or lost connection
