@@ -582,25 +582,38 @@
                                             android:text="@string/cert_import"/>
                                     </LinearLayout>
                                 </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+
+                    <!-- Hidden on Android 6, which can't be controlled -->
+                    <androidx.cardview.widget.CardView android:id="@+id/section_control" style="@style/Card">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <LinearLayout android:id="@+id/header_control" style="@style/SectionHeader">
+                                <TextView style="@style/SectionTitle" android:text="@string/section_control"/>
+                                <TextView android:id="@+id/summary_control" style="@style/SectionSummary"/>
+                                <ImageView
+                                    android:id="@+id/arrow_control"
+                                    style="@style/SectionArrow"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_expand"/>
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/body_control" style="@style/SectionBody">
+                                <TextView style="@style/Hint" android:text="@string/control_hint"/>
+                                <Spinner
+                                    android:id="@+id/spinner_control"
+                                    style="@style/Picker"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginTop="4dp"/>
                                 <LinearLayout
-                                    android:id="@+id/layout_control"
+                                    android:id="@+id/control_sources"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:orientation="vertical">
-                                    <View style="@style/Divider"/>
-                                    <TextView style="@style/Label" android:text="@string/control_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/control_hint"/>
-                                    <Spinner
-                                        android:id="@+id/spinner_control"
-                                        style="@style/Picker"
-                                        android:layout_width="match_parent"
-                                        android:layout_marginTop="4dp"/>
-                                    <LinearLayout
-                                        android:id="@+id/control_sources"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:orientation="vertical"
-                                        android:visibility="gone">
+                                    android:orientation="vertical"
+                                    android:visibility="gone">
                                     <TextView
                                         android:id="@+id/tv_control_either"
                                         android:layout_width="match_parent"
@@ -650,14 +663,13 @@
                                         </LinearLayout>
                                         <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/control_wireless_benefit"/>
                                     </LinearLayout>
-                                    </LinearLayout>
-                                    <TextView
-                                        android:id="@+id/tv_control_http"
-                                        style="@style/Hint"
-                                        android:layout_marginTop="8dp"
-                                        android:text="@string/control_http_note"
-                                        android:visibility="gone"/>
                                 </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_control_http"
+                                    style="@style/Hint"
+                                    android:layout_marginTop="8dp"
+                                    android:text="@string/control_http_note"
+                                    android:visibility="gone"/>
                             </LinearLayout>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>

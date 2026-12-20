@@ -35,6 +35,7 @@
     <string name="section_picture">Изображение</string>
     <string name="section_sound">Звук</string>
     <string name="section_access">Доступ</string>
+    <string name="section_control">Удалённое управление</string>
     <string name="section_network">Сеть</string>
     <string name="sound_off">Выкл.</string>
     <string name="start_streaming">Начать трансляцию</string>
@@ -246,7 +247,6 @@
         <item>Спрашивать каждый раз</item>
         <item>Без ограничений</item>
     </string-array>
-    <string name="control_label">УДАЛЁННОЕ УПРАВЛЕНИЕ</string>
     <string name="control_hint">Разрешить зрителям нажимать и печатать на этом телефоне</string>
     <string name="control_turn_on">Включить</string>
     <string name="control_http_note">Без HTTPS всё, что зрители печатают и вставляют, передаётся без шифрования</string>
@@ -306,10 +306,10 @@
     <string name="setup_about">О телефоне</string>
     <string name="setup_step2_text">Подключитесь к Wi-Fi, затем включите Отладку по Wi-Fi в разделе Для разработчиков.</string>
     <string name="setup_developer">Для разработчиков</string>
-    <string name="setup_developer_first">Сначала включите параметры разработчика</string>
     <string name="setup_step3">Подключить Miroir</string>
     <string name="setup_step3_text">Нажмите Начать подключение, откройте Отладку по Wi-Fi и нажмите Подключить устройство с помощью кода подключения. Не закрывайте это окно и введите код в уведомлении Miroir.</string>
     <string name="setup_pair">Начать подключение</string>
+    <string name="setup_paired">Подключено</string>
     <string name="setup_auto">Включать отладку по Wi-Fi при необходимости</string>
     <string name="setup_auto_hint">Необязательно. Miroir сможет снова включить её в начале трансляции, например после перезагрузки.</string>
     <string name="setup_remove">Удалить из Miroir</string>
@@ -330,13 +330,13 @@
     <string name="viewer_power_confirm">Это заблокирует телефон и может завершить трансляцию. Нажмите ещё раз, чтобы продолжить.</string>
     <string name="viewer_copied">Скопировано на телефоне</string>
     <string name="viewer_copy">Скопировать сюда</string>
-    <string name="viewer_why_disabled">Удалённое управление выключено. Чтобы им пользоваться, откройте Miroir на телефоне и в разделе Доступ выберите, кому разрешено управление.</string>
-    <string name="viewer_why_permission">Удалённое управление включено, но Android ещё не дал Miroir разрешение. На телефоне в разделе Доступ включите специальные возможности или отладку по Wi-Fi.</string>
+    <string name="viewer_why_disabled">Удалённое управление выключено. Чтобы им пользоваться, откройте Miroir на телефоне и в разделе «Удалённое управление» выберите, кому разрешено управление.</string>
+    <string name="viewer_why_permission">Удалённое управление включено, но Android ещё не дал Miroir разрешение. На телефоне в разделе «Удалённое управление» включите специальные возможности или отладку по Wi-Fi.</string>
     <string name="viewer_why_partial">Включены только специальные возможности, поэтому части функций нет: сочетания клавиш, копирование с телефона, поворот, питание и выключение экрана требуют отладки по Wi-Fi.</string>
     <string name="viewer_why_debugging_off">Удалённое управление включено, но отладка по Wi-Fi выключена в настройках Android на телефоне.</string>
     <string name="viewer_why_connecting">Miroir ещё подключается к отладке по Wi-Fi на телефоне. Повторите через несколько секунд.</string>
     <string name="viewer_why_not_found">Удалённое управление включено, но Miroir не может подключиться к отладке по Wi-Fi на телефоне. Проверьте Wi-Fi телефона.</string>
-    <string name="viewer_why_unpaired">Удалённое управление включено, но Android больше не узнаёт Miroir. Подключите его заново на телефоне в разделе Доступ.</string>
+    <string name="viewer_why_unpaired">Удалённое управление включено, но Android больше не узнаёт Miroir. Подключите его заново на телефоне в разделе «Удалённое управление».</string>
     <string name="viewer_why_unsupported">Для удалённого управления на телефоне нужен Android 7 или новее.</string>
     <string name="viewer_why_framed">Откройте эту страницу в отдельной вкладке, чтобы управлять телефоном.</string>
     <string name="viewer_why_paused">Трансляция на паузе. Управлять телефоном можно будет, когда она продолжится.</string>

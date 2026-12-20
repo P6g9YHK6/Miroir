@@ -1189,7 +1189,7 @@ public class MainActivity extends AppCompatActivity {
         btnAccessibility     = findViewById(R.id.btn_accessibility);
         btnWireless          = findViewById(R.id.btn_wireless);
         boolean supported = getResources().getBoolean(R.bool.control_supported);
-        findViewById(R.id.layout_control).setVisibility(supported ? View.VISIBLE : View.GONE);
+        findViewById(R.id.section_control).setVisibility(supported ? View.VISIBLE : View.GONE);
         controlRights = supported ? ControlSession.Rights.parse(settings.getString(Settings.KEY_CONTROL, null))
             : ControlSession.Rights.NONE;
 
@@ -1230,6 +1230,8 @@ public class MainActivity extends AppCompatActivity {
         if (spinnerControl.getSelectedItemPosition() != controlRights.ordinal()) {
             spinnerControl.setSelection(controlRights.ordinal());
         }
+        layout.setSummary(AdaptiveLayout.CONTROL,
+            getResources().getStringArray(R.array.control_mode_labels)[controlRights.ordinal()]);
         boolean on = controlRights != ControlSession.Rights.NONE;
         controlSources.setVisibility(on ? View.VISIBLE : View.GONE);
         boolean accessibility = InputSources.accessibility() != null;

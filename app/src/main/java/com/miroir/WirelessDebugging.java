@@ -134,6 +134,19 @@ final class WirelessDebugging {
         }
     }
 
+    /**
+     * Android's debugging service, which runs while USB or wireless debugging is on. Android 17
+     * tells apps that both are off whatever the truth, but not this. Null if this is hidden too.
+     */
+    static Boolean isServiceRunning() {
+        try {
+            String s = (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class).invoke(null, "init.svc.adbd");
+            return s == null || s.isEmpty() ? null : s.equals("running");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
     static boolean canTurnOnDebugging(Context c) {
         return c.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED;
     }
@@ -170,15 +183,20 @@ final class WirelessDebugging {
         set(State.CONNECTING);
         State failed = State.NOT_FOUND;
         try {
-            if (!isDebuggingOn(app)) {
-                if (!mayTurnOn || !canTurnOnDebugging(app) || !new com.miroir.Settings(app).getBoolean(com.miroir.Settings.KEY_WIRELESS_AUTO, false)) throw new Failure(State.DEBUGGING_OFF);
+            if (!isDebuggingOn(app) && mayTurnOn && canTurnOnDebugging(app)
+                    && new com.miroir.Settings(app).getBoolean(com.miroir.Settings.KEY_WIRELESS_AUTO, false)) {
                 Settings.Global.putInt(app.getContentResolver(), ADB_WIFI, 1);
                 Thread.sleep(1500);
-                // Android refuses on a network the user hasn't allowed debugging on
-                if (!isDebuggingOn(app)) throw new Failure(State.DEBUGGING_OFF);
+            }
+            // Off, or Android refused on a network the user hasn't allowed debugging on. Android
+            // 17 always says off, so it's looked for unless it can't be there.
+            if (!isDebuggingOn(app)) {
+                failed = State.DEBUGGING_OFF;
+                if (Boolean.FALSE.equals(isServiceRunning())) throw new Failure(failed);
+                set(failed);
             }
             if (link == null) link = new Link(app, true);
-            if (!link.isConnected() && !link.connectTls(app, FIND_MS)) throw new Failure(State.NOT_FOUND);
+            if (!link.isConnected() && !link.connectTls(app, FIND_MS)) throw new Failure(failed);
             AdbStream s = link.openStream("exec:CLASSPATH=" + app.getApplicationInfo().sourceDir
                 + " app_process /system/bin " + ControlHelper.class.getName() + " 2>/dev/null");
             Remote r = new Remote(app, s);

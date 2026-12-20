@@ -35,6 +35,7 @@
     <string name="section_picture">Bild</string>
     <string name="section_sound">Ton</string>
     <string name="section_access">Zugriff</string>
+    <string name="section_control">Fernsteuerung</string>
     <string name="section_network">Netzwerk</string>
     <string name="sound_off">Aus</string>
     <string name="start_streaming">Übertragung starten</string>
@@ -244,7 +245,6 @@
         <item>Jedes Mal fragen</item>
         <item>Unbegrenzt</item>
     </string-array>
-    <string name="control_label">FERNSTEUERUNG</string>
     <string name="control_hint">Zuschauer dürfen auf diesem Handy tippen und schreiben</string>
     <string name="control_turn_on">Einschalten</string>
     <string name="control_http_note">Ohne HTTPS werden Eingaben und eingefügter Text unverschlüsselt übertragen</string>
@@ -304,10 +304,10 @@
     <string name="setup_about">Über das Telefon</string>
     <string name="setup_step2_text">Verbinde dich mit dem WLAN und schalte dann in den Entwickleroptionen Debugging über WLAN ein.</string>
     <string name="setup_developer">Entwickleroptionen</string>
-    <string name="setup_developer_first">Schalte zuerst die Entwickleroptionen ein</string>
     <string name="setup_step3">Miroir koppeln</string>
     <string name="setup_step3_text">Tippe auf Kopplung starten, öffne Debugging über WLAN und tippe auf Gerät über einen Kopplungscode koppeln. Lass das Fenster offen und gib den Code in der Benachrichtigung von Miroir ein.</string>
     <string name="setup_pair">Kopplung starten</string>
+    <string name="setup_paired">Gekoppelt</string>
     <string name="setup_auto">Debugging über WLAN bei Bedarf einschalten</string>
     <string name="setup_auto_hint">Optional. Miroir kann es beim Start einer Übertragung wieder einschalten, etwa nach einem Neustart.</string>
     <string name="setup_remove">Aus Miroir entfernen</string>
@@ -328,13 +328,13 @@
     <string name="viewer_power_confirm">Das sperrt das Handy und kann die Übertragung beenden. Klicke noch einmal, um es zu tun.</string>
     <string name="viewer_copied">Auf dem Handy kopiert</string>
     <string name="viewer_copy">Hierher kopieren</string>
-    <string name="viewer_why_disabled">Die Fernsteuerung ist ausgeschaltet. Öffne dafür Miroir auf dem Handy und wähle unter Zugriff, wer es steuern darf.</string>
-    <string name="viewer_why_permission">Die Fernsteuerung ist eingeschaltet, aber Android hat Miroir noch keine Berechtigung gegeben. Schalte auf dem Handy unter Zugriff Bedienungshilfen oder Debugging über WLAN ein.</string>
+    <string name="viewer_why_disabled">Die Fernsteuerung ist ausgeschaltet. Öffne dafür Miroir auf dem Handy und wähle unter Fernsteuerung, wer es steuern darf.</string>
+    <string name="viewer_why_permission">Die Fernsteuerung ist eingeschaltet, aber Android hat Miroir noch keine Berechtigung gegeben. Schalte auf dem Handy unter Fernsteuerung Bedienungshilfen oder Debugging über WLAN ein.</string>
     <string name="viewer_why_partial">Nur Bedienungshilfen sind aktiv, daher fehlen einige Funktionen: Tastenkürzel, Kopieren vom Handy, Drehen, Ein/Aus und Bildschirm aus brauchen Debugging über WLAN.</string>
     <string name="viewer_why_debugging_off">Die Fernsteuerung ist eingeschaltet, aber Debugging über WLAN ist in den Android-Einstellungen des Handys aus.</string>
     <string name="viewer_why_connecting">Miroir verbindet sich noch mit dem Debugging über WLAN des Handys. Versuche es in ein paar Sekunden erneut.</string>
     <string name="viewer_why_not_found">Die Fernsteuerung ist eingeschaltet, aber Miroir erreicht das Debugging über WLAN des Handys nicht. Prüfe das WLAN des Handys.</string>
-    <string name="viewer_why_unpaired">Die Fernsteuerung ist eingeschaltet, aber Android kennt Miroir nicht mehr. Kopple es auf dem Handy unter Zugriff erneut.</string>
+    <string name="viewer_why_unpaired">Die Fernsteuerung ist eingeschaltet, aber Android kennt Miroir nicht mehr. Kopple es auf dem Handy unter Fernsteuerung erneut.</string>
     <string name="viewer_why_unsupported">Die Fernsteuerung braucht Android 7 oder neuer auf dem Handy.</string>
     <string name="viewer_why_framed">Öffne diese Seite in einem eigenen Tab, um das Handy zu steuern.</string>
     <string name="viewer_why_paused">Die Übertragung ist pausiert. Du kannst das Handy steuern, sobald sie weiterläuft.</string>

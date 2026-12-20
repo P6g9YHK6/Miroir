@@ -35,6 +35,7 @@
     <string name="section_picture">Obraz</string>
     <string name="section_sound">Dźwięk</string>
     <string name="section_access">Dostęp</string>
+    <string name="section_control">Zdalne sterowanie</string>
     <string name="section_network">Sieć</string>
     <string name="sound_off">Wyłączony</string>
     <string name="start_streaming">Rozpocznij transmisję</string>
@@ -246,7 +247,6 @@
         <item>Pytaj za każdym razem</item>
         <item>Bez ograniczeń</item>
     </string-array>
-    <string name="control_label">ZDALNE STEROWANIE</string>
     <string name="control_hint">Pozwól widzom dotykać ekranu i pisać na tym telefonie</string>
     <string name="control_turn_on">Włącz</string>
     <string name="control_http_note">Bez HTTPS to, co widzowie piszą i wklejają, jest wysyłane bez szyfrowania</string>
@@ -306,10 +306,10 @@
     <string name="setup_about">Informacje o telefonie</string>
     <string name="setup_step2_text">Połącz się z Wi-Fi, a potem włącz Debugowanie bezprzewodowe w Opcjach programisty.</string>
     <string name="setup_developer">Opcje programisty</string>
-    <string name="setup_developer_first">Najpierw włącz Opcje programisty</string>
     <string name="setup_step3">Sparuj Miroir</string>
     <string name="setup_step3_text">Dotknij Rozpocznij parowanie, otwórz Debugowanie bezprzewodowe i dotknij Sparuj urządzenie za pomocą kodu parowania. Nie zamykaj tego okna i wpisz kod w powiadomieniu Miroira.</string>
     <string name="setup_pair">Rozpocznij parowanie</string>
+    <string name="setup_paired">Sparowano</string>
     <string name="setup_auto">Włączaj debugowanie bezprzewodowe, gdy potrzebne</string>
     <string name="setup_auto_hint">Opcjonalne. Pozwala Miroirowi włączyć je ponownie na początku transmisji, na przykład po restarcie.</string>
     <string name="setup_remove">Usuń z Miroira</string>
@@ -330,13 +330,13 @@
     <string name="viewer_power_confirm">To zablokuje telefon i może zakończyć transmisję. Kliknij jeszcze raz, aby to zrobić.</string>
     <string name="viewer_copied">Skopiowano na telefonie</string>
     <string name="viewer_copy">Kopiuj tutaj</string>
-    <string name="viewer_why_disabled">Zdalne sterowanie jest wyłączone. Aby go użyć, otwórz Miroir na telefonie i w sekcji Dostęp wybierz, kto może sterować.</string>
-    <string name="viewer_why_permission">Zdalne sterowanie jest włączone, ale Android nie dał jeszcze Miroirowi uprawnień. Na telefonie w sekcji Dostęp włącz ułatwienia dostępu lub debugowanie bezprzewodowe.</string>
+    <string name="viewer_why_disabled">Zdalne sterowanie jest wyłączone. Aby go użyć, otwórz Miroir na telefonie i w sekcji Zdalne sterowanie wybierz, kto może sterować.</string>
+    <string name="viewer_why_permission">Zdalne sterowanie jest włączone, ale Android nie dał jeszcze Miroirowi uprawnień. Na telefonie w sekcji Zdalne sterowanie włącz ułatwienia dostępu lub debugowanie bezprzewodowe.</string>
     <string name="viewer_why_partial">Włączone są tylko ułatwienia dostępu, więc brakuje części funkcji: skróty klawiszowe, kopiowanie z telefonu, obracanie, zasilanie i wyłączanie ekranu wymagają debugowania bezprzewodowego.</string>
     <string name="viewer_why_debugging_off">Zdalne sterowanie jest włączone, ale debugowanie bezprzewodowe jest wyłączone w ustawieniach Androida w telefonie.</string>
     <string name="viewer_why_connecting">Miroir wciąż łączy się z debugowaniem bezprzewodowym telefonu. Spróbuj ponownie za kilka sekund.</string>
     <string name="viewer_why_not_found">Zdalne sterowanie jest włączone, ale Miroir nie może połączyć się z debugowaniem bezprzewodowym telefonu. Sprawdź Wi-Fi w telefonie.</string>
-    <string name="viewer_why_unpaired">Zdalne sterowanie jest włączone, ale Android nie rozpoznaje już Miroira. Sparuj go ponownie na telefonie w sekcji Dostęp.</string>
+    <string name="viewer_why_unpaired">Zdalne sterowanie jest włączone, ale Android nie rozpoznaje już Miroira. Sparuj go ponownie na telefonie w sekcji Zdalne sterowanie.</string>
     <string name="viewer_why_unsupported">Zdalne sterowanie wymaga Androida 7 lub nowszego w telefonie.</string>
     <string name="viewer_why_framed">Otwórz tę stronę w osobnej karcie, aby sterować telefonem.</string>
     <string name="viewer_why_paused">Transmisja jest wstrzymana. Telefonem można będzie sterować po jej wznowieniu.</string>

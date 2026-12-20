@@ -35,6 +35,7 @@
     <string name="section_picture">Imagem</string>
     <string name="section_sound">Som</string>
     <string name="section_access">Acesso</string>
+    <string name="section_control">Controle remoto</string>
     <string name="section_network">Rede</string>
     <string name="sound_off">Desativado</string>
     <string name="start_streaming">Começar a transmitir</string>
@@ -245,7 +246,6 @@
         <item>Perguntar toda vez</item>
         <item>Ilimitado</item>
     </string-array>
-    <string name="control_label">CONTROLE REMOTO</string>
     <string name="control_hint">Permitir que espectadores toquem e digitem neste celular</string>
     <string name="control_turn_on">Ativar</string>
     <string name="control_http_note">Sem HTTPS, o que os espectadores digitam e colam é enviado sem criptografia</string>
@@ -305,10 +305,10 @@
     <string name="setup_about">Sobre o telefone</string>
     <string name="setup_step2_text">Conecte-se ao Wi-Fi e ative Depuração por Wi-Fi nas Opções do desenvolvedor.</string>
     <string name="setup_developer">Opções do desenvolvedor</string>
-    <string name="setup_developer_first">Ative primeiro as Opções do desenvolvedor</string>
     <string name="setup_step3">Parear o Miroir</string>
     <string name="setup_step3_text">Toque em Iniciar pareamento, abra Depuração por Wi-Fi e toque em Parear o dispositivo com um código de pareamento. Mantenha essa janela aberta e digite o código na notificação do Miroir.</string>
     <string name="setup_pair">Iniciar pareamento</string>
+    <string name="setup_paired">Pareado</string>
     <string name="setup_auto">Ativar a depuração por Wi-Fi quando necessário</string>
     <string name="setup_auto_hint">Opcional. Permite que o Miroir a reative ao iniciar uma transmissão, por exemplo após reiniciar.</string>
     <string name="setup_remove">Remover do Miroir</string>
@@ -329,13 +329,13 @@
     <string name="viewer_power_confirm">Isso bloqueia o celular e pode encerrar a transmissão. Clique de novo para confirmar.</string>
     <string name="viewer_copied">Copiado no celular</string>
     <string name="viewer_copy">Copiar aqui</string>
-    <string name="viewer_why_disabled">O controle remoto está desativado. Para usar, abra o Miroir no celular e escolha quem pode controlá-lo em Acesso.</string>
-    <string name="viewer_why_permission">O controle remoto está ativado, mas o Android ainda não deu permissão ao Miroir. No celular, ative a acessibilidade ou a depuração por Wi-Fi em Acesso.</string>
+    <string name="viewer_why_disabled">O controle remoto está desativado. Para usar, abra o Miroir no celular e escolha quem pode controlá-lo em Controle remoto.</string>
+    <string name="viewer_why_permission">O controle remoto está ativado, mas o Android ainda não deu permissão ao Miroir. No celular, ative a acessibilidade ou a depuração por Wi-Fi em Controle remoto.</string>
     <string name="viewer_why_partial">Só a acessibilidade está ativa, então faltam alguns controles: atalhos de teclado, copiar do celular, girar, liga/desliga e tela desligada precisam da depuração por Wi-Fi.</string>
     <string name="viewer_why_debugging_off">O controle remoto está ativado, mas a depuração por Wi-Fi está desativada nas configurações Android do celular.</string>
     <string name="viewer_why_connecting">O Miroir ainda está se conectando à depuração por Wi-Fi do celular. Tente de novo em alguns segundos.</string>
     <string name="viewer_why_not_found">O controle remoto está ativado, mas o Miroir não alcança a depuração por Wi-Fi do celular. Verifique o Wi-Fi do celular.</string>
-    <string name="viewer_why_unpaired">O controle remoto está ativado, mas o Android não reconhece mais o Miroir. Pareie de novo no celular em Acesso.</string>
+    <string name="viewer_why_unpaired">O controle remoto está ativado, mas o Android não reconhece mais o Miroir. Pareie de novo no celular em Controle remoto.</string>
     <string name="viewer_why_unsupported">O controle remoto precisa do Android 7 ou mais recente no celular.</string>
     <string name="viewer_why_framed">Abra esta página em uma aba própria para controlar o celular.</string>
     <string name="viewer_why_paused">A transmissão está pausada. Você poderá controlar o celular quando ela continuar.</string>

@@ -59,7 +59,8 @@ public class AdaptiveLayoutTest {
 
         resize(a, 1280, 800);
         assertSame(a.findViewById(R.id.column_start), parentOf(a, R.id.section_access));
-        assertSame(a.findViewById(R.id.column_end), parentOf(a, R.id.section_network));
+        assertSame(a.findViewById(R.id.column_end), parentOf(a, R.id.section_control));
+        assertSame(a.findViewById(R.id.column_start), parentOf(a, R.id.section_network));
         assertEquals(View.VISIBLE, visibility(a, R.id.body_network));
 
         resize(a, 800, 1280);
@@ -67,7 +68,7 @@ public class AdaptiveLayoutTest {
 
         resize(a, 411, 891);
         assertSame(a.findViewById(R.id.layout_settings), parentOf(a, R.id.block_stream));
-        int[] order = {R.id.section_picture, R.id.section_sound, R.id.section_access, R.id.section_network};
+        int[] order = {R.id.section_picture, R.id.section_sound, R.id.section_access, R.id.section_control, R.id.section_network};
         android.view.ViewGroup column = a.findViewById(R.id.column_start);
         for (int i = 0; i < order.length; i++) assertEquals(order[i], column.getChildAt(i).getId());
         assertSame(toggle, a.findViewById(R.id.btn_toggle));
@@ -115,6 +116,11 @@ public class AdaptiveLayoutTest {
         assertEquals("PCM", sound.getText().toString());
         a.findViewById(R.id.switch_audio).performClick();
         assertNotEquals("PCM", sound.getText().toString());
+        android.widget.TextView control = a.findViewById(R.id.summary_control);
+        assertEquals("None", control.getText().toString());
+        ((android.widget.Spinner) a.findViewById(R.id.spinner_control)).setSelection(1);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertEquals("Ask me each time", control.getText().toString());
         controller.destroy();
     }
 }

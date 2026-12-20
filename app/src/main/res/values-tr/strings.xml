@@ -35,6 +35,7 @@
     <string name="section_picture">Görüntü</string>
     <string name="section_sound">Ses</string>
     <string name="section_access">Erişim</string>
+    <string name="section_control">Uzaktan kontrol</string>
     <string name="section_network">Ağ</string>
     <string name="sound_off">Kapalı</string>
     <string name="start_streaming">Yayını başlat</string>
@@ -244,7 +245,6 @@
         <item>Her seferinde sor</item>
         <item>Sınırsız</item>
     </string-array>
-    <string name="control_label">UZAKTAN KONTROL</string>
     <string name="control_hint">İzleyicilerin bu telefona dokunmasına ve yazmasına izin ver</string>
     <string name="control_turn_on">Aç</string>
     <string name="control_http_note">HTTPS olmadan izleyicilerin yazdıkları ve yapıştırdıkları şifrelenmeden gönderilir</string>
@@ -304,10 +304,10 @@
     <string name="setup_about">Telefon hakkında</string>
     <string name="setup_step2_text">Wi-Fi\'ye bağlanın, ardından Geliştirici seçenekleri\'nde Kablosuz hata ayıklama\'yı açın.</string>
     <string name="setup_developer">Geliştirici seçenekleri</string>
-    <string name="setup_developer_first">Önce Geliştirici seçenekleri\'ni açın</string>
     <string name="setup_step3">Miroir\'i eşle</string>
     <string name="setup_step3_text">Eşlemeyi başlat\'a dokunun, Kablosuz hata ayıklama\'yı açın ve Cihazı eşleme koduyla eşle\'ye dokunun. O pencereyi açık tutup kodu Miroir bildirimine yazın.</string>
     <string name="setup_pair">Eşlemeyi başlat</string>
+    <string name="setup_paired">Eşlendi</string>
     <string name="setup_auto">Gerektiğinde kablosuz hata ayıklamayı aç</string>
     <string name="setup_auto_hint">İsteğe bağlı. Miroir\'in yayın başlarken, örneğin yeniden başlatmadan sonra, bunu tekrar açmasını sağlar.</string>
     <string name="setup_remove">Miroir\'den kaldır</string>
@@ -328,13 +328,13 @@
     <string name="viewer_power_confirm">Bu, telefonu kilitler ve yayını sonlandırabilir. Yapmak için tekrar tıklayın.</string>
     <string name="viewer_copied">Telefonda kopyalandı</string>
     <string name="viewer_copy">Buraya kopyala</string>
-    <string name="viewer_why_disabled">Uzaktan kontrol kapalı. Kullanmak için telefonda Miroir\'i açın ve Erişim altında kimin kontrol edebileceğini seçin.</string>
-    <string name="viewer_why_permission">Uzaktan kontrol açık ama Android henüz Miroir\'e izin vermedi. Telefonda Erişim altında erişilebilirliği veya kablosuz hata ayıklamayı açın.</string>
+    <string name="viewer_why_disabled">Uzaktan kontrol kapalı. Kullanmak için telefonda Miroir\'i açın ve Uzaktan kontrol altında kimin kontrol edebileceğini seçin.</string>
+    <string name="viewer_why_permission">Uzaktan kontrol açık ama Android henüz Miroir\'e izin vermedi. Telefonda Uzaktan kontrol altında erişilebilirliği veya kablosuz hata ayıklamayı açın.</string>
     <string name="viewer_why_partial">Yalnızca erişilebilirlik açık, bu yüzden bazı kontroller eksik: klavye kısayolları, telefondan kopyalama, döndürme, güç ve ekranı kapatma kablosuz hata ayıklama ister.</string>
     <string name="viewer_why_debugging_off">Uzaktan kontrol açık ama telefonun Android ayarlarında kablosuz hata ayıklama kapalı.</string>
     <string name="viewer_why_connecting">Miroir hâlâ telefonun kablosuz hata ayıklamasına bağlanıyor. Birkaç saniye sonra yeniden deneyin.</string>
     <string name="viewer_why_not_found">Uzaktan kontrol açık ama Miroir telefonun kablosuz hata ayıklamasına ulaşamıyor. Telefonun Wi-Fi bağlantısını kontrol edin.</string>
-    <string name="viewer_why_unpaired">Uzaktan kontrol açık ama Android artık Miroir\'i tanımıyor. Telefonda Erişim altında yeniden eşleyin.</string>
+    <string name="viewer_why_unpaired">Uzaktan kontrol açık ama Android artık Miroir\'i tanımıyor. Telefonda Uzaktan kontrol altında yeniden eşleyin.</string>
     <string name="viewer_why_unsupported">Uzaktan kontrol için telefonda Android 7 veya üstü gerekir.</string>
     <string name="viewer_why_framed">Telefonu kontrol etmek için bu sayfayı kendi sekmesinde açın.</string>
     <string name="viewer_why_paused">Yayın duraklatıldı. Devam ettiğinde telefonu kontrol edebilirsiniz.</string>

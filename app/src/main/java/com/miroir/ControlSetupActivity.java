@@ -18,13 +18,17 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.app.NotificationManagerCompat;
 
+import io.github.muntashirakon.adb.android.AdbMdns;
+
 /** Sets up remote control through wireless debugging. Nothing happens before the first step is accepted. */
 public class ControlSetupActivity extends AppCompatActivity {
 
     private com.miroir.Settings settings;
-    private View steps, paired;
+    private View steps, paired, about, developerButton, pairButton;
     private Button accept;
-    private TextView status;
+    private TextView status, step1, step2, step3;
+    private AdbMdns search;
+    private volatile boolean found;
     private SwitchCompat auto;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable poll = new Runnable() {
@@ -44,15 +48,21 @@ public class ControlSetupActivity extends AppCompatActivity {
         paired = findViewById(R.id.setup_paired);
         accept = findViewById(R.id.btn_setup_accept);
         status = findViewById(R.id.tv_setup_status);
+        step1  = findViewById(R.id.tv_setup_step1_text);
+        step3  = findViewById(R.id.tv_setup_step3_text);
+        pairButton = findViewById(R.id.btn_setup_pair);
+        step2  = findViewById(R.id.tv_setup_step2_text);
+        about  = findViewById(R.id.btn_setup_about);
+        developerButton = findViewById(R.id.btn_setup_developer);
         auto   = findViewById(R.id.switch_setup_auto);
         ((TextView) findViewById(R.id.tv_setup_step1)).setText(getString(R.string.setup_step, 1, getString(R.string.setup_developer)));
         ((TextView) findViewById(R.id.tv_setup_step2)).setText(getString(R.string.setup_step, 2, getString(R.string.setup_title)));
         ((TextView) findViewById(R.id.tv_setup_step3)).setText(getString(R.string.setup_step, 3, getString(R.string.setup_step3)));
         accept.setOnClickListener(v -> { settings.putBoolean(com.miroir.Settings.KEY_WIRELESS_ACCEPTED, true); refresh(); });
         findViewById(R.id.btn_setup_back).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_setup_about).setOnClickListener(v -> open(Settings.ACTION_DEVICE_INFO_SETTINGS));
-        findViewById(R.id.btn_setup_developer).setOnClickListener(v -> openDeveloper());
-        findViewById(R.id.btn_setup_pair).setOnClickListener(v -> {
+        about.setOnClickListener(v -> open(Settings.ACTION_DEVICE_INFO_SETTINGS));
+        developerButton.setOnClickListener(v -> openDeveloper());
+        pairButton.setOnClickListener(v -> {
             if (NotificationManagerCompat.from(this).areNotificationsEnabled()) startPairing();
             else if (android.os.Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS);
             else needNotifications();
@@ -73,12 +83,19 @@ public class ControlSetupActivity extends AppCompatActivity {
         super.onResume();
         // Connects while this screen is open, as a test that it works
         WirelessDebugging.hold(this, this);
+        // Android 17 hides the setting, but the phone still announces it to the network
+        found = false;
+        if (WirelessDebugging.isSupported()) {
+            search = new AdbMdns(getApplicationContext(), AdbMdns.SERVICE_TYPE_TLS_CONNECT, (host, port) -> found = port > 0);
+            search.start();
+        }
         poll.run();
     }
 
     @Override protected void onPause() {
         main.removeCallbacks(poll);
         WirelessDebugging.release(this);
+        if (search != null) { search.stop(); search = null; }
         super.onPause();
     }
 
@@ -90,6 +107,16 @@ public class ControlSetupActivity extends AppCompatActivity {
         steps.setVisibility(accepted ? View.VISIBLE : View.GONE);
         paired.setVisibility(isPaired ? View.VISIBLE : View.GONE);
         status.setText(label(s, true));
+        boolean wireless = found || WirelessDebugging.isDebuggingOn(this);
+        boolean developer = wireless || developerOptionsOn();
+        boolean needsPairing = !isPaired || s == WirelessDebugging.State.PAIRING_LOST;
+        String on = "\u2713 " + getString(R.string.control_on);
+        step1.setText(developer ? on : getString(R.string.setup_step1_text));
+        step2.setText(wireless ? on : getString(R.string.setup_step2_text));
+        step3.setText(needsPairing ? getString(R.string.setup_step3_text) : "\u2713 " + getString(R.string.setup_paired));
+        developerButton.setVisibility(wireless ? View.GONE : View.VISIBLE);
+        pairButton.setVisibility(needsPairing ? View.VISIBLE : View.GONE);
+        about.setVisibility(developer ? View.GONE : View.VISIBLE);
         auto.setEnabled(s == WirelessDebugging.State.ON || auto.isChecked());
         auto.setChecked(settings.getBoolean(com.miroir.Settings.KEY_WIRELESS_AUTO, false));
     }
@@ -120,21 +147,30 @@ public class ControlSetupActivity extends AppCompatActivity {
     }
 
     private void startPairing() {
-        if (openDeveloper()) PairingService.start(this);
+        openDeveloper();
+        PairingService.start(this);
     }
 
     private void needNotifications() {
         Toast.makeText(this, R.string.pair_need_notifications, Toast.LENGTH_LONG).show();
     }
 
-    /** Straight to the wireless debugging row where Android's settings support it. */
-    private boolean openDeveloper() {
-        if (Settings.Global.getInt(getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 0) {
-            Toast.makeText(this, R.string.setup_developer_first, Toast.LENGTH_LONG).show();
+    /**
+     * Straight to the wireless debugging row where Android's settings support it. If Developer
+     * options are off, Android says so itself.
+     */
+    private void openDeveloper() {
+        start(MainActivity.highlight(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), "toggle_adb_wireless"));
+    }
+
+    /** Only a yes can be trusted: Android 17 tells apps they're off when they aren't. */
+    private boolean developerOptionsOn() {
+        try {
+            return Settings.Global.getInt(getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0
+                || Boolean.TRUE.equals(WirelessDebugging.isServiceRunning());
+        } catch (RuntimeException e) {
             return false;
         }
-        start(MainActivity.highlight(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), "toggle_adb_wireless"));
-        return true;
     }
 
     private void open(String action) { start(new Intent(action)); }

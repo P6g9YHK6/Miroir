@@ -35,6 +35,7 @@
     <string name="section_picture">영상</string>
     <string name="section_sound">소리</string>
     <string name="section_access">접근</string>
+    <string name="section_control">원격 제어</string>
     <string name="section_network">네트워크</string>
     <string name="sound_off">꺼짐</string>
     <string name="start_streaming">방송 시작</string>
@@ -243,7 +244,6 @@
         <item>매번 물어보기</item>
         <item>제한 없음</item>
     </string-array>
-    <string name="control_label">원격 제어</string>
     <string name="control_hint">시청자가 이 휴대전화를 탭하고 입력할 수 있게 합니다</string>
     <string name="control_turn_on">켜기</string>
     <string name="control_http_note">HTTPS가 없으면 시청자가 입력하고 붙여넣는 내용이 암호화되지 않고 전송됩니다</string>
@@ -303,10 +303,10 @@
     <string name="setup_about">휴대전화 정보</string>
     <string name="setup_step2_text">Wi-Fi에 연결한 다음 개발자 옵션에서 무선 디버깅을 켜세요.</string>
     <string name="setup_developer">개발자 옵션</string>
-    <string name="setup_developer_first">먼저 개발자 옵션을 켜세요</string>
     <string name="setup_step3">Miroir 페어링</string>
     <string name="setup_step3_text">페어링 시작을 탭하고 무선 디버깅을 연 다음 페어링 코드로 기기 페어링을 탭하세요. 그 창을 열어 둔 채 Miroir 알림에 코드를 입력하세요.</string>
     <string name="setup_pair">페어링 시작</string>
+    <string name="setup_paired">페어링됨</string>
     <string name="setup_auto">필요할 때 무선 디버깅 켜기</string>
     <string name="setup_auto_hint">선택 사항입니다. 다시 시작한 후처럼 방송을 시작할 때 Miroir가 다시 켤 수 있게 합니다.</string>
     <string name="setup_remove">Miroir에서 삭제</string>
@@ -327,13 +327,13 @@
     <string name="viewer_power_confirm">휴대전화가 잠기고 방송이 끝날 수 있습니다. 실행하려면 다시 클릭하세요.</string>
     <string name="viewer_copied">휴대전화에서 복사됨</string>
     <string name="viewer_copy">여기에 복사</string>
-    <string name="viewer_why_disabled">원격 제어가 꺼져 있습니다. 사용하려면 휴대전화에서 Miroir를 열고 접근에서 제어할 수 있는 사람을 선택하세요.</string>
-    <string name="viewer_why_permission">원격 제어가 켜져 있지만 Android가 아직 Miroir에 권한을 주지 않았습니다. 휴대전화의 접근에서 접근성이나 무선 디버깅을 켜세요.</string>
+    <string name="viewer_why_disabled">원격 제어가 꺼져 있습니다. 사용하려면 휴대전화에서 Miroir를 열고 원격 제어에서 제어할 수 있는 사람을 선택하세요.</string>
+    <string name="viewer_why_permission">원격 제어가 켜져 있지만 Android가 아직 Miroir에 권한을 주지 않았습니다. 휴대전화의 원격 제어에서 접근성이나 무선 디버깅을 켜세요.</string>
     <string name="viewer_why_partial">접근성만 켜져 있어 일부 기능이 없습니다. 키보드 단축키, 휴대전화에서 복사, 회전, 전원, 화면 끄기에는 무선 디버깅이 필요합니다.</string>
     <string name="viewer_why_debugging_off">원격 제어가 켜져 있지만 휴대전화의 Android 설정에서 무선 디버깅이 꺼져 있습니다.</string>
     <string name="viewer_why_connecting">Miroir가 아직 휴대전화의 무선 디버깅에 연결하는 중입니다. 몇 초 후 다시 시도하세요.</string>
     <string name="viewer_why_not_found">원격 제어가 켜져 있지만 Miroir가 휴대전화의 무선 디버깅에 연결할 수 없습니다. 휴대전화의 Wi-Fi를 확인하세요.</string>
-    <string name="viewer_why_unpaired">원격 제어가 켜져 있지만 Android가 더 이상 Miroir를 인식하지 못합니다. 휴대전화의 접근에서 다시 페어링하세요.</string>
+    <string name="viewer_why_unpaired">원격 제어가 켜져 있지만 Android가 더 이상 Miroir를 인식하지 못합니다. 휴대전화의 원격 제어에서 다시 페어링하세요.</string>
     <string name="viewer_why_unsupported">원격 제어에는 Android 7 이상의 휴대전화가 필요합니다.</string>
     <string name="viewer_why_framed">휴대전화를 제어하려면 이 페이지를 별도의 탭에서 여세요.</string>
     <string name="viewer_why_paused">방송이 일시중지되었습니다. 다시 시작되면 휴대전화를 제어할 수 있습니다.</string>

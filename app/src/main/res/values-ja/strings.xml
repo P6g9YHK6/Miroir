@@ -35,6 +35,7 @@
     <string name="section_picture">映像</string>
     <string name="section_sound">音声</string>
     <string name="section_access">アクセス</string>
+    <string name="section_control">リモート操作</string>
     <string name="section_network">ネットワーク</string>
     <string name="sound_off">オフ</string>
     <string name="start_streaming">配信を開始</string>
@@ -243,7 +244,6 @@
         <item>毎回確認する</item>
         <item>無制限</item>
     </string-array>
-    <string name="control_label">リモート操作</string>
     <string name="control_hint">視聴者がこのスマホをタップ・入力できるようにします</string>
     <string name="control_turn_on">オンにする</string>
     <string name="control_http_note">HTTPS でない場合、視聴者の入力や貼り付けは暗号化されずに送られます</string>
@@ -303,10 +303,10 @@
     <string name="setup_about">デバイス情報</string>
     <string name="setup_step2_text">Wi-Fi に接続し、開発者向けオプションでワイヤレス デバッグをオンにします。</string>
     <string name="setup_developer">開発者向けオプション</string>
-    <string name="setup_developer_first">先に開発者向けオプションをオンにしてください</string>
     <string name="setup_step3">Miroir をペア設定</string>
     <string name="setup_step3_text">「ペア設定を開始」をタップし、ワイヤレス デバッグを開いて「ペア設定コードによるデバイスのペア設定」をタップします。そのウィンドウを開いたまま、Miroir の通知にコードを入力してください。</string>
     <string name="setup_pair">ペア設定を開始</string>
+    <string name="setup_paired">ペア設定済み</string>
     <string name="setup_auto">必要なときにワイヤレス デバッグをオンにする</string>
     <string name="setup_auto_hint">任意です。再起動後など、配信の開始時に Miroir が再びオンにできるようにします。</string>
     <string name="setup_remove">Miroir から削除</string>
@@ -327,13 +327,13 @@
     <string name="viewer_power_confirm">スマホがロックされ、配信が終了することがあります。実行するにはもう一度クリックしてください。</string>
     <string name="viewer_copied">スマホでコピーしました</string>
     <string name="viewer_copy">ここにコピー</string>
-    <string name="viewer_why_disabled">リモート操作はオフです。使うには、スマホで Miroir を開き、「アクセス」で操作できる人を選んでください。</string>
-    <string name="viewer_why_permission">リモート操作はオンですが、Android がまだ Miroir に権限を与えていません。スマホの「アクセス」でユーザー補助またはワイヤレス デバッグをオンにしてください。</string>
+    <string name="viewer_why_disabled">リモート操作はオフです。使うには、スマホで Miroir を開き、「リモート操作」で操作できる人を選んでください。</string>
+    <string name="viewer_why_permission">リモート操作はオンですが、Android がまだ Miroir に権限を与えていません。スマホの「リモート操作」でユーザー補助またはワイヤレス デバッグをオンにしてください。</string>
     <string name="viewer_why_partial">ユーザー補助だけがオンのため、一部の操作が使えません。キーボード ショートカット、スマホからのコピー、回転、電源、画面オフにはワイヤレス デバッグが必要です。</string>
     <string name="viewer_why_debugging_off">リモート操作はオンですが、スマホの Android 設定でワイヤレス デバッグがオフです。</string>
     <string name="viewer_why_connecting">Miroir はスマホのワイヤレス デバッグに接続中です。数秒後にもう一度お試しください。</string>
     <string name="viewer_why_not_found">リモート操作はオンですが、Miroir がスマホのワイヤレス デバッグに接続できません。スマホの Wi-Fi を確認してください。</string>
-    <string name="viewer_why_unpaired">リモート操作はオンですが、Android が Miroir を認識していません。スマホの「アクセス」でもう一度ペア設定してください。</string>
+    <string name="viewer_why_unpaired">リモート操作はオンですが、Android が Miroir を認識していません。スマホの「リモート操作」でもう一度ペア設定してください。</string>
     <string name="viewer_why_unsupported">リモート操作にはスマホの Android 7 以降が必要です。</string>
     <string name="viewer_why_framed">スマホを操作するには、このページを単独のタブで開いてください。</string>
     <string name="viewer_why_paused">配信は一時停止中です。再開するとスマホを操作できます。</string>

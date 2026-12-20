@@ -35,6 +35,7 @@
     <string name="section_picture">Imagen</string>
     <string name="section_sound">Sonido</string>
     <string name="section_access">Acceso</string>
+    <string name="section_control">Control remoto</string>
     <string name="section_network">Red</string>
     <string name="sound_off">Desactivado</string>
     <string name="start_streaming">Empezar a transmitir</string>
@@ -245,7 +246,6 @@
         <item>Preguntarme cada vez</item>
         <item>Ilimitado</item>
     </string-array>
-    <string name="control_label">CONTROL REMOTO</string>
     <string name="control_hint">Permite a los espectadores tocar y escribir en este teléfono</string>
     <string name="control_turn_on">Activar</string>
     <string name="control_http_note">Sin HTTPS, lo que los espectadores escriben y pegan se envía sin cifrar</string>
@@ -305,10 +305,10 @@
     <string name="setup_about">Información del teléfono</string>
     <string name="setup_step2_text">Conéctate al Wi-Fi y activa Depuración inalámbrica en Opciones para desarrolladores.</string>
     <string name="setup_developer">Opciones para desarrolladores</string>
-    <string name="setup_developer_first">Activa primero las opciones para desarrolladores</string>
     <string name="setup_step3">Vincular Miroir</string>
     <string name="setup_step3_text">Toca Iniciar vinculación, abre Depuración inalámbrica y toca Vincular dispositivo con código de sincronización. Deja esa ventana abierta y escribe el código en la notificación de Miroir.</string>
     <string name="setup_pair">Iniciar vinculación</string>
+    <string name="setup_paired">Vinculado</string>
     <string name="setup_auto">Activar la depuración inalámbrica cuando haga falta</string>
     <string name="setup_auto_hint">Opcional. Permite que Miroir la vuelva a activar al empezar una transmisión, por ejemplo tras reiniciar.</string>
     <string name="setup_remove">Quitar de Miroir</string>
@@ -329,13 +329,13 @@
     <string name="viewer_power_confirm">Esto bloquea el teléfono y puede terminar la transmisión. Haz clic otra vez para hacerlo.</string>
     <string name="viewer_copied">Copiado en el teléfono</string>
     <string name="viewer_copy">Copiar aquí</string>
-    <string name="viewer_why_disabled">El control remoto está desactivado. Para usarlo, abre Miroir en el teléfono y elige quién puede controlarlo en Acceso.</string>
-    <string name="viewer_why_permission">El control remoto está activado, pero Android aún no ha dado permiso a Miroir. En el teléfono, activa la accesibilidad o la depuración inalámbrica en Acceso.</string>
+    <string name="viewer_why_disabled">El control remoto está desactivado. Para usarlo, abre Miroir en el teléfono y elige quién puede controlarlo en Control remoto.</string>
+    <string name="viewer_why_permission">El control remoto está activado, pero Android aún no ha dado permiso a Miroir. En el teléfono, activa la accesibilidad o la depuración inalámbrica en Control remoto.</string>
     <string name="viewer_why_partial">Solo está activa la accesibilidad, así que faltan controles: los atajos de teclado, copiar desde el teléfono, girar, encendido y apagar la pantalla necesitan la depuración inalámbrica.</string>
     <string name="viewer_why_debugging_off">El control remoto está activado, pero la depuración inalámbrica está desactivada en los ajustes de Android del teléfono.</string>
     <string name="viewer_why_connecting">Miroir aún se está conectando a la depuración inalámbrica del teléfono. Inténtalo de nuevo en unos segundos.</string>
     <string name="viewer_why_not_found">El control remoto está activado, pero Miroir no llega a la depuración inalámbrica del teléfono. Comprueba el Wi-Fi del teléfono.</string>
-    <string name="viewer_why_unpaired">El control remoto está activado, pero Android ya no reconoce Miroir. Vincúlalo de nuevo en el teléfono, en Acceso.</string>
+    <string name="viewer_why_unpaired">El control remoto está activado, pero Android ya no reconoce Miroir. Vincúlalo de nuevo en el teléfono, en Control remoto.</string>
     <string name="viewer_why_unsupported">El control remoto necesita Android 7 o posterior en el teléfono.</string>
     <string name="viewer_why_framed">Abre esta página en su propia pestaña para controlar el teléfono.</string>
     <string name="viewer_why_paused">La transmisión está en pausa. Podrás controlar el teléfono cuando se reanude.</string>

@@ -35,6 +35,7 @@
     <string name="section_picture">Immagine</string>
     <string name="section_sound">Audio</string>
     <string name="section_access">Accesso</string>
+    <string name="section_control">Controllo remoto</string>
     <string name="section_network">Rete</string>
     <string name="sound_off">Disattivato</string>
     <string name="start_streaming">Avvia la trasmissione</string>
@@ -245,7 +246,6 @@
         <item>Chiedimi ogni volta</item>
         <item>Illimitato</item>
     </string-array>
-    <string name="control_label">CONTROLLO REMOTO</string>
     <string name="control_hint">Consenti agli spettatori di toccare e scrivere su questo telefono</string>
     <string name="control_turn_on">Attiva</string>
     <string name="control_http_note">Senza HTTPS, ciò che gli spettatori scrivono e incollano viaggia senza cifratura</string>
@@ -305,10 +305,10 @@
     <string name="setup_about">Informazioni sul telefono</string>
     <string name="setup_step2_text">Connettiti al Wi-Fi, poi attiva Debug wireless nelle Opzioni sviluppatore.</string>
     <string name="setup_developer">Opzioni sviluppatore</string>
-    <string name="setup_developer_first">Attiva prima le Opzioni sviluppatore</string>
     <string name="setup_step3">Accoppia Miroir</string>
     <string name="setup_step3_text">Tocca Avvia accoppiamento, apri Debug wireless e tocca Accoppia dispositivo con codice di accoppiamento. Tieni aperta quella finestra e scrivi il codice nella notifica di Miroir.</string>
     <string name="setup_pair">Avvia accoppiamento</string>
+    <string name="setup_paired">Accoppiato</string>
     <string name="setup_auto">Attiva il debug wireless quando serve</string>
     <string name="setup_auto_hint">Facoltativo. Permette a Miroir di riattivarlo all\'inizio di una trasmissione, ad esempio dopo un riavvio.</string>
     <string name="setup_remove">Rimuovi da Miroir</string>
@@ -329,13 +329,13 @@
     <string name="viewer_power_confirm">Questo blocca il telefono e può terminare la trasmissione. Fai di nuovo clic per procedere.</string>
     <string name="viewer_copied">Copiato sul telefono</string>
     <string name="viewer_copy">Copia qui</string>
-    <string name="viewer_why_disabled">Il controllo remoto è disattivato. Per usarlo, apri Miroir sul telefono e scegli chi può controllarlo in Accesso.</string>
-    <string name="viewer_why_permission">Il controllo remoto è attivo, ma Android non ha ancora dato l\'autorizzazione a Miroir. Sul telefono, attiva l\'accessibilità o il debug wireless in Accesso.</string>
+    <string name="viewer_why_disabled">Il controllo remoto è disattivato. Per usarlo, apri Miroir sul telefono e scegli chi può controllarlo in Controllo remoto.</string>
+    <string name="viewer_why_permission">Il controllo remoto è attivo, ma Android non ha ancora dato l\'autorizzazione a Miroir. Sul telefono, attiva l\'accessibilità o il debug wireless in Controllo remoto.</string>
     <string name="viewer_why_partial">È attiva solo l\'accessibilità, quindi mancano alcuni comandi: scorciatoie da tastiera, copia dal telefono, rotazione, accensione e schermo spento richiedono il debug wireless.</string>
     <string name="viewer_why_debugging_off">Il controllo remoto è attivo, ma il debug wireless è disattivato nelle impostazioni Android del telefono.</string>
     <string name="viewer_why_connecting">Miroir si sta ancora connettendo al debug wireless del telefono. Riprova tra qualche secondo.</string>
     <string name="viewer_why_not_found">Il controllo remoto è attivo, ma Miroir non raggiunge il debug wireless del telefono. Controlla il Wi-Fi del telefono.</string>
-    <string name="viewer_why_unpaired">Il controllo remoto è attivo, ma Android non riconosce più Miroir. Accoppialo di nuovo sul telefono in Accesso.</string>
+    <string name="viewer_why_unpaired">Il controllo remoto è attivo, ma Android non riconosce più Miroir. Accoppialo di nuovo sul telefono in Controllo remoto.</string>
     <string name="viewer_why_unsupported">Il controllo remoto richiede Android 7 o successivo sul telefono.</string>
     <string name="viewer_why_framed">Apri questa pagina in una scheda propria per controllare il telefono.</string>
     <string name="viewer_why_paused">La trasmissione è in pausa. Potrai controllare il telefono quando riprende.</string>

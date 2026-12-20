@@ -35,6 +35,7 @@
     <string name="section_picture">Beeld</string>
     <string name="section_sound">Geluid</string>
     <string name="section_access">Toegang</string>
+    <string name="section_control">Afstandsbediening</string>
     <string name="section_network">Netwerk</string>
     <string name="sound_off">Uit</string>
     <string name="start_streaming">Uitzending starten</string>
@@ -244,7 +245,6 @@
         <item>Elke keer vragen</item>
         <item>Onbeperkt</item>
     </string-array>
-    <string name="control_label">BEDIENING OP AFSTAND</string>
     <string name="control_hint">Laat kijkers tikken en typen op deze telefoon</string>
     <string name="control_turn_on">Inschakelen</string>
     <string name="control_http_note">Zonder HTTPS wordt wat kijkers typen en plakken onversleuteld verstuurd</string>
@@ -304,10 +304,10 @@
     <string name="setup_about">Over de telefoon</string>
     <string name="setup_step2_text">Maak verbinding met wifi en zet Draadloze foutopsporing aan in Ontwikkelaarsopties.</string>
     <string name="setup_developer">Ontwikkelaarsopties</string>
-    <string name="setup_developer_first">Zet eerst Ontwikkelaarsopties aan</string>
     <string name="setup_step3">Miroir koppelen</string>
     <string name="setup_step3_text">Tik op Koppelen starten, open Draadloze foutopsporing en tik op Apparaat koppelen met koppelingscode. Houd dat venster open en typ de code in de melding van Miroir.</string>
     <string name="setup_pair">Koppelen starten</string>
+    <string name="setup_paired">Gekoppeld</string>
     <string name="setup_auto">Draadloze foutopsporing aanzetten wanneer nodig</string>
     <string name="setup_auto_hint">Optioneel. Laat Miroir het weer aanzetten als een stream begint, bijvoorbeeld na opnieuw opstarten.</string>
     <string name="setup_remove">Uit Miroir verwijderen</string>
@@ -328,13 +328,13 @@
     <string name="viewer_power_confirm">Dit vergrendelt de telefoon en kan de stream beëindigen. Klik nog eens om het te doen.</string>
     <string name="viewer_copied">Gekopieerd op de telefoon</string>
     <string name="viewer_copy">Hier kopiëren</string>
-    <string name="viewer_why_disabled">Afstandsbediening staat uit. Open Miroir op de telefoon en kies onder Toegang wie hem mag bedienen.</string>
-    <string name="viewer_why_permission">Afstandsbediening staat aan, maar Android heeft Miroir nog geen toestemming gegeven. Zet op de telefoon onder Toegang toegankelijkheid of draadloze foutopsporing aan.</string>
+    <string name="viewer_why_disabled">Afstandsbediening staat uit. Open Miroir op de telefoon en kies onder Afstandsbediening wie hem mag bedienen.</string>
+    <string name="viewer_why_permission">Afstandsbediening staat aan, maar Android heeft Miroir nog geen toestemming gegeven. Zet op de telefoon onder Afstandsbediening toegankelijkheid of draadloze foutopsporing aan.</string>
     <string name="viewer_why_partial">Alleen toegankelijkheid staat aan, dus sommige functies ontbreken: sneltoetsen, kopiëren van de telefoon, draaien, aan/uit en scherm uit hebben draadloze foutopsporing nodig.</string>
     <string name="viewer_why_debugging_off">Afstandsbediening staat aan, maar draadloze foutopsporing staat uit in de Android-instellingen van de telefoon.</string>
     <string name="viewer_why_connecting">Miroir maakt nog verbinding met de draadloze foutopsporing van de telefoon. Probeer het over een paar seconden opnieuw.</string>
     <string name="viewer_why_not_found">Afstandsbediening staat aan, maar Miroir kan de draadloze foutopsporing van de telefoon niet bereiken. Controleer de wifi van de telefoon.</string>
-    <string name="viewer_why_unpaired">Afstandsbediening staat aan, maar Android herkent Miroir niet meer. Koppel het opnieuw op de telefoon onder Toegang.</string>
+    <string name="viewer_why_unpaired">Afstandsbediening staat aan, maar Android herkent Miroir niet meer. Koppel het opnieuw op de telefoon onder Afstandsbediening.</string>
     <string name="viewer_why_unsupported">Afstandsbediening heeft Android 7 of nieuwer nodig op de telefoon.</string>
     <string name="viewer_why_framed">Open deze pagina in een eigen tabblad om de telefoon te bedienen.</string>
     <string name="viewer_why_paused">De stream is gepauzeerd. Je kunt de telefoon bedienen zodra hij verdergaat.</string>

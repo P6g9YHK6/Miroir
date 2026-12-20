@@ -41,21 +41,21 @@
             <androidx.cardview.widget.CardView style="@style/Card">
                 <LinearLayout style="@style/SectionBody" android:paddingTop="18dp">
                     <TextView android:id="@+id/tv_setup_step1" style="@style/SectionTitle"/>
-                    <TextView style="@style/SetupText" android:text="@string/setup_step1_text"/>
+                    <TextView android:id="@+id/tv_setup_step1_text" style="@style/SetupText" android:text="@string/setup_step1_text"/>
                     <Button android:id="@+id/btn_setup_about" style="@style/FlatButton" android:layout_marginTop="8dp" android:text="@string/setup_about"/>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
             <androidx.cardview.widget.CardView style="@style/Card">
                 <LinearLayout style="@style/SectionBody" android:paddingTop="18dp">
                     <TextView android:id="@+id/tv_setup_step2" style="@style/SectionTitle"/>
-                    <TextView style="@style/SetupText" android:text="@string/setup_step2_text"/>
+                    <TextView android:id="@+id/tv_setup_step2_text" style="@style/SetupText" android:text="@string/setup_step2_text"/>
                     <Button android:id="@+id/btn_setup_developer" style="@style/FlatButton" android:layout_marginTop="8dp" android:text="@string/setup_developer"/>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
             <androidx.cardview.widget.CardView style="@style/Card">
                 <LinearLayout style="@style/SectionBody" android:paddingTop="18dp">
                     <TextView android:id="@+id/tv_setup_step3" style="@style/SectionTitle"/>
-                    <TextView style="@style/SetupText" android:text="@string/setup_step3_text"/>
+                    <TextView android:id="@+id/tv_setup_step3_text" style="@style/SetupText" android:text="@string/setup_step3_text"/>
                     <Button android:id="@+id/btn_setup_pair" style="@style/FlatButton" android:layout_marginTop="8dp" android:text="@string/setup_pair"/>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>

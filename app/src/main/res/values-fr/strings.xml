@@ -35,6 +35,7 @@
     <string name="section_picture">Image</string>
     <string name="section_sound">Son</string>
     <string name="section_access">Accès</string>
+    <string name="section_control">Contrôle à distance</string>
     <string name="section_network">Réseau</string>
     <string name="sound_off">Désactivé</string>
     <string name="start_streaming">Lancer la diffusion</string>
@@ -245,7 +246,6 @@
         <item>Me demander à chaque fois</item>
         <item>Illimité</item>
     </string-array>
-    <string name="control_label">CONTRÔLE À DISTANCE</string>
     <string name="control_hint">Laisser les spectateurs toucher l’écran et écrire sur ce téléphone</string>
     <string name="control_turn_on">Activer</string>
     <string name="control_http_note">Sans HTTPS, ce que les spectateurs écrivent et collent circule sans chiffrement</string>
@@ -305,10 +305,10 @@
     <string name="setup_about">À propos du téléphone</string>
     <string name="setup_step2_text">Connectez-vous au Wi-Fi, puis activez Débogage sans fil dans les options pour les développeurs.</string>
     <string name="setup_developer">Options pour les développeurs</string>
-    <string name="setup_developer_first">Activez d\'abord les options pour les développeurs</string>
     <string name="setup_step3">Associer Miroir</string>
     <string name="setup_step3_text">Touchez Commencer l\'association, ouvrez Débogage sans fil et touchez Associer l\'appareil avec un code d\'association. Gardez cette fenêtre ouverte et saisissez le code dans la notification de Miroir.</string>
     <string name="setup_pair">Commencer l\'association</string>
+    <string name="setup_paired">Associé</string>
     <string name="setup_auto">Activer le débogage sans fil au besoin</string>
     <string name="setup_auto_hint">Facultatif. Miroir peut le réactiver au début d\'une diffusion, par exemple après un redémarrage.</string>
     <string name="setup_remove">Retirer de Miroir</string>
@@ -329,13 +329,13 @@
     <string name="viewer_power_confirm">Cela verrouille le téléphone, ce qui peut arrêter la diffusion. Cliquez encore pour confirmer.</string>
     <string name="viewer_copied">Copié sur le téléphone</string>
     <string name="viewer_copy">Copier ici</string>
-    <string name="viewer_why_disabled">Le contrôle à distance est désactivé. Pour l\'utiliser, ouvrez Miroir sur le téléphone et choisissez qui peut le contrôler sous Accès.</string>
-    <string name="viewer_why_permission">Le contrôle à distance est activé, mais Android n\'a pas encore donné l\'autorisation à Miroir. Sur le téléphone, activez l\'accessibilité ou le débogage sans fil sous Accès.</string>
+    <string name="viewer_why_disabled">Le contrôle à distance est désactivé. Pour l\'utiliser, ouvrez Miroir sur le téléphone et choisissez qui peut le contrôler sous Contrôle à distance.</string>
+    <string name="viewer_why_permission">Le contrôle à distance est activé, mais Android n\'a pas encore donné l\'autorisation à Miroir. Sur le téléphone, activez l\'accessibilité ou le débogage sans fil sous Contrôle à distance.</string>
     <string name="viewer_why_partial">Seule l\'accessibilité est active, il manque donc des commandes : raccourcis clavier, copie depuis le téléphone, rotation, Marche/Arrêt et écran éteint demandent le débogage sans fil.</string>
     <string name="viewer_why_debugging_off">Le contrôle à distance est activé, mais le débogage sans fil est désactivé dans les paramètres Android du téléphone.</string>
     <string name="viewer_why_connecting">Miroir se connecte encore au débogage sans fil du téléphone. Réessayez dans quelques secondes.</string>
     <string name="viewer_why_not_found">Le contrôle à distance est activé, mais Miroir n\'atteint pas le débogage sans fil du téléphone. Vérifiez le Wi-Fi du téléphone.</string>
-    <string name="viewer_why_unpaired">Le contrôle à distance est activé, mais Android ne reconnaît plus Miroir. Associez-le de nouveau sur le téléphone sous Accès.</string>
+    <string name="viewer_why_unpaired">Le contrôle à distance est activé, mais Android ne reconnaît plus Miroir. Associez-le de nouveau sur le téléphone sous Contrôle à distance.</string>
     <string name="viewer_why_unsupported">Le contrôle à distance demande Android 7 ou plus récent sur le téléphone.</string>
     <string name="viewer_why_framed">Ouvrez cette page dans son propre onglet pour contrôler le téléphone.</string>
     <string name="viewer_why_paused">La diffusion est en pause. Vous pourrez contrôler le téléphone à la reprise.</string>
