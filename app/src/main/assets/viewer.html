@@ -1052,6 +1052,8 @@ var BLANK="\u200b",composing=false;
 function emptyKbd(){kbd.value=BLANK;kbd.setSelectionRange(1,1);}
 // On a phone or tablet this opens its keyboard, so only the button does it there
 var finePointer=!window.matchMedia||matchMedia("(pointer:fine)").matches;
+// Some browsers say there's no mouse until it's used
+document.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse")finePointer=true;},true);
 function refocus(){if(finePointer&&ctl.state==="on"&&ctlHas("text"))kbd.focus({preventScroll:true});}
 function typed(text){
   // The phone takes 64 KB at most in one message
