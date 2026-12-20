@@ -496,7 +496,7 @@ pass "and is ignored while paused"
 tap_id btn_pause
 wait_control
 control "/control?pin=123456" '{"t":"button","name":"home"}' "sleep 1" >/dev/null || fail "no control for the Home button"
-if adb shell dumpsys window | grep mCurrentFocus | grep -q "$PKG"; then fail "the remote Home button did nothing"; fi
+if adb shell dumpsys window displays | grep mCurrentFocus | grep -q "$PKG"; then fail "the remote Home button did nothing"; fi
 pass "remote Home button works"
 # Last, as it locks this computer out of the session
 for i in 0 1 2 3 4 5 6 7 8 9; do
