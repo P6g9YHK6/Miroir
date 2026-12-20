@@ -350,4 +350,5 @@
     <string name="viewer_why_unsupported">O controle remoto precisa do Android 7 ou mais recente no celular.</string>
     <string name="viewer_why_framed">Abra esta página em uma aba própria para controlar o celular.</string>
     <string name="viewer_why_paused">A transmissão está pausada. Você poderá controlar o celular quando ela continuar.</string>
+    <string name="licenses">Licenças</string>
 </resources>

@@ -847,6 +847,21 @@
                     android:text="@string/github"
                     android:textColor="?attr/appPrimary"
                     android:textSize="11sp"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="6dp"
+                    android:text="@string/separator_dot"
+                    android:textColor="?attr/appTextMuted"
+                    android:textSize="11sp"/>
+                <TextView
+                    android:id="@+id/tv_licenses"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:text="@string/licenses"
+                    android:textColor="?attr/appPrimary"
+                    android:textSize="11sp"/>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

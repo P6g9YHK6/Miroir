@@ -1,6 +1,6 @@
 # Third-party libraries
 
-Shipped inside the app, each under its own licence:
+Shipped inside the app, each under its own licence. The full texts are in [app/src/main/assets/licenses](app/src/main/assets/licenses), and in the app under "Licences":
 
 | Library | Licence |
 |---|---|

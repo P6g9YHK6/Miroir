@@ -348,4 +348,5 @@
     <string name="viewer_why_unsupported">远程控制需要手机运行 Android 7 或更高版本。</string>
     <string name="viewer_why_framed">请在单独的标签页中打开此页面以控制手机。</string>
     <string name="viewer_why_paused">投屏已暂停。恢复后即可控制手机。</string>
+    <string name="licenses">许可证</string>
 </resources>

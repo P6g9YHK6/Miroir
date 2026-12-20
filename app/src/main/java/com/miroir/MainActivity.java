@@ -417,6 +417,8 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        findViewById(R.id.tv_licenses).setOnClickListener(v -> Licenses.show(this));
+
         setupQuality();
         setupFps();
         setupAudio();

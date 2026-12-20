@@ -350,4 +350,5 @@
     <string name="viewer_why_unsupported">Le contrôle à distance demande Android 7 ou plus récent sur le téléphone.</string>
     <string name="viewer_why_framed">Ouvrez cette page dans son propre onglet pour contrôler le téléphone.</string>
     <string name="viewer_why_paused">La diffusion est en pause. Vous pourrez contrôler le téléphone à la reprise.</string>
+    <string name="licenses">Licences</string>
 </resources>

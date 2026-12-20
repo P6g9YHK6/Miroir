@@ -348,4 +348,5 @@
     <string name="viewer_why_unsupported">リモート操作にはスマホの Android 7 以降が必要です。</string>
     <string name="viewer_why_framed">スマホを操作するには、このページを単独のタブで開いてください。</string>
     <string name="viewer_why_paused">配信は一時停止中です。再開するとスマホを操作できます。</string>
+    <string name="licenses">ライセンス</string>
 </resources>

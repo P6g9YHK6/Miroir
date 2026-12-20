@@ -372,4 +372,5 @@
     <string name="viewer_why_unsupported">Remote control needs Android 7 or newer on the phone.</string>
     <string name="viewer_why_framed">Open this page in its own tab to control the phone.</string>
     <string name="viewer_why_paused">The stream is paused. You can control the phone once it resumes.</string>
+    <string name="licenses">Licences</string>
 </resources>
