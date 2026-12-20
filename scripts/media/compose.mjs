@@ -1,10 +1,11 @@
 // Turns the raw screenshots into everything that's published:
 //
-//   build/media/repo   banners and store screenshots, laid out like the repository: copy over it to refresh
+//   build/media/repo   banners and store screenshots, laid out like the repository: copy over it to refresh.
+//                      If nothing but live numbers changed, these are the pictures the repository already has
 //   build/site         the website, with this version's number, changelog and pictures
 //
 //   node scripts/media/compose.mjs [raw screenshots, build/media/raw by default]
-import {copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {openChrome} from './chrome.mjs';
@@ -13,7 +14,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const raw = resolve(process.argv[2] || root + 'build/media/raw');
 const repo = root + 'build/media/repo', site = root + 'build/site';
 for (const dir of [repo, site]) rmSync(dir, {recursive: true, force: true});
-const store = repo + '/fastlane/metadata/android/en-US/images';
+const IMAGES = 'fastlane/metadata/android/en-US/images', store = `${repo}/${IMAGES}`;
 mkdirSync(store + '/phoneScreenshots', {recursive: true});
 mkdirSync(repo + '/graphics', {recursive: true});
 cpSync(root + 'site', site, {recursive: true});
@@ -21,6 +22,7 @@ mkdirSync(site + '/media');
 copyFileSync(root + 'graphics/icon.svg', site + '/icon.svg');
 
 const STORE = ['app-live', 'viewer', 'viewer-control', 'app-picture', 'app-control', 'app-dark'];
+const shotPath = name => `${IMAGES}/phoneScreenshots/${STORE.indexOf(name) + 1}.png`;
 STORE.forEach((name, i) => copyFileSync(`${raw}/${name}.png`, `${store}/phoneScreenshots/${i + 1}.png`));
 
 const browser = await openChrome();
@@ -49,6 +51,33 @@ try {
     picture('viewer', 1920, 1200), picture('viewer-control', 1600, 1000), picture('phone-lake', 1200, 540),
     ...['app-home', 'app-live', 'app-qr', 'app-picture', 'app-control', 'app-dark'].map(n => picture(n, 720, 1600)),
   ]);
+
+  // The share of pixels that differ clearly, leaving out the gesture bar, which changes its shade
+  const compare = await browser.open('about:blank', 100, 100);
+  const difference = async path => {
+    if (!existsSync(root + path)) return 1;
+    const [before, after] = [root + path, repo + '/' + path].map(f => 'data:image/png;base64,' + readFileSync(f, 'base64'));
+    return compare.js(`(async()=>{
+      const [a,b]=await Promise.all(${JSON.stringify([before, after])}.map(async src=>{
+        const i=new Image();i.src=src;await i.decode();
+        const c=new OffscreenCanvas(i.naturalWidth,i.naturalHeight),g=c.getContext("2d");g.drawImage(i,0,0);
+        return g.getImageData(0,0,c.width,c.height);}));
+      if(a.width!==b.width||a.height!==b.height)return 1;
+      const end=a.width*(a.height>a.width?Math.floor(a.height*.97):a.height)*4;let n=0;
+      for(let p=0;p<end;p+=4)if(Math.max(Math.abs(a.data[p]-b.data[p]),Math.abs(a.data[p+1]-b.data[p+1]),Math.abs(a.data[p+2]-b.data[p+2]))>40)n++;
+      return n/(end/4);})()`);
+  };
+  // The frame rate and delay are never the same twice, and the stream's picture moves
+  const live = ['graphics/hero.png', 'graphics/social-preview.png', `${IMAGES}/featureGraphic.png`, shotPath('viewer')];
+  const changed = [];
+  for (const path of [...live, ...STORE.filter(n => n !== 'viewer').map(shotPath)]) {
+    const d = await difference(path);
+    console.log(`     ${(d * 100).toFixed(3)}% of ${path} changed`);
+    if (d > (live.includes(path) ? .01 : .00002)) changed.push(path);
+  }
+  if (!changed.length) for (const path of [...live, ...STORE.map(shotPath)]) copyFileSync(root + path, repo + '/' + path);
+  console.log(changed.length ? 'The repository needs the new pictures' : 'The repository has these pictures already');
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed.length > 0}\n`);
 } finally { await browser.close(); }
 copyFileSync(repo + '/graphics/social-preview.png', site + '/media/social.png');
 

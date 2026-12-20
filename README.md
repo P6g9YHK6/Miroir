@@ -184,7 +184,7 @@ scripts/device-smoke-test.sh             # end-to-end on a connected phone or em
 
 CI runs both on every push (the device test on emulators), and a `v*` tag publishes a signed release.
 
-All pictures are real captures from an emulator. CI takes new ones for the website with every release. To refresh the ones in the repository (here and in the store), download them from the latest **Site** run with `gh run download -n media -D .`, or make them yourself:
+All pictures are real captures from an emulator. When a push to `main` changes how the app looks, CI takes new ones and commits them, and every release gets fresh ones on the website. To make them yourself:
 
 ```bash
 node scripts/media/capture.mjs app-release.apk    # a signed release build, on an emulator

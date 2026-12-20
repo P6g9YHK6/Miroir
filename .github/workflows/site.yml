@@ -9,13 +9,19 @@ on:
     types: [ completed ]
   # By hand, to publish main as it is
   workflow_dispatch:
-  # Changes to the site or to how the pictures are made: a trial run, nothing is published
+  # Changes to the app or the site: refreshes the README and store pictures if the app looks
+  # different, and tries the site without publishing it
   push:
-    branches: [ "**" ]
-    paths: [ "site/**", "scripts/media/**", ".github/workflows/site.yml" ]
+    branches: [ main ]
+    paths: [ "app/src/main/**", "app/build.gradle", "site/**", "scripts/media/**", ".github/workflows/site.yml" ]
 
 permissions:
   contents: read
+
+concurrency:
+  # Only the latest push matters, but a release is never cut short
+  group: site-${{ github.event_name == 'push' && 'push' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
 
@@ -26,6 +32,9 @@ jobs:
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
       startsWith(github.event.workflow_run.head_branch, 'v'))
+
+    outputs:
+      changed: ${{ steps.compose.outputs.changed }}
 
     steps:
       - uses: actions/checkout@v7
@@ -71,9 +80,10 @@ jobs:
           script: node scripts/media/capture.mjs app/build/outputs/apk/release/app-release.apk
 
       - name: Compose the banners and the site
+        id: compose
         run: node scripts/media/compose.mjs
 
-      # Laid out like the repository: gh run download -n media -D . refreshes the README and store pictures
+      # Laid out like the repository
       - name: Upload the pictures for the repository
         uses: actions/upload-artifact@v7
         with:
@@ -85,6 +95,34 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: build/site
+
+  refresh:
+    name: Refresh the pictures in the repository
+    runs-on: ubuntu-latest
+    needs: media
+    if: github.event_name == 'push' && needs.media.outputs.changed == 'true'
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: media
+          path: .
+
+      # Pushed with the workflow's own token, which doesn't start the workflows again
+      - name: Commit them
+        run: |
+          git add graphics fastlane/metadata/android/en-US/images
+          git diff --cached --quiet && exit 0
+          git config user.name P6g9YHK6
+          git config user.email 17877371+P6g9YHK6@users.noreply.github.com
+          git commit -m "Refresh the screenshots"
+          git push || { git pull --rebase && git push; }
 
   publish:
     name: Publish

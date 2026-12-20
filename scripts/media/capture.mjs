@@ -44,16 +44,10 @@ async function pickLocalName() {
   await tap('btn_ip_dropdown');
   await tap('tv_ip_url', 'miroir');
 }
-// Scrolls until the view sits near the top of the settings
-async function bringUp(id) {
-  for (let i = 0, before; i < 5; i++) {
-    const b = find(id);
-    // Near the top, or as far as it goes
-    if (b && (b[1] < 450 || b[1] === before)) return;
-    before = b && b[1];
-    shell(`input swipe 540 1900 540 ${b ? Math.max(500, 1900 - (b[1] - 230)) : 900} 900`);
-    await sleep(500);
-  }
+// Scrolls the settings to their end, the one place that's the same every time, with the view in sight
+async function toEnd(id) {
+  for (let i = 0; i < 3; i++) { shell('input swipe 540 1900 540 500 300'); await sleep(700); }
+  if (!find(id)) throw new Error(id + ' is not in sight at the end of the settings');
 }
 async function settings(theme, control = 'REQUEST') {
   shell(`am force-stop ${PKG}`);
@@ -122,12 +116,11 @@ try {
     await tap('btn_qr_close');
     await tap('header_access');
     await tap('header_picture');
-    await bringUp('header_picture');
+    await toEnd('header_picture');
     shot('app-picture');
     await tap('header_picture');
-    await bringUp('header_control');
     await tap('header_control');
-    await bringUp('header_control');
+    await toEnd('header_control');
     shot('app-control');
     await watching.close();
   }
