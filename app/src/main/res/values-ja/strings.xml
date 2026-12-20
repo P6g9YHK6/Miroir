@@ -34,7 +34,7 @@
     <string name="show_qr_desc">QR コードを表示</string>
     <string name="section_picture">映像</string>
     <string name="section_sound">音声</string>
-    <string name="section_access">アクセス</string>
+    <string name="section_access">視聴できる人</string>
     <string name="section_control">リモート操作</string>
     <string name="section_network">ネットワーク</string>
     <string name="section_other">その他</string>
@@ -64,18 +64,18 @@
     <string name="regenerate_password">パスワードを再生成</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">フレームレート</string>
+    <string name="frame_rate_label">なめらかさ</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="resolution_label">解像度</string>
+    <string name="resolution_label">画質</string>
     <string name="resolution_custom">カスタム</string>
     <string name="width">幅</string>
     <string name="height">高さ</string>
     <string name="resolution_custom_hint">別のアスペクト比にするための正確なサイズ（ピクセル）。余白は黒い帯になります。</string>
     <string name="resolution_invalid">幅と高さは%1$d～%2$dの範囲で指定してください</string>
     <string name="fps_invalid">フレームレートは1～%1$dの範囲で指定してください</string>
-    <string name="quality_label">JPEG 画質</string>
+    <string name="quality_label">画像の品質</string>
     <string name="percent">%1$d%%</string>
-    <string name="audio_label">音声を配信</string>
+    <string name="audio_label">音声を送る</string>
     <string name="audio_hint">端末の音声をキャプチャ（Android 10 以上）</string>
     <string name="sample_rate_label">サンプリングレート</string>
     <string-array name="sample_rate_labels">
@@ -96,7 +96,7 @@
         <item>PCM 浮動小数点（高音質）</item>
     </string-array>
 
-    <string name="video_codec_label">映像コーデック</string>
+    <string name="video_codec_label">映像の形式</string>
     <string-array name="video_codec_labels">
         <item>MJPEG（どこでも再生可）</item>
         <item>H.264（通信量が少ない）</item>
@@ -105,20 +105,20 @@
     <string name="video_codec_hint_h264">Wi-Fi への負荷がずっと軽くなります。新しめのブラウザが必要で、このモードでは /stream は使えません</string>
     <string name="bitrate_label">ビットレート</string>
     <string name="mbps">%1$.1f Mbps</string>
-    <string name="audio_codec_label">音声コーデック</string>
+    <string name="audio_codec_label">音声の形式</string>
     <string-array name="audio_codec_labels">
         <item>PCM（どこでも再生可）</item>
         <item>Opus（通信量が少ない）</item>
     </string-array>
 
     <!-- Network and behavior -->
-    <string name="port_label">HTTP ポート</string>
+    <string name="port_label">ポート</string>
     <string name="port_hint">1〜65535</string>
     <string name="port_invalid">ポートは 1〜65535 の範囲で指定してください</string>
-    <string name="auto_restart_label">自動再起動</string>
-    <string name="auto_restart_hint">中断されたら配信を再開します</string>
+    <string name="auto_restart_label">自動で再開する</string>
+    <string name="auto_restart_hint">配信が中断されたとき</string>
     <string name="keep_awake_label">画面をつけたままにする</string>
-    <string name="keep_awake_hint">配信中は画面を点灯し、停止すると元に戻します</string>
+    <string name="keep_awake_hint">配信中</string>
     <string name="mdns_label">ローカル名</string>
     <string name="mdns_hint">ネットワーク上で miroir.local という名前で配信を公開します</string>
     <string name="ip_kind_mdns">ローカル名。ほとんどのパソコンとスマホで使えます</string>
@@ -259,7 +259,7 @@
     </string-array>
     <string name="control_hint">視聴者がこのスマホをタップ・入力できるようにします</string>
     <string name="control_turn_on">オンにする</string>
-    <string name="control_http_note">HTTPS でない場合、視聴者の入力や貼り付けは暗号化されずに送られます</string>
+    <string name="control_http_note">保護するには HTTPS をオンにします</string>
     <string name="control_why">Miroir は視聴者がページで行った操作と、入力中のテキスト欄を見つけるためにだけ使います。情報は収集しません。\n\n次の画面で Miroir を開き、オンにしてください。</string>
     <string name="control_why_restricted">設定が制限されていると表示されたら、アプリ情報を開いて ⋮ をタップし、「制限付き設定を許可」を選んでからもう一度お試しください。</string>
     <string name="control_open_settings">設定を開く</string>
@@ -352,4 +352,58 @@
     <string name="viewer_why_framed">スマホを操作するには、このページを単独のタブで開いてください。</string>
     <string name="viewer_why_paused">配信は一時停止中です。再開するとスマホを操作できます。</string>
     <string name="licenses">ライセンス</string>
+    <!-- Redesigned screens -->
+    <string name="settings">設定</string>
+    <string name="back">戻る</string>
+    <string name="ready_title">画面を共有する準備ができました</string>
+    <string name="ready_hint">同じ Wi-Fi にいる人がブラウザで見られます。</string>
+    <string name="what_sharing">何を共有しますか？</string>
+    <string name="preset_presentation_hint">スライド、文書</string>
+    <string name="preset_gaming_hint">なめらか、音声あり</string>
+    <string name="preset_dashboard_hint">一日中つけっぱなし</string>
+    <string name="preset_low_bw_hint">遅い、混んだ Wi-Fi</string>
+    <string name="muted">音声なし</string>
+    <string name="own_settings">カスタム設定</string>
+    <string name="add_pin">PIN を設定</string>
+    <string name="home_open">この Wi-Fi の誰でも見られます</string>
+    <string name="home_no_pin">PIN なし</string>
+    <string name="who_anyone">この Wi-Fi の誰でも</string>
+    <string name="who_anyone_hint">入力不要、いちばん簡単</string>
+    <string name="who_pin">PIN を知っている人</string>
+    <string name="who_pin_hint">6 桁、アドレスと一緒に表示</string>
+    <string name="who_password">パスワードを知っている人</string>
+    <string name="who_password_hint">ブラウザが記憶できるユーザー名とパスワード</string>
+    <string name="state_live">配信中</string>
+    <string name="state_paused">一時停止中</string>
+    <string name="scan_hint">コードを読み取るか、ブラウザに入力</string>
+    <string name="pin_then">次にこの PIN</string>
+    <string name="login_then">次にこの名前でログイン</string>
+    <string name="other_addresses">開かない場合は他のアドレス</string>
+    <string name="size_light">軽め</string>
+    <string name="size_balanced">標準</string>
+    <string name="size_sharp">高精細</string>
+    <string name="smooth_slides">スライド</string>
+    <string name="smooth_video">動画</string>
+    <string name="smooth_games">ゲーム</string>
+    <string name="quality_less">データ少なめ</string>
+    <string name="quality_more">最高画質</string>
+    <string name="advanced">詳細</string>
+    <string name="picture_changes_live">変更は配信中でもすぐに反映されます。</string>
+    <string name="control_switch">視聴者がこのスマートフォンを操作できるようにする</string>
+    <string name="control_ready">タップ、入力、ボタンが使えます</string>
+    <string name="control_needs">あと 1 ステップ: 下のユーザー補助をオンに</string>
+    <string name="control_ask">毎回確認する</string>
+    <string name="control_ask_hint">一人ずつスマートフォンで許可します</string>
+    <string name="control_anyone">視聴している全員</string>
+    <string name="control_anyone_hint">PIN と一緒に使うのがおすすめ</string>
+    <string name="more_features">さらに機能を追加</string>
+    <string name="more_features_text">スマートフォンからのコピー、キーボードショートカット、回転、配信中の画面オフ。Wi-Fi で一度だけ設定します。</string>
+    <string name="control_http_title">入力内容は暗号化されません</string>
+    <string name="port_summary">ポート %1$d</string>
+    <string name="viewer_short_recents">履歴</string>
+    <string name="viewer_more">その他</string>
+    <string name="viewer_short_control">操作</string>
+    <string name="viewer_short_control_stop">操作をやめる</string>
+    <string name="viewer_short_sound">音声</string>
+    <string name="viewer_short_snapshot">スナップ</string>
 </resources>

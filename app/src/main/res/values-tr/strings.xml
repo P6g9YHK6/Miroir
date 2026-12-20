@@ -34,7 +34,7 @@
     <string name="show_qr_desc">QR kodunu göster</string>
     <string name="section_picture">Görüntü</string>
     <string name="section_sound">Ses</string>
-    <string name="section_access">Erişim</string>
+    <string name="section_access">Kimler izleyebilir</string>
     <string name="section_control">Uzaktan kontrol</string>
     <string name="section_network">Ağ</string>
     <string name="section_other">Diğer</string>
@@ -59,74 +59,74 @@
     </string-array>
     <string name="pin_label">PIN</string>
     <string name="regenerate">Yenile</string>
-    <string name="username_label">KULLANICI ADI</string>
-    <string name="password_label">ŞİFRE</string>
+    <string name="username_label">Kullanıcı adı</string>
+    <string name="password_label">Şifre</string>
     <string name="regenerate_password">Yeni şifre</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">KARE HIZI</string>
+    <string name="frame_rate_label">Akıcılık</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="resolution_label">ÇÖZÜNÜRLÜK</string>
+    <string name="resolution_label">Netlik</string>
     <string name="resolution_custom">Özel</string>
     <string name="width">Genişlik</string>
     <string name="height">Yükseklik</string>
     <string name="resolution_custom_hint">Başka bir en boy oranı için piksel cinsinden tam boyut. Kalanı siyah şeritler doldurur.</string>
     <string name="resolution_invalid">Genişlik ve yükseklik %1$d ile %2$d arasında olmalıdır</string>
     <string name="fps_invalid">Kare hızı 1 ile %1$d arasında olmalıdır</string>
-    <string name="quality_label">JPEG KALİTESİ</string>
+    <string name="quality_label">Görüntü kalitesi</string>
     <string name="percent">%%%1$d</string>
-    <string name="audio_label">SESİ YAYINLA</string>
+    <string name="audio_label">Sesi gönder</string>
     <string name="audio_hint">Cihazın sesini kaydeder (Android 10+)</string>
-    <string name="sample_rate_label">ÖRNEKLEME HIZI</string>
+    <string name="sample_rate_label">Örnekleme hızı</string>
     <string-array name="sample_rate_labels">
         <item>16 kHz (düşük bant)</item>
         <item>22 kHz (FM kalitesi)</item>
         <item>44,1 kHz (CD kalitesi)</item>
         <item>48 kHz (stüdyo)</item>
     </string-array>
-    <string name="channels_label">KANALLAR</string>
+    <string name="channels_label">Kanallar</string>
     <string-array name="channel_labels">
         <item>Mono</item>
         <item>Stereo</item>
     </string-array>
-    <string name="encoding_label">KODLAMA</string>
+    <string name="encoding_label">Kodlama</string>
     <string-array name="encoding_labels">
         <item>PCM 16 bit (standart)</item>
         <item>PCM 8 bit (küçük)</item>
         <item>PCM float (yüksek kalite)</item>
     </string-array>
 
-    <string name="video_codec_label">GÖRÜNTÜ KODEKİ</string>
+    <string name="video_codec_label">Video biçimi</string>
     <string-array name="video_codec_labels">
         <item>MJPEG (her yerde çalışır)</item>
         <item>H.264 (daha az veri)</item>
     </string-array>
     <string name="video_codec_hint_mjpeg">Her tarayıcıda ve /stream adresini okuyan programlarda oynar</string>
     <string name="video_codec_hint_h264">Wi-Fi için çok daha hafif. Güncel bir tarayıcı gerekir; bu modda /stream kapalıdır</string>
-    <string name="bitrate_label">BİT HIZI</string>
+    <string name="bitrate_label">Bit hızı</string>
     <string name="mbps">%1$.1f Mbps</string>
-    <string name="audio_codec_label">SES KODEKİ</string>
+    <string name="audio_codec_label">Ses biçimi</string>
     <string-array name="audio_codec_labels">
         <item>PCM (her yerde çalışır)</item>
         <item>Opus (daha az veri)</item>
     </string-array>
 
     <!-- Network and behavior -->
-    <string name="port_label">HTTP BAĞLANTI NOKTASI</string>
+    <string name="port_label">Bağlantı noktası</string>
     <string name="port_hint">1 ile 65535 arası</string>
     <string name="port_invalid">Bağlantı noktası 1 ile 65535 arasında olmalı</string>
-    <string name="auto_restart_label">OTOMATİK YENİDEN BAŞLAT</string>
-    <string name="auto_restart_hint">Kesintiden sonra yayını yeniden başlatır</string>
-    <string name="keep_awake_label">EKRANI AÇIK TUT</string>
-    <string name="keep_awake_hint">Yayın sırasında açık kalır, durunca normale döner</string>
-    <string name="mdns_label">YEREL AD</string>
+    <string name="auto_restart_label">Kendiliğinden yeniden başla</string>
+    <string name="auto_restart_hint">Yayın kesilirse</string>
+    <string name="keep_awake_label">Ekranı açık tut</string>
+    <string name="keep_awake_hint">Yayın sırasında</string>
+    <string name="mdns_label">Yerel ad</string>
     <string name="mdns_hint">Yayını ağda miroir.local adıyla duyurur</string>
     <string name="ip_kind_mdns">Yerel ad, çoğu bilgisayar ve telefonda çalışır</string>
 
     <!-- HTTPS and certificate -->
     <string name="https_label">HTTPS</string>
     <string name="https_hint">Yayını şifreler. Tarayıcı uyarılarından kurtulmak için kendi sertifikanı içe aktar</string>
-    <string name="cert_label">SERTİFİKA</string>
+    <string name="cert_label">Sertifika</string>
     <string name="cert_self_signed_short">Kendinden imzalı, bu telefonda oluşturuldu</string>
     <string name="cert_self_signed">Kendinden imzalı, bu telefonda oluşturuldu (tarayıcılar uyarı gösterir)</string>
     <string name="cert_import">.p12 / .pfx içe aktar</string>
@@ -260,7 +260,7 @@
     </string-array>
     <string name="control_hint">İzleyicilerin bu telefona dokunmasına ve yazmasına izin ver</string>
     <string name="control_turn_on">Aç</string>
-    <string name="control_http_note">HTTPS olmadan izleyicilerin yazdıkları ve yapıştırdıkları şifrelenmeden gönderilir</string>
+    <string name="control_http_note">Korumak için HTTPS’i aç</string>
     <string name="control_why">Miroir bu izni izleyicinin sayfada yaptıkları ve yazılan metin alanını bulmak için kullanır. Hiçbir şey toplamaz.\n\nSonraki ekranda Miroir\'i açıp etkinleştirin.</string>
     <string name="control_why_restricted">Android ayarın kısıtlı olduğunu söylerse Uygulama bilgileri\'ni açın, ⋮ simgesine dokunun, Kısıtlanmış ayarlara izin ver\'i seçip tekrar deneyin.</string>
     <string name="control_open_settings">Ayarları aç</string>
@@ -353,4 +353,58 @@
     <string name="viewer_why_framed">Telefonu kontrol etmek için bu sayfayı kendi sekmesinde açın.</string>
     <string name="viewer_why_paused">Yayın duraklatıldı. Devam ettiğinde telefonu kontrol edebilirsiniz.</string>
     <string name="licenses">Lisanslar</string>
+    <!-- Redesigned screens -->
+    <string name="settings">Ayarlar</string>
+    <string name="back">Geri</string>
+    <string name="ready_title">Ekranını paylaşmaya hazır</string>
+    <string name="ready_hint">Diğerleri aynı Wi-Fi ağında, tarayıcılarından izler.</string>
+    <string name="what_sharing">Ne paylaşıyorsun?</string>
+    <string name="preset_presentation_hint">Slaytlar, belgeler</string>
+    <string name="preset_gaming_hint">Akıcı, sesli</string>
+    <string name="preset_dashboard_hint">Gün boyu açık</string>
+    <string name="preset_low_bw_hint">Yavaş veya yoğun Wi-Fi</string>
+    <string name="muted">sessiz</string>
+    <string name="own_settings">Kendi ayarların</string>
+    <string name="add_pin">PIN ekle</string>
+    <string name="home_open">Bu Wi-Fi’daki herkes izleyebilir</string>
+    <string name="home_no_pin">PIN yok</string>
+    <string name="who_anyone">Bu Wi-Fi’daki herkes</string>
+    <string name="who_anyone_hint">Yazacak bir şey yok, en kolayı</string>
+    <string name="who_pin">PIN’i bilenler</string>
+    <string name="who_pin_hint">Adresle birlikte gösterilen altı rakam</string>
+    <string name="who_password">Şifresi olanlar</string>
+    <string name="who_password_hint">Tarayıcının hatırlayabileceği ad ve şifre</string>
+    <string name="state_live">Canlı</string>
+    <string name="state_paused">Duraklatıldı</string>
+    <string name="scan_hint">Kodu tara veya tarayıcıya yaz</string>
+    <string name="pin_then">sonra bu PIN</string>
+    <string name="login_then">sonra şu adla giriş yap</string>
+    <string name="other_addresses">Açılmıyor mu? Diğer adresler</string>
+    <string name="size_light">Hafif</string>
+    <string name="size_balanced">Dengeli</string>
+    <string name="size_sharp">Keskin</string>
+    <string name="smooth_slides">Slaytlar</string>
+    <string name="smooth_video">Video</string>
+    <string name="smooth_games">Oyunlar</string>
+    <string name="quality_less">Daha az veri</string>
+    <string name="quality_more">En iyi görüntü</string>
+    <string name="advanced">Gelişmiş</string>
+    <string name="picture_changes_live">Değişiklikler yayın sırasında da hemen uygulanır.</string>
+    <string name="control_switch">İzleyenler bu telefonu kontrol edebilsin</string>
+    <string name="control_ready">Dokunma, yazma ve tuşlar hazır</string>
+    <string name="control_needs">Bir adım kaldı: aşağıdan erişilebilirliği aç</string>
+    <string name="control_ask">Her seferinde sor</string>
+    <string name="control_ask_hint">Her kişiye telefondan izin verirsin</string>
+    <string name="control_anyone">İzleyen herkes</string>
+    <string name="control_anyone_hint">En iyisi PIN ile</string>
+    <string name="more_features">Daha fazla özellik</string>
+    <string name="more_features_text">Telefondan kopyalama, klavye kısayolları, döndürme ve yayın sırasında ekranı kapatma. Wi-Fi üzerinden bir kez kurulur.</string>
+    <string name="control_http_title">Yazılanlar şifrelenmeden gönderilir</string>
+    <string name="port_summary">Port %1$d</string>
+    <string name="viewer_short_recents">Son</string>
+    <string name="viewer_more">Daha fazla</string>
+    <string name="viewer_short_control">Kontrol et</string>
+    <string name="viewer_short_control_stop">Bırak</string>
+    <string name="viewer_short_sound">Ses</string>
+    <string name="viewer_short_snapshot">Görüntü</string>
 </resources>

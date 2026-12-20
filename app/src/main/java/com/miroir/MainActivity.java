@@ -36,12 +36,15 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -117,22 +120,25 @@ public class MainActivity extends AppCompatActivity {
     private Button   btnCertImport, btnCertFollow, btnCertRemove;
     private SwitchCompat switchKeepAwake;
     private SwitchCompat switchMdns;
-    private Button     btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
-    private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding, spinnerAuthMode;
-    private ImageButton btnIpDropdown;
+    private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
+    private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding;
+    private RadioGroup groupAuth, groupControl;
+    private View     btnIpDropdown;
     private Spinner  spinnerVideoCodec, spinnerAudioCodec;
     private TextView tvQualityLabel, tvVideoCodecHint;
-    private ImageButton  btnQrCode;
     private ImageButton  btnTheme;
     private EditText editPort, editBasicUser, editBasicPass;
     private View     layoutPinRow, layoutBasicRow, rowUrlActions;
     private ImageView ivQrInline;
     private AdaptiveLayout layout;
-    private Spinner  spinnerControl;
+    private SwitchCompat switchControl;
     private View     controlSources, controlWireless, tvControlHttp;
     private TextView tvControlEither, tvAccessibilityStatus, tvWirelessStatus;
     private Button   btnAccessibility, btnWireless;
     private ControlSession.Rights controlRights = ControlSession.Rights.NONE;
+    private View     blockReady, rowStatus, cardStream, cardHome, cardLivePreset, layoutPresets, blockPin;
+    private TextView tvPinThen, tvPinBig, tvLivePreset, tvLivePresetSummary;
+    private OnBackPressedCallback backToStart;
     private AlertDialog controlDialog;
 
     private Settings settings;
@@ -248,8 +254,13 @@ public class MainActivity extends AppCompatActivity {
         padForBars(this);
 
         fitLargeText();
-        layout = new AdaptiveLayout(this, savedInstanceState);
+        backToStart = new OnBackPressedCallback(false) {
+            @Override public void handleOnBackPressed() { layout.back(); }
+        };
+        getOnBackPressedDispatcher().addCallback(this, backToStart);
+        layout = new AdaptiveLayout(this, savedInstanceState, this::onPageChanged);
         bindViewsAndListeners();
+        onPageChanged();
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ActivityCompat.requestPermissions(this,
@@ -355,6 +366,115 @@ public class MainActivity extends AppCompatActivity {
         refreshSummaries();
     }
 
+    /** The preset the settings now match, or null when they're someone's own. */
+    private Preset currentPreset() {
+        for (Preset p : Preset.values()) {
+            if (p.fps == selectedFps && p.quality == seekBarQuality.getProgress() && p.audio == audioEnabled
+                && !exactSize && p.maxW == maxWidthPref && p.maxH == maxHeightPref) return p;
+        }
+        return null;
+    }
+
+    private static int presetName(Preset p) {
+        switch (p) {
+            case GAMING:        return R.string.preset_gaming;
+            case DASHBOARD:     return R.string.preset_dashboard;
+            case LOW_BANDWIDTH: return R.string.preset_low_bw;
+            default:            return R.string.preset_presentation;
+        }
+    }
+
+    private static int presetHint(Preset p) {
+        switch (p) {
+            case GAMING:        return R.string.preset_gaming_hint;
+            case DASHBOARD:     return R.string.preset_dashboard_hint;
+            case LOW_BANDWIDTH: return R.string.preset_low_bw_hint;
+            default:            return R.string.preset_presentation_hint;
+        }
+    }
+
+    /** Such as "720p, 15 fps, muted". */
+    private String spec(int height, int fps, boolean audio, String size) {
+        String s = getString(R.string.summary_pair, size != null ? size : getString(R.string.height_p, height),
+            getString(R.string.fps_value, fps));
+        return audio ? s : getString(R.string.summary_pair, s, getString(R.string.muted));
+    }
+
+    private View presetCard(Preset p) {
+        switch (p) {
+            case GAMING:        return btnPresetGaming;
+            case DASHBOARD:     return btnPresetDashboard;
+            case LOW_BANDWIDTH: return btnPresetLowBW;
+            default:            return btnPresetPres;
+        }
+    }
+
+    private void setupPresets() {
+        for (Preset p : Preset.values()) {
+            View card = presetCard(p);
+            ((TextView) card.findViewById(R.id.preset_name)).setText(presetName(p));
+            ((TextView) card.findViewById(R.id.preset_hint)).setText(presetHint(p));
+            ((TextView) card.findViewById(R.id.preset_spec)).setText(spec(p.maxH, p.fps, p.audio, null));
+            card.setOnClickListener(v -> applyPreset(p));
+        }
+    }
+
+    /** The start page: what's being shared, who can watch and who controls. */
+    private void refreshHome() {
+        if (layout == null || btnPresetPres == null) return;
+        boolean tablet = layout.tablet();
+        Preset now = currentPreset();
+        for (Preset p : Preset.values()) {
+            View card = presetCard(p);
+            card.setSelected(p == now);
+            card.findViewById(R.id.preset_check).setVisibility(p == now ? View.VISIBLE : View.INVISIBLE);
+        }
+        blockReady.setVisibility(isStreaming ? View.GONE : View.VISIBLE);
+        rowStatus.setVisibility(isStreaming ? View.VISIBLE : View.GONE);
+        cardStream.setVisibility(isStreaming ? View.VISIBLE : View.GONE);
+        layoutPresets.setVisibility(!isStreaming || tablet ? View.VISIBLE : View.GONE);
+        cardLivePreset.setVisibility(isStreaming && !tablet ? View.VISIBLE : View.GONE);
+        cardHome.setVisibility(!isStreaming && !tablet ? View.VISIBLE : View.GONE);
+        tvLivePreset.setText(now != null ? getString(presetName(now)) : getString(R.string.own_settings));
+        tvLivePresetSummary.setText(spec(maxHeightPref, selectedFps, audioEnabled,
+            exactSize ? getString(R.string.size_value, maxWidthPref, maxHeightPref) : null));
+
+        boolean open = authMode == MiroirService.AuthMode.NONE;
+        TextView title = findViewById(R.id.tv_home_access), summary = findViewById(R.id.tv_home_access_summary);
+        ImageView icon = findViewById(R.id.iv_home_access);
+        title.setText(open ? R.string.home_open : authMode == MiroirService.AuthMode.PIN ? R.string.who_pin : R.string.who_password);
+        summary.setText(open ? getString(R.string.home_no_pin) : getString(R.string.section_access));
+        title.setTextColor(themeColor(open ? R.attr.appBad : R.attr.appText));
+        icon.setImageResource(open ? R.drawable.ic_lock_open : R.drawable.ic_lock);
+        icon.setImageTintList(android.content.res.ColorStateList.valueOf(themeColor(open ? R.attr.appBad : R.attr.appTextMuted)));
+        findViewById(R.id.btn_add_pin).setVisibility(open ? View.VISIBLE : View.GONE);
+        findViewById(R.id.chevron_home_access).setVisibility(open ? View.GONE : View.VISIBLE);
+        ((TextView) findViewById(R.id.tv_home_control)).setText(controlLabel());
+    }
+
+    private String controlLabel() {
+        switch (controlRights) {
+            case REQUEST:   return getString(R.string.control_ask);
+            case UNLIMITED: return getString(R.string.control_anyone);
+            default:        return getString(R.string.control_off);
+        }
+    }
+
+    private void onPageChanged() {
+        backToStart.setEnabled(layout.page() != AdaptiveLayout.HOME);
+        // The fields of a page being left keep what was typed in them
+        saveFocusedField();
+    }
+
+    /** A choice's name, and below it in smaller grey what it means. */
+    private CharSequence twoLines(int name, int hint) {
+        android.text.SpannableString s = new android.text.SpannableString(getString(name) + "\n" + getString(hint));
+        int start = getString(name).length() + 1;
+        s.setSpan(new android.text.style.ForegroundColorSpan(themeColor(R.attr.appTextMuted)), start, s.length(), 0);
+        s.setSpan(new android.text.style.RelativeSizeSpan(0.875f), start, s.length(), 0);
+        return s;
+    }
+
     private void bindViewsAndListeners() {
         tvStatus          = findViewById(R.id.tv_status);
         tvUrl             = findViewById(R.id.tv_url);
@@ -365,7 +485,7 @@ public class MainActivity extends AppCompatActivity {
         editWidth        = findViewById(R.id.edit_width);
         editHeight       = findViewById(R.id.edit_height);
         tvSizeHint       = findViewById(R.id.tv_size_hint);
-        btnSizes         = new Button[]{findViewById(R.id.btn_size_480), findViewById(R.id.btn_size_720), findViewById(R.id.btn_size_1080), findViewById(R.id.btn_size_custom)};
+        btnSizes         = new Button[]{findViewById(R.id.btn_size_480), findViewById(R.id.btn_size_720), findViewById(R.id.btn_size_1080)};
         btnToggle         = findViewById(R.id.btn_toggle);
         btnShare          = findViewById(R.id.btn_share);
         tvViewers         = findViewById(R.id.tv_viewers);
@@ -385,12 +505,11 @@ public class MainActivity extends AppCompatActivity {
         btnFps24          = findViewById(R.id.btn_fps_24);
         btnFps30          = findViewById(R.id.btn_fps_30);
         btnFps60          = findViewById(R.id.btn_fps_60);
-        spinnerAuthMode        = findViewById(R.id.spinner_auth_mode);
+        groupAuth             = findViewById(R.id.group_auth);
         btnIpDropdown         = findViewById(R.id.btn_ip_dropdown);
         layoutPinRow          = findViewById(R.id.layout_pin_row);
         layoutBasicRow        = findViewById(R.id.layout_basic_row);
         tvPin                 = findViewById(R.id.tv_pin);
-        btnQrCode             = findViewById(R.id.btn_qr_code);
         btnTheme              = findViewById(R.id.btn_theme);
         btnPinRegen           = findViewById(R.id.btn_pin_regen);
         btnBasicRegen         = findViewById(R.id.btn_basic_regen);
@@ -412,6 +531,17 @@ public class MainActivity extends AppCompatActivity {
         spinnerAudioCodec  = findViewById(R.id.spinner_audio_codec);
         tvQualityLabel     = findViewById(R.id.tv_quality_label);
         tvVideoCodecHint   = findViewById(R.id.tv_video_codec_hint);
+        blockReady         = findViewById(R.id.block_ready);
+        rowStatus          = findViewById(R.id.row_status);
+        cardStream         = findViewById(R.id.card_stream);
+        cardHome           = findViewById(R.id.card_home);
+        cardLivePreset     = findViewById(R.id.card_live_preset);
+        layoutPresets      = findViewById(R.id.layout_presets);
+        blockPin           = findViewById(R.id.block_pin);
+        tvPinThen          = findViewById(R.id.tv_pin_then);
+        tvPinBig           = findViewById(R.id.tv_pin_big);
+        tvLivePreset       = findViewById(R.id.tv_live_preset);
+        tvLivePresetSummary = findViewById(R.id.tv_live_preset_summary);
         ((TextView) findViewById(R.id.tv_version)).setText(getString(R.string.version_label, BuildConfig.VERSION_NAME));
         findViewById(R.id.tv_github).setOnClickListener(v -> {
             try {
@@ -439,17 +569,30 @@ public class MainActivity extends AppCompatActivity {
         setupThemePicker();
         refreshSummaries();
 
-        btnPresetPres.setOnClickListener(v -> applyPreset(Preset.PRESENTATION));
-        btnPresetGaming.setOnClickListener(v -> applyPreset(Preset.GAMING));
-        btnPresetDashboard.setOnClickListener(v -> applyPreset(Preset.DASHBOARD));
-        btnPresetLowBW.setOnClickListener(v -> applyPreset(Preset.LOW_BANDWIDTH));
+        setupPresets();
+        findViewById(R.id.row_live_preset).setOnClickListener(v -> layout.open(AdaptiveLayout.PICTURE));
+        findViewById(R.id.row_home_access).setOnClickListener(v -> layout.open(AdaptiveLayout.ACCESS));
+        findViewById(R.id.row_home_control).setOnClickListener(v -> layout.open(AdaptiveLayout.CONTROL));
+        findViewById(R.id.row_home_control).setVisibility(getResources().getBoolean(R.bool.control_supported) ? View.VISIBLE : View.GONE);
+        findViewById(R.id.btn_add_pin).setOnClickListener(v -> setAuthMode(MiroirService.AuthMode.PIN));
+        findViewById(R.id.btn_copy).setOnClickListener(v -> copyUrl());
+        View https = findViewById(R.id.btn_control_https);
+        https.setOnClickListener(v -> switchHttps.setChecked(true));
+        // "Turn on" alone is also the accessibility button's name
+        https.setContentDescription(getString(R.string.summary_pair, getString(R.string.control_turn_on), getString(R.string.https_label)));
+        View advanced = findViewById(R.id.body_advanced);
+        findViewById(R.id.header_advanced).setOnClickListener(v -> {
+            boolean open = advanced.getVisibility() != View.VISIBLE;
+            advanced.setVisibility(open ? View.VISIBLE : View.GONE);
+            findViewById(R.id.arrow_advanced).setRotation(open ? 180 : 0);
+        });
+        refreshHome();
 
         btnToggle.setOnClickListener(v -> { if (isStreaming) stopStreaming(); else requestCapturePermission(); });
         btnPause.setOnClickListener(v -> startService(new Intent(this, MiroirService.class)
             .setAction(MiroirService.isPaused() ? MiroirService.ACTION_RESUME : MiroirService.ACTION_PAUSE)));
         tvUrl.setOnClickListener(v -> shareUrl());
         tvUrl.setOnLongClickListener(v -> { openInBrowser(); return true; });
-        btnQrCode.setOnClickListener(v -> showQrCode());
         ivQrInline.setOnClickListener(v -> showQrCode());
         btnShare.setOnClickListener(v -> shareUrl());
     }
@@ -805,7 +948,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupThemePicker() {
-        btnTheme.setOnClickListener(v -> {
+        findViewById(R.id.header_theme).setOnClickListener(this::showThemeMenu);
+        btnTheme.setOnClickListener(this::showThemeMenu);
+    }
+
+    private void showThemeMenu(View v) {
+        {
             String current = settings.getString(Settings.KEY_THEME, "system");
             PopupMenu popup = new PopupMenu(this, v);
             int count = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? THEME_KEYS.length : THEME_KEYS.length - 1;
@@ -822,7 +970,7 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             });
             popup.show();
-        });
+        }
     }
 
     private int themeColor(int attr) { return themeColor(this, attr); }
@@ -902,33 +1050,43 @@ public class MainActivity extends AppCompatActivity {
     private void updateUrlDisplay(String ip) {
         currentHost = ip;
         currentUrl = buildUrl(ip);
-        tvUrl.setText(currentUrl);
-        tvUrl.setVisibility(View.VISIBLE);
-        tvUrlHint.setVisibility(View.VISIBLE);
+        // What people type: the PIN goes in on its own page, and browsers add http:// themselves
+        tvUrl.setText((httpsEnabled ? "https://" : "") + ip + ":" + selectedPort);
         // With a VPN up, Android only accepts this app's traffic through the tunnel,
         // unless the viewer comes in through that tunnel too
         boolean blocked = isVpnActive() && !getString(R.string.ip_kind_vpn).equals(getLocalIpKinds().get(ip));
-        tvUrlHint.setText(blocked ? R.string.vpn_warning : R.string.url_hint);
-        tvUrlHint.setTextColor(themeColor(blocked ? R.attr.appBad : R.attr.appTextHint));
-        rowUrlActions.setVisibility(View.VISIBLE);
-        btnIpDropdown.setVisibility(View.VISIBLE);
+        tvUrlHint.setText(R.string.vpn_warning);
+        tvUrlHint.setVisibility(blocked ? View.VISIBLE : View.GONE);
+        boolean pin = authMode == MiroirService.AuthMode.PIN, basic = authMode == MiroirService.AuthMode.BASIC;
+        blockPin.setVisibility(pin || basic ? View.VISIBLE : View.GONE);
+        tvPinThen.setText(pin ? R.string.pin_then : R.string.login_then);
+        tvPinBig.setText(pin && currentPin.length() == 6 ? currentPin.substring(0, 3) + " " + currentPin.substring(3) : basicUser);
+        tvPinBig.setContentDescription(pin ? currentPin.replace("", " ").trim() : basicUser);
         refreshUrlViews();
     }
 
-    /** Tablets have room to always show the QR code, the others open it from a button. */
+    /** The code to scan, always on screen while streaming; tapping it shows it bigger. */
     private void refreshUrlViews() {
-        boolean tablet = layout.format() == AdaptiveLayout.Format.TABLET;
-        Bitmap qr = tablet && !currentUrl.isEmpty() ? qrBitmap(currentUrl) : null;
+        String shown = (String) ivQrInline.getTag();
+        if (currentUrl.equals(shown)) return;
+        Bitmap qr = currentUrl.isEmpty() ? null : qrBitmap(currentUrl);
         ivQrInline.setImageBitmap(qr);
+        ivQrInline.setTag(currentUrl);
         ivQrInline.setVisibility(qr != null ? View.VISIBLE : View.GONE);
-        btnQrCode.setVisibility(qr != null ? View.GONE : View.VISIBLE);
-        // Height is short beside the settings, and the address speaks for itself
-        tvUrlLabel.setVisibility(!currentUrl.isEmpty() && layout.format() == AdaptiveLayout.Format.PORTRAIT
-            ? View.VISIBLE : View.GONE);
+    }
+
+    private void copyUrl() {
+        if (currentUrl.isEmpty()) return;
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.stream_url), currentUrl));
+        // Android 13 and newer show their own note of it
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
     }
 
     private void refreshViewers() {
-        tvViewers.setText(MiroirService.viewerText(getResources(), MiroirService.viewers()));
+        // Lowercase for the notification, where it follows other words
+        String viewers = MiroirService.viewerText(getResources(), MiroirService.viewers());
+        tvViewers.setText(viewers.substring(0, 1).toUpperCase(androidx.core.os.ConfigurationCompat.getLocales(getResources().getConfiguration()).get(0)) + viewers.substring(1));
         tvViewers.setVisibility(View.VISIBLE);
     }
 
@@ -1097,15 +1255,11 @@ public class MainActivity extends AppCompatActivity {
         exactSize     = settings.getBoolean(Settings.KEY_EXACT_SIZE, false);
         for (int i = 0; i < RESOLUTIONS.length; i++) {
             int[] size = RESOLUTIONS[i];
-            btnSizes[i].setText(getString(R.string.height_p, size[1]));
+            int[] names = {R.string.size_light, R.string.size_balanced, R.string.size_sharp};
+            // Side by side in two lines, or one under the other in one with big text
+            btnSizes[i].setText(getString(names[i]) + (bigText() ? "  " : "\n") + getString(R.string.height_p, size[1]));
             btnSizes[i].setOnClickListener(v -> setSize(size[0], size[1], false));
         }
-        btnSizes[RESOLUTIONS.length].setOnClickListener(v -> {
-            setSize(maxWidthPref, maxHeightPref, true);
-            editWidth.requestFocus();
-            editWidth.selectAll();
-            WindowCompat.getInsetsController(getWindow(), editWidth).show(WindowInsetsCompat.Type.ime());
-        });
         for (EditText field : new EditText[]{editWidth, editHeight}) {
             // Going from one to the other isn't done yet
             field.setOnFocusChangeListener((v, hasFocus) -> v.post(() -> {
@@ -1133,7 +1287,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void refreshSizeViews() {
         tvSizeHint.setVisibility(exactSize ? View.VISIBLE : View.GONE);
-        int picked = exactSize ? RESOLUTIONS.length : indexOfResolution(maxWidthPref, maxHeightPref, 1);
+        int picked = exactSize ? -1 : indexOfResolution(maxWidthPref, maxHeightPref, -1);
         for (int i = 0; i < btnSizes.length; i++) highlight(btnSizes[i], i == picked);
         setIfChanged(editWidth, String.valueOf(maxWidthPref));
         setIfChanged(editHeight, String.valueOf(maxHeightPref));
@@ -1200,6 +1354,8 @@ public class MainActivity extends AppCompatActivity {
     private void refreshCodecViews() {
         boolean h264 = MiroirService.CODEC_H264.equals(videoCodec);
         tvVideoCodecHint.setText(h264 ? R.string.video_codec_hint_h264 : R.string.video_codec_hint_mjpeg);
+        ((TextView) findViewById(R.id.summary_advanced)).setText(
+            getResources().getStringArray(R.array.video_codec_labels)[h264 ? 1 : 0]);
         updateQualityLabel(seekBarQuality.getProgress());
         boolean pcmOptions = !MiroirService.CODEC_OPUS.equals(audioCodec);
         spinnerSampleRate.setEnabled(pcmOptions);
@@ -1267,25 +1423,13 @@ public class MainActivity extends AppCompatActivity {
             settings.putString(Settings.KEY_BASIC_PASS, basicPass);
         }
 
-        String[] labels = getResources().getStringArray(R.array.auth_mode_labels);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        AdapterView.OnItemSelectedListener modeListener = new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                boolean changed = authMode != indexToAuthMode(pos);
-                authMode = indexToAuthMode(pos);
-                settings.putString(Settings.KEY_AUTH_MODE, authMode.name());
-                applyToStream();
-                refreshAuthViews();
-                if (changed && authMode == MiroirService.AuthMode.NONE
-                        && controlRights == ControlSession.Rights.UNLIMITED) confirmOpenControl();
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
-        };
-        spinnerAuthMode.setAdapter(adapter);
-        spinnerAuthMode.setSelection(authModeToIndex(authMode));
-        spinnerAuthMode.setOnItemSelectedListener(modeListener);
+        ((RadioButton) findViewById(R.id.radio_auth_none)).setText(twoLines(R.string.who_anyone, R.string.who_anyone_hint));
+        ((RadioButton) findViewById(R.id.radio_auth_pin)).setText(twoLines(R.string.who_pin, R.string.who_pin_hint));
+        ((RadioButton) findViewById(R.id.radio_auth_basic)).setText(twoLines(R.string.who_password, R.string.who_password_hint));
+        groupAuth.check(AUTH_RADIOS[authModeToIndex(authMode)]);
+        groupAuth.setOnCheckedChangeListener((g, id) -> {
+            for (int i = 0; i < AUTH_RADIOS.length; i++) if (AUTH_RADIOS[i] == id) setAuthMode(indexToAuthMode(i));
+        });
         refreshAuthViews();
 
         btnPinRegen.setOnClickListener(v -> {
@@ -1318,8 +1462,21 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private static final int[] AUTH_RADIOS = {R.id.radio_auth_none, R.id.radio_auth_pin, R.id.radio_auth_basic};
+
+    private void setAuthMode(MiroirService.AuthMode mode) {
+        if (mode == authMode) return;
+        authMode = mode;
+        settings.putString(Settings.KEY_AUTH_MODE, authMode.name());
+        if (groupAuth.getCheckedRadioButtonId() != AUTH_RADIOS[authModeToIndex(mode)]) groupAuth.check(AUTH_RADIOS[authModeToIndex(mode)]);
+        applyToStream();
+        refreshAuthViews();
+        if (authMode == MiroirService.AuthMode.NONE && controlRights == ControlSession.Rights.UNLIMITED) confirmOpenControl();
+    }
+
     private void setupControl() {
-        spinnerControl       = findViewById(R.id.spinner_control);
+        switchControl        = findViewById(R.id.switch_control);
+        groupControl         = findViewById(R.id.group_control);
         controlSources       = findViewById(R.id.control_sources);
         controlWireless      = findViewById(R.id.control_wireless);
         tvControlEither      = findViewById(R.id.tv_control_either);
@@ -1329,26 +1486,23 @@ public class MainActivity extends AppCompatActivity {
         btnAccessibility     = findViewById(R.id.btn_accessibility);
         btnWireless          = findViewById(R.id.btn_wireless);
         boolean supported = getResources().getBoolean(R.bool.control_supported);
-        findViewById(R.id.section_control).setVisibility(supported ? View.VISIBLE : View.GONE);
+        findViewById(R.id.header_control).setVisibility(supported ? View.VISIBLE : View.GONE);
         controlRights = supported ? ControlSession.Rights.parse(settings.getString(Settings.KEY_CONTROL, null))
             : ControlSession.Rights.NONE;
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_item, getResources().getStringArray(R.array.control_mode_labels));
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerControl.setAdapter(adapter);
-        spinnerControl.setSelection(controlRights.ordinal());
-        spinnerControl.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                ControlSession.Rights picked = ControlSession.Rights.values()[pos];
-                if (picked == controlRights) return;
-                if (picked == ControlSession.Rights.UNLIMITED && authMode == MiroirService.AuthMode.NONE) {
-                    confirmOpenControl();
-                } else {
-                    setControlRights(picked);
-                }
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
+        ((RadioButton) findViewById(R.id.radio_control_ask)).setText(twoLines(R.string.control_ask, R.string.control_ask_hint));
+        ((RadioButton) findViewById(R.id.radio_control_anyone)).setText(twoLines(R.string.control_anyone, R.string.control_anyone_hint));
+        switchControl.setOnCheckedChangeListener((b, on) -> {
+            if (on == (controlRights != ControlSession.Rights.NONE)) return;
+            setControlRights(on ? ControlSession.Rights.REQUEST : ControlSession.Rights.NONE);
+            // Nothing to send touches with yet: say what's needed
+            if (on && InputSources.accessibility() == null && !WirelessDebugging.isSetUp(this)) explainControl();
+        });
+        groupControl.setOnCheckedChangeListener((g, id) -> {
+            ControlSession.Rights picked = id == R.id.radio_control_anyone ? ControlSession.Rights.UNLIMITED : ControlSession.Rights.REQUEST;
+            if (picked == controlRights || controlRights == ControlSession.Rights.NONE) return;
+            if (picked == ControlSession.Rights.UNLIMITED && authMode == MiroirService.AuthMode.NONE) confirmOpenControl();
+            else setControlRights(picked);
         });
         btnAccessibility.setOnClickListener(v -> explainControl());
         btnWireless.setOnClickListener(v -> startActivity(new Intent(this, ControlSetupActivity.class)));
@@ -1367,17 +1521,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshControlViews() {
-        if (spinnerControl.getSelectedItemPosition() != controlRights.ordinal()) {
-            spinnerControl.setSelection(controlRights.ordinal());
-        }
-        layout.setSummary(AdaptiveLayout.CONTROL,
-            getResources().getStringArray(R.array.control_mode_labels)[controlRights.ordinal()]);
         boolean on = controlRights != ControlSession.Rights.NONE;
+        if (switchControl.isChecked() != on) switchControl.setChecked(on);
+        int radio = controlRights == ControlSession.Rights.UNLIMITED ? R.id.radio_control_anyone : R.id.radio_control_ask;
+        if (on && groupControl.getCheckedRadioButtonId() != radio) groupControl.check(radio);
+        refreshSummaries();
         controlSources.setVisibility(on ? View.VISIBLE : View.GONE);
         boolean accessibility = InputSources.accessibility() != null;
         boolean wireless = WirelessDebugging.isSetUp(this);
-        tvControlEither.setText(accessibility && wireless ? R.string.control_both
-            : accessibility || wireless ? R.string.control_one : R.string.control_either);
+        tvControlEither.setText(accessibility || wireless ? R.string.control_ready : R.string.control_needs);
+        tvControlEither.setTextColor(themeColor(accessibility || wireless ? R.attr.appGood : R.attr.appBad));
+        tvControlEither.setVisibility(on ? View.VISIBLE : View.GONE);
+        findViewById(R.id.control_accessibility).setVisibility(on ? View.VISIBLE : View.GONE);
         tvAccessibilityStatus.setText(accessibility ? R.string.control_on : R.string.control_off);
         btnAccessibility.setVisibility(accessibility ? View.GONE : View.VISIBLE);
         // Android 10 and older can only be paired over a cable
@@ -1458,24 +1613,32 @@ public class MainActivity extends AppCompatActivity {
     private void refreshAuthViews() {
         layoutPinRow.setVisibility(authMode == MiroirService.AuthMode.PIN ? View.VISIBLE : View.GONE);
         layoutBasicRow.setVisibility(authMode == MiroirService.AuthMode.BASIC ? View.VISIBLE : View.GONE);
+        findViewById(R.id.card_pin).setVisibility(authMode == MiroirService.AuthMode.NONE ? View.GONE : View.VISIBLE);
         tvPin.setText(currentPin);
         setIfChanged(editBasicUser, basicUser);
         setIfChanged(editBasicPass, basicPass);
         refreshSummaries();
     }
 
-    /** The current choices, shown beside each section's title so it can stay folded. */
+    /** The current choices, shown under each setting's name in the list. */
     private void refreshSummaries() {
+        refreshHome();
         layout.setSummary(AdaptiveLayout.PICTURE, getString(R.string.summary_pair,
             exactSize ? getString(R.string.size_value, maxWidthPref, maxHeightPref)
                 : getString(R.string.height_p, maxHeightPref), getString(R.string.fps_value, selectedFps)));
         layout.setSummary(AdaptiveLayout.SOUND, getString(!audioEnabled ? R.string.sound_off
             : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm));
-        String auth = getResources().getStringArray(R.array.auth_mode_labels)[authModeToIndex(authMode)];
-        layout.setSummary(AdaptiveLayout.ACCESS, auth);
-        String port = String.valueOf(selectedPort);
-        layout.setSummary(AdaptiveLayout.NETWORK, httpsEnabled
-            ? getString(R.string.summary_pair, getString(R.string.https_label), port) : port);
+        layout.setSummary(AdaptiveLayout.ACCESS, getString(authMode == MiroirService.AuthMode.PIN ? R.string.who_pin
+            : authMode == MiroirService.AuthMode.BASIC ? R.string.who_password : R.string.who_anyone));
+        String network = getString(R.string.port_summary, selectedPort);
+        if (httpsEnabled) network = getString(R.string.summary_pair, network, getString(R.string.https_label));
+        if (mdnsEnabled) network = getString(R.string.summary_pair, network, MdnsResponder.claimedHost() != null
+            ? MdnsResponder.claimedHost() : "miroir.local");
+        layout.setSummary(AdaptiveLayout.NETWORK, network);
+        layout.setSummary(AdaptiveLayout.CONTROL, controlLabel());
+        String theme = settings.getString(Settings.KEY_THEME, "system");
+        for (int i = 0; i < THEME_KEYS.length; i++)
+            if (THEME_KEYS[i].equals(theme)) ((TextView) findViewById(R.id.summary_theme)).setText(THEME_LABELS[i]);
     }
 
     private static void setIfChanged(EditText et, String value) {
@@ -1663,6 +1826,7 @@ public class MainActivity extends AppCompatActivity {
         refreshViewers();
         updateUrlDisplay(defaultHost());
         refreshKeepScreenOn();
+        refreshHome();
     }
 
     private void updateStatusStopped() {
@@ -1670,37 +1834,45 @@ public class MainActivity extends AppCompatActivity {
         btnToggle.setText(R.string.start_streaming);
         btnToggle.setBackgroundColor(themeColor(R.attr.appPrimary));
         btnPause.setVisibility(View.GONE);
-        tvUrl.setVisibility(View.GONE);
-        tvUrlLabel.setVisibility(View.GONE);
-        tvUrlHint.setVisibility(View.GONE);
-        btnIpDropdown.setVisibility(View.GONE);
-        rowUrlActions.setVisibility(View.GONE);
-        tvViewers.setVisibility(View.GONE);
         currentUrl = "";
         refreshUrlViews();
         refreshKeepScreenOn();
+        refreshHome();
     }
 
     private void refreshPauseButton() {
         boolean paused = MiroirService.isPaused();
         btnPause.setText(paused ? R.string.resume : R.string.pause);
-        showStatus(paused ? R.string.status_paused : R.string.status_live, paused ? R.attr.appTextMuted : R.attr.appGood);
+        showStatus(paused ? R.string.state_paused : R.string.state_live, paused ? R.attr.appTextMuted : R.attr.appGood);
     }
 
     /** Android lets people double the size of text: buttons shrink theirs to fit, and labels go above what they name. */
     private void fitLargeText() {
         float dp = getResources().getDisplayMetrics().density;
-        for (int id : new int[]{R.id.btn_preset_presentation, R.id.btn_preset_gaming, R.id.btn_preset_dashboard,
-                R.id.btn_preset_low_bandwidth, R.id.btn_size_480, R.id.btn_size_720, R.id.btn_size_1080, R.id.btn_size_custom,
+        for (int id : new int[]{R.id.btn_size_480, R.id.btn_size_720, R.id.btn_size_1080,
                 R.id.btn_fps_5, R.id.btn_fps_10, R.id.btn_fps_15, R.id.btn_fps_24, R.id.btn_fps_30, R.id.btn_fps_60,
-                R.id.btn_cert_follow, R.id.btn_cert_import, R.id.btn_share, R.id.btn_toggle, R.id.btn_pause}) {
-            float size = id == R.id.btn_toggle || id == R.id.btn_pause ? 15 : id == R.id.btn_share ? 14 : 12.5f;
+                R.id.btn_cert_follow, R.id.btn_cert_import, R.id.btn_share, R.id.btn_copy, R.id.btn_add_pin, R.id.btn_toggle, R.id.btn_pause}) {
+            float size = id == R.id.btn_toggle || id == R.id.btn_pause ? 18 : id == R.id.btn_share || id == R.id.btn_copy || id == R.id.btn_add_pin ? 16 : 14;
             int max = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, getResources().getDisplayMetrics()));
             TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration((Button) findViewById(id),
                 Math.min(Math.round(11 * dp), max - 1), max, 1, TypedValue.COMPLEX_UNIT_PX);
         }
-        if (getResources().getConfiguration().fontScale < 1.3f) return;
-        for (int id : new int[]{R.id.row_auth, R.id.row_cert_status, R.id.layout_pin_row, R.id.row_accessibility, R.id.row_wireless}) {
+        if (!bigText()) return;
+        View addPin = findViewById(R.id.btn_add_pin);
+        ((ViewGroup) addPin.getParent()).removeView(addPin);
+        LinearLayout.LayoutParams pinParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(56 * dp));
+        pinParams.topMargin = Math.round(8 * dp);
+        ((ViewGroup) findViewById(R.id.tv_home_access).getParent()).addView(addPin, pinParams);
+        for (int id : new int[]{R.id.row_sizes}) {
+            LinearLayout row = findViewById(id);
+            row.setOrientation(LinearLayout.VERTICAL);
+            for (int i = 0; i < row.getChildCount(); i++) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(56 * dp));
+                if (i > 0) lp.topMargin = Math.round(8 * dp);
+                row.getChildAt(i).setLayoutParams(lp);
+            }
+        }
+        for (int id : new int[]{R.id.row_cert_status, R.id.layout_pin_row, R.id.row_accessibility, R.id.row_wireless}) {
             LinearLayout row = findViewById(id);
             row.setOrientation(LinearLayout.VERTICAL);
             row.setGravity(android.view.Gravity.START);
@@ -1715,10 +1887,15 @@ public class MainActivity extends AppCompatActivity {
             cert.getChildAt(i).setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(48 * dp)));
     }
 
+    /** Android's text size is set to 130% or more. */
+    private boolean bigText() { return getResources().getConfiguration().fontScale >= 1.3f; }
+
     /** Screen readers say it each time it's set, so only when it's something new. */
     private void showStatus(int text, int color) {
         if (!getString(text).contentEquals(tvStatus.getText())) tvStatus.setText(text);
         tvStatus.setTextColor(themeColor(color));
+        androidx.core.view.ViewCompat.setBackgroundTintList(findViewById(R.id.dot_status),
+            android.content.res.ColorStateList.valueOf(themeColor(color)));
     }
 
     private void refreshKeepScreenOn() {
@@ -1750,7 +1927,7 @@ public class MainActivity extends AppCompatActivity {
         super.onConfigurationChanged(newConfig);
         // Handled here (see configChanges) so rotating doesn't recreate the activity
         layout.apply(newConfig);
-        refreshUrlViews();
+        refreshHome();
     }
 
     @Override

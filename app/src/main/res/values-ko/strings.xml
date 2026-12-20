@@ -34,7 +34,7 @@
     <string name="show_qr_desc">QR 코드 보기</string>
     <string name="section_picture">영상</string>
     <string name="section_sound">소리</string>
-    <string name="section_access">접근</string>
+    <string name="section_access">볼 수 있는 사람</string>
     <string name="section_control">원격 제어</string>
     <string name="section_network">네트워크</string>
     <string name="section_other">기타</string>
@@ -64,18 +64,18 @@
     <string name="regenerate_password">비밀번호 다시 만들기</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">프레임 속도</string>
+    <string name="frame_rate_label">부드러움</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="resolution_label">해상도</string>
+    <string name="resolution_label">선명도</string>
     <string name="resolution_custom">사용자 지정</string>
     <string name="width">너비</string>
     <string name="height">높이</string>
     <string name="resolution_custom_hint">다른 화면 비율을 위한 정확한 크기(픽셀)입니다. 나머지는 검은 띠로 채워집니다.</string>
     <string name="resolution_invalid">너비와 높이는 %1$d에서 %2$d 사이여야 합니다</string>
     <string name="fps_invalid">프레임 속도는 1에서 %1$d 사이여야 합니다</string>
-    <string name="quality_label">JPEG 화질</string>
+    <string name="quality_label">이미지 품질</string>
     <string name="percent">%1$d%%</string>
-    <string name="audio_label">소리 방송</string>
+    <string name="audio_label">소리 보내기</string>
     <string name="audio_hint">기기 소리를 캡처합니다(Android 10 이상)</string>
     <string name="sample_rate_label">샘플링 속도</string>
     <string-array name="sample_rate_labels">
@@ -96,7 +96,7 @@
         <item>PCM 부동소수점(고음질)</item>
     </string-array>
 
-    <string name="video_codec_label">영상 코덱</string>
+    <string name="video_codec_label">영상 형식</string>
     <string-array name="video_codec_labels">
         <item>MJPEG(어디서나 재생)</item>
         <item>H.264(데이터 절약)</item>
@@ -105,20 +105,20 @@
     <string name="video_codec_hint_h264">Wi-Fi 부담이 훨씬 적습니다. 최신 브라우저가 필요하며 이 모드에서는 /stream이 꺼집니다</string>
     <string name="bitrate_label">비트레이트</string>
     <string name="mbps">%1$.1f Mbps</string>
-    <string name="audio_codec_label">오디오 코덱</string>
+    <string name="audio_codec_label">소리 형식</string>
     <string-array name="audio_codec_labels">
         <item>PCM(어디서나 재생)</item>
         <item>Opus(데이터 절약)</item>
     </string-array>
 
     <!-- Network and behavior -->
-    <string name="port_label">HTTP 포트</string>
+    <string name="port_label">포트</string>
     <string name="port_hint">1~65535</string>
     <string name="port_invalid">포트는 1에서 65535 사이여야 합니다</string>
-    <string name="auto_restart_label">자동 재시작</string>
-    <string name="auto_restart_hint">끊기면 방송을 다시 시작합니다</string>
+    <string name="auto_restart_label">자동으로 다시 시작</string>
+    <string name="auto_restart_hint">방송이 끊기면</string>
     <string name="keep_awake_label">화면 켜 두기</string>
-    <string name="keep_awake_hint">방송 중에는 화면을 켜 두고, 중지하면 원래대로 돌아갑니다</string>
+    <string name="keep_awake_hint">방송하는 동안</string>
     <string name="mdns_label">로컬 이름</string>
     <string name="mdns_hint">네트워크에서 miroir.local이라는 이름으로 방송을 알립니다</string>
     <string name="ip_kind_mdns">로컬 이름, 대부분의 컴퓨터와 휴대전화에서 작동</string>
@@ -259,7 +259,7 @@
     </string-array>
     <string name="control_hint">시청자가 이 휴대전화를 탭하고 입력할 수 있게 합니다</string>
     <string name="control_turn_on">켜기</string>
-    <string name="control_http_note">HTTPS가 없으면 시청자가 입력하고 붙여넣는 내용이 암호화되지 않고 전송됩니다</string>
+    <string name="control_http_note">보호하려면 HTTPS를 켜세요</string>
     <string name="control_why">Miroir는 시청자가 페이지에서 한 동작과 입력 중인 텍스트 칸을 찾는 데에만 이 권한을 사용합니다. 아무것도 수집하지 않습니다.\n\n다음 화면에서 Miroir를 열고 켜세요.</string>
     <string name="control_why_restricted">설정이 제한되어 있다고 나오면 앱 정보를 열고 ⋮를 탭한 다음 제한된 설정 허용을 선택하고 다시 시도하세요.</string>
     <string name="control_open_settings">설정 열기</string>
@@ -352,4 +352,58 @@
     <string name="viewer_why_framed">휴대전화를 제어하려면 이 페이지를 별도의 탭에서 여세요.</string>
     <string name="viewer_why_paused">방송이 일시중지되었습니다. 다시 시작되면 휴대전화를 제어할 수 있습니다.</string>
     <string name="licenses">라이선스</string>
+    <!-- Redesigned screens -->
+    <string name="settings">설정</string>
+    <string name="back">뒤로</string>
+    <string name="ready_title">화면을 공유할 준비가 됐어요</string>
+    <string name="ready_hint">같은 Wi-Fi에 있는 사람이 브라우저로 볼 수 있어요.</string>
+    <string name="what_sharing">무엇을 공유하나요?</string>
+    <string name="preset_presentation_hint">슬라이드, 문서</string>
+    <string name="preset_gaming_hint">부드럽게, 소리 포함</string>
+    <string name="preset_dashboard_hint">하루 종일 켜 둠</string>
+    <string name="preset_low_bw_hint">느리거나 붐비는 Wi-Fi</string>
+    <string name="muted">소리 없음</string>
+    <string name="own_settings">내 설정</string>
+    <string name="add_pin">PIN 추가</string>
+    <string name="home_open">이 Wi-Fi의 누구나 볼 수 있어요</string>
+    <string name="home_no_pin">PIN 없음</string>
+    <string name="who_anyone">이 Wi-Fi의 누구나</string>
+    <string name="who_anyone_hint">입력할 것 없이 가장 간단</string>
+    <string name="who_pin">PIN을 아는 사람</string>
+    <string name="who_pin_hint">6자리, 주소와 함께 표시</string>
+    <string name="who_password">비밀번호를 아는 사람</string>
+    <string name="who_password_hint">브라우저가 기억할 수 있는 이름과 비밀번호</string>
+    <string name="state_live">방송 중</string>
+    <string name="state_paused">일시중지됨</string>
+    <string name="scan_hint">코드를 스캔하거나 브라우저에 입력하세요</string>
+    <string name="pin_then">그다음 이 PIN</string>
+    <string name="login_then">그다음 이 이름으로 로그인</string>
+    <string name="other_addresses">열리지 않나요? 다른 주소</string>
+    <string name="size_light">가볍게</string>
+    <string name="size_balanced">균형</string>
+    <string name="size_sharp">선명하게</string>
+    <string name="smooth_slides">슬라이드</string>
+    <string name="smooth_video">동영상</string>
+    <string name="smooth_games">게임</string>
+    <string name="quality_less">데이터 적게</string>
+    <string name="quality_more">가장 좋은 화질</string>
+    <string name="advanced">고급</string>
+    <string name="picture_changes_live">변경 사항은 방송 중에도 바로 적용돼요.</string>
+    <string name="control_switch">시청자가 이 휴대전화를 조작하도록 허용</string>
+    <string name="control_ready">터치, 입력, 버튼을 사용할 수 있어요</string>
+    <string name="control_needs">한 단계 남았어요: 아래에서 접근성을 켜세요</string>
+    <string name="control_ask">매번 물어보기</string>
+    <string name="control_ask_hint">휴대전화에서 한 명씩 허용해요</string>
+    <string name="control_anyone">시청하는 누구나</string>
+    <string name="control_anyone_hint">PIN과 함께 쓰는 게 좋아요</string>
+    <string name="more_features">더 많은 기능</string>
+    <string name="more_features_text">휴대전화에서 복사, 키보드 단축키, 회전, 방송 중 화면 끄기. Wi-Fi로 한 번만 설정하면 돼요.</string>
+    <string name="control_http_title">입력 내용이 암호화되지 않아요</string>
+    <string name="port_summary">포트 %1$d</string>
+    <string name="viewer_short_recents">최근</string>
+    <string name="viewer_more">더보기</string>
+    <string name="viewer_short_control">조작</string>
+    <string name="viewer_short_control_stop">조작 끝내기</string>
+    <string name="viewer_short_sound">소리</string>
+    <string name="viewer_short_snapshot">스냅샷</string>
 </resources>

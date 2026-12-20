@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A preset: the chosen one gets a tint and a border, not only a colour change of its text -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?attr/appSurfaceAlt">
+    <item>
+        <selector>
+            <item android:state_selected="true">
+                <shape>
+                    <corners android:radius="16dp"/>
+                    <solid android:color="?attr/appTint"/>
+                    <stroke android:width="2dp" android:color="?attr/appPrimary"/>
+                </shape>
+            </item>
+            <item>
+                <shape>
+                    <corners android:radius="16dp"/>
+                    <solid android:color="?attr/appSurface"/>
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

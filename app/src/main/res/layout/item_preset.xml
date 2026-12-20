@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One preset: its name, what it's for and what it sets. MainActivity fills it in. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/PresetCard">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/preset_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="?attr/appText"
+            android:textSize="16sp"
+            android:textStyle="bold"/>
+        <ImageView
+            android:id="@+id/preset_check"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_check"
+            app:tint="?attr/appPrimary"/>
+    </LinearLayout>
+    <TextView
+        android:id="@+id/preset_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="?attr/appText"
+        android:textSize="14sp"/>
+    <TextView
+        android:id="@+id/preset_spec"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="?attr/appTextMuted"
+        android:textSize="14sp"/>
+</LinearLayout>

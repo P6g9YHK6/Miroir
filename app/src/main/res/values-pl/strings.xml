@@ -34,7 +34,7 @@
     <string name="show_qr_desc">Pokaż kod QR</string>
     <string name="section_picture">Obraz</string>
     <string name="section_sound">Dźwięk</string>
-    <string name="section_access">Dostęp</string>
+    <string name="section_access">Kto może oglądać</string>
     <string name="section_control">Zdalne sterowanie</string>
     <string name="section_network">Sieć</string>
     <string name="section_other">Inne</string>
@@ -59,74 +59,74 @@
     </string-array>
     <string name="pin_label">PIN</string>
     <string name="regenerate">Wygeneruj nowy</string>
-    <string name="username_label">NAZWA UŻYTKOWNIKA</string>
-    <string name="password_label">HASŁO</string>
+    <string name="username_label">Nazwa użytkownika</string>
+    <string name="password_label">Hasło</string>
     <string name="regenerate_password">Nowe hasło</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">KLATKI NA SEKUNDĘ</string>
+    <string name="frame_rate_label">Płynność</string>
     <string name="fps_value">%1$d kl./s</string>
-    <string name="resolution_label">ROZDZIELCZOŚĆ</string>
+    <string name="resolution_label">Ostrość</string>
     <string name="resolution_custom">Własny</string>
     <string name="width">Szerokość</string>
     <string name="height">Wysokość</string>
     <string name="resolution_custom_hint">Dokładny rozmiar w pikselach, dla innych proporcji obrazu. Resztę wypełniają czarne pasy.</string>
     <string name="resolution_invalid">Szerokość i wysokość muszą mieścić się między %1$d a %2$d</string>
     <string name="fps_invalid">Liczba klatek na sekundę musi mieścić się między 1 a %1$d</string>
-    <string name="quality_label">JAKOŚĆ JPEG</string>
+    <string name="quality_label">Jakość obrazu</string>
     <string name="percent">%1$d%%</string>
-    <string name="audio_label">TRANSMITUJ DŹWIĘK</string>
+    <string name="audio_label">Wysyłaj dźwięk</string>
     <string name="audio_hint">Przechwytuje dźwięk urządzenia (Android 10+)</string>
-    <string name="sample_rate_label">CZĘSTOTLIWOŚĆ PRÓBKOWANIA</string>
+    <string name="sample_rate_label">Częstotliwość próbkowania</string>
     <string-array name="sample_rate_labels">
         <item>16 kHz (słabe łącze)</item>
         <item>22 kHz (jakość radia FM)</item>
         <item>44,1 kHz (jakość CD)</item>
         <item>48 kHz (studio)</item>
     </string-array>
-    <string name="channels_label">KANAŁY</string>
+    <string name="channels_label">Kanały</string>
     <string-array name="channel_labels">
         <item>Mono</item>
         <item>Stereo</item>
     </string-array>
-    <string name="encoding_label">KODOWANIE</string>
+    <string name="encoding_label">Kodowanie</string>
     <string-array name="encoding_labels">
         <item>PCM 16 bitów (standard)</item>
         <item>PCM 8 bitów (małe)</item>
         <item>PCM float (wysoka jakość)</item>
     </string-array>
 
-    <string name="video_codec_label">KODEK OBRAZU</string>
+    <string name="video_codec_label">Format wideo</string>
     <string-array name="video_codec_labels">
         <item>MJPEG (działa wszędzie)</item>
         <item>H.264 (mniej danych)</item>
     </string-array>
     <string name="video_codec_hint_mjpeg">Działa w każdej przeglądarce i w programach czytających adres /stream</string>
     <string name="video_codec_hint_h264">Znacznie lżejszy dla Wi-Fi. Wymaga nowej przeglądarki; /stream jest w tym trybie wyłączony</string>
-    <string name="bitrate_label">PRZEPŁYWNOŚĆ</string>
+    <string name="bitrate_label">Przepływność</string>
     <string name="mbps">%1$.1f Mb/s</string>
-    <string name="audio_codec_label">KODEK DŹWIĘKU</string>
+    <string name="audio_codec_label">Format dźwięku</string>
     <string-array name="audio_codec_labels">
         <item>PCM (działa wszędzie)</item>
         <item>Opus (mniej danych)</item>
     </string-array>
 
     <!-- Network and behavior -->
-    <string name="port_label">PORT HTTP</string>
+    <string name="port_label">Port</string>
     <string name="port_hint">Od 1 do 65535</string>
     <string name="port_invalid">Port musi mieścić się między 1 a 65535</string>
-    <string name="auto_restart_label">AUTOMATYCZNY RESTART</string>
-    <string name="auto_restart_hint">Wznawia transmisję po przerwaniu</string>
-    <string name="keep_awake_label">NIE WYGASZAJ EKRANU</string>
-    <string name="keep_awake_hint">Ekran świeci podczas transmisji, potem działa normalnie</string>
-    <string name="mdns_label">NAZWA LOKALNA</string>
+    <string name="auto_restart_label">Uruchamiaj ponownie samoczynnie</string>
+    <string name="auto_restart_hint">Gdy transmisja zostanie przerwana</string>
+    <string name="keep_awake_label">Nie wygaszaj ekranu</string>
+    <string name="keep_awake_hint">Podczas transmisji</string>
+    <string name="mdns_label">Nazwa lokalna</string>
     <string name="mdns_hint">Ogłasza transmisję w sieci jako miroir.local</string>
     <string name="ip_kind_mdns">Nazwa lokalna, działa na większości komputerów i telefonów</string>
 
     <!-- HTTPS and certificate -->
     <string name="https_label">HTTPS</string>
     <string name="https_hint">Szyfruje transmisję. Zaimportuj własny certyfikat, aby uniknąć ostrzeżeń przeglądarki</string>
-    <string name="cert_label">CERTYFIKAT</string>
+    <string name="cert_label">Certyfikat</string>
     <string name="cert_self_signed_short">Samopodpisany, utworzony na tym telefonie</string>
     <string name="cert_self_signed">Samopodpisany, utworzony na tym telefonie (przeglądarki pokażą ostrzeżenie)</string>
     <string name="cert_import">Importuj .p12 / .pfx</string>
@@ -262,7 +262,7 @@
     </string-array>
     <string name="control_hint">Pozwól widzom dotykać ekranu i pisać na tym telefonie</string>
     <string name="control_turn_on">Włącz</string>
-    <string name="control_http_note">Bez HTTPS to, co widzowie piszą i wklejają, jest wysyłane bez szyfrowania</string>
+    <string name="control_http_note">Włącz HTTPS, aby go chronić</string>
     <string name="control_why">Miroir używa go do tego, co widz robi na stronie, i do znalezienia aktywnego pola tekstowego. Niczego nie zbiera.\n\nNa następnym ekranie otwórz Miroir i włącz.</string>
     <string name="control_why_restricted">Jeśli Android zgłosi, że ustawienie jest ograniczone, otwórz Informacje o aplikacji, dotknij ⋮, wybierz Zezwól na ustawienia z ograniczeniami i spróbuj ponownie.</string>
     <string name="control_open_settings">Otwórz ustawienia</string>
@@ -355,4 +355,58 @@
     <string name="viewer_why_framed">Otwórz tę stronę w osobnej karcie, aby sterować telefonem.</string>
     <string name="viewer_why_paused">Transmisja jest wstrzymana. Telefonem można będzie sterować po jej wznowieniu.</string>
     <string name="licenses">Licencje</string>
+    <!-- Redesigned screens -->
+    <string name="settings">Ustawienia</string>
+    <string name="back">Wstecz</string>
+    <string name="ready_title">Gotowe do udostępnienia ekranu</string>
+    <string name="ready_hint">Inni oglądają w przeglądarce, w tej samej sieci Wi-Fi.</string>
+    <string name="what_sharing">Co udostępniasz?</string>
+    <string name="preset_presentation_hint">Slajdy, dokumenty</string>
+    <string name="preset_gaming_hint">Płynnie, z dźwiękiem</string>
+    <string name="preset_dashboard_hint">Włączony cały dzień</string>
+    <string name="preset_low_bw_hint">Wolne lub zajęte Wi-Fi</string>
+    <string name="muted">bez dźwięku</string>
+    <string name="own_settings">Własne ustawienia</string>
+    <string name="add_pin">Dodaj PIN</string>
+    <string name="home_open">Każdy w tej sieci Wi-Fi może oglądać</string>
+    <string name="home_no_pin">Brak PIN-u</string>
+    <string name="who_anyone">Każdy w tej sieci Wi-Fi</string>
+    <string name="who_anyone_hint">Nic do wpisania, najprościej</string>
+    <string name="who_pin">Osoby znające PIN</string>
+    <string name="who_pin_hint">Sześć cyfr, widocznych obok adresu</string>
+    <string name="who_password">Osoby znające hasło</string>
+    <string name="who_password_hint">Nazwa i hasło, które przeglądarka może zapamiętać</string>
+    <string name="state_live">Na żywo</string>
+    <string name="state_paused">Wstrzymano</string>
+    <string name="scan_hint">Zeskanuj kod lub wpisz w przeglądarce</string>
+    <string name="pin_then">a potem ten PIN</string>
+    <string name="login_then">a potem zaloguj się jako</string>
+    <string name="other_addresses">Nie otwiera się? Inne adresy</string>
+    <string name="size_light">Lekki</string>
+    <string name="size_balanced">Średni</string>
+    <string name="size_sharp">Ostry</string>
+    <string name="smooth_slides">Slajdy</string>
+    <string name="smooth_video">Wideo</string>
+    <string name="smooth_games">Gry</string>
+    <string name="quality_less">Mniej danych</string>
+    <string name="quality_more">Najlepszy obraz</string>
+    <string name="advanced">Zaawansowane</string>
+    <string name="picture_changes_live">Zmiany działają od razu, także w trakcie transmisji.</string>
+    <string name="control_switch">Pozwól widzom sterować tym telefonem</string>
+    <string name="control_ready">Dotyk, pisanie i przyciski są gotowe</string>
+    <string name="control_needs">Jeszcze jeden krok: włącz ułatwienia dostępu poniżej</string>
+    <string name="control_ask">Pytaj za każdym razem</string>
+    <string name="control_ask_hint">Każdą osobę zatwierdzasz na telefonie</string>
+    <string name="control_anyone">Każdy, kto ogląda</string>
+    <string name="control_anyone_hint">Najlepiej z PIN-em</string>
+    <string name="more_features">Więcej funkcji</string>
+    <string name="more_features_text">Kopiowanie z telefonu, skróty klawiszowe, obracanie i wyłączony ekran podczas transmisji. Jednorazowa konfiguracja przez Wi-Fi.</string>
+    <string name="control_http_title">Wpisywany tekst nie jest szyfrowany</string>
+    <string name="port_summary">Port %1$d</string>
+    <string name="viewer_short_recents">Ostatnie</string>
+    <string name="viewer_more">Więcej</string>
+    <string name="viewer_short_control">Steruj</string>
+    <string name="viewer_short_control_stop">Puść</string>
+    <string name="viewer_short_sound">Dźwięk</string>
+    <string name="viewer_short_snapshot">Zrzut</string>
 </resources>

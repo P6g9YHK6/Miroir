@@ -26,7 +26,7 @@ public class MainActivityBindingTest {
 
         assertNotNull(activity.findViewById(R.id.btn_toggle));
         assertNotNull(activity.findViewById(R.id.tv_url));
-        assertNotNull(activity.findViewById(R.id.spinner_auth_mode));
+        assertNotNull(activity.findViewById(R.id.group_auth));
         assertNotNull(activity.findViewById(R.id.layout_pin_row));
         assertNotNull(activity.findViewById(R.id.layout_basic_row));
         assertNotNull(activity.findViewById(R.id.tv_pin));
@@ -46,7 +46,7 @@ public class MainActivityBindingTest {
         activity.onConfigurationChanged(newConfig);
 
         assertNotNull(activity.findViewById(R.id.btn_toggle));
-        assertNotNull(activity.findViewById(R.id.spinner_auth_mode));
+        assertNotNull(activity.findViewById(R.id.group_auth));
         assertNotNull(activity.findViewById(R.id.tv_pin));
 
         controller.destroy();
@@ -85,7 +85,7 @@ public class MainActivityBindingTest {
             controller.pause();
             active.set(null, true);
             controller.resume();
-            assertEquals(controller.get().getString(R.string.status_live), status.getText().toString());
+            assertEquals(controller.get().getString(R.string.state_live), status.getText().toString());
         } finally {
             active.set(null, false);
             controller.pause().stop().destroy();
@@ -103,8 +103,8 @@ public class MainActivityBindingTest {
             MainActivity activity = controller.get();
             for (int id : new int[]{R.id.btn_fps_60, R.id.switch_audio, R.id.switch_https, R.id.btn_cert_import,
                     R.id.switch_keep_awake, R.id.switch_mdns, R.id.spinner_sample_rate, R.id.spinner_channels,
-                    R.id.spinner_encoding, R.id.edit_port, R.id.switch_auto_restart, R.id.spinner_auth_mode,
-                    R.id.btn_size_custom, R.id.edit_width, R.id.edit_fps, R.id.spinner_video_codec, R.id.spinner_audio_codec, R.id.btn_pin_regen,
+                    R.id.spinner_encoding, R.id.edit_port, R.id.switch_auto_restart, R.id.radio_auth_pin,
+                    R.id.switch_control, R.id.btn_size_480, R.id.edit_width, R.id.edit_fps, R.id.spinner_video_codec, R.id.spinner_audio_codec, R.id.btn_pin_regen,
                     R.id.btn_basic_regen, R.id.edit_basic_user, R.id.edit_basic_pass, R.id.btn_preset_gaming}) {
                 assertTrue(activity.getResources().getResourceEntryName(id), activity.findViewById(id).isEnabled());
             }
@@ -145,7 +145,8 @@ public class MainActivityBindingTest {
         assertEquals(1000, saved.getInt(Settings.KEY_MAX_WIDTH, 0));
         assertEquals("odd sizes can't be encoded", 800, saved.getInt(Settings.KEY_MAX_HEIGHT, 0));
         assertEquals(true, saved.getBoolean(Settings.KEY_EXACT_SIZE, false));
-        assertTrue(a.findViewById(R.id.btn_size_custom).isSelected());
+        for (int id : new int[]{R.id.btn_size_480, R.id.btn_size_720, R.id.btn_size_1080})
+            assertEquals("a typed size is none of the usual ones", false, a.findViewById(id).isSelected());
 
         type(w, "20");
         assertEquals("an impossible size is put back", "1000", w.getText().toString());

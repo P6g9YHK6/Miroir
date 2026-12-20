@@ -34,7 +34,7 @@
     <string name="show_qr_desc">QR-code tonen</string>
     <string name="section_picture">Beeld</string>
     <string name="section_sound">Geluid</string>
-    <string name="section_access">Toegang</string>
+    <string name="section_access">Wie mag kijken</string>
     <string name="section_control">Afstandsbediening</string>
     <string name="section_network">Netwerk</string>
     <string name="section_other">Overig</string>
@@ -57,76 +57,76 @@
         <item>Pincode</item>
         <item>Basic Auth</item>
     </string-array>
-    <string name="pin_label">PINCODE</string>
+    <string name="pin_label">Pincode</string>
     <string name="regenerate">Opnieuw maken</string>
-    <string name="username_label">GEBRUIKERSNAAM</string>
-    <string name="password_label">WACHTWOORD</string>
+    <string name="username_label">Gebruikersnaam</string>
+    <string name="password_label">Wachtwoord</string>
     <string name="regenerate_password">Nieuw wachtwoord</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">BEELDEN PER SECONDE</string>
+    <string name="frame_rate_label">Vloeiendheid</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="resolution_label">RESOLUTIE</string>
+    <string name="resolution_label">Scherpte</string>
     <string name="resolution_custom">Eigen</string>
     <string name="width">Breedte</string>
     <string name="height">Hoogte</string>
     <string name="resolution_custom_hint">Exact formaat in pixels, voor een andere beeldverhouding. Zwarte balken vullen de rest.</string>
     <string name="resolution_invalid">Breedte en hoogte moeten tussen %1$d en %2$d liggen</string>
     <string name="fps_invalid">De beeldsnelheid moet tussen 1 en %1$d liggen</string>
-    <string name="quality_label">JPEG-KWALITEIT</string>
+    <string name="quality_label">Beeldkwaliteit</string>
     <string name="percent">%1$d%%</string>
-    <string name="audio_label">GELUID UITZENDEN</string>
+    <string name="audio_label">Geluid versturen</string>
     <string name="audio_hint">Neemt het geluid van het apparaat op (Android 10+)</string>
-    <string name="sample_rate_label">SAMPLEFREQUENTIE</string>
+    <string name="sample_rate_label">Samplefrequentie</string>
     <string-array name="sample_rate_labels">
         <item>16 kHz (weinig bandbreedte)</item>
         <item>22 kHz (FM-kwaliteit)</item>
         <item>44,1 kHz (cd-kwaliteit)</item>
         <item>48 kHz (studio)</item>
     </string-array>
-    <string name="channels_label">KANALEN</string>
+    <string name="channels_label">Kanalen</string>
     <string-array name="channel_labels">
         <item>Mono</item>
         <item>Stereo</item>
     </string-array>
-    <string name="encoding_label">CODERING</string>
+    <string name="encoding_label">Codering</string>
     <string-array name="encoding_labels">
         <item>PCM 16-bit (standaard)</item>
         <item>PCM 8-bit (klein)</item>
         <item>PCM float (hoge kwaliteit)</item>
     </string-array>
 
-    <string name="video_codec_label">VIDEOCODEC</string>
+    <string name="video_codec_label">Videoformaat</string>
     <string-array name="video_codec_labels">
         <item>MJPEG (werkt overal)</item>
         <item>H.264 (minder bandbreedte)</item>
     </string-array>
     <string name="video_codec_hint_mjpeg">Speelt af in elke browser en in programma\'s die het adres /stream lezen</string>
     <string name="video_codec_hint_h264">Veel lichter voor de wifi. Vereist een recente browser; /stream staat uit in deze modus</string>
-    <string name="bitrate_label">BITRATE</string>
+    <string name="bitrate_label">Bitrate</string>
     <string name="mbps">%1$.1f Mbit/s</string>
-    <string name="audio_codec_label">AUDIOCODEC</string>
+    <string name="audio_codec_label">Geluidsformaat</string>
     <string-array name="audio_codec_labels">
         <item>PCM (werkt overal)</item>
         <item>Opus (minder bandbreedte)</item>
     </string-array>
 
     <!-- Network and behavior -->
-    <string name="port_label">HTTP-POORT</string>
+    <string name="port_label">Poort</string>
     <string name="port_hint">1 tot 65535</string>
     <string name="port_invalid">De poort moet tussen 1 en 65535 liggen</string>
-    <string name="auto_restart_label">AUTOMATISCH HERSTARTEN</string>
-    <string name="auto_restart_hint">Start de uitzending opnieuw na een onderbreking</string>
-    <string name="keep_awake_label">SCHERM AAN HOUDEN</string>
-    <string name="keep_awake_hint">Blijft aan tijdens het uitzenden, daarna weer normaal</string>
-    <string name="mdns_label">LOKALE NAAM</string>
+    <string name="auto_restart_label">Vanzelf opnieuw starten</string>
+    <string name="auto_restart_hint">Als de uitzending wordt onderbroken</string>
+    <string name="keep_awake_label">Scherm aan houden</string>
+    <string name="keep_awake_hint">Tijdens het uitzenden</string>
+    <string name="mdns_label">Lokale naam</string>
     <string name="mdns_hint">Maakt de uitzending op het netwerk bekend als miroir.local</string>
     <string name="ip_kind_mdns">Lokale naam, werkt op de meeste computers en telefoons</string>
 
     <!-- HTTPS and certificate -->
     <string name="https_label">HTTPS</string>
     <string name="https_hint">Versleutelt de uitzending. Importeer je eigen certificaat om browserwaarschuwingen te voorkomen</string>
-    <string name="cert_label">CERTIFICAAT</string>
+    <string name="cert_label">Certificaat</string>
     <string name="cert_self_signed_short">Zelfondertekend, gemaakt op deze telefoon</string>
     <string name="cert_self_signed">Zelfondertekend, gemaakt op deze telefoon (browsers tonen een waarschuwing)</string>
     <string name="cert_import">.p12 / .pfx importeren</string>
@@ -260,7 +260,7 @@
     </string-array>
     <string name="control_hint">Laat kijkers tikken en typen op deze telefoon</string>
     <string name="control_turn_on">Inschakelen</string>
-    <string name="control_http_note">Zonder HTTPS wordt wat kijkers typen en plakken onversleuteld verstuurd</string>
+    <string name="control_http_note">Zet HTTPS aan om het te beschermen</string>
     <string name="control_why">Miroir gebruikt die voor wat een kijker op de pagina doet en om het actieve tekstveld te vinden. Er wordt niets verzameld.\n\nOpen Miroir in het volgende scherm en zet het aan.</string>
     <string name="control_why_restricted">Als Android zegt dat de instelling beperkt is: open App-info, tik op ⋮, kies Beperkte instellingen toestaan en probeer het opnieuw.</string>
     <string name="control_open_settings">Instellingen openen</string>
@@ -353,4 +353,58 @@
     <string name="viewer_why_framed">Open deze pagina in een eigen tabblad om de telefoon te bedienen.</string>
     <string name="viewer_why_paused">De stream is gepauzeerd. Je kunt de telefoon bedienen zodra hij verdergaat.</string>
     <string name="licenses">Licenties</string>
+    <!-- Redesigned screens -->
+    <string name="settings">Instellingen</string>
+    <string name="back">Terug</string>
+    <string name="ready_title">Klaar om je scherm te delen</string>
+    <string name="ready_hint">Anderen kijken mee in hun browser, op dezelfde wifi.</string>
+    <string name="what_sharing">Wat deel je?</string>
+    <string name="preset_presentation_hint">Dia’s, documenten</string>
+    <string name="preset_gaming_hint">Vloeiend, met geluid</string>
+    <string name="preset_dashboard_hint">De hele dag aan</string>
+    <string name="preset_low_bw_hint">Trage of drukke wifi</string>
+    <string name="muted">zonder geluid</string>
+    <string name="own_settings">Eigen instellingen</string>
+    <string name="add_pin">Pincode instellen</string>
+    <string name="home_open">Iedereen op deze wifi kan meekijken</string>
+    <string name="home_no_pin">Geen pincode</string>
+    <string name="who_anyone">Iedereen op deze wifi</string>
+    <string name="who_anyone_hint">Niets in te typen, het eenvoudigst</string>
+    <string name="who_pin">Wie de pincode heeft</string>
+    <string name="who_pin_hint">Zes cijfers, getoond bij het adres</string>
+    <string name="who_password">Wie een wachtwoord heeft</string>
+    <string name="who_password_hint">Naam en wachtwoord die de browser kan onthouden</string>
+    <string name="state_live">Live</string>
+    <string name="state_paused">Gepauzeerd</string>
+    <string name="scan_hint">Scan de code of typ in een browser</string>
+    <string name="pin_then">en dan deze pincode</string>
+    <string name="login_then">en log in als</string>
+    <string name="other_addresses">Opent niet? Andere adressen</string>
+    <string name="size_light">Licht</string>
+    <string name="size_balanced">Gebalanceerd</string>
+    <string name="size_sharp">Scherp</string>
+    <string name="smooth_slides">Dia’s</string>
+    <string name="smooth_video">Video</string>
+    <string name="smooth_games">Games</string>
+    <string name="quality_less">Minder data</string>
+    <string name="quality_more">Mooiste beeld</string>
+    <string name="advanced">Geavanceerd</string>
+    <string name="picture_changes_live">Wijzigingen gelden meteen, ook tijdens het uitzenden.</string>
+    <string name="control_switch">Kijkers deze telefoon laten bedienen</string>
+    <string name="control_ready">Aanraken, typen en knoppen zijn klaar</string>
+    <string name="control_needs">Nog één stap: zet toegankelijkheid hieronder aan</string>
+    <string name="control_ask">Elke keer vragen</string>
+    <string name="control_ask_hint">Je staat elke persoon toe op de telefoon</string>
+    <string name="control_anyone">Iedereen die kijkt</string>
+    <string name="control_anyone_hint">Beste met een pincode</string>
+    <string name="more_features">Meer functies</string>
+    <string name="more_features_text">Kopiëren vanaf de telefoon, sneltoetsen, draaien en het scherm uit tijdens het uitzenden. Eenmalig instellen via wifi.</string>
+    <string name="control_http_title">Typen wordt onversleuteld verstuurd</string>
+    <string name="port_summary">Poort %1$d</string>
+    <string name="viewer_short_recents">Recent</string>
+    <string name="viewer_more">Meer</string>
+    <string name="viewer_short_control">Bedienen</string>
+    <string name="viewer_short_control_stop">Loslaten</string>
+    <string name="viewer_short_sound">Geluid</string>
+    <string name="viewer_short_snapshot">Foto</string>
 </resources>

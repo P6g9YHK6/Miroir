@@ -12,4 +12,6 @@
     <attr name="appTextHint" format="color"/>
     <attr name="appGood" format="color"/>
     <attr name="appBad" format="color"/>
+    <!-- Behind buttons in the primary colour, and around the chosen preset -->
+    <attr name="appTint" format="color"/>
 </resources>

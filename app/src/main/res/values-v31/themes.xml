@@ -13,6 +13,7 @@
         <item name="appTextMuted">@android:color/system_neutral2_300</item>
         <item name="appTextHint">@android:color/system_neutral2_300</item>
         <item name="appBad">#ffb4ab</item>
+        <item name="appTint">@android:color/system_accent1_800</item>
         <item name="colorPrimary">@android:color/system_accent1_200</item>
         <item name="colorPrimaryDark">@android:color/system_accent1_300</item>
         <item name="colorAccent">@android:color/system_accent1_200</item>
@@ -35,6 +36,7 @@
         <item name="appTextMuted">@android:color/system_neutral2_600</item>
         <item name="appTextHint">@android:color/system_neutral2_600</item>
         <item name="appBad">#b3261e</item>
+        <item name="appTint">@android:color/system_accent1_50</item>
         <item name="colorPrimary">@android:color/system_accent1_600</item>
         <item name="colorPrimaryDark">@android:color/system_accent1_700</item>
         <item name="colorAccent">@android:color/system_accent1_600</item>

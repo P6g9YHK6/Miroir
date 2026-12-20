@@ -34,7 +34,7 @@
     <string name="show_qr_desc">Показати QR-код</string>
     <string name="section_picture">Зображення</string>
     <string name="section_sound">Звук</string>
-    <string name="section_access">Доступ</string>
+    <string name="section_access">Хто може дивитися</string>
     <string name="section_control">Віддалене керування</string>
     <string name="section_network">Мережа</string>
     <string name="section_other">Інше</string>
@@ -57,76 +57,76 @@
         <item>PIN-код</item>
         <item>Basic Auth</item>
     </string-array>
-    <string name="pin_label">PIN-КОД</string>
+    <string name="pin_label">PIN-код</string>
     <string name="regenerate">Новий</string>
-    <string name="username_label">ІМʼЯ КОРИСТУВАЧА</string>
-    <string name="password_label">ПАРОЛЬ</string>
+    <string name="username_label">Імʼя користувача</string>
+    <string name="password_label">Пароль</string>
     <string name="regenerate_password">Новий пароль</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">ЧАСТОТА КАДРІВ</string>
+    <string name="frame_rate_label">Плавність</string>
     <string name="fps_value">%1$d к/с</string>
-    <string name="resolution_label">РОЗДІЛЬНІСТЬ</string>
+    <string name="resolution_label">Чіткість</string>
     <string name="resolution_custom">Свій</string>
     <string name="width">Ширина</string>
     <string name="height">Висота</string>
     <string name="resolution_custom_hint">Точний розмір у пікселях для іншого співвідношення сторін. Решту заповнять чорні смуги.</string>
     <string name="resolution_invalid">Ширина й висота мають бути від %1$d до %2$d</string>
     <string name="fps_invalid">Частота кадрів має бути від 1 до %1$d</string>
-    <string name="quality_label">ЯКІСТЬ JPEG</string>
+    <string name="quality_label">Якість зображення</string>
     <string name="percent">%1$d%%</string>
-    <string name="audio_label">ТРАНСЛЮВАТИ ЗВУК</string>
+    <string name="audio_label">Передавати звук</string>
     <string name="audio_hint">Записує звук пристрою (Android 10+)</string>
-    <string name="sample_rate_label">ЧАСТОТА ДИСКРЕТИЗАЦІЇ</string>
+    <string name="sample_rate_label">Частота дискретизації</string>
     <string-array name="sample_rate_labels">
         <item>16 кГц (слабка мережа)</item>
         <item>22 кГц (як FM-радіо)</item>
         <item>44,1 кГц (як CD)</item>
         <item>48 кГц (студія)</item>
     </string-array>
-    <string name="channels_label">КАНАЛИ</string>
+    <string name="channels_label">Канали</string>
     <string-array name="channel_labels">
         <item>Моно</item>
         <item>Стерео</item>
     </string-array>
-    <string name="encoding_label">КОДУВАННЯ</string>
+    <string name="encoding_label">Кодування</string>
     <string-array name="encoding_labels">
         <item>PCM 16 біт (стандарт)</item>
         <item>PCM 8 біт (компактно)</item>
         <item>PCM float (висока якість)</item>
     </string-array>
 
-    <string name="video_codec_label">ВІДЕОКОДЕК</string>
+    <string name="video_codec_label">Формат відео</string>
     <string-array name="video_codec_labels">
         <item>MJPEG (працює всюди)</item>
         <item>H.264 (менше трафіку)</item>
     </string-array>
     <string name="video_codec_hint_mjpeg">Працює в будь-якому браузері та в програмах, що читають адресу /stream</string>
     <string name="video_codec_hint_h264">Набагато легше для Wi-Fi. Потрібен сучасний браузер; /stream у цьому режимі вимкнено</string>
-    <string name="bitrate_label">БІТРЕЙТ</string>
+    <string name="bitrate_label">Бітрейт</string>
     <string name="mbps">%1$.1f Мбіт/с</string>
-    <string name="audio_codec_label">АУДІОКОДЕК</string>
+    <string name="audio_codec_label">Формат звуку</string>
     <string-array name="audio_codec_labels">
         <item>PCM (працює всюди)</item>
         <item>Opus (менше трафіку)</item>
     </string-array>
 
     <!-- Network and behavior -->
-    <string name="port_label">HTTP-ПОРТ</string>
+    <string name="port_label">Порт</string>
     <string name="port_hint">Від 1 до 65535</string>
     <string name="port_invalid">Порт має бути від 1 до 65535</string>
-    <string name="auto_restart_label">АВТОПЕРЕЗАПУСК</string>
-    <string name="auto_restart_hint">Відновлює трансляцію після збою</string>
-    <string name="keep_awake_label">НЕ ВИМИКАТИ ЕКРАН</string>
-    <string name="keep_awake_hint">Екран світиться під час трансляції, потім як завжди</string>
-    <string name="mdns_label">ЛОКАЛЬНЕ ІМʼЯ</string>
+    <string name="auto_restart_label">Перезапускати саме</string>
+    <string name="auto_restart_hint">Якщо трансляцію перервано</string>
+    <string name="keep_awake_label">Не вимикати екран</string>
+    <string name="keep_awake_hint">Під час трансляції</string>
+    <string name="mdns_label">Локальне імʼя</string>
     <string name="mdns_hint">Оголошує трансляцію в мережі як miroir.local</string>
     <string name="ip_kind_mdns">Локальне імʼя, працює на більшості компʼютерів і телефонів</string>
 
     <!-- HTTPS and certificate -->
     <string name="https_label">HTTPS</string>
     <string name="https_hint">Шифрує трансляцію. Імпортуйте власний сертифікат, щоб браузер не показував попереджень</string>
-    <string name="cert_label">СЕРТИФІКАТ</string>
+    <string name="cert_label">Сертифікат</string>
     <string name="cert_self_signed_short">Самопідписаний, створений на цьому телефоні</string>
     <string name="cert_self_signed">Самопідписаний, створений на цьому телефоні (браузери покажуть попередження)</string>
     <string name="cert_import">Імпорт .p12 / .pfx</string>
@@ -262,7 +262,7 @@
     </string-array>
     <string name="control_hint">Дозволити глядачам натискати й друкувати на цьому телефоні</string>
     <string name="control_turn_on">Увімкнути</string>
-    <string name="control_http_note">Без HTTPS усе, що глядачі друкують і вставляють, передається без шифрування</string>
+    <string name="control_http_note">Увімкніть HTTPS, щоб захистити його</string>
     <string name="control_why">Miroir використовує його для дій глядача на сторінці та щоб знайти активне текстове поле. Нічого не збирається.\n\nНа наступному екрані відкрийте Miroir і увімкніть його.</string>
     <string name="control_why_restricted">Якщо Android повідомляє, що налаштування обмежене, відкрийте відомості про застосунок, натисніть ⋮, виберіть «Дозволити обмежені налаштування» та спробуйте знову.</string>
     <string name="control_open_settings">Відкрити налаштування</string>
@@ -355,4 +355,58 @@
     <string name="viewer_why_framed">Відкрийте цю сторінку в окремій вкладці, щоб керувати телефоном.</string>
     <string name="viewer_why_paused">Трансляцію призупинено. Керувати телефоном можна буде, коли вона продовжиться.</string>
     <string name="licenses">Ліцензії</string>
+    <!-- Redesigned screens -->
+    <string name="settings">Налаштування</string>
+    <string name="back">Назад</string>
+    <string name="ready_title">Усе готово для показу екрана</string>
+    <string name="ready_hint">Інші дивляться в браузері, у тій самій мережі Wi-Fi.</string>
+    <string name="what_sharing">Що ви показуєте?</string>
+    <string name="preset_presentation_hint">Слайди, документи</string>
+    <string name="preset_gaming_hint">Плавно, зі звуком</string>
+    <string name="preset_dashboard_hint">Увімкнено весь день</string>
+    <string name="preset_low_bw_hint">Повільний або завантажений Wi-Fi</string>
+    <string name="muted">без звуку</string>
+    <string name="own_settings">Власні налаштування</string>
+    <string name="add_pin">Додати PIN-код</string>
+    <string name="home_open">Дивитися може будь-хто в цій мережі Wi-Fi</string>
+    <string name="home_no_pin">PIN-код не задано</string>
+    <string name="who_anyone">Будь-хто в цій мережі Wi-Fi</string>
+    <string name="who_anyone_hint">Нічого не треба вводити, найпростіше</string>
+    <string name="who_pin">Ті, хто має PIN-код</string>
+    <string name="who_pin_hint">Шість цифр, показано біля адреси</string>
+    <string name="who_password">Ті, хто має пароль</string>
+    <string name="who_password_hint">Імʼя та пароль, які браузер може запамʼятати</string>
+    <string name="state_live">В ефірі</string>
+    <string name="state_paused">Пауза</string>
+    <string name="scan_hint">Відскануйте код або введіть у браузері</string>
+    <string name="pin_then">потім цей PIN-код</string>
+    <string name="login_then">потім увійдіть як</string>
+    <string name="other_addresses">Не відкривається? Інші адреси</string>
+    <string name="size_light">Легке</string>
+    <string name="size_balanced">Баланс</string>
+    <string name="size_sharp">Чітке</string>
+    <string name="smooth_slides">Слайди</string>
+    <string name="smooth_video">Відео</string>
+    <string name="smooth_games">Ігри</string>
+    <string name="quality_less">Менше трафіку</string>
+    <string name="quality_more">Найкраща картинка</string>
+    <string name="advanced">Додатково</string>
+    <string name="picture_changes_live">Зміни діють одразу, навіть під час трансляції.</string>
+    <string name="control_switch">Дозволити глядачам керувати телефоном</string>
+    <string name="control_ready">Дотики, введення тексту й кнопки готові</string>
+    <string name="control_needs">Залишився один крок: увімкніть спеціальні можливості нижче</string>
+    <string name="control_ask">Питати щоразу</string>
+    <string name="control_ask_hint">Ви дозволяєте кожному на телефоні</string>
+    <string name="control_anyone">Будь-хто з глядачів</string>
+    <string name="control_anyone_hint">Краще з PIN-кодом</string>
+    <string name="more_features">Більше можливостей</string>
+    <string name="more_features_text">Копіювання з телефона, комбінації клавіш, поворот і вимкнений екран під час трансляції. Потрібне одноразове налаштування через Wi-Fi.</string>
+    <string name="control_http_title">Введення передається без шифрування</string>
+    <string name="port_summary">Порт %1$d</string>
+    <string name="viewer_short_recents">Недавні</string>
+    <string name="viewer_more">Ще</string>
+    <string name="viewer_short_control">Керувати</string>
+    <string name="viewer_short_control_stop">Відпустити</string>
+    <string name="viewer_short_sound">Звук</string>
+    <string name="viewer_short_snapshot">Знімок</string>
 </resources>

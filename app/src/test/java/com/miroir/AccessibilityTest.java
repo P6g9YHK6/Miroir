@@ -91,7 +91,7 @@ public class AccessibilityTest {
             ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
             ViewGroup root = controller.get().findViewById(android.R.id.content);
             List<View> all = new ArrayList<>();
-            show(root, all);
+            show(root, all, new int[0]);
             int width = View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY);
             // Twice, as the text is only shrunk once a button knows its size
             for (int i = 0; i < 2; i++) {
@@ -120,12 +120,24 @@ public class AccessibilityTest {
         none(problems);
     }
 
+    /** The main screen shows one page at a time: each is checked as it's seen. */
+    private static final int[][] PAGES = {
+        {R.id.page_settings, R.id.page_detail},
+        {R.id.page_home, R.id.page_detail, R.id.block_stream, R.id.block_actions},
+        {R.id.page_home, R.id.page_settings, R.id.block_stream, R.id.block_actions},
+    };
+
     private static <T extends Activity> void checkScreen(Class<T> screen) {
+        if (screen != MainActivity.class) checkScreen(screen, new int[0]);
+        else for (int[] hidden : PAGES) checkScreen(screen, hidden);
+    }
+
+    private static <T extends Activity> void checkScreen(Class<T> screen, int[] hidden) {
         ActivityController<T> controller = Robolectric.buildActivity(screen).setup();
         try {
             ViewGroup root = controller.get().findViewById(android.R.id.content);
             List<View> all = new ArrayList<>();
-            show(root, all);
+            show(root, all, hidden);
             root.measure(View.MeasureSpec.makeMeasureSpec(411, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(6000, View.MeasureSpec.EXACTLY));
             root.layout(0, 0, 411, 6000);
@@ -155,13 +167,14 @@ public class AccessibilityTest {
     }
 
     /** Also what only shows up with some settings, such as the PIN. */
-    private static void show(View v, List<View> all) {
+    private static void show(View v, List<View> all, int[] hidden) {
         // The second column is for tablets
         if (v.getId() == R.id.column_end) return;
+        for (int id : hidden) if (v.getId() == id) { v.setVisibility(View.GONE); return; }
         v.setVisibility(View.VISIBLE);
         all.add(v);
         if (v instanceof Spinner || !(v instanceof ViewGroup)) return;
-        for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) show(((ViewGroup) v).getChildAt(i), all);
+        for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) show(((ViewGroup) v).getChildAt(i), all, hidden);
     }
 
     private static boolean isControl(View v) {

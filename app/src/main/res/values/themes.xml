@@ -14,6 +14,7 @@
         <item name="appTextHint">#8c8ca8</item>
         <item name="appGood">#22c55e</item>
         <item name="appBad">#f35b5b</item>
+        <item name="appTint">#16213a</item>
         <item name="colorPrimary">#4f8ef7</item>
         <item name="colorPrimaryDark">#3a6fd8</item>
         <item name="colorAccent">#4f8ef7</item>
@@ -53,6 +54,7 @@
         <item name="appTextHint">#bdbdbd</item>
         <item name="appGood">#3dff7a</item>
         <item name="appBad">#ff6b6b</item>
+        <item name="appTint">#2e2a05</item>
         <item name="colorPrimary">#ffd60a</item>
         <item name="colorPrimaryDark">#000000</item>
         <item name="colorAccent">#ffd60a</item>
@@ -76,6 +78,7 @@
         <item name="appTextHint">#6b6b83</item>
         <item name="appGood">#15803d</item>
         <item name="appBad">#b91c1c</item>
+        <item name="appTint">#edf2fd</item>
         <item name="colorPrimary">#2763d0</item>
         <item name="colorPrimaryDark">#2457b8</item>
         <item name="colorAccent">#2763d0</item>

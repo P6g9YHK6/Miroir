@@ -5,17 +5,16 @@ import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityEvent;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.core.view.ViewCompat;
 
-import java.util.HashSet;
-import java.util.Set;
-
 /**
- * Arranges the main screen for a portrait phone, a landscape phone or a tablet. The same views
+ * Arranges the main screen for a portrait phone, a landscape phone or a tablet, and shows one page
+ * of it at a time: the start page, the list of settings, or one section of them. The same views
  * are moved around rather than inflated again, so rotating or unfolding keeps every listener,
  * half-typed field and the running stream's state.
  */
@@ -23,46 +22,40 @@ final class AdaptiveLayout {
 
     enum Format { PORTRAIT, LANDSCAPE, TABLET }
 
-    private static final String STATE_OPEN = "open_sections";
-
-    private static final int[] SECTIONS  = {R.id.section_picture, R.id.section_sound, R.id.section_access, R.id.section_control, R.id.section_network, R.id.section_other};
-    private static final int[] HEADERS   = {R.id.header_picture,  R.id.header_sound,  R.id.header_access,  R.id.header_control,  R.id.header_network, R.id.header_other};
-    private static final int[] SUMMARIES = {R.id.summary_picture, R.id.summary_sound, R.id.summary_access, R.id.summary_control, R.id.summary_network, R.id.summary_other};
-    private static final int[] ARROWS    = {R.id.arrow_picture,   R.id.arrow_sound,   R.id.arrow_access,   R.id.arrow_control,   R.id.arrow_network, R.id.arrow_other};
-    private static final int[] BODIES    = {R.id.body_picture,    R.id.body_sound,    R.id.body_access,    R.id.body_control,    R.id.body_network, R.id.body_other};
+    /** Pages besides the sections, which are numbered from 0 like {@link #SECTIONS}. */
+    static final int HOME = -2, SETTINGS = -1;
     static final int PICTURE = 0, SOUND = 1, ACCESS = 2, CONTROL = 3, NETWORK = 4;
+
+    private static final String STATE_PAGE = "page", STATE_FROM = "from";
+
+    private static final int[] SECTIONS  = {R.id.section_picture, R.id.section_sound, R.id.section_access, R.id.section_control, R.id.section_network};
+    private static final int[] HEADERS   = {R.id.header_picture,  R.id.header_sound,  R.id.header_access,  R.id.header_control,  R.id.header_network};
+    private static final int[] SUMMARIES = {R.id.summary_picture, R.id.summary_sound, R.id.summary_access, R.id.summary_control, R.id.summary_network};
+    private static final int[] TITLES    = {R.string.section_picture, R.string.section_sound, R.string.section_access, R.string.section_control, R.string.section_network};
 
     private final Activity activity;
     private final float density;
-    private final Set<Integer> open = new HashSet<>();
+    private final Runnable onPage;
+    private int page;
+    /** Where the open section was opened from, which Back goes to. */
+    private int from = SETTINGS;
     private Format format;
+    private boolean twoColumns;
 
-    AdaptiveLayout(Activity activity, Bundle saved) {
+    /** {@code onPage} runs after every change of page, such as to let Back go to the one before. */
+    AdaptiveLayout(Activity activity, Bundle saved, Runnable onPage) {
         this.activity = activity;
+        this.onPage = onPage;
         density = activity.getResources().getDisplayMetrics().density;
-        int[] before = saved != null ? saved.getIntArray(STATE_OPEN) : null;
-        for (int i : before != null ? before : new int[]{ACCESS}) open.add(i);
+        page = saved != null ? saved.getInt(STATE_PAGE, HOME) : HOME;
+        from = saved != null ? saved.getInt(STATE_FROM, SETTINGS) : SETTINGS;
         for (int i = 0; i < SECTIONS.length; i++) {
             int section = i;
-            View header = find(HEADERS[i]);
-            header.setOnClickListener(v -> toggle(section));
-            ViewCompat.setAccessibilityHeading(header, true);
-            header.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-                @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                    super.onInitializeAccessibilityNodeInfo(host, info);
-                    if (format == Format.TABLET) return;
-                    info.addAction(open.contains(section) ? AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
-                        : AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND);
-                }
-                @Override public boolean performAccessibilityAction(View host, int action, Bundle args) {
-                    if (action == AccessibilityNodeInfo.ACTION_EXPAND || action == AccessibilityNodeInfo.ACTION_COLLAPSE) {
-                        toggle(section);
-                        return true;
-                    }
-                    return super.performAccessibilityAction(host, action, args);
-                }
-            });
+            find(HEADERS[i]).setOnClickListener(v -> open(section));
         }
+        find(R.id.btn_settings).setOnClickListener(v -> open(SETTINGS));
+        find(R.id.btn_settings_back).setOnClickListener(v -> back());
+        find(R.id.btn_detail_back).setOnClickListener(v -> back());
         apply(activity.getResources().getConfiguration());
     }
 
@@ -74,78 +67,155 @@ final class AdaptiveLayout {
     }
 
     static int streamPaneDp(Format format, int widthDp) {
-        return format == Format.TABLET ? Math.min(320, widthDp * 2 / 5) : widthDp * 2 / 5;
+        return format == Format.TABLET ? Math.min(360, widthDp * 2 / 5) : widthDp * 2 / 5;
     }
 
     Format format() { return format; }
 
+    int page() { return page; }
+
     void save(Bundle out) {
-        int[] list = new int[open.size()];
-        int n = 0;
-        for (int i : open) list[n++] = i;
-        out.putIntArray(STATE_OPEN, list);
+        out.putInt(STATE_PAGE, page);
+        out.putInt(STATE_FROM, from);
     }
 
     void setSummary(int section, String text) { ((TextView) find(SUMMARIES[section])).setText(text); }
 
+    /** Opens {@code to}: {@link #HOME}, {@link #SETTINGS} or a section. */
+    void open(int to) {
+        if (to == page) return;
+        if (to >= 0 && page < 0) from = page;
+        page = to;
+        show();
+        ((ScrollView) find(R.id.scroll_settings)).scrollTo(0, 0);
+        // Screen readers go to the new page's top, and say its name
+        View top = find(page >= 0 ? R.id.btn_detail_back : page == SETTINGS && format != Format.TABLET ? R.id.btn_settings_back : R.id.btn_toggle);
+        top.post(() -> top.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED));
+        onPage.run();
+    }
+
+    /** Goes one page up; false on the start page, where Back leaves the app as usual. */
+    boolean back() {
+        if (page == HOME) return false;
+        // Tablets show the settings on the start page already
+        open(page >= 0 && from == SETTINGS && format != Format.TABLET ? SETTINGS : HOME);
+        return true;
+    }
+
     void apply(Configuration config) {
         int width = config.screenWidthDp;
         format = formatFor(width, config.screenHeightDp);
+        // The settings list is part of a tablet's start page
+        if (format == Format.TABLET && page == SETTINGS) page = HOME;
         boolean beside = format != Format.PORTRAIT;
         int paneDp = beside ? streamPaneDp(format, width) : 0;
-        int settingsDp = width - paneDp - 40;
+        int mainDp = width - paneDp - 40;
 
-        LinearLayout root = find(R.id.layout_root), pane = find(R.id.pane_stream), settings = find(R.id.layout_settings);
-        View stream = find(R.id.block_stream), actions = find(R.id.block_actions), scroll = find(R.id.scroll_settings);
-        root.setOrientation(beside ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        View pane = find(R.id.pane_stream);
         pane.setVisibility(beside ? View.VISIBLE : View.GONE);
         pane.setLayoutParams(new LinearLayout.LayoutParams(px(paneDp), ViewGroup.LayoutParams.MATCH_PARENT));
-        scroll.setLayoutParams(beside
-            ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1)
-            : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        move(stream, beside ? find(R.id.slot_stream) : settings, 0);
-        move(actions, beside ? pane : root, -1);
-        // The settings' own padding already makes the gap between the two panes
+        move(find(R.id.block_stream), beside ? find(R.id.slot_stream) : find(R.id.layout_settings), 0);
+        move(find(R.id.block_actions), beside ? find(R.id.pane_stream) : find(R.id.pane_main), -1);
+        View actions = find(R.id.block_actions);
+        // The other pane's own padding already makes the gap between the two
         actions.setPaddingRelative(px(20), actions.getPaddingTop(), px(beside ? 0 : 20), actions.getPaddingBottom());
-        find(R.id.tv_tagline).setVisibility(beside ? View.INVISIBLE : View.VISIBLE);
-        find(R.id.tv_status_label).setVisibility(beside ? View.GONE : View.VISIBLE);
 
-        boolean fourPresets = settingsDp >= 520;
-        ((LinearLayout) find(R.id.layout_presets)).setOrientation(fourPresets ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        // A landscape phone has little height: the address goes beside its code, in the wide pane
+        boolean wideCard = format == Format.LANDSCAPE;
+        move(find(R.id.card_stream), wideCard ? find(R.id.page_home) : find(R.id.block_stream), wideCard ? 0 : -1);
+        ((LinearLayout) find(R.id.layout_stream_card)).setOrientation(wideCard ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        int qr = px(wideCard ? 132 : 200);
+        ((TextView) find(R.id.tv_url)).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, wideCard ? 18 : 22);
+        // Big text puts Share and Copy one above the other anyway
+        stack(find(R.id.row_url_actions), wideCard || activity.getResources().getConfiguration().fontScale >= 1.3f);
+        LinearLayout.LayoutParams qrParams = new LinearLayout.LayoutParams(qr, qr);
+        if (wideCard) qrParams.setMarginEnd(px(18)); else qrParams.bottomMargin = px(14);
+        find(R.id.iv_qr_inline).setLayoutParams(qrParams);
+        find(R.id.block_address).setLayoutParams(wideCard
+            ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1)
+            : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        boolean fourPresets = mainDp >= 520;
+        ((LinearLayout) find(R.id.grid_presets)).setOrientation(fourPresets ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         presetRow(R.id.row_presets_1, fourPresets, false);
         presetRow(R.id.row_presets_2, fourPresets, true);
+        // With big text, two cards side by side split their names
+        boolean onePerLine = !fourPresets && activity.getResources().getConfiguration().fontScale >= 1.3f;
+        for (int row : new int[]{R.id.row_presets_1, R.id.row_presets_2}) {
+            LinearLayout r = find(row);
+            r.setOrientation(onePerLine ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+            for (int i = 0; i < r.getChildCount(); i++) {
+                LinearLayout.LayoutParams lp = onePerLine
+                    ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
+                lp.bottomMargin = px(10);
+                if (!onePerLine && i == 0) lp.setMarginEnd(px(10));
+                r.getChildAt(i).setLayoutParams(lp);
+            }
+        }
 
-        boolean twoColumns = format == Format.TABLET && settingsDp >= 600;
+        twoColumns = format == Format.TABLET && mainDp >= 600;
         LinearLayout start = find(R.id.column_start), end = find(R.id.column_end);
         end.setVisibility(twoColumns ? View.VISIBLE : View.GONE);
-        int inStart = 0, inEnd = 0;
+        move(find(R.id.group_people), twoColumns ? end : start, twoColumns ? 0 : -1);
+        if (twoColumns) {
+            move(find(R.id.group_system), end, -1);
+            move(find(R.id.group_toggles), end, -1);
+        } else {
+            LinearLayout settings = find(R.id.page_settings);
+            int after = settings.indexOfChild((View) start.getParent());
+            move(find(R.id.group_system), settings, after + 1);
+            move(find(R.id.group_toggles), settings, after + 2);
+        }
+        show();
+    }
+
+    /** Puts the page's views on screen, for the current format. */
+    private void show() {
+        boolean tablet = format == Format.TABLET, portrait = format == Format.PORTRAIT, home = page == HOME;
+        // On a wide tablet, the picture settings sit open on the start page
+        boolean pictureHere = twoColumns && home;
+        move(find(R.id.section_picture), pictureHere ? find(R.id.column_start) : find(R.id.slot_detail), 0);
+        find(R.id.header_picture).setVisibility(pictureHere ? View.GONE : View.VISIBLE);
+
+        find(R.id.page_home).setVisibility(home ? View.VISIBLE : View.GONE);
+        find(R.id.page_settings).setVisibility(page == SETTINGS || (tablet && home) ? View.VISIBLE : View.GONE);
+        find(R.id.bar_settings).setVisibility(tablet ? View.GONE : View.VISIBLE);
+        find(R.id.page_detail).setVisibility(page >= 0 ? View.VISIBLE : View.GONE);
+        find(R.id.btn_settings).setVisibility(tablet ? View.GONE : View.VISIBLE);
         for (int i = 0; i < SECTIONS.length; i++) {
-            if (twoColumns && i % 2 == 1) move(find(SECTIONS[i]), end, inEnd++);
-            else move(find(SECTIONS[i]), start, inStart++);
-            refresh(i);
+            boolean shown = i == page || (i == PICTURE && pictureHere);
+            find(SECTIONS[i]).setVisibility(shown ? View.VISIBLE : View.GONE);
+        }
+        if (page >= 0) {
+            TextView title = find(R.id.tv_detail_title);
+            title.setText(TITLES[page]);
+            ViewCompat.setAccessibilityPaneTitle(find(R.id.page_detail), title.getText());
+        }
+        // A phone held upright shows the stream and its buttons on the start page only
+        find(R.id.block_stream).setVisibility(!portrait || home ? View.VISIBLE : View.GONE);
+        find(R.id.block_actions).setVisibility(!portrait || home ? View.VISIBLE : View.GONE);
+    }
+
+    boolean tablet() { return format == Format.TABLET; }
+
+    private void stack(LinearLayout row, boolean vertical) {
+        row.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        for (int i = 0; i < row.getChildCount(); i++) {
+            LinearLayout.LayoutParams lp = vertical
+                ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            if (vertical && i > 0) lp.topMargin = px(4);
+            if (!vertical && i == 0) lp.setMarginEnd(px(10));
+            row.getChildAt(i).setLayoutParams(lp);
         }
     }
 
     private void presetRow(int id, boolean sideBySide, boolean second) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             sideBySide ? 0 : ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, sideBySide ? 1 : 0);
-        if (sideBySide && second) lp.setMarginStart(px(6));
+        if (sideBySide && second) lp.setMarginStart(px(10));
         find(id).setLayoutParams(lp);
-    }
-
-    private void toggle(int section) {
-        if (format == Format.TABLET) return;
-        if (!open.remove(section)) open.add(section);
-        refresh(section);
-    }
-
-    private void refresh(int i) {
-        boolean tablet = format == Format.TABLET, shown = tablet || open.contains(i);
-        find(BODIES[i]).setVisibility(shown ? View.VISIBLE : View.GONE);
-        find(SUMMARIES[i]).setVisibility(tablet ? View.INVISIBLE : View.VISIBLE);
-        find(ARROWS[i]).setVisibility(tablet ? View.GONE : View.VISIBLE);
-        find(ARROWS[i]).setRotation(shown ? 180 : 0);
-        find(HEADERS[i]).setClickable(!tablet);
     }
 
     /** Puts {@code v} at {@code index} of {@code parent}, or last for -1; leaves it alone if it's there. */
@@ -153,7 +223,8 @@ final class AdaptiveLayout {
         ViewGroup old = (ViewGroup) v.getParent();
         if (old == parent && (index < 0 ? old.indexOfChild(v) == old.getChildCount() - 1 : old.indexOfChild(v) == index)) return;
         old.removeView(v);
-        parent.addView(v, index, new ViewGroup.MarginLayoutParams((ViewGroup.MarginLayoutParams) v.getLayoutParams()));
+        parent.addView(v, index < 0 ? -1 : Math.min(index, parent.getChildCount()),
+            new ViewGroup.MarginLayoutParams((ViewGroup.MarginLayoutParams) v.getLayoutParams()));
     }
 
     private int px(int dp) { return Math.round(dp * density); }
