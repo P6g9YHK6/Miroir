@@ -571,6 +571,9 @@ public class MiroirService extends Service {
         }
     }
 
+    /** The port the stream moved away from last, which can stay busy for a moment. */
+    private int leftPort;
+
     /** Runs on rebuildExecutor. Returns whether the stream now has another address or certificate. */
     private boolean moveServer(int port, boolean https, boolean userCert) {
         int oldPort = savedPort;
@@ -584,7 +587,7 @@ public class MiroirService extends Service {
         try {
             // The same port can only be taken once it's free, another one is tried first
             if (port == oldPort && old != null) old.close();
-            fresh = port == oldPort ? reopenServer(port) : openServer(port);
+            fresh = port == oldPort || port == leftPort ? reopenServer(port) : openServer(port);
         } catch (Exception e) {
             httpsEnabled.set(oldHttps);
             httpsUserCert.set(oldUserCert);
@@ -604,6 +607,7 @@ public class MiroirService extends Service {
             return false;
         }
         serverSocket = fresh;
+        if (port != oldPort) leftPort = oldPort;
         savedPort = servedPort = port;
         servedCert = cert;
         acceptLoop(fresh);

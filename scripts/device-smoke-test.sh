@@ -410,7 +410,12 @@ change --ei EXTRA_PORT $((PORT + 1))
 adb forward tcp:$((LOCAL + 1)) tcp:$((PORT + 1)) >/dev/null
 answers "http://127.0.0.1:$((LOCAL + 1))" || fail "the stream didn't move to another port"
 adb forward --remove tcp:$((LOCAL + 1)) >/dev/null 2>&1 || true
+# The old port can stay busy for a moment after a move. Holding it makes sure it does (not on Android 9)
+sleep 1
+adb shell '(timeout 1.2 nc -l -p '$PORT' >/dev/null 2>&1 </dev/null &)'
 change
+# Longer than that, so that only a stream that came back answers
+sleep 3
 answers "$BASE" || fail "the stream didn't move back to its port"
 pass "HTTPS and the port change during the stream"
 
