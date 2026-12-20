@@ -399,8 +399,6 @@
     <string name="control_ask_hint">Ви дозволяєте кожному на телефоні</string>
     <string name="control_anyone">Будь-хто з глядачів</string>
     <string name="control_anyone_hint">Краще з PIN-кодом</string>
-    <string name="more_features">Більше можливостей</string>
-    <string name="more_features_text">Копіювання з телефона, комбінації клавіш, поворот і вимкнений екран під час трансляції. Потрібне одноразове налаштування через Wi-Fi.</string>
     <string name="control_http_title">Введення передається без шифрування</string>
     <string name="port_summary">Порт %1$d</string>
     <string name="viewer_short_recents">Недавні</string>
@@ -409,4 +407,7 @@
     <string name="viewer_short_control_stop">Відпустити</string>
     <string name="viewer_short_sound">Звук</string>
     <string name="viewer_short_snapshot">Знімок</string>
+    <string name="permissions">Дозволи</string>
+    <string name="perm_accessibility_hint">Дотики, введення і кнопки телефона</string>
+    <string name="perm_wireless_hint">Додає копіювання, комбінації клавіш, поворот і вимкнення екрана</string>
 </resources>

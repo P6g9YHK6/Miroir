@@ -396,8 +396,6 @@
     <string name="control_ask_hint">在手机上逐个允许</string>
     <string name="control_anyone">所有观看者</string>
     <string name="control_anyone_hint">最好配合 PIN 码</string>
-    <string name="more_features">更多功能</string>
-    <string name="more_features_text">从手机复制、键盘快捷键、旋转，以及直播时关闭屏幕。需通过 Wi-Fi 设置一次。</string>
     <string name="control_http_title">输入内容未加密</string>
     <string name="port_summary">端口 %1$d</string>
     <string name="viewer_short_recents">最近</string>
@@ -406,4 +404,7 @@
     <string name="viewer_short_control_stop">停止控制</string>
     <string name="viewer_short_sound">声音</string>
     <string name="viewer_short_snapshot">截图</string>
+    <string name="permissions">权限</string>
+    <string name="perm_accessibility_hint">触摸、输入和手机按键</string>
+    <string name="perm_wireless_hint">增加复制、快捷键、旋转和关闭屏幕</string>
 </resources>

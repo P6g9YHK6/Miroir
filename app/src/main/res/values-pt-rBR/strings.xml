@@ -398,8 +398,6 @@
     <string name="control_ask_hint">Você autoriza cada pessoa no telefone</string>
     <string name="control_anyone">Qualquer pessoa assistindo</string>
     <string name="control_anyone_hint">Melhor com um PIN</string>
-    <string name="more_features">Mais recursos</string>
-    <string name="more_features_text">Copiar do telefone, atalhos de teclado, girar e desligar a tela durante a transmissão. Configuração única pelo Wi-Fi.</string>
     <string name="control_http_title">O que é digitado vai sem criptografia</string>
     <string name="port_summary">Porta %1$d</string>
     <string name="viewer_short_recents">Recentes</string>
@@ -408,4 +406,7 @@
     <string name="viewer_short_control_stop">Soltar</string>
     <string name="viewer_short_sound">Som</string>
     <string name="viewer_short_snapshot">Captura</string>
+    <string name="permissions">Permissões</string>
+    <string name="perm_accessibility_hint">Toque, digitação e botões do telefone</string>
+    <string name="perm_wireless_hint">Adiciona copiar, atalhos, girar e tela desligada</string>
 </resources>

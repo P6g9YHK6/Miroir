@@ -1543,12 +1543,18 @@ public class MainActivity extends AppCompatActivity {
         tvControlEither.setText(accessibility || wireless ? R.string.control_ready : R.string.control_needs);
         tvControlEither.setTextColor(themeColor(accessibility || wireless ? R.attr.appGood : R.attr.appBad));
         tvControlEither.setVisibility(on ? View.VISIBLE : View.GONE);
-        findViewById(R.id.control_accessibility).setVisibility(on ? View.VISIBLE : View.GONE);
-        tvAccessibilityStatus.setText(accessibility ? R.string.control_on : R.string.control_off);
+        // A tick for what's on, a button for what isn't
+        findViewById(R.id.iv_accessibility_on).setVisibility(accessibility ? View.VISIBLE : View.GONE);
         btnAccessibility.setVisibility(accessibility ? View.GONE : View.VISIBLE);
         // Android 10 and older can only be paired over a cable
         controlWireless.setVisibility(WirelessDebugging.isSupported() ? View.VISIBLE : View.GONE);
-        tvWirelessStatus.setText(ControlSetupActivity.label(WirelessDebugging.state(this), false));
+        WirelessDebugging.State state = WirelessDebugging.state(this);
+        boolean trouble = state == WirelessDebugging.State.DEBUGGING_OFF || state == WirelessDebugging.State.NOT_FOUND
+            || state == WirelessDebugging.State.PAIRING_LOST;
+        findViewById(R.id.iv_wireless_on).setVisibility(wireless && !trouble ? View.VISIBLE : View.GONE);
+        // What it adds, or what's wrong with it
+        tvWirelessStatus.setText(trouble ? ControlSetupActivity.label(state, false) : R.string.perm_wireless_hint);
+        tvWirelessStatus.setTextColor(themeColor(trouble ? R.attr.appBad : R.attr.appTextMuted));
         btnWireless.setText(wireless ? R.string.setup_manage : R.string.setup_open);
         tvControlHttp.setVisibility(on && !httpsEnabled ? View.VISIBLE : View.GONE);
     }
@@ -1883,7 +1889,7 @@ public class MainActivity extends AppCompatActivity {
                 row.getChildAt(i).setLayoutParams(lp);
             }
         }
-        for (int id : new int[]{R.id.row_cert_status, R.id.layout_pin_row, R.id.row_accessibility, R.id.row_wireless}) {
+        for (int id : new int[]{R.id.row_cert_status, R.id.layout_pin_row}) {
             LinearLayout row = findViewById(id);
             row.setOrientation(LinearLayout.VERTICAL);
             row.setGravity(android.view.Gravity.START);

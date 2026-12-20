@@ -399,8 +399,6 @@
     <string name="control_ask_hint">Każdą osobę zatwierdzasz na telefonie</string>
     <string name="control_anyone">Każdy, kto ogląda</string>
     <string name="control_anyone_hint">Najlepiej z PIN-em</string>
-    <string name="more_features">Więcej funkcji</string>
-    <string name="more_features_text">Kopiowanie z telefonu, skróty klawiszowe, obracanie i wyłączony ekran podczas transmisji. Jednorazowa konfiguracja przez Wi-Fi.</string>
     <string name="control_http_title">Wpisywany tekst nie jest szyfrowany</string>
     <string name="port_summary">Port %1$d</string>
     <string name="viewer_short_recents">Ostatnie</string>
@@ -409,4 +407,7 @@
     <string name="viewer_short_control_stop">Puść</string>
     <string name="viewer_short_sound">Dźwięk</string>
     <string name="viewer_short_snapshot">Zrzut</string>
+    <string name="permissions">Uprawnienia</string>
+    <string name="perm_accessibility_hint">Dotyk, pisanie i przyciski telefonu</string>
+    <string name="perm_wireless_hint">Dodaje kopiowanie, skróty, obracanie i wyłączony ekran</string>
 </resources>

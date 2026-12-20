@@ -868,28 +868,6 @@
                                     android:gravity="center_vertical"
                                     android:textColor="?attr/appTextMuted"
                                     android:textSize="15sp"/>
-                                <LinearLayout
-                                    android:id="@+id/control_accessibility"
-                                    style="@style/ControlSource"
-                                    android:layout_marginTop="10dp">
-                                    <LinearLayout android:id="@+id/row_accessibility" style="@style/Row">
-                                        <LinearLayout style="@style/RowText">
-                                            <TextView style="@style/Label" android:text="@string/control_accessibility"/>
-                                            <TextView
-                                                android:id="@+id/tv_accessibility_status"
-                                                android:layout_width="wrap_content"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="2dp"
-                                                android:textColor="?attr/appTextMuted"
-                                                android:textSize="14sp"/>
-                                        </LinearLayout>
-                                        <Button
-                                            android:id="@+id/btn_accessibility"
-                                            style="@style/FlatButton.Small"
-                                            android:text="@string/control_turn_on"/>
-                                    </LinearLayout>
-                                    <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/control_accessibility_benefit"/>
-                                </LinearLayout>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
                         <LinearLayout
@@ -909,28 +887,66 @@
                                     <RadioButton android:id="@+id/radio_control_anyone" style="@style/Choice" android:text="@string/control_anyone"/>
                                 </RadioGroup>
                             </androidx.cardview.widget.CardView>
-                            <androidx.cardview.widget.CardView android:id="@+id/control_wireless" style="@style/Card">
-                                <LinearLayout style="@style/SectionBody" android:paddingTop="16dp" android:paddingBottom="16dp">
-                                    <LinearLayout android:id="@+id/row_wireless" style="@style/Row">
+                            <androidx.cardview.widget.CardView android:id="@+id/card_permissions" style="@style/Card">
+                                <LinearLayout style="@style/Group" android:paddingTop="12dp">
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:accessibilityHeading="true"
+                                        android:text="@string/permissions"
+                                        android:textColor="?attr/appTextMuted"
+                                        android:textSize="15sp"
+                                        tools:targetApi="28"/>
+                                    <LinearLayout android:id="@+id/row_accessibility" style="@style/SettingRow" android:background="@null">
                                         <LinearLayout style="@style/RowText">
-                                            <TextView style="@style/Label" android:text="@string/more_features"/>
-                                            <TextView
-                                                android:id="@+id/tv_wireless_status"
-                                                android:layout_width="wrap_content"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="2dp"
-                                                android:textColor="?attr/appTextMuted"
-                                                android:textSize="14sp"/>
+                                            <TextView style="@style/RowTitle" android:text="@string/control_accessibility"/>
+                                            <TextView android:id="@+id/tv_accessibility_status" style="@style/RowSummary" android:text="@string/perm_accessibility_hint"/>
                                         </LinearLayout>
+                                        <ImageView
+                                            android:id="@+id/iv_accessibility_on"
+                                            android:layout_width="24dp"
+                                            android:layout_height="24dp"
+                                            android:contentDescription="@string/control_on"
+                                            android:src="@drawable/ic_check"
+                                            app:tint="?attr/appGood"/>
+                                        <com.google.android.material.button.MaterialButton
+                                            android:id="@+id/btn_accessibility"
+                                            style="@style/TintButton"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginStart="8dp"
+                                            android:paddingStart="14dp"
+                                            android:paddingEnd="14dp"
+                                            android:text="@string/control_turn_on"/>
                                     </LinearLayout>
-                                    <TextView style="@style/Hint" android:layout_marginTop="6dp" android:textSize="14sp" android:text="@string/more_features_text"/>
-                                    <com.google.android.material.button.MaterialButton
-                                        android:id="@+id/btn_wireless"
-                                        style="@style/TintButton"
+                                    <LinearLayout
+                                        android:id="@+id/control_wireless"
                                         android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_marginTop="10dp"
-                                        android:text="@string/setup_open"/>
+                                        android:orientation="vertical">
+                                        <LinearLayout android:id="@+id/row_wireless" style="@style/SettingRow" android:background="@null">
+                                            <LinearLayout style="@style/RowText">
+                                                <TextView style="@style/RowTitle" android:text="@string/setup_title"/>
+                                                <TextView android:id="@+id/tv_wireless_status" style="@style/RowSummary" android:text="@string/perm_wireless_hint"/>
+                                            </LinearLayout>
+                                            <ImageView
+                                                android:id="@+id/iv_wireless_on"
+                                                android:layout_width="24dp"
+                                                android:layout_height="24dp"
+                                                android:contentDescription="@string/control_on"
+                                                android:src="@drawable/ic_check"
+                                                app:tint="?attr/appGood"/>
+                                            <com.google.android.material.button.MaterialButton
+                                                android:id="@+id/btn_wireless"
+                                                style="@style/TintButton"
+                                                android:layout_width="wrap_content"
+                                                android:layout_height="wrap_content"
+                                                android:layout_marginStart="8dp"
+                                                android:paddingStart="14dp"
+                                                android:paddingEnd="14dp"
+                                                android:text="@string/setup_open"/>
+                                        </LinearLayout>
+                                    </LinearLayout>
                                 </LinearLayout>
                             </androidx.cardview.widget.CardView>
                             <androidx.cardview.widget.CardView android:id="@+id/tv_control_http" style="@style/Card">

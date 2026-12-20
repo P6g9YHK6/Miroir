@@ -397,8 +397,6 @@
     <string name="control_ask_hint">Du erlaubst jede Person am Telefon</string>
     <string name="control_anyone">Alle, die zusehen</string>
     <string name="control_anyone_hint">Am besten mit PIN</string>
-    <string name="more_features">Mehr Funktionen</string>
-    <string name="more_features_text">Vom Telefon kopieren, Tastenkürzel, Drehen und den Bildschirm während der Übertragung ausschalten. Einmal per WLAN einrichten.</string>
     <string name="control_http_title">Eingaben werden unverschlüsselt gesendet</string>
     <string name="port_summary">Port %1$d</string>
     <string name="viewer_short_recents">Zuletzt</string>
@@ -407,4 +405,7 @@
     <string name="viewer_short_control_stop">Beenden</string>
     <string name="viewer_short_sound">Ton</string>
     <string name="viewer_short_snapshot">Foto</string>
+    <string name="permissions">Berechtigungen</string>
+    <string name="perm_accessibility_hint">Tippen, Schreiben und Telefontasten</string>
+    <string name="perm_wireless_hint">Dazu Kopieren, Tastenkürzel, Drehen, Bildschirm aus</string>
 </resources>

@@ -397,8 +397,6 @@
     <string name="control_ask_hint">Her kişiye telefondan izin verirsin</string>
     <string name="control_anyone">İzleyen herkes</string>
     <string name="control_anyone_hint">En iyisi PIN ile</string>
-    <string name="more_features">Daha fazla özellik</string>
-    <string name="more_features_text">Telefondan kopyalama, klavye kısayolları, döndürme ve yayın sırasında ekranı kapatma. Wi-Fi üzerinden bir kez kurulur.</string>
     <string name="control_http_title">Yazılanlar şifrelenmeden gönderilir</string>
     <string name="port_summary">Port %1$d</string>
     <string name="viewer_short_recents">Son</string>
@@ -407,4 +405,7 @@
     <string name="viewer_short_control_stop">Bırak</string>
     <string name="viewer_short_sound">Ses</string>
     <string name="viewer_short_snapshot">Görüntü</string>
+    <string name="permissions">İzinler</string>
+    <string name="perm_accessibility_hint">Dokunma, yazma ve telefon tuşları</string>
+    <string name="perm_wireless_hint">Kopyalama, kısayollar, döndürme ve ekran kapatma ekler</string>
 </resources>

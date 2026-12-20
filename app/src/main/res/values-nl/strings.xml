@@ -397,8 +397,6 @@
     <string name="control_ask_hint">Je staat elke persoon toe op de telefoon</string>
     <string name="control_anyone">Iedereen die kijkt</string>
     <string name="control_anyone_hint">Beste met een pincode</string>
-    <string name="more_features">Meer functies</string>
-    <string name="more_features_text">Kopiëren vanaf de telefoon, sneltoetsen, draaien en het scherm uit tijdens het uitzenden. Eenmalig instellen via wifi.</string>
     <string name="control_http_title">Typen wordt onversleuteld verstuurd</string>
     <string name="port_summary">Poort %1$d</string>
     <string name="viewer_short_recents">Recent</string>
@@ -407,4 +405,7 @@
     <string name="viewer_short_control_stop">Loslaten</string>
     <string name="viewer_short_sound">Geluid</string>
     <string name="viewer_short_snapshot">Foto</string>
+    <string name="permissions">Rechten</string>
+    <string name="perm_accessibility_hint">Aanraken, typen en de knoppen van de telefoon</string>
+    <string name="perm_wireless_hint">Voegt kopiëren, sneltoetsen, draaien en scherm uit toe</string>
 </resources>

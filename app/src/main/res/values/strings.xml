@@ -420,8 +420,6 @@
     <string name="control_ask_hint">You allow each person on the phone</string>
     <string name="control_anyone">Anyone watching</string>
     <string name="control_anyone_hint">Best with a PIN</string>
-    <string name="more_features">Get more features</string>
-    <string name="more_features_text">Copy from the phone, keyboard shortcuts, rotate, and turn the screen off while it streams. Needs a one-time setup over Wi-Fi.</string>
     <string name="control_http_title">Typing is sent unencrypted</string>
     <string name="port_summary">Port %1$d</string>
     <string name="viewer_short_recents">Recents</string>
@@ -430,4 +428,7 @@
     <string name="viewer_short_control_stop">Stop control</string>
     <string name="viewer_short_sound">Sound</string>
     <string name="viewer_short_snapshot">Snapshot</string>
+    <string name="permissions">Permissions</string>
+    <string name="perm_accessibility_hint">Touch, typing and the phone\'s buttons</string>
+    <string name="perm_wireless_hint">Adds copy, shortcuts, rotate and screen off</string>
 </resources>

@@ -398,8 +398,6 @@
     <string name="control_ask_hint">Vous autorisez chaque personne sur le téléphone</string>
     <string name="control_anyone">Toute personne qui regarde</string>
     <string name="control_anyone_hint">Mieux avec un code</string>
-    <string name="more_features">Plus de fonctions</string>
-    <string name="more_features_text">Copier depuis le téléphone, raccourcis clavier, rotation, et écran éteint pendant la diffusion. Une seule configuration par Wi-Fi.</string>
     <string name="control_http_title">La saisie n’est pas chiffrée</string>
     <string name="port_summary">Port %1$d</string>
     <string name="viewer_short_recents">Récents</string>
@@ -408,4 +406,7 @@
     <string name="viewer_short_control_stop">Arrêter</string>
     <string name="viewer_short_sound">Son</string>
     <string name="viewer_short_snapshot">Capture</string>
+    <string name="permissions">Autorisations</string>
+    <string name="perm_accessibility_hint">Toucher, saisie et boutons du téléphone</string>
+    <string name="perm_wireless_hint">Ajoute copier, raccourcis, rotation et écran éteint</string>
 </resources>

@@ -396,8 +396,6 @@
     <string name="control_ask_hint">一人ずつスマートフォンで許可します</string>
     <string name="control_anyone">視聴している全員</string>
     <string name="control_anyone_hint">PIN と一緒に使うのがおすすめ</string>
-    <string name="more_features">さらに機能を追加</string>
-    <string name="more_features_text">スマートフォンからのコピー、キーボードショートカット、回転、配信中の画面オフ。Wi-Fi で一度だけ設定します。</string>
     <string name="control_http_title">入力内容は暗号化されません</string>
     <string name="port_summary">ポート %1$d</string>
     <string name="viewer_short_recents">履歴</string>
@@ -406,4 +404,7 @@
     <string name="viewer_short_control_stop">操作をやめる</string>
     <string name="viewer_short_sound">音声</string>
     <string name="viewer_short_snapshot">スナップ</string>
+    <string name="permissions">権限</string>
+    <string name="perm_accessibility_hint">タップ、入力、本体のボタン</string>
+    <string name="perm_wireless_hint">コピー、ショートカット、回転、画面オフを追加</string>
 </resources>

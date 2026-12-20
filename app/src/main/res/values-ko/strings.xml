@@ -396,8 +396,6 @@
     <string name="control_ask_hint">휴대전화에서 한 명씩 허용해요</string>
     <string name="control_anyone">시청하는 누구나</string>
     <string name="control_anyone_hint">PIN과 함께 쓰는 게 좋아요</string>
-    <string name="more_features">더 많은 기능</string>
-    <string name="more_features_text">휴대전화에서 복사, 키보드 단축키, 회전, 방송 중 화면 끄기. Wi-Fi로 한 번만 설정하면 돼요.</string>
     <string name="control_http_title">입력 내용이 암호화되지 않아요</string>
     <string name="port_summary">포트 %1$d</string>
     <string name="viewer_short_recents">최근</string>
@@ -406,4 +404,7 @@
     <string name="viewer_short_control_stop">조작 끝내기</string>
     <string name="viewer_short_sound">소리</string>
     <string name="viewer_short_snapshot">스냅샷</string>
+    <string name="permissions">권한</string>
+    <string name="perm_accessibility_hint">터치, 입력, 휴대전화 버튼</string>
+    <string name="perm_wireless_hint">복사, 단축키, 회전, 화면 끄기 추가</string>
 </resources>
