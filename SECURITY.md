@@ -19,5 +19,6 @@ Things that matter most:
 - Imported certificates and their storage
 - Anything that exposes the screen or audio to someone who shouldn't see it
 - Remote control: anything that lets someone touch or type on the phone without the rights set in the app, or lets another website do it through a viewer's browser
+- The optional wireless debugging setup: its key, which gives shell access to the phone, leaving the app's private storage, or the helper it starts taking orders from anything but Miroir or outliving its connection
 
 Out of scope: the browser warning on the built-in self-signed certificate (expected, see the README), typing that can be read on the network when control is used over plain HTTP (the app and the page both warn about it), and attacks that need root or physical access to an unlocked phone.

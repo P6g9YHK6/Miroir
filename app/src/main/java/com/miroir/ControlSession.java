@@ -13,6 +13,7 @@ import java.net.URI;
 import java.security.SecureRandom;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -78,6 +79,7 @@ final class ControlSession {
     private final Map<String, Refusals> refusals = new HashMap<>();
     private volatile Client controller;
     private Client asking;
+    private List<String> offered;
     private int askId;
     // Proves an approved viewer is the same one after its connection dropped
     private String grant;
@@ -133,9 +135,27 @@ final class ControlSession {
     }
 
     synchronized void backendChanged() {
-        if (backends.get() == null) { endAsk("unavailable", false); endControl("unavailable"); }
+        InputBackend b = backends.get();
+        if (b == null) {
+            endAsk("unavailable", false);
+            endControl("unavailable");
+        } else if (controller != null && !b.features().equals(offered)) {
+            // Another way to control took over: nothing may stay pressed, and the page shows what works now
+            releaseInput();
+            give(controller);
+        }
         host.changed();
     }
+
+    /** Passes what was copied on the phone to whoever is controlling it. */
+    synchronized void copied(String text) {
+        if (controller == null || paused || !open) return;
+        try {
+            send(controller, new JSONObject().put("clip", text).toString());
+        } catch (JSONException ignored) {}
+    }
+
+    synchronized Rights rights() { return rights; }
 
     synchronized boolean available() { return open && rights != Rights.NONE && backends.get() != null; }
 
@@ -282,7 +302,7 @@ final class ControlSession {
         controller = c;
         JSONObject m = new JSONObject();
         try {
-            m.put("state", "on").put("features", new JSONArray(backends.get().features()));
+            m.put("state", "on").put("features", new JSONArray(offered = backends.get().features()));
             if (grant != null) m.put("grant", grant);
         } catch (JSONException | NullPointerException e) {
             // The backend went away just now

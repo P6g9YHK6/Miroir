@@ -37,7 +37,8 @@ public class ControlSessionTest {
 
     private static final class FakeInput implements InputBackend {
         final List<String> log = Collections.synchronizedList(new ArrayList<>());
-        @Override public List<String> features() { return Arrays.asList(TOUCH, TEXT, BACK); }
+        List<String> features = Arrays.asList(TOUCH, TEXT, BACK);
+        @Override public List<String> features() { return features; }
         @Override public void touch(int a, int p, float x, float y) { log.add("touch " + a + " " + p + " " + x + " " + y); }
         @Override public void scroll(float x, float y, float dx, float dy) { log.add("scroll"); }
         @Override public void text(String t) { log.add("text " + t); }
@@ -246,6 +247,48 @@ public class ControlSessionTest {
         settle();
         assertTrue(a.closed);
         assertFalse(session.available());
+    }
+
+    @Test
+    public void controlMovesToTheOtherPermissionAndBackWithoutAsking() throws Exception {
+        session.open(ControlSession.Rights.REQUEST);
+        Viewer a = new Viewer("a").start();
+        a.expect("asking");
+        session.answer(askId, true);
+        String grant = a.next().getString("grant");
+        FakeInput other = new FakeInput();
+        other.features = Collections.singletonList(InputBackend.TOUCH);
+        backend = other;
+        session.backendChanged();
+        JSONObject now = a.next();
+        assertEquals("on", now.getString("state"));
+        assertEquals(1, now.getJSONArray("features").length());
+        assertEquals(grant, now.getString("grant"));
+        session.backendChanged();
+        assertTrue("told once", a.got.isEmpty());
+        backend = null;
+        session.backendChanged();
+        a.expect("unavailable");
+        assertNull(session.controllerName());
+    }
+
+    @Test
+    public void copiedTextOnlyGoesToWhoeverControls() throws Exception {
+        session.open(ControlSession.Rights.REQUEST);
+        Viewer a = new Viewer("a").start();
+        a.expect("asking");
+        session.copied("secret");
+        session.answer(askId, true);
+        a.expect("on");
+        session.copied("caf\u00e9");
+        assertEquals("caf\u00e9", a.next().getString("clip"));
+        session.setPaused(true);
+        session.copied("paused");
+        session.stopControl();
+        session.copied("late");
+        a.expect("ended");
+        settle();
+        assertTrue(a.got.isEmpty());
     }
 
     @Test

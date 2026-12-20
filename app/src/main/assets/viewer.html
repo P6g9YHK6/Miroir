@@ -66,6 +66,7 @@ button{cursor:pointer;border:0;background:none}
 .btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btn .ico-off,.btn.off .ico-on{display:none}
 .btn.off .ico-off{display:block}
+#btn-ctl.off{opacity:.55}
 #level{position:absolute;left:10px;right:10px;bottom:5px;height:2px;border-radius:2px;background:var(--blue);transform-origin:left;transform:scaleX(0);transition:transform .08s linear}
 #badge{display:none;min-width:22px;height:22px;padding:0 7px;border-radius:999px;font-size:12px;font-weight:600;align-items:center;justify-content:center;margin:0 4px;font-variant-numeric:tabular-nums}
 #badge.err{display:flex;background:rgba(255,93,93,.16);color:#ffb0b0}
@@ -116,6 +117,7 @@ button{cursor:pointer;border:0;background:none}
 /* Toast */
 #toast{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);transform:translateX(-50%);max-width:min(460px,calc(100% - 24px));padding:10px 16px;border-radius:12px;font-size:13px;text-align:center;display:none;z-index:40;background:var(--glass-hi);border:1px solid var(--edge)}
 #toast.show{display:block}
+#toast .copy{margin-left:8px;padding:4px 10px;border-radius:8px;border:1px solid var(--edge);background:none;color:inherit;font:inherit;cursor:pointer}
 #toast.err{border-color:rgba(255,93,93,.5);color:#ffc4c4}
 #toast.warn{border-color:rgba(245,165,36,.5);color:#ffdc9e}
 
@@ -174,9 +176,12 @@ button{cursor:pointer;border:0;background:none}
       <button class="btn" data-btn="notifications"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5h4"/></svg></button>
       <button class="btn" data-btn="volume_down"><svg viewBox="0 0 24 24"><path d="M5 9.5h3.5L13 5.5v13l-4.5-4H5z"/><path d="M16 12h5"/></svg></button>
       <button class="btn" data-btn="volume_up"><svg viewBox="0 0 24 24"><path d="M5 9.5h3.5L13 5.5v13l-4.5-4H5z"/><path d="M16 12h5M18.5 9.5v5"/></svg></button>
+      <button class="btn" data-btn="rotate"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="13" rx="1.5"/><path d="M4 14a9 9 0 0 0 7 6.5M4 14l-1 3M4 14l3 1"/></svg></button>
+      <button class="btn" data-btn="screen"><svg viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M4 4l16 16"/></svg></button>
+      <button class="btn" data-btn="power"><svg viewBox="0 0 24 24"><path d="M12 4v8M7.5 7a7 7 0 1 0 9 0"/></svg></button>
       <button class="btn" id="btn-kbd"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14.5h8"/></svg></button>
     </div>
-    <button class="btn" id="btn-ctl" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M6 4l12 7-5.2 1.4L10.5 18z"/></svg></button>
+    <button class="btn off" id="btn-ctl" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4l12 7-5.2 1.4L10.5 18z"/></svg></button>
     <button class="btn" id="btn-sound" aria-pressed="true">
       <svg viewBox="0 0 24 24" class="ico-on"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
       <svg viewBox="0 0 24 24" class="ico-off"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
@@ -253,7 +258,8 @@ showVeil("connecting","Miroir",t("bonjour"));
 var toastTimer=null;
 function toast(msg,kind){
   toastEl.textContent=msg;toastEl.className="show "+(kind||"");
-  clearTimeout(toastTimer);toastTimer=setTimeout(function(){toastEl.className="";},6000);
+  // Longer texts stay longer
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){toastEl.className="";},Math.max(6000,msg.length*70));
 }
 
 /* ---------- Idle chrome ---------- */
@@ -554,7 +560,7 @@ function sse(){
     }
     if(d.type==="error"&&d.error){handleErr(d.error);return;}
     if(d.type==="pause"){setPaused(d.on);return;}
-    if(d.type==="control"){ctlOffered(d.on);return;}
+    if(d.type==="control"){ctlOffered(d.on,d.why);return;}
     if(d.w&&d.h){$("res").textContent=d.w+" × "+d.h;}
     if(d.type==="session"){
       var changed=d.id!==session.id,first=session.id===0;
@@ -777,19 +783,32 @@ latSel.onchange=function(){store("miroir.latency",latSel.value);};
 
 /* ---------- Remote control ---------- */
 var pad=$("pad"),kbd=$("kbd"),btnCtl=$("btn-ctl"),dock=$("dock");
+var powerAsked=0;
 var ctl={ws:null,state:"off",grant:"",retries:0,timer:null,features:[]};
 document.querySelectorAll("#nav [data-btn]").forEach(function(b){
   label(b,t(b.dataset.btn));
-  b.onclick=function(){ctlSend({t:"button",name:b.dataset.btn});refocus();};
+  b.onclick=function(){
+    // Locking the phone can end the stream, so that takes a second click
+    if(b.dataset.btn==="power"&&Date.now()-powerAsked>6000){powerAsked=Date.now();toast(t("power_confirm"),"warn");return;}
+    if(b.dataset.btn==="power"){powerAsked=0;toastEl.className="";}
+    ctlSend({t:"button",name:b.dataset.btn});refocus();
+  };
 });
 label($("btn-kbd"),t("keyboard"));
 function ctlSend(m){if(ctl.state==="on"&&ctl.ws&&ctl.ws.readyState===1)ctl.ws.send(JSON.stringify(m));}
 function ctlHas(f){return ctl.features.indexOf(f)>=0;}
-function ctlOffered(on){
-  // Inside another site's frame, clicks could be lured onto the phone without the viewer knowing
-  var framed=true;try{framed=window.top!==window.self;}catch(e){}
-  btnCtl.hidden=!on||framed;
-  if(btnCtl.hidden&&ctl.state!=="off")ctlOff();
+// Inside another site's frame, clicks could be lured onto the phone without the viewer knowing
+var framed=true;try{framed=window.top!==window.self;}catch(e){}
+function ctlOffered(on,why){
+  ctl.offered=on;ctl.why=why||"";
+  btnCtl.classList.toggle("off",!on||framed);
+  if(!on&&ctl.state!=="off"){ctlOff();toast(ctlWhy(),"warn");}
+}
+// Why control can't start right now, or ""
+function ctlWhy(){
+  if(framed)return t("why_framed");
+  if(!ctl.offered)return t(ctl.why?"why_"+ctl.why:"control_unavailable");
+  return paused?t("why_paused"):"";
 }
 function ctlState(state){
   ctl.state=state;
@@ -803,6 +822,22 @@ function ctlState(state){
   btnCtl.setAttribute("aria-pressed",String(on));
   label(btnCtl,on?t("control_stop"):t("control"));
 }
+// Copied on the phone. Browsers only let a page copy by itself on HTTPS; otherwise it takes a click.
+function copied(text){
+  if(navigator.clipboard&&window.isSecureContext&&document.hasFocus())navigator.clipboard.writeText(text).then(function(){toast(t("copied"));},offer);
+  else offer();
+  function offer(){
+    toast(t("copied")+" ");
+    var b=document.createElement("button");b.className="copy";b.textContent=t("copy");
+    b.onclick=function(){
+      var a=document.createElement("textarea");a.value=text;a.style.cssText="position:fixed;opacity:0";
+      document.body.appendChild(a);a.select();
+      try{document.execCommand("copy");}catch(e){}
+      a.remove();toastEl.className="";refocus();
+    };
+    toastEl.appendChild(b);
+  }
+}
 function ctlOff(){
   clearTimeout(ctl.timer);ctl.timer=null;
   var ws=ctl.ws;ctl.ws=null;
@@ -815,13 +850,17 @@ function ctlConnect(){
   ws.onopen=function(){ws.send(JSON.stringify({t:"start",grant:ctl.grant}));};
   ws.onmessage=function(e){
     var m;try{m=JSON.parse(e.data);}catch(ex){return;}
+    if(m.clip!==undefined){copied(m.clip);return;}
     if(m.state==="on"){
       var first=!ctl.grant&&ctl.retries===0;
       ctl.grant=m.grant||"";ctl.retries=0;ctl.features=m.features||[];
       document.querySelectorAll("#nav [data-btn]").forEach(function(b){b.hidden=!ctlHas(b.dataset.btn);});
       $("btn-kbd").hidden=!ctlHas("text");
       ctlState("on");refocus();
-      if(first&&!window.isSecureContext)toast(t("control_http"),"warn");
+      var notes=[];
+      if(ctl.why==="partial")notes.push(t("why_partial"));
+      if(!window.isSecureContext)notes.push(t("control_http"));
+      if(first&&notes.length)toast(notes.join(" "),"warn");
       else toastEl.className="";
     }else if(m.state==="asking"){
       toast(t("control_ask"));
@@ -841,6 +880,8 @@ function ctlConnect(){
 }
 btnCtl.onclick=function(){
   if(ctl.state!=="off"){ctlOff();return;}
+  var why=ctlWhy();
+  if(why){toast(why,"warn");return;}
   ctl.retries=0;ctlState("wait");ctlConnect();
 };
 ctlState("off");
@@ -936,7 +977,17 @@ kbd.addEventListener("paste",function(e){
   if(text)typed(text);
 });
 kbd.addEventListener("keydown",function(e){
-  if(e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.isComposing||e.keyCode===229)return;
+  if(ctlHas("keys")){
+    var held=(e.ctrlKey||e.metaKey?"Control+":"")+(e.altKey?"Alt+":"")+(e.shiftKey?"Shift+":"");
+    // Ctrl+V pastes this computer's clipboard instead. AltGr types characters on many layouts.
+    var combo=(e.ctrlKey||e.metaKey)!==e.altKey&&!e.getModifierState("AltGraph")&&/^[a-z0-9]$/i.test(e.key)&&!/^v$/i.test(e.key);
+    if(combo||/^(Enter|Backspace|Delete|Tab|Escape|Home|End|Page(Up|Down)|F([1-9]|1[0-2])|Arrow(Left|Right|Up|Down))$/.test(e.key)){
+      e.preventDefault();ctlSend({t:"key",key:held+e.key});
+    }
+    return;
+  }
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(/^(Enter|Backspace|Delete|Arrow(Left|Right|Up|Down))$/.test(e.key)){e.preventDefault();ctlSend({t:"key",key:e.key});}
 });
 

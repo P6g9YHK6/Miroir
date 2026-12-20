@@ -596,22 +596,60 @@
                                         android:layout_width="match_parent"
                                         android:layout_marginTop="4dp"/>
                                     <LinearLayout
-                                        android:id="@+id/row_control_permission"
-                                        style="@style/Row"
-                                        android:layout_marginTop="8dp"
+                                        android:id="@+id/control_sources"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="vertical"
                                         android:visibility="gone">
-                                        <TextView
-                                            android:id="@+id/tv_control_status"
-                                            android:layout_width="0dp"
-                                            android:layout_height="wrap_content"
-                                            android:layout_marginEnd="8dp"
-                                            android:layout_weight="1"
-                                            android:textColor="?attr/appText"
-                                            android:textSize="13sp"/>
-                                        <Button
-                                            android:id="@+id/btn_control_enable"
-                                            style="@style/FlatButton.Small"
-                                            android:text="@string/control_turn_on"/>
+                                    <TextView
+                                        android:id="@+id/tv_control_either"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:textColor="?attr/appText"
+                                        android:textSize="13sp"/>
+                                    <LinearLayout
+                                        android:id="@+id/control_accessibility"
+                                        style="@style/ControlSource">
+                                        <LinearLayout style="@style/Row">
+                                            <LinearLayout style="@style/RowText">
+                                                <TextView style="@style/Label" android:text="@string/control_accessibility" android:textAllCaps="true"/>
+                                                <TextView
+                                                    android:id="@+id/tv_accessibility_status"
+                                                    android:layout_width="wrap_content"
+                                                    android:layout_height="wrap_content"
+                                                    android:layout_marginTop="2dp"
+                                                    android:textColor="?attr/appText"
+                                                    android:textSize="13sp"/>
+                                            </LinearLayout>
+                                            <Button
+                                                android:id="@+id/btn_accessibility"
+                                                style="@style/FlatButton.Small"
+                                                android:text="@string/control_turn_on"/>
+                                        </LinearLayout>
+                                        <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/control_accessibility_benefit"/>
+                                    </LinearLayout>
+                                    <LinearLayout
+                                        android:id="@+id/control_wireless"
+                                        style="@style/ControlSource">
+                                        <LinearLayout style="@style/Row">
+                                            <LinearLayout style="@style/RowText">
+                                                <TextView style="@style/Label" android:text="@string/setup_title" android:textAllCaps="true"/>
+                                                <TextView
+                                                    android:id="@+id/tv_wireless_status"
+                                                    android:layout_width="wrap_content"
+                                                    android:layout_height="wrap_content"
+                                                    android:layout_marginTop="2dp"
+                                                    android:textColor="?attr/appText"
+                                                    android:textSize="13sp"/>
+                                            </LinearLayout>
+                                            <Button
+                                                android:id="@+id/btn_wireless"
+                                                style="@style/FlatButton.Small"
+                                                android:text="@string/control_turn_on"/>
+                                        </LinearLayout>
+                                        <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/control_wireless_benefit"/>
+                                    </LinearLayout>
                                     </LinearLayout>
                                     <TextView
                                         android:id="@+id/tv_control_http"

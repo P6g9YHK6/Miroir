@@ -122,9 +122,9 @@ public class MainActivity extends AppCompatActivity {
     private ImageView ivQrInline;
     private AdaptiveLayout layout;
     private Spinner  spinnerControl;
-    private View     rowControlPermission, tvControlHttp;
-    private TextView tvControlStatus;
-    private Button   btnControlEnable;
+    private View     controlSources, controlWireless, tvControlHttp;
+    private TextView tvControlEither, tvAccessibilityStatus, tvWirelessStatus;
+    private Button   btnAccessibility, btnWireless;
     private ControlSession.Rights controlRights = ControlSession.Rights.NONE;
     private AlertDialog controlDialog;
 
@@ -217,20 +217,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         settings = new Settings(this);
-        boolean light = applyTheme();
-        // Light themes want dark bar icons; the nav bar can't have them before Android 8, so it gets a scrim
-        EdgeToEdge.enable(this,
-            light ? SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) : SystemBarStyle.dark(Color.TRANSPARENT),
-            light ? SystemBarStyle.light(Color.TRANSPARENT, 0x801b1b1b)        : SystemBarStyle.dark(Color.TRANSPARENT));
+        prepareWindow(this, settings);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
-                | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            return WindowInsetsCompat.CONSUMED;
-        });
+        padForBars(this);
 
         layout = new AdaptiveLayout(this, savedInstanceState);
         bindViewsAndListeners();
@@ -688,22 +679,40 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /** Theme and bars, before a screen of Miroir's is created. */
+    static void prepareWindow(androidx.activity.ComponentActivity a, Settings settings) {
+        boolean light = applyTheme(a, settings);
+        // Light themes want dark bar icons; the nav bar can't have them before Android 8, so it gets a scrim
+        EdgeToEdge.enable(a,
+            light ? SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) : SystemBarStyle.dark(Color.TRANSPARENT),
+            light ? SystemBarStyle.light(Color.TRANSPARENT, 0x801b1b1b)        : SystemBarStyle.dark(Color.TRANSPARENT));
+    }
+
+    static void padForBars(Activity a) {
+        ViewCompat.setOnApplyWindowInsetsListener(a.findViewById(android.R.id.content), (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+    }
+
     /** Sets the saved theme before any view inflates; returns true when it's a light one. */
-    private boolean applyTheme() {
+    private static boolean applyTheme(Activity a, Settings settings) {
         String theme = settings.getString(Settings.KEY_THEME, "system");
-        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+        boolean night = (a.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
             == Configuration.UI_MODE_NIGHT_YES;
         // Wallpaper colors only exist from Android 12, earlier ones fall back to following the system
         if (theme.equals("you") && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) theme = "system";
         if (theme.equals("system")) theme = night ? "dark" : "light";
         switch (theme) {
             case "you":
-                setTheme(night ? R.style.Theme_Miroir_You : R.style.Theme_Miroir_You_Light);
+                a.setTheme(night ? R.style.Theme_Miroir_You : R.style.Theme_Miroir_You_Light);
                 return !night;
-            case "light":    setTheme(R.style.Theme_Miroir_Light);        return true;
-            case "black":    setTheme(R.style.Theme_Miroir_Black);        return false;
-            case "contrast": setTheme(R.style.Theme_Miroir_HighContrast); return false;
-            default:         setTheme(R.style.Theme_Miroir);              return false;
+            case "light":    a.setTheme(R.style.Theme_Miroir_Light);        return true;
+            case "black":    a.setTheme(R.style.Theme_Miroir_Black);        return false;
+            case "contrast": a.setTheme(R.style.Theme_Miroir_HighContrast); return false;
+            default:         a.setTheme(R.style.Theme_Miroir);              return false;
         }
     }
 
@@ -1171,10 +1180,14 @@ public class MainActivity extends AppCompatActivity {
 
     private void setupControl() {
         spinnerControl       = findViewById(R.id.spinner_control);
-        rowControlPermission = findViewById(R.id.row_control_permission);
-        tvControlStatus      = findViewById(R.id.tv_control_status);
+        controlSources       = findViewById(R.id.control_sources);
+        controlWireless      = findViewById(R.id.control_wireless);
+        tvControlEither      = findViewById(R.id.tv_control_either);
+        tvAccessibilityStatus = findViewById(R.id.tv_accessibility_status);
+        tvWirelessStatus     = findViewById(R.id.tv_wireless_status);
         tvControlHttp        = findViewById(R.id.tv_control_http);
-        btnControlEnable     = findViewById(R.id.btn_control_enable);
+        btnAccessibility     = findViewById(R.id.btn_accessibility);
+        btnWireless          = findViewById(R.id.btn_wireless);
         boolean supported = getResources().getBoolean(R.bool.control_supported);
         findViewById(R.id.layout_control).setVisibility(supported ? View.VISIBLE : View.GONE);
         controlRights = supported ? ControlSession.Rights.parse(settings.getString(Settings.KEY_CONTROL, null))
@@ -1193,12 +1206,12 @@ public class MainActivity extends AppCompatActivity {
                     confirmOpenControl();
                 } else {
                     setControlRights(picked);
-                    if (picked != ControlSession.Rights.NONE && !MiroirService.isControlReady()) explainControl();
                 }
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}
         });
-        btnControlEnable.setOnClickListener(v -> explainControl());
+        btnAccessibility.setOnClickListener(v -> explainControl());
+        btnWireless.setOnClickListener(v -> startActivity(new Intent(this, ControlSetupActivity.class)));
         refreshControlViews();
     }
 
@@ -1217,10 +1230,18 @@ public class MainActivity extends AppCompatActivity {
         if (spinnerControl.getSelectedItemPosition() != controlRights.ordinal()) {
             spinnerControl.setSelection(controlRights.ordinal());
         }
-        boolean on = controlRights != ControlSession.Rights.NONE, ready = on && MiroirService.isControlReady();
-        rowControlPermission.setVisibility(on ? View.VISIBLE : View.GONE);
-        tvControlStatus.setText(ready ? R.string.control_ready : R.string.control_need);
-        btnControlEnable.setVisibility(ready ? View.GONE : View.VISIBLE);
+        boolean on = controlRights != ControlSession.Rights.NONE;
+        controlSources.setVisibility(on ? View.VISIBLE : View.GONE);
+        boolean accessibility = InputSources.accessibility() != null;
+        boolean wireless = WirelessDebugging.isSetUp(this);
+        tvControlEither.setText(accessibility && wireless ? R.string.control_both
+            : accessibility || wireless ? R.string.control_one : R.string.control_either);
+        tvAccessibilityStatus.setText(accessibility ? R.string.control_on : R.string.control_off);
+        btnAccessibility.setVisibility(accessibility ? View.GONE : View.VISIBLE);
+        // Android 10 and older can only be paired over a cable
+        controlWireless.setVisibility(WirelessDebugging.isSupported() ? View.VISIBLE : View.GONE);
+        tvWirelessStatus.setText(ControlSetupActivity.label(WirelessDebugging.state(this), false));
+        btnWireless.setText(wireless ? R.string.setup_manage : R.string.setup_open);
         tvControlHttp.setVisibility(on && !httpsEnabled ? View.VISIBLE : View.GONE);
     }
 
@@ -1229,10 +1250,7 @@ public class MainActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
             .setTitle(R.string.control_open_title)
             .setMessage(R.string.control_open_message)
-            .setPositiveButton(R.string.control_allow_all, (d, w) -> {
-                setControlRights(ControlSession.Rights.UNLIMITED);
-                if (!MiroirService.isControlReady()) explainControl();
-            })
+            .setPositiveButton(R.string.control_allow_all, (d, w) -> setControlRights(ControlSession.Rights.UNLIMITED))
             .setNegativeButton(android.R.string.cancel, (d, w) -> d.cancel())
             .setOnCancelListener(d -> setControlRights(
                 controlRights == ControlSession.Rights.NONE ? controlRights : ControlSession.Rights.REQUEST))
@@ -1246,16 +1264,27 @@ public class MainActivity extends AppCompatActivity {
             message += "\n\n" + getString(R.string.control_why_restricted);
         }
         AlertDialog.Builder b = new AlertDialog.Builder(this)
-            .setTitle(R.string.control_why_title)
+            .setTitle(R.string.control_accessibility)
             .setMessage(message)
             .setPositiveButton(R.string.control_open_settings, (d, w) ->
-                openSettings(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                openSettings(highlight(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                    new android.content.ComponentName(this, AccessibilityInput.class).flattenToString())))
             .setNegativeButton(android.R.string.cancel, null);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             b.setNeutralButton(R.string.control_app_info, (d, w) -> openSettings(new Intent(
                 android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
         }
         b.show();
+    }
+
+    /**
+     * Asks Android's settings to scroll to a row and flash it. Not a documented call, but it's how
+     * their own search does it; a phone that doesn't know it just opens the page.
+     */
+    static Intent highlight(Intent settings, String row) {
+        Bundle args = new Bundle();
+        args.putString(":settings:fragment_args_key", row);
+        return settings.putExtra(":settings:fragment_args_key", row).putExtra(":settings:show_fragment_args", args);
     }
 
     private void openSettings(Intent intent) {

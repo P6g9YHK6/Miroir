@@ -193,7 +193,7 @@ public class MiroirService extends Service {
         @Override public void ask(int id, String who) { showControlRequest(id, who); }
         @Override public void askOver() { hideControlRequest(); }
         @Override public void changed() { onControlChanged(); }
-    }, MiroirService::inputBackend, android.os.SystemClock::elapsedRealtime);
+    }, InputSources::active, android.os.SystemClock::elapsedRealtime);
     /** A viewer waiting for an answer, for MainActivity to ask about while it's on screen. */
     static final class ControlRequest {
         final int id;
@@ -315,7 +315,8 @@ public class MiroirService extends Service {
         ErrorReporter.get().init(this);
         ErrorReporter.get().setSsePusher(this::pushSseEvent);
         createNotificationChannel();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) AccessibilityInput.onChange = control::backendChanged;
+        InputSources.setListener(control::backendChanged);
+        InputSources.setCopyListener(control::copied);
         displayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
         captureExecutor = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "CaptureStart");
@@ -420,6 +421,7 @@ public class MiroirService extends Service {
         running = true;
         streamActive = true;
         control.open(controlRights);
+        holdWireless(controlRights);
         // The tile class can't even load before Android 7, so check here rather than inside it
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) MiroirTileService.requestUpdate(this);
         int sid = sessionId.incrementAndGet();
@@ -991,6 +993,7 @@ public class MiroirService extends Service {
         streamActive = false;
         shownViewers = 0;
         control.close();
+        holdWireless(ControlSession.Rights.NONE);
         paused.set(false);
         rebuildPending.set(false);
 
@@ -1721,18 +1724,12 @@ public class MiroirService extends Service {
         }
     }
 
-    /** What input goes through: null while the accessibility permission is off. */
-    private static InputBackend inputBackend() {
-        // The class can't load before Android 7
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ? AccessibilityInput.get() : null;
-    }
-
-    static boolean isControlReady() { return inputBackend() != null; }
-
     private void onControlAction(String action, Intent intent) {
         switch (action) {
             case ACTION_CONTROL_RIGHTS:
-                control.setRights(ControlSession.Rights.parse(intent.getStringExtra(EXTRA_CONTROL)));
+                ControlSession.Rights rights = ControlSession.Rights.parse(intent.getStringExtra(EXTRA_CONTROL));
+                control.setRights(rights);
+                holdWireless(running ? rights : ControlSession.Rights.NONE);
                 break;
             case ACTION_CONTROL_ALLOW:
             case ACTION_CONTROL_DENY:
@@ -1751,7 +1748,33 @@ public class MiroirService extends Service {
         }
     }
 
-    private String controlJson() { return "{\"type\":\"control\",\"on\":" + control.available() + "}"; }
+    /** The debugging connection is only open while a viewer could use it. */
+    private void holdWireless(ControlSession.Rights rights) {
+        if (rights != ControlSession.Rights.NONE) WirelessDebugging.hold(this, this); else WirelessDebugging.release(this);
+    }
+
+    private String controlJson() {
+        return "{\"type\":\"control\",\"on\":" + control.available() + ",\"why\":\"" + controlWhy() + "\"}";
+    }
+
+    /** What stands in the way of control, for the page to explain; "partial" if it only lacks some features. */
+    private String controlWhy() {
+        if (!getResources().getBoolean(R.bool.control_supported)) return "unsupported";
+        if (control.rights() == ControlSession.Rights.NONE) return "disabled";
+        WirelessDebugging.State wireless = WirelessDebugging.state(this);
+        if (InputSources.active() != null) {
+            return wireless == WirelessDebugging.State.ON || wireless == WirelessDebugging.State.UNSUPPORTED ? "" : "partial";
+        }
+        switch (wireless) {
+            case OFF:
+            case ON:
+            case CONNECTING:    return "connecting";
+            case DEBUGGING_OFF: return "debugging_off";
+            case NOT_FOUND:     return "not_found";
+            case PAIRING_LOST:  return "unpaired";
+            default:            return "permission";
+        }
+    }
 
     private void onControlChanged() {
         pushSseEvent(controlJson());
@@ -2117,7 +2140,9 @@ public class MiroirService extends Service {
     public void onDestroy() {
         super.onDestroy();
         stopCapture();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) AccessibilityInput.onChange = null;
+        InputSources.setListener(null);
+        InputSources.setCopyListener(null);
+        WirelessDebugging.release(this);
         control.shutdown();
         try { if (serverSocket != null) serverSocket.close(); } catch (IOException ignored) {}
         if (serverThread    != null) serverThread.interrupt();

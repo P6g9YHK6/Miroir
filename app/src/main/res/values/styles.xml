@@ -110,6 +110,19 @@
         <item name="android:paddingTop">4dp</item>
         <item name="android:paddingBottom">18dp</item>
     </style>
+    <style name="ControlSource">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">14dp</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="SetupText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:textColor">?attr/appText</item>
+        <item name="android:textSize">14sp</item>
+    </style>
     <style name="FlatButton" parent="Widget.MaterialComponents.Button">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

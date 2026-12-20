@@ -253,7 +253,7 @@ code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/video.mp4") || true
 pass "default session stays MJPEG (/video.mp4 is off)"
 
 # Remote control is opt-in too
-grep -q '"type":"control","on":false' "$TMP/events.txt" || fail "control isn't announced as off"
+grep -q '"type":"control","on":false,"why":"disabled"' "$TMP/events.txt" || fail "control isn't announced as off"
 if control /control >/dev/null 2>"$TMP/control.txt"; then fail "control was given without rights"; fi
 grep -q ' 403 ' "$TMP/control.txt" || fail "control without rights: $(cat "$TMP/control.txt")"
 pass "remote control is off by default"
@@ -421,6 +421,17 @@ if grep -q '"audio":"opus"' "$TMP/events-h264.txt"; then
 else
     echo "     Opus not active (no encoder or no audio capture on this device)"
 fi
+# The wireless debugging helper: started over this adb connection instead of the phone's own, it must
+# say what it can do, and end when the connection does
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then
+    apk=$(adb shell pm path "$PKG" | tr -d '\r' | sed 's/^package://')
+    sleep 3 | adb shell -T "CLASSPATH=$apk app_process /system/bin com.miroir.ControlHelper 2>/dev/null" > "$TMP/helper.txt" || true
+    grep -aq MIROIR-HELPER "$TMP/helper.txt" || fail "the control helper didn't start"
+    grep -aq 'touch,text,keys' "$TMP/helper.txt" || fail "the control helper can't control"
+    if adb shell ps -A -o ARGS | grep -q '[C]ontrolHelper'; then fail "the control helper is still running"; fi
+    pass "control helper starts, and ends with its connection"
+fi
+
 # Remote control, with the accessibility service turned on next to any the phone already uses
 A11Y_BEFORE=$(adb shell settings get secure enabled_accessibility_services | tr -d '\r')
 [ -n "$A11Y_BEFORE" ] || A11Y_BEFORE=null

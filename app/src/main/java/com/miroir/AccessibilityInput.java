@@ -38,8 +38,6 @@ public class AccessibilityInput extends AccessibilityService implements InputBac
     private static final long MIN_STEP_MS = 4, MAX_STEP_MS = 40, MIN_TAP_MS = 30, SCROLL_MS = 120;
 
     private static volatile AccessibilityInput instance;
-    /** Told when the service is turned on or off. */
-    static volatile Runnable onChange;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final GestureQueue queue = new GestureQueue();
@@ -57,7 +55,7 @@ public class AccessibilityInput extends AccessibilityService implements InputBac
     @Override
     protected void onServiceConnected() {
         instance = this;
-        notifyChange();
+        InputSources.changed();
     }
 
     @Override
@@ -78,12 +76,7 @@ public class AccessibilityInput extends AccessibilityService implements InputBac
     private void gone() {
         if (instance != this) return;
         instance = null;
-        notifyChange();
-    }
-
-    private static void notifyChange() {
-        Runnable r = onChange;
-        if (r != null) r.run();
+        InputSources.changed();
     }
 
     @Override public List<String> features() { return FEATURES; }
@@ -248,6 +241,13 @@ public class AccessibilityInput extends AccessibilityService implements InputBac
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && keyOnConnection(name)) return;
         if (name.equals("Backspace")) edit("", 1);
         else if (name.equals("Enter")) enter();
+    }
+
+    /** Whether a text field is ready to take any character. */
+    @TargetApi(Build.VERSION_CODES.TIRAMISU)
+    static boolean canType() {
+        AccessibilityInput a = instance;
+        return a != null && a.connection() != null;
     }
 
     @TargetApi(Build.VERSION_CODES.TIRAMISU)

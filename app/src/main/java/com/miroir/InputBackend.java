@@ -9,7 +9,9 @@ interface InputBackend {
 
     // Feature names, also sent to the page so it only offers what works
     String TOUCH = "touch", TEXT = "text", BACK = "back", HOME = "home", RECENTS = "recents",
-        NOTIFICATIONS = "notifications", VOLUME_UP = "volume_up", VOLUME_DOWN = "volume_down";
+        NOTIFICATIONS = "notifications", VOLUME_UP = "volume_up", VOLUME_DOWN = "volume_down",
+        // Only with wireless debugging
+        KEYS = "keys", ROTATE = "rotate", POWER = "power", SCREEN = "screen", CLIPBOARD = "clipboard";
 
     List<String> features();
 
@@ -21,7 +23,7 @@ interface InputBackend {
 
     void text(String text);
 
-    /** A key that isn't text: Enter, Backspace, Delete or an arrow, by its browser name. */
+    /** A key that isn't text by its browser name, after "Control+", "Alt+" or "Shift+" if held. */
     void key(String name);
 
     /** One of the button features. */
