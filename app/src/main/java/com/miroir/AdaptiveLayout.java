@@ -25,11 +25,11 @@ final class AdaptiveLayout {
 
     private static final String STATE_OPEN = "open_sections";
 
-    private static final int[] SECTIONS  = {R.id.section_picture, R.id.section_sound, R.id.section_access, R.id.section_control, R.id.section_network};
-    private static final int[] HEADERS   = {R.id.header_picture,  R.id.header_sound,  R.id.header_access,  R.id.header_control,  R.id.header_network};
-    private static final int[] SUMMARIES = {R.id.summary_picture, R.id.summary_sound, R.id.summary_access, R.id.summary_control, R.id.summary_network};
-    private static final int[] ARROWS    = {R.id.arrow_picture,   R.id.arrow_sound,   R.id.arrow_access,   R.id.arrow_control,   R.id.arrow_network};
-    private static final int[] BODIES    = {R.id.body_picture,    R.id.body_sound,    R.id.body_access,    R.id.body_control,    R.id.body_network};
+    private static final int[] SECTIONS  = {R.id.section_picture, R.id.section_sound, R.id.section_access, R.id.section_control, R.id.section_network, R.id.section_other};
+    private static final int[] HEADERS   = {R.id.header_picture,  R.id.header_sound,  R.id.header_access,  R.id.header_control,  R.id.header_network, R.id.header_other};
+    private static final int[] SUMMARIES = {R.id.summary_picture, R.id.summary_sound, R.id.summary_access, R.id.summary_control, R.id.summary_network, R.id.summary_other};
+    private static final int[] ARROWS    = {R.id.arrow_picture,   R.id.arrow_sound,   R.id.arrow_access,   R.id.arrow_control,   R.id.arrow_network, R.id.arrow_other};
+    private static final int[] BODIES    = {R.id.body_picture,    R.id.body_sound,    R.id.body_access,    R.id.body_control,    R.id.body_network, R.id.body_other};
     static final int PICTURE = 0, SOUND = 1, ACCESS = 2, CONTROL = 3, NETWORK = 4;
 
     private final Activity activity;

@@ -37,6 +37,7 @@
     <string name="section_access">Erişim</string>
     <string name="section_control">Uzaktan kontrol</string>
     <string name="section_network">Ağ</string>
+    <string name="section_other">Diğer</string>
     <string name="sound_off">Kapalı</string>
     <string name="start_streaming">Yayını başlat</string>
     <string name="stop_streaming">Yayını durdur</string>

@@ -37,6 +37,7 @@
     <string name="section_access">Доступ</string>
     <string name="section_control">Удалённое управление</string>
     <string name="section_network">Сеть</string>
+    <string name="section_other">Прочее</string>
     <string name="sound_off">Выкл.</string>
     <string name="start_streaming">Начать трансляцию</string>
     <string name="stop_streaming">Остановить трансляцию</string>

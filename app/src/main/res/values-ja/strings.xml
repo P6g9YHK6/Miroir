@@ -37,6 +37,7 @@
     <string name="section_access">アクセス</string>
     <string name="section_control">リモート操作</string>
     <string name="section_network">ネットワーク</string>
+    <string name="section_other">その他</string>
     <string name="sound_off">オフ</string>
     <string name="start_streaming">配信を開始</string>
     <string name="stop_streaming">配信を停止</string>

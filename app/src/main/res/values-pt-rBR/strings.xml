@@ -37,6 +37,7 @@
     <string name="section_access">Acesso</string>
     <string name="section_control">Controle remoto</string>
     <string name="section_network">Rede</string>
+    <string name="section_other">Outros</string>
     <string name="sound_off">Desativado</string>
     <string name="start_streaming">Começar a transmitir</string>
     <string name="stop_streaming">Parar de transmitir</string>

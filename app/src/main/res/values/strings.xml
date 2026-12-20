@@ -56,6 +56,7 @@
     <string name="section_access">Access</string>
     <string name="section_control">Remote control</string>
     <string name="section_network">Network</string>
+    <string name="section_other">Other</string>
     <string name="sound_off">Off</string>
     <string name="start_streaming">Start Streaming</string>
     <string name="stop_streaming">Stop Streaming</string>

@@ -1469,9 +1469,10 @@ public class MainActivity extends AppCompatActivity {
         layout.setSummary(AdaptiveLayout.SOUND, getString(!audioEnabled ? R.string.sound_off
             : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm));
         String auth = getResources().getStringArray(R.array.auth_mode_labels)[authModeToIndex(authMode)];
-        layout.setSummary(AdaptiveLayout.ACCESS, httpsEnabled
-            ? getString(R.string.summary_pair, auth, getString(R.string.https_label)) : auth);
-        layout.setSummary(AdaptiveLayout.NETWORK, String.valueOf(selectedPort));
+        layout.setSummary(AdaptiveLayout.ACCESS, auth);
+        String port = String.valueOf(selectedPort);
+        layout.setSummary(AdaptiveLayout.NETWORK, httpsEnabled
+            ? getString(R.string.summary_pair, getString(R.string.https_label), port) : port);
     }
 
     private static void setIfChanged(EditText et, String value) {
