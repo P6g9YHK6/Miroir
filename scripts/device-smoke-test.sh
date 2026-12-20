@@ -25,9 +25,11 @@ OUT=${SMOKE_OUT:-}
 
 ORIG_ACCEL=
 TILE=
+STUCK=
 PREFS_SAVED=
 A11Y_BEFORE=
 cleanup() {
+    [ -z "$STUCK" ] || kill "$STUCK" 2>/dev/null || true
     # Give the debug build its own settings back after the codec session
     if [ -n "$PREFS_SAVED" ]; then
         adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
@@ -60,7 +62,7 @@ if [ -n "$OUT" ]; then
     exec > >(tee "$OUT/log.txt") 2>&1
 fi
 
-fail() { echo "FAIL: $*" >&2; adb logcat -d -s ErrorReporter AndroidRuntime:E | tail -40 >&2; exit 1; }
+fail() { echo "FAIL: $*" >&2; shot failed; adb logcat -d -s ErrorReporter AndroidRuntime:E | tail -40 >&2; exit 1; }
 pass() { echo "ok   $*"; }
 
 # Evidence helpers, no-ops without SMOKE_OUT
@@ -139,23 +141,58 @@ check_frame() {
 }
 # Taps one of the app's views, found by its resource id
 tap_id() {
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
     local b x1 y1 x2 y2
-    b=$(adb shell cat /sdcard/ui.xml | grep -o "resource-id=\"$PKG:id/$1\"[^>]*bounds=\"[^\"]*\"" \
-        | grep -o '\[[0-9,]*\]\[[0-9,]*\]' | head -1)
+    # A slow emulator can take a moment to show it
+    for _ in 1 2 3 4 5; do
+        adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1 || true
+        b=$(adb shell "cat /sdcard/ui.xml 2>/dev/null" | grep -o "resource-id=\"$PKG:id/$1\"[^>]*bounds=\"[^\"]*\"" \
+            | grep -o '\[[0-9,]*\]\[[0-9,]*\]' | head -1) || true
+        [ -z "$b" ] || break
+        sleep 1
+    done
     [ -n "$b" ] || fail "$1 isn't on screen"
     read -r x1 y1 x2 y2 <<<"$(echo "$b" | tr -c '0-9' ' ')"
     adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
 }
 pause_state() { curl -s -N -m 3 "$BASE/events${1:-}" | grep -o '"type":"pause","on":[a-z]*' | head -1 | sed 's/.*://'; }
 
+# Presses a button of the stream's notification, unfolding it first where Android folds it up
+press_in_notification() {
+    adb shell cmd statusbar expand-notifications
+    local spot before=
+    for _ in $(seq 1 12); do
+        sleep 1
+        adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1 || continue
+        spot=$(adb shell "cat /sdcard/ui.xml 2>/dev/null" | python3 -c '
+import re, sys
+def middle(n):
+    a = [int(i) for i in re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", n).groups()]
+    return "%d %d" % ((a[0] + a[2]) / 2, (a[1] + a[3]) / 2)
+nodes = [n for n in re.findall("<node[^>]*>", sys.stdin.read()) if "com.android.systemui" in n or "package=\"android\"" in n]
+for n in nodes:
+    if re.search("text=\"%s\"" % sys.argv[1], n, re.I): sys.exit(print("press", middle(n)))
+# Not shown yet: our notification, or the arrow that unfolds it
+ours = [i for i, n in enumerate(nodes) if re.search("text=\"[^\"]*(Miroir|:%s)" % sys.argv[2], n)]
+arrows = [i for i, n in enumerate(nodes) if "expand_button" in n]
+if ours and arrows: print("unfold", middle(nodes[min(arrows, key=lambda i: abs(i - ours[0]))]))
+' "$1" "$PORT") || true
+        # Still sliding into place: a press would miss it
+        if [ -z "$spot" ] || [ "$spot" != "$before" ]; then before=$spot; continue; fi
+        before=
+        # shellcheck disable=SC2086 # two numbers
+        adb shell input tap ${spot#* }
+        case "$spot" in press*) return 0;; esac
+    done
+    fail "no $1 button in the notification"
+}
+
 # Prints the centre of a view as fractions of the screen, "x y"
 spot_of() {
     local size
     # Not inside the pipeline, where adb would read what's meant for Python
     size=$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-    adb shell cat /sdcard/ui.xml | python3 -c '
+    adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1 || true
+    adb shell "cat /sdcard/ui.xml 2>/dev/null" | python3 -c '
 import re, sys
 d = sys.stdin.read()
 v = re.search(sys.argv[1] + r"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", d)
@@ -346,6 +383,84 @@ code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/ping") || true
 [ "$code" = 204 ] || fail "the PIN is still asked for after turning it off ($code)"
 pass "settings change during the stream"
 
+# A size of its own: exactly that many pixels, whatever the phone's shape
+change --ez EXTRA_EXACT_SIZE true --ei EXTRA_MAX_WIDTH 640 --ei EXTRA_MAX_HEIGHT 360
+wait_event '"w":640,"h":360,"sw":[0-9]*,"sh":[0-9]' || fail "an exact size isn't used"
+sleep 1
+curl -s -m 3 "$BASE/stream" -o "$TMP/exact.bin" || true
+first_jpeg "$TMP/exact.bin" "$TMP/exact.jpg" || fail "no frame at an exact size"
+[ "$(jpeg_dims "$TMP/exact.jpg")" = "640 360" ] || fail "an exact size of 640x360 sends $(jpeg_dims "$TMP/exact.jpg")"
+pass "an exact size is streamed as is"
+
+# HTTPS and back on the same port, which Android can keep busy for a moment, then to another port
+answers() {
+    for _ in $(seq 1 20); do
+        [ "$(curl -sk -m 3 -o /dev/null -w '%{http_code}' "$1/ping")" = 204 ] && return 0
+        sleep .5
+    done
+    return 1
+}
+for _ in 1 2 3; do
+    change --ez EXTRA_HTTPS true
+    answers "https://127.0.0.1:$LOCAL" || fail "no HTTPS after turning it on during the stream"
+    change
+    answers "$BASE" || fail "no HTTP after turning HTTPS off during the stream"
+done
+change --ei EXTRA_PORT $((PORT + 1))
+adb forward tcp:$((LOCAL + 1)) tcp:$((PORT + 1)) >/dev/null
+answers "http://127.0.0.1:$((LOCAL + 1))" || fail "the stream didn't move to another port"
+adb forward --remove tcp:$((LOCAL + 1)) >/dev/null 2>&1 || true
+change
+answers "$BASE" || fail "the stream didn't move back to its port"
+pass "HTTPS and the port change during the stream"
+
+# The notification's own buttons
+press_in_notification Pause
+sleep 1
+[ "$(pause_state)" = true ] || fail "Pause in the notification did nothing"
+press_in_notification Resume
+sleep 1
+[ "$(pause_state)" = false ] || fail "Resume in the notification did nothing"
+pass "Pause and Resume work from the notification"
+
+# Viewers whose connection is stuck must not hold up Stop, nor take the app down with it
+change --ei EXTRA_MAX_WIDTH 1920 --ei EXTRA_MAX_HEIGHT 1080 --ei EXTRA_QUALITY 100 --ei EXTRA_FPS 60
+python3 - "$LOCAL" <<'PY' &
+import socket, sys, time
+stuck = []
+for path in ('/stream', '/stream', '/audio', '/events'):
+    s = socket.socket()
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+    s.connect(('127.0.0.1', int(sys.argv[1])))
+    s.sendall(b'GET %s HTTP/1.1\r\nHost: x\r\n\r\n' % path.encode())
+    stuck.append(s)
+time.sleep(90)
+PY
+STUCK=$!
+# Something to send
+for _ in $(seq 1 20); do
+    adb shell 'input swipe 500 1400 500 500 200; input swipe 500 500 500 1400 200'
+done
+press_in_notification Stop
+gone=
+for _ in $(seq 1 16); do
+    adb shell dumpsys activity services "$PKG" | grep -q '\* ServiceRecord.*MiroirService' || { gone=1; break; }
+    sleep .5
+done
+shot 4c-stopped-from-notification
+[ -n "$gone" ] || fail "Stop in the notification didn't stop a stream with stuck viewers"
+if adb logcat -d | grep -q "ANR in $PKG"; then fail "the app froze when stopping with stuck viewers"; fi
+if adb logcat -d -b crash | grep -q "$PKG"; then fail "the app crashed when stopping with stuck viewers"; fi
+kill $STUCK 2>/dev/null || true
+wait $STUCK 2>/dev/null || true
+STUCK=
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+pass "Stop works from the notification, also with stuck viewers"
+
+# In a fresh task, like a shortcut: the same command as before would only bring the app forward
+adb shell am start -W -f 0x10008000 -n "$PKG/$ACT" -a com.miroir.START_STREAM >/dev/null
+answers "$BASE" || fail "the stream didn't start again"
+
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
 sleep 2
 shot 5-stopped
@@ -468,6 +583,14 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then
     pass "control helper starts, and ends with its connection"
 fi
 
+# Found first: Android 9 can't list what's on screen while an accessibility service is on
+for _ in 1 2 3 4 5; do
+    read -r x y <<<"$(spot_of "$PKG:id/btn_pause")"
+    [ -z "$y" ] || break
+    sleep 1
+done
+[ -n "$y" ] || fail "no Pause button to tap"
+
 # Remote control, with the accessibility service turned on next to any the phone already uses
 A11Y_BEFORE=$(adb shell settings get secure enabled_accessibility_services | tr -d '\r')
 [ -n "$A11Y_BEFORE" ] || A11Y_BEFORE=null
@@ -482,8 +605,6 @@ wait_control() {
     fail "control never became available"
 }
 tap_at() { echo "{\"t\":\"touch\",\"a\":0,\"p\":1,\"x\":$1,\"y\":$2}" "{\"t\":\"touch\",\"a\":1,\"p\":1,\"x\":$1,\"y\":$2}"; }
-read -r x y <<<"$(spot_of "$PKG:id/btn_pause")"
-[ -n "$y" ] || fail "no Pause button to tap"
 wait_control
 read -r down up <<<"$(tap_at "$x" "$y")"
 control "/control?pin=123456" "$down" "$up" "sleep 1" >"$TMP/control.txt" || fail "no control: $(cat "$TMP/control.txt")"
@@ -493,7 +614,9 @@ pass "a remote tap reaches the phone"
 control "/control?pin=123456" "$down" "$up" "sleep 1" >/dev/null || fail "lost control while paused"
 [ "$(pause_state '?pin=123456')" = true ] || fail "remote input got through while paused"
 pass "and is ignored while paused"
-tap_id btn_pause
+size=$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')
+# shellcheck disable=SC2046 # two numbers
+adb shell input tap $(python3 -c 'import sys; x, y, s = sys.argv[1:]; w, h = map(int, s.split("x")); print(int(float(x) * w), int(float(y) * h))' "$x" "$y" "$size")
 wait_control
 control "/control?pin=123456" '{"t":"button","name":"home"}' "sleep 1" >/dev/null || fail "no control for the Home button"
 if adb shell dumpsys window displays | grep mCurrentFocus | grep -q "$PKG"; then fail "the remote Home button did nothing"; fi

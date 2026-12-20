@@ -32,7 +32,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 /** Fixtures in src/test/resources/certs: CN=miroir.test, SAN miroir.test + 127.0.0.1,
- *  password "test-pass"; modern (OpenSSL 3+ default) and -legacy encodings, and one
+ *  password "test-pass"; renewed.p12 is another one, for renewed.test; modern (OpenSSL 3+ default) and -legacy encodings, and one
  *  exported without its private key. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -141,6 +141,44 @@ public class UserCertificateTest {
         start.invoke(service, 0);
         int port = awaitPort();
 
+        assertEquals("CN=miroir.test", served(port));
+    }
+
+    /** The renewed certificate is served during the stream, on the same port. */
+    @Test
+    public void renewedCertificateIsServedWithoutARestart() throws Exception {
+        android.net.Uri uri = android.net.Uri.parse("content://files/cert.p12");
+        String[] now = {"modern.p12"};
+        org.robolectric.Shadows.shadowOf(ctx.getContentResolver()).registerInputStreamSupplier(uri, () -> fixture(now[0]));
+        UserCertificate.follow(ctx, uri, "test-pass");
+        service = Robolectric.buildService(MiroirService.class).create().get();
+        MiroirService.setHttpsEnabled(true);
+        staticFlag("httpsUserCert").set(true);
+        // A port of its own: 0 would give another one each time
+        int port;
+        try (ServerSocket free = new ServerSocket(0)) { port = free.getLocalPort(); }
+        field("savedPort").set(service, port);
+        field("running").set(service, true);
+        Method start = MiroirService.class.getDeclaredMethod("startHttpServer", int.class);
+        start.setAccessible(true);
+        start.invoke(service, port);
+        awaitPort();
+        assertEquals("CN=miroir.test", served(port));
+
+        now[0] = "renewed.p12";
+        Method check = MiroirService.class.getDeclaredMethod("checkCertificate");
+        check.setAccessible(true);
+        check.invoke(service);
+        String subject = null;
+        for (long end = System.currentTimeMillis() + 10000; System.currentTimeMillis() < end; Thread.sleep(50)) {
+            // The port is closed for a moment
+            try { subject = served(port); } catch (IOException e) { continue; }
+            if (subject.equals("CN=renewed.test")) break;
+        }
+        assertEquals("CN=renewed.test", subject);
+    }
+
+    private static String served(int port) throws Exception {
         SSLContext client = SSLContext.getInstance("TLS");
         client.init(null, new TrustManager[]{new X509TrustManager() {
             @Override public void checkClientTrusted(X509Certificate[] c, String a) {}
@@ -151,7 +189,7 @@ public class UserCertificateTest {
             s.setSoTimeout(5000);
             s.startHandshake();
             X509Certificate served = (X509Certificate) s.getSession().getPeerCertificates()[0];
-            assertTrue(served.getSubjectX500Principal().getName().contains("CN=miroir.test"));
+            return served.getSubjectX500Principal().getName();
         }
     }
 
@@ -162,8 +200,7 @@ public class UserCertificateTest {
     }
 
     private int awaitPort() throws Exception {
-        Field f = MiroirService.class.getDeclaredField("serverSocket");
-        f.setAccessible(true);
+        Field f = field("serverSocket");
         long deadline = System.currentTimeMillis() + 3000;
         while (System.currentTimeMillis() < deadline) {
             ServerSocket ss = (ServerSocket) f.get(service);
@@ -173,9 +210,13 @@ public class UserCertificateTest {
         throw new AssertionError("HTTPS server did not start");
     }
 
-    private static AtomicBoolean staticFlag(String name) throws Exception {
+    private static Field field(String name) throws Exception {
         Field f = MiroirService.class.getDeclaredField(name);
         f.setAccessible(true);
-        return (AtomicBoolean) f.get(null);
+        return f;
+    }
+
+    private static AtomicBoolean staticFlag(String name) throws Exception {
+        return (AtomicBoolean) field(name).get(null);
     }
 }
