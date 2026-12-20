@@ -79,6 +79,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: node scripts/media/capture.mjs app/build/outputs/apk/release/app-release.apk
 
+      - name: Upload what was captured before it failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-capture
+          path: build/media/raw
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Compose the banners and the site
         id: compose
         run: node scripts/media/compose.mjs

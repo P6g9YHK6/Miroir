@@ -27,15 +27,21 @@ const shot = name => { writeFileSync(`${out}/${name}.png`, adb('exec-out', 'scre
 
 // Where a view is on the screen, or null: by its id in the app, and the text in it if there are several
 function find(id, text = '') {
-  for (let i = 0; i < 4; i++) {
-    try { shell('uiautomator dump /sdcard/ui.xml'); break; } catch { /* the screen was still moving */ }
-  }
-  const node = shell('cat /sdcard/ui.xml').match(/<node[^>]*>/g)?.find(n => n.includes(`resource-id="${PKG}:id/${id}"`) && n.match(/ text="([^"]*)"/)[1].includes(text));
+  // A failed dump must not leave an older screen to be read
+  try { shell('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml'); } catch { /* the screen was still moving */ }
+  const node = shell('cat /sdcard/ui.xml 2>/dev/null || true').match(/<node[^>]*>/g)?.find(n => n.includes(`resource-id="${PKG}:id/${id}"`) && n.match(/ text="([^"]*)"/)[1].includes(text));
   return node ? node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number) : null;
 }
+// A busy emulator can take a while to show something
+async function waitFor(id, text) {
+  for (const end = Date.now() + 30000; Date.now() < end; await sleep(500)) {
+    const b = find(id, text);
+    if (b) return b;
+  }
+  throw new Error(id + " isn't on screen");
+}
 async function tap(id, text) {
-  const b = find(id, text);
-  if (!b) throw new Error(id + " isn't on screen");
+  const b = await waitFor(id, text);
   shell(`input tap ${(b[0] + b[2]) >> 1} ${(b[1] + b[3]) >> 1}`);
   await sleep(700);
 }
@@ -47,7 +53,7 @@ async function pickLocalName() {
 // Scrolls the settings to their end, the one place that's the same every time, with the view in sight
 async function toEnd(id) {
   for (let i = 0; i < 3; i++) { shell('input swipe 540 1900 540 500 300'); await sleep(700); }
-  if (!find(id)) throw new Error(id + ' is not in sight at the end of the settings');
+  await waitFor(id);
 }
 async function settings(theme, control = 'REQUEST') {
   shell(`am force-stop ${PKG}`);
@@ -78,13 +84,18 @@ async function stream(theme, control) {
 
 // ---- The phone ----
 
-adb('root'); adb('wait-for-device');
+// adb drops the connection for a moment when it changes to root, and also just after the emulator starts
+for (let i = 0; ; i++) {
+  try { adb('root'); adb('wait-for-device'); if (shell('id -u') === '0') break; } catch { /* not back yet */ }
+  if (i > 20) throw new Error('no root on this emulator, use a google_apis image');
+  await sleep(1000);
+}
 adb('install', '-r', '-g', apk);
 shell(`pm clear ${PKG}`);
 shell(`pm grant ${PKG} android.permission.RECORD_AUDIO; pm grant ${PKG} android.permission.POST_NOTIFICATIONS; appops set ${PKG} PROJECT_MEDIA allow`);
 shell('settings put system accelerometer_rotation 0; wm user-rotation lock 0; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
 // Noon, full battery and no notifications, whatever the emulator is up to
-shell('settings put global sysui_demo_allowed 1; settings put secure immersive_mode_confirmations confirmed');
+shell('settings put global sysui_demo_allowed 1; settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1');
 for (const c of ['enter', 'clock -e hhmm 1200', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'network -e mobile hide', 'notifications -e visible false'])
   shell('am broadcast -a com.android.systemui.demo -e command ' + c);
 adb('forward', `tcp:${LOCAL}`, 'tcp:8080');
@@ -174,6 +185,10 @@ try {
     shot('app-dark');
     await watching.close();
   }
+} catch (e) {
+  // What was on the screen instead
+  try { shot('failed'); } catch { /* the emulator is gone */ }
+  throw e;
 } finally {
   if (browser) await browser.close();
   scene.close();
