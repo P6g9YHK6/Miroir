@@ -4,6 +4,7 @@ FONCTIONS
 
 • Vidéo et son dans n'importe quel navigateur, sans extension (le son demande Android 10+)
 • Contrôle à distance en option : touchez, balayez et écrivez sur le téléphone depuis le navigateur ; désactivé par défaut
+• Le contrôle à distance passe par le service d'accessibilité d'Android ou par le débogage sans fil, configuré une fois dans l'app ; l'un des deux suffit, et aucun n'est activé à votre place
 • H.264 et Opus en option pour beaucoup moins de trafic Wi-Fi ; MJPEG et PCM restent par défaut et fonctionnent partout
 • Profils : Présentation, Jeu, Tableau de bord et Économie, aussi en raccourcis
 • Tuile de réglages rapides pour lancer et arrêter

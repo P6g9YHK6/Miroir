@@ -4,6 +4,7 @@ FEATURES
 
 • Video and audio in any browser, no plugins (audio needs Android 10+)
 • Optional remote control: tap, swipe and type on the phone from the browser, off by default
+• Remote control works through Android's accessibility service or through wireless debugging, set up once in the app; either one is enough, and neither is turned on for you
 • Optional H.264 and Opus for much less Wi-Fi traffic; MJPEG and PCM stay the default and play everywhere
 • Presets: Presentation, Gaming, Dashboard and Save data, also as launcher shortcuts
 • Quick Settings tile to start and stop

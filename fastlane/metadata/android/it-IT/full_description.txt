@@ -4,6 +4,7 @@ FUNZIONI
 
 • Video e audio in qualsiasi browser, senza plugin (l'audio richiede Android 10+)
 • Controllo remoto opzionale: tocca, scorri e scrivi sul telefono dal browser; disattivato per impostazione predefinita
+• Il controllo remoto usa il servizio di accessibilità di Android o il debug wireless, configurato una volta nell'app; basta uno dei due, e nessuno viene attivato al posto tuo
 • H.264 e Opus opzionali per molto meno traffico Wi-Fi; MJPEG e PCM restano predefiniti e funzionano ovunque
 • Profili: Presentazione, Giochi, Dashboard e Risparmio, anche come scorciatoie
 • Riquadro delle impostazioni rapide per avviare e interrompere

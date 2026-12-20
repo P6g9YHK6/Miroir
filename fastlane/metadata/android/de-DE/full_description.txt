@@ -4,6 +4,7 @@ FUNKTIONEN
 
 • Bild und Ton in jedem Browser, ohne Plug-ins (Ton braucht Android 10+)
 • Optionale Fernsteuerung: im Browser tippen, wischen und schreiben, standardmäßig aus
+• Die Fernsteuerung nutzt den Bedienungshilfen-Dienst von Android oder kabelloses Debugging, einmal in der App eingerichtet; eins von beiden reicht, und keins wird ohne dich eingeschaltet
 • Optional H.264 und Opus für viel weniger WLAN-Verkehr; MJPEG und PCM bleiben Standard und laufen überall
 • Profile: Präsentation, Spielen, Dashboard und Sparsam, auch als Verknüpfungen
 • Schnelleinstellungs-Kachel zum Starten und Beenden

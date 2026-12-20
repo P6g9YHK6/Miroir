@@ -4,6 +4,7 @@ FUNCIONES
 
 • Vídeo y sonido en cualquier navegador, sin complementos (el sonido necesita Android 10+)
 • Control remoto opcional: toca, desliza y escribe en el móvil desde el navegador; desactivado por defecto
+• El control remoto funciona con el servicio de accesibilidad de Android o con la depuración inalámbrica, configurada una vez en la app; basta con uno, y ninguno se activa sin ti
 • H.264 y Opus opcionales para mucho menos tráfico Wi-Fi; MJPEG y PCM siguen por defecto y funcionan en todas partes
 • Perfiles: Presentación, Juegos, Panel y Ahorro, también como accesos directos
 • Icono de ajustes rápidos para empezar y detener
