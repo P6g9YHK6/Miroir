@@ -234,6 +234,25 @@ public class AdaptiveLayoutTest {
         controller.destroy();
     }
 
+    /** Just after an update, Android hasn't connected accessibility again yet: it's on all the same. */
+    @Test
+    public void accessibilityTurnedOnCountsBeforeItConnects() {
+        android.content.Context app = org.robolectric.RuntimeEnvironment.getApplication();
+        android.provider.Settings.Secure.putString(app.getContentResolver(),
+            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            "com.example/.Other:" + new android.content.ComponentName(app, AccessibilityInput.class).flattenToString());
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class);
+        MainActivity a = controller.setup().get();
+        org.robolectric.shadows.ShadowDialog.reset();
+        a.findViewById(R.id.switch_control).performClick();
+        assertEquals("nothing to set up", 0, org.robolectric.shadows.ShadowDialog.getShownDialogs().size());
+        assertEquals(View.VISIBLE, visibility(a, R.id.iv_accessibility_on));
+        assertEquals(View.GONE, visibility(a, R.id.btn_accessibility));
+        controller.destroy();
+        android.provider.Settings.Secure.putString(app.getContentResolver(),
+            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "");
+    }
+
     @Test
     public void startPageWarnsWhenAnyoneCanWatch() {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class);

@@ -139,6 +139,9 @@ public class MainActivity extends AppCompatActivity {
     private View     blockReady, rowStatus, cardStream, cardHome, cardLivePreset, layoutPresets, blockPin;
     private TextView tvPinThen, tvPinBig, tvLivePreset, tvLivePresetSummary;
     private OnBackPressedCallback backToStart;
+    /** Holds a test connection to wireless debugging while its row is on screen. */
+    private final Object wirelessCheck = new Object();
+    private boolean checkingWireless;
     private AlertDialog controlDialog;
 
     private Settings settings;
@@ -462,6 +465,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void onPageChanged() {
         backToStart.setEnabled(layout.page() != AdaptiveLayout.HOME);
+        checkWireless();
         // The fields of a page being left keep what was typed in them
         saveFocusedField();
     }
@@ -1506,7 +1510,7 @@ public class MainActivity extends AppCompatActivity {
             if (on == (controlRights != ControlSession.Rights.NONE)) return;
             setControlRights(on ? ControlSession.Rights.REQUEST : ControlSession.Rights.NONE);
             // Nothing to send touches with yet: say what's needed
-            if (on && InputSources.accessibility() == null && !WirelessDebugging.isSetUp(this)) explainControl();
+            if (on && !InputSources.accessibilityEnabled(this) && !WirelessDebugging.isSetUp(this)) explainControl();
         });
         groupControl.setOnCheckedChangeListener((g, id) -> {
             if (!picked(g, id)) return;
@@ -1538,7 +1542,7 @@ public class MainActivity extends AppCompatActivity {
         if (on && groupControl.getCheckedRadioButtonId() != radio) groupControl.check(radio);
         refreshSummaries();
         controlSources.setVisibility(on ? View.VISIBLE : View.GONE);
-        boolean accessibility = InputSources.accessibility() != null;
+        boolean accessibility = InputSources.accessibilityEnabled(this);
         boolean wireless = WirelessDebugging.isSetUp(this);
         tvControlEither.setText(accessibility || wireless ? R.string.control_ready : R.string.control_needs);
         tvControlEither.setTextColor(themeColor(accessibility || wireless ? R.attr.appGood : R.attr.appBad));
@@ -1548,15 +1552,27 @@ public class MainActivity extends AppCompatActivity {
         btnAccessibility.setVisibility(accessibility ? View.GONE : View.VISIBLE);
         // Android 10 and older can only be paired over a cable
         controlWireless.setVisibility(WirelessDebugging.isSupported() ? View.VISIBLE : View.GONE);
+        checkWireless();
         WirelessDebugging.State state = WirelessDebugging.state(this);
         boolean trouble = state == WirelessDebugging.State.DEBUGGING_OFF || state == WirelessDebugging.State.NOT_FOUND
             || state == WirelessDebugging.State.PAIRING_LOST;
-        findViewById(R.id.iv_wireless_on).setVisibility(wireless && !trouble ? View.VISIBLE : View.GONE);
-        // What it adds, or what's wrong with it
-        tvWirelessStatus.setText(trouble ? ControlSetupActivity.label(state, false) : R.string.perm_wireless_hint);
+        // Ticked only once it has really connected, not because it was set up once
+        findViewById(R.id.iv_wireless_on).setVisibility(state == WirelessDebugging.State.ON ? View.VISIBLE : View.GONE);
+        // What it adds, how the check is going, or what's wrong with it
+        tvWirelessStatus.setText(!wireless ? R.string.perm_wireless_hint : ControlSetupActivity.label(state, true));
         tvWirelessStatus.setTextColor(themeColor(trouble ? R.attr.appBad : R.attr.appTextMuted));
         btnWireless.setText(wireless ? R.string.setup_manage : R.string.setup_open);
         tvControlHttp.setVisibility(on && !httpsEnabled ? View.VISIBLE : View.GONE);
+    }
+
+    /** Connects to wireless debugging while the remote control page shows it, to show whether it works. */
+    private void checkWireless() {
+        if (layout == null || switchControl == null) return;
+        boolean want = isResumed && layout.page() == AdaptiveLayout.CONTROL
+            && controlRights != ControlSession.Rights.NONE && WirelessDebugging.isSetUp(this);
+        if (want == checkingWireless) return;
+        checkingWireless = want;
+        if (want) WirelessDebugging.hold(this, wirelessCheck); else WirelessDebugging.release(wirelessCheck);
     }
 
     /** Unlimited control without a PIN or login hands the phone to the whole network. */
@@ -1957,6 +1973,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         isResumed = true;
+        InputSources.setScreenListener(this::refreshControlViews);
+        checkWireless();
         // Another copy of this screen may have started the stream, such as from a shortcut
         if (!isStreaming && MiroirService.isStreamActive()) showActiveStream();
         checkCertFile();
@@ -1973,6 +1991,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         isResumed = false;
+        InputSources.setScreenListener(null);
+        checkWireless();
         if (isStreaming) saveFocusedField();
         if (controlDialog != null) { controlDialog.dismiss(); controlDialog = null; }
     }
