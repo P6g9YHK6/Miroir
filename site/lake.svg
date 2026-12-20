@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 2400 2400" width="2400" height="2400" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f7fb8"/><stop offset=".5" stop-color="#7cc0d8"/><stop offset=".82" stop-color="#f7d9b8"/><stop offset="1" stop-color="#ffc08f"/>
+    </linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fa9c4"/><stop offset="1" stop-color="#c9c3c4"/></linearGradient>
+    <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c6c93"/><stop offset="1" stop-color="#6d9cb0"/></linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d4163"/><stop offset="1" stop-color="#155272"/></linearGradient>
+    <linearGradient id="depth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c6aba" stop-opacity=".12"/><stop offset="1" stop-color="#06283f" stop-opacity=".72"/></linearGradient>
+    <g id="land">
+      <rect width="2400" height="1200" fill="url(#sky)"/>
+      <circle cx="1330" cy="905" r="92" fill="#fff3da"/>
+      <path fill="url(#far)" d="M0 1010 190 900 330 950 560 760 700 840 850 720 1010 850 1130 800 1290 930 1450 840 1640 700 1790 830 1930 770 2130 910 2260 860 2400 950V1200H0z"/>
+      <path fill="url(#mid)" d="M0 1060 170 980 340 1040 620 850 760 700 880 610 960 690 1030 740 1150 890 1260 980 1400 1050 1560 960 1760 890 1900 980 2090 900 2240 1000 2400 940V1200H0z"/>
+      <path fill="#eef7fa" d="M880 610 960 690 1030 740 1062 780 985 752 940 790 890 735 842 792 800 752 745 770 715 748 760 700z"/>
+      <path fill="url(#near)" d="M0 1080 120 1060 260 1110 470 1090 640 1135 860 1150 1010 1172 1400 1176 1560 1150 1760 1120 1930 1060 2080 1100 2240 1040 2400 1070V1200H0z"/>
+      <path fill="#082f4a" d="M300 1170l26-112 26 112zM346 1176l34-150 34 150zM404 1178l24-98 24 98zM1880 1176l32-142 32 142zM1936 1178l26-108 26 108zM1982 1178l36-168 36 168zM220 1172l22-84 22 84zM2046 1178l24-96 24 96z"/>
+    </g>
+  </defs>
+  <use xlink:href="#land"/>
+  <g transform="matrix(1 0 0 -1 0 2400)"><use xlink:href="#land"/></g>
+  <rect y="1200" width="2400" height="1200" fill="url(#depth)"/>
+  <g fill="#fff" fill-opacity=".34">
+    <rect y="1199" width="2400" height="4"/>
+    <rect x="1190" y="1262" width="290" height="5" rx="2"/><rect x="1120" y="1330" width="200" height="6" rx="3"/><rect x="1300" y="1392" width="250" height="6" rx="3"/>
+    <rect x="1170" y="1476" width="330" height="7" rx="3"/><rect x="980" y="1580" width="260" height="7" rx="3"/><rect x="1260" y="1690" width="310" height="8" rx="4"/>
+    <rect x="560" y="1430" width="220" height="5" rx="2"/><rect x="1700" y="1530" width="260" height="6" rx="3"/><rect x="700" y="1810" width="380" height="8" rx="4"/><rect x="1380" y="1980" width="420" height="9" rx="4"/>
+  </g>
+</svg>
