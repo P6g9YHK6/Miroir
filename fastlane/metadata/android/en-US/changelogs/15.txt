@@ -5,3 +5,4 @@
 • Any resolution or frame rate
 • Follow a certificate file renewed elsewhere; HTTPS stays on with your own certificate
 • A key and a tooltip for every button on the viewer page
+• Easier to read and to use with TalkBack, a keyboard or large text

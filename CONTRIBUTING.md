@@ -1,6 +1,6 @@
 # Contributing
 
-Bug reports, ideas and pull requests are welcome. For anything bigger than a small fix, open an issue first so we can agree on the approach.
+Bug reports, ideas and pull requests are welcome. For anything bigger than a small fix, open an issue first so we can agree on the approach. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Building
 
@@ -10,8 +10,11 @@ See [Build](README.md#build) in the README: JDK 21 and the Android SDK (API 36).
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug    # must pass
+node scripts/viewer-page-test.mjs        # if you touched the viewer page, needs Chrome
 scripts/device-smoke-test.sh             # if you touched streaming, the server or the service
 ```
+
+The first two also check [accessibility](ACCESSIBILITY.md): contrast, names for screen readers, size of buttons, large text, and keyboard use of the page.
 
 The device test needs a phone or emulator on `adb`. CI runs it on Android 9 and 14 anyway, and keeps screenshots and captured frames as artifacts.
 
