@@ -236,6 +236,8 @@
     <string name="viewer_delay_steady">Стабильная, 300 мс</string>
     <string name="viewer_delay_buffered">С буфером, 600 мс</string>
     <string name="viewer_keep_on">Не гасить этот экран</string>
+    <string name="viewer_letter_keys">Однобуквенные сочетания</string>
+    <string name="viewer_picture">Экран телефона</string>
     <string name="viewer_diagnostics">Диагностика</string>
     <string name="viewer_no_events">Пока сообщать не о чем.</string>
     <string name="viewer_errors">Ошибки: %1$d</string>

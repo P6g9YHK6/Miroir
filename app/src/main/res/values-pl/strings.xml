@@ -236,6 +236,8 @@
     <string name="viewer_delay_steady">Stabilne, 300 ms</string>
     <string name="viewer_delay_buffered">Buforowane, 600 ms</string>
     <string name="viewer_keep_on">Nie wygaszaj tego ekranu</string>
+    <string name="viewer_letter_keys">Skróty jednoliterowe</string>
+    <string name="viewer_picture">Ekran telefonu</string>
     <string name="viewer_diagnostics">Diagnostyka</string>
     <string name="viewer_no_events">Na razie nic do zgłoszenia.</string>
     <string name="viewer_errors">Błędy: %1$d</string>

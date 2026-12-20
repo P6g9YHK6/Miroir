@@ -233,6 +233,8 @@
     <string name="viewer_delay_steady">安定、300 ms</string>
     <string name="viewer_delay_buffered">バッファ多め、600 ms</string>
     <string name="viewer_keep_on">この画面をつけたままにする</string>
+    <string name="viewer_letter_keys">1文字のショートカット</string>
+    <string name="viewer_picture">スマートフォンの画面</string>
     <string name="viewer_diagnostics">診断</string>
     <string name="viewer_no_events">報告することはまだありません。</string>
     <string name="viewer_errors">エラー：%1$d</string>

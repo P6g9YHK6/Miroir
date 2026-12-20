@@ -1,13 +1,15 @@
 // Opens the real viewer page in headless Chrome against a stand-in for the phone, and checks what
 // people do there: tooltips and keys, remote control, black bars, copying, pausing and moving.
+// Also whether the pages can be used with a keyboard, a screen reader or little motion.
 //
 //   node scripts/viewer-page-test.mjs        (CHROME=/path/to/chrome to choose the browser)
 import {spawn, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {gunzipSync} from 'node:zlib';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let failures = 0;
@@ -26,6 +28,11 @@ const page = readFileSync(new URL('../app/src/main/assets/viewer.html', import.m
   .replaceAll('{{LANG}}', 'en');
 if (page.includes('{{')) throw new Error('the page has a placeholder this test does not fill in');
 
+// The page that asks for the PIN, as it looks after a wrong one
+const login = readFileSync(new URL('../app/src/main/assets/login.html', import.meta.url), 'utf8')
+  .replaceAll('{{LANG}}', 'en').replaceAll('{{DISABLED}}', '').replace('{{LANG_FIELD}}', '')
+  .replace(/\{\{(\w+)\}\}/g, (m, name) => name.toLowerCase());
+
 const FEATURES = ['touch', 'text', 'keys', 'back', 'home', 'recents', 'notifications', 'volume_down', 'volume_up', 'rotate', 'screen', 'power'];
 let jpeg = null, got = [], control = null;
 const events = new Set();
@@ -39,6 +46,7 @@ function phone() {
   const server = createServer((req, res) => {
     const path = req.url.split('?')[0];
     if (path === '/') { res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}); res.end(page); }
+    else if (path === '/login') { res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}); res.end(login); }
     else if (path === '/ping') { res.writeHead(204); res.end(); }
     else if (path === '/events') {
       res.writeHead(200, {'Content-Type': 'text/event-stream'});
@@ -135,11 +143,43 @@ async function tooltips() {
   return found;
 }
 
+// ---- Accessibility ----
+
+// axe-core, the usual checker for WCAG. Only used here, so it's fetched rather than kept in the repository.
+let axe;
+const AXE = {version: '4.14.1', sha512: 'FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ=='};
+async function axeSource() {
+  const file = join(tmpdir(), `axe-core-${AXE.version}.tgz`);
+  const good = data => createHash('sha512').update(data).digest('base64') === AXE.sha512;
+  let tgz = existsSync(file) ? readFileSync(file) : null;
+  if (!tgz || !good(tgz)) {
+    const r = await fetch(`https://registry.npmjs.org/axe-core/-/axe-core-${AXE.version}.tgz`);
+    if (!r.ok) throw new Error('axe-core: HTTP ' + r.status);
+    tgz = Buffer.from(await r.arrayBuffer());
+    if (!good(tgz)) throw new Error("axe-core isn't the file this test expects");
+    writeFileSync(file, tgz);
+  }
+  // A tar is a 512-byte header and the content, rounded up to 512, for each file
+  for (let tar = gunzipSync(tgz), at = 0; at < tar.length && tar[at];) {
+    const name = tar.toString('utf8', at, at + 100).replace(/\0.*$/s, ''), size = parseInt(tar.toString('utf8', at + 124, at + 136), 8);
+    if (name === 'package/axe.min.js') return tar.toString('utf8', at + 512, at + 512 + size);
+    at += 512 + Math.ceil(size / 512) * 512;
+  }
+  throw new Error('no axe.min.js in axe-core');
+}
+async function accessible(what) {
+  await js('window.axe?0:(0,eval)(' + JSON.stringify(axe) + '),0');
+  const found = JSON.parse(await js(`axe.run({runOnly:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]})
+    .then(function(r){return JSON.stringify(r.violations.map(function(v){return v.id+": "+v.nodes.map(function(n){return n.target.join(" ");}).join(", ");}));})`));
+  same('axe finds nothing ' + what, found, []);
+}
+
 // ---- The checks ----
 
 const server = await phone(), other = await phone();
 const watchdog = setTimeout(() => { console.log('FAIL the test took too long'); browser.kill(); process.exit(1); }, 90000);
 try {
+  axe = await axeSource();
   const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
   tab = (await send('Target.attachToTarget', {targetId, flatten: true})).sessionId;
   await send('Runtime.enable', {}, tab);
@@ -154,16 +194,49 @@ try {
   same('the page is on plain HTTP', await js('window.isSecureContext'), false);
 
   // Watching
+  await accessible('while watching');
+  await key('Tab', 'Tab', 9);
+  const stops = [];
+  for (let i = 0; i < 8; i++) {
+    const at = await js('(function(e){return e===document.body?"":(e.id||e.dataset.btn)+(getComputedStyle(e).outlineStyle==="none"?" without an outline":"");})(document.activeElement)');
+    if (!at || stops.includes(at)) break;
+    stops.push(at);
+    await key('Tab', 'Tab', 9);
+  }
+  same('Tab reaches every button, and shows where it is', stops, ['btn-ctl', 'btn-snap', 'btn-settings', 'btn-fs']);
+  await js('$("btn-snap").focus(),0');
+  await key('Shift', 'ShiftLeft', 16);
+  await sleep(3400);
+  check('the controls stay while the keyboard is on them', await js('!app.classList.contains("idle")'));
+  await js('document.activeElement.blur(),0');
+  check('and step aside after', await until('app.classList.contains("idle")'));
+  await mouse('mouseMoved', 640, 300);
   same('every button has a tooltip and a key', await tooltips(),
     {'btn-ctl': 'C', 'btn-sound': 'no key', 'btn-snap': 'S', 'btn-settings': 'O', 'btn-fs': 'F'});
   await letter('o');
   check('O opens the settings', await js('$("panel").classList.contains("open")'));
+  await accessible('in the settings');
+  await js('$("letters").click(),0');
+  await key('Escape', 'Escape', 27);
+  await letter('d');
+  check('letters do nothing once turned off', !await js('$("drawer").classList.contains("open")'));
+  await letter('o', ALT_SHIFT);
+  check('but work with Alt+Shift', await js('$("panel").classList.contains("open")'));
+  await js('$("letters").click(),0');
   await key('Escape', 'Escape', 27);
   check('Esc closes them', !await js('$("panel").classList.contains("open")'));
   await letter('d');
   check('D opens the diagnostics', await js('$("drawer").classList.contains("open")'));
+  same('and the keyboard goes there', await js('document.activeElement.id'), 'close-log');
+  await js('addEvent({level:"ERROR",source:"Test",msg:"An error"}),0');
+  await accessible('in the diagnostics');
   await letter('d');
   check('and closes them', !await js('$("drawer").classList.contains("open")'));
+  await js('$("btn-snap").focus(),0');
+  await letter('d');
+  await key('Escape', 'Escape', 27);
+  same('closing them goes back to where one was', await js('document.activeElement.id'), 'btn-snap');
+  await js('document.activeElement.blur(),0');
   await key('ы', 'KeyO', 79);
   check('keys work on a Cyrillic layout', await js('$("panel").classList.contains("open")'));
   await key('Escape', 'Escape', 27);
@@ -178,6 +251,7 @@ try {
   push({type: 'control', on: true, why: ''});
   push({type: 'pause', on: true});
   check('pausing on the phone shows here', await until('paused&&!veil.hidden'));
+  await accessible('while paused');
   await js('btnCtl.click()');
   same('control waits while paused', await toast(), 'why_paused');
   push({type: 'pause', on: false});
@@ -186,6 +260,7 @@ try {
   // Controlling
   await letter('c');
   check('C starts control', await until('ctl.state==="on"'));
+  await accessible('while controlling');
   const keys = await tooltips();
   // The snapshot makes room for the phone's buttons
   same('every button still has a key', [Object.keys(keys).length, Object.entries(keys).filter(([id, k]) => !/^Alt\+Shift\+.$/.test(k) && id !== 'btn-sound').map(String)], [4 + 10, []]);
@@ -236,6 +311,14 @@ try {
 
   push({type: 'moved', from: server.address().port, port: other.address().port, https: false});
   check('the page follows the phone to a new port', await until(`location.port==="${other.address().port}"&&typeof live!=="undefined"&&live`, 10000));
+  const moving = 'document.getAnimations().filter(function(a){return a.playState==="running";}).length';
+  await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]}, tab);
+  await js('btnCtl.classList.add("wait"),$("veil").hidden=false,0');
+  await sleep(100);
+  same('nothing moves for people who asked for that', await js(moving), 0);
+  await send('Page.navigate', {url: `http://phone.test:${server.address().port}/login`}, tab);
+  await until('document.readyState==="complete"&&!!document.getElementById("pin")');
+  await accessible('on the PIN page');
   same('no script errors', thrown, []);
 } catch (e) {
   check('the test ran to its end', false, String(e.stack || e));

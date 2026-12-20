@@ -42,6 +42,7 @@ final class ViewerPage {
         R.string.viewer_snapshot_saved, R.string.viewer_settings, R.string.viewer_sound_delay,
         R.string.viewer_delay_low, R.string.viewer_delay_normal, R.string.viewer_delay_steady,
         R.string.viewer_delay_buffered, R.string.viewer_keep_on, R.string.viewer_diagnostics,
+        R.string.viewer_letter_keys, R.string.viewer_picture,
         R.string.viewer_no_events, R.string.viewer_errors, R.string.viewer_warnings,
         R.string.viewer_fullscreen, R.string.viewer_exit_fullscreen, R.string.viewer_fullscreen_error,
         R.string.viewer_close, R.string.viewer_language, R.string.viewer_lang_phone,

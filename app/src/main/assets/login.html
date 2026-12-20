@@ -8,7 +8,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#000;color:#d7dbe3;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;text-align:center;-webkit-font-smoothing:antialiased}
-form{width:100%;max-width:320px}
+main{width:100%;max-width:320px}
 h1{font:italic 500 56px/1 "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;margin-bottom:28px}
 label{display:block;font-size:17px;font-weight:600}
 .hint{color:#8a90a2;margin:4px 0 18px}
@@ -20,6 +20,7 @@ input:disabled,button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
+<main>
 <form action="/" method="get" autocomplete="off">
   <h1>Miroir</h1>
   <label for="pin">{{TITLE}}</label>
@@ -29,5 +30,6 @@ input:disabled,button:disabled{opacity:.45;cursor:default}
   <button type="submit" {{DISABLED}}>{{BUTTON}}</button>
   <p class="error" id="error" role="alert">{{ERROR}}</p>
 </form>
+</main>
 </body>
 </html>

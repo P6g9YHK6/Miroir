@@ -253,6 +253,8 @@
     <string name="viewer_delay_steady">Steady, 300 ms</string>
     <string name="viewer_delay_buffered">Buffered, 600 ms</string>
     <string name="viewer_keep_on">Keep this screen on</string>
+    <string name="viewer_letter_keys">Single-letter shortcuts</string>
+    <string name="viewer_picture">The phone\'s screen</string>
     <string name="viewer_diagnostics">Diagnostics</string>
     <string name="viewer_no_events">Nothing to report yet.</string>
     <string name="viewer_errors">Errors: %1$d</string>

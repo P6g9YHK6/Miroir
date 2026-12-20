@@ -233,6 +233,8 @@
     <string name="viewer_delay_steady">안정, 300ms</string>
     <string name="viewer_delay_buffered">버퍼 넉넉히, 600ms</string>
     <string name="viewer_keep_on">이 화면 켜 두기</string>
+    <string name="viewer_letter_keys">한 글자 단축키</string>
+    <string name="viewer_picture">휴대전화 화면</string>
     <string name="viewer_diagnostics">진단</string>
     <string name="viewer_no_events">아직 알릴 내용이 없습니다.</string>
     <string name="viewer_errors">오류: %1$d</string>

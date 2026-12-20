@@ -62,13 +62,15 @@ button{cursor:pointer;border:0;background:none}
 .btn{position:relative;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--silver);transition:background-color .15s}
 .btn:hover{background:rgba(255,255,255,.08)}
 .btn[aria-pressed="true"]{color:var(--blue)}
+/* Not by colour alone */
+#btn-ctl[aria-pressed="true"]::after,#btn-kbd[aria-pressed="true"]::after{content:"";position:absolute;left:13px;right:13px;bottom:4px;height:2px;border-radius:2px;background:currentColor}
 .btn:disabled{color:var(--dim);cursor:default;background:none}
 .btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btn .ico-off,.btn.off .ico-on{display:none}
 .btn.off .ico-off{display:block}
-#btn-ctl.off{opacity:.55}
+#btn-ctl.off{color:var(--pewter)}
 #level{position:absolute;left:10px;right:10px;bottom:5px;height:2px;border-radius:2px;background:var(--blue);transform-origin:left;transform:scaleX(0);transition:transform .08s linear}
-#badge{display:none;min-width:22px;height:22px;padding:0 7px;border-radius:999px;font-size:12px;font-weight:600;align-items:center;justify-content:center;margin:0 4px;font-variant-numeric:tabular-nums}
+#badge{display:none;min-width:24px;height:24px;padding:0 7px;border-radius:999px;font-size:12px;font-weight:600;align-items:center;justify-content:center;margin:0 4px;font-variant-numeric:tabular-nums}
 #badge.err{display:flex;background:rgba(255,93,93,.16);color:#ffb0b0}
 #badge.warn{display:flex;background:rgba(245,165,36,.16);color:#ffd48a}
 
@@ -80,8 +82,8 @@ button{cursor:pointer;border:0;background:none}
 #panel select{flex:0 1 auto;min-width:0;max-width:62%;background:rgba(0,0,0,.35);border:1px solid var(--edge);border-radius:8px;padding:5px 8px}
 #panel .row-link{text-align:left;color:var(--pewter);font-size:13px;padding:2px 0}
 #panel .row-link:hover{color:var(--silver)}
-.switch{appearance:none;-webkit-appearance:none;width:36px;height:20px;border-radius:999px;background:var(--dim);position:relative;cursor:pointer;transition:background-color .15s;flex:none}
-.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch{appearance:none;-webkit-appearance:none;forced-color-adjust:none;width:40px;height:24px;border-radius:999px;background:var(--dim);position:relative;cursor:pointer;transition:background-color .15s;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
 .switch:checked{background:var(--blue)}
 .switch:checked::after{transform:translateX(16px)}
 
@@ -133,13 +135,14 @@ button{cursor:pointer;border:0;background:none}
 #drawer header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--edge)}
 #drawer h2{font-size:15px;font-weight:600}
 #log{flex:1;overflow-y:auto;padding:10px}
-#log .empty{color:var(--dim);padding:8px}
+#log .empty{color:var(--pewter);padding:8px}
 .ev{padding:9px 11px;margin-bottom:8px;border-radius:8px;background:rgba(255,255,255,.035);border-left:3px solid var(--dim);font-size:12.5px}
 .ev.INFO{border-left-color:var(--blue)}.ev.WARNING{border-left-color:var(--slow)}.ev.ERROR,.ev.FATAL{border-left-color:var(--down)}
 .ev .src{font-weight:600;color:var(--silver)}
 .ev .msg{color:var(--pewter);margin-top:2px;word-break:break-word}
-.ev time{display:block;color:var(--dim);font-size:11.5px;margin-top:4px;font-variant-numeric:tabular-nums}
+.ev time{display:block;color:var(--pewter);font-size:11.5px;margin-top:4px;font-variant-numeric:tabular-nums}
 
+@media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}
 @media (max-width:620px){
   .spark,#res,.sep.wide{display:none}
   .stats{gap:10px;padding:0 6px}
@@ -149,7 +152,7 @@ button{cursor:pointer;border:0;background:none}
 </style>
 </head>
 <body>
-<div id="app">
+<main id="app">
   <img id="mjpeg" class="media" alt="">
   <canvas id="h264raw" class="media"></canvas>
   <video id="h264" class="media" muted playsinline autoplay disablepictureinpicture></video>
@@ -206,6 +209,7 @@ button{cursor:pointer;border:0;background:none}
           </select>
         </label>
         <label><span data-t="language"></span><select id="sel-lang"></select></label>
+        <label><span data-t="letter_keys"></span><input type="checkbox" class="switch" id="letters"></label>
         <label id="wake-row"><span data-t="keep_on"></span><input type="checkbox" class="switch" id="wake"></label>
         <button class="row-link" id="open-log" data-t="diagnostics"></button>
       </div>
@@ -218,9 +222,9 @@ button{cursor:pointer;border:0;background:none}
 
   <aside id="drawer" aria-labelledby="drawer-title">
     <header><h2 id="drawer-title" data-t="diagnostics"></h2><button class="btn" id="close-log"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-    <div id="log"><p class="empty" data-t="no_events"></p></div>
+    <div id="log" role="region" aria-labelledby="drawer-title" tabindex="0"><p class="empty" data-t="no_events"></p></div>
   </aside>
-</div>
+</main>
 <script>
 "use strict";
 var PIN={{PIN}};
@@ -235,16 +239,24 @@ function t(key){
   return s.replace(/%(\d)\$[sd]/g,function(m,i){return args[+i];});
 }
 document.querySelectorAll("[data-t]").forEach(function(el){el.textContent=t(el.dataset.t);});
+$("mjpeg").alt=t("picture");
+["h264","h264raw"].forEach(function(id){$(id).setAttribute("role","img");$(id).setAttribute("aria-label",t("picture"));});
+$("kbd").setAttribute("aria-label",t("keyboard"));
 // Letters work on their own while watching. While controlling they belong to the phone, so they need
 // Alt+Shift too, or Ctrl+Option on a Mac, where Option types characters.
 var isMac=/^(Mac|iP)/.test(navigator.platform||""),controlling=false;
 var SHORTCUTS={c:"btn-ctl",m:"btn-sound",s:"btn-snap",f:"btn-fs",o:"btn-settings",d:"open-log",
   b:"back",h:"home",a:"recents",n:"notifications",arrowdown:"volume_down",arrowup:"volume_up",r:"rotate",x:"screen",p:"power",k:"btn-kbd"};
 function shortcutButton(name){return $(name)||document.querySelector('#nav [data-btn="'+name+'"]');}
+// Off for those whose speech input or shaky hands press letters by accident
+var letters=store("miroir.letters")!=="0";
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
+$("letters").checked=letters;
+$("letters").onchange=function(){letters=this.checked;store("miroir.letters",letters?"1":"0");};
 function keysOf(el){
   for(var k in SHORTCUTS)if(shortcutButton(SHORTCUTS[k])===el){
     var key=k==="arrowup"?"\u2191":k==="arrowdown"?"\u2193":k.toUpperCase();
-    return controlling||el.closest("#nav")?(isMac?["\u2303","\u2325",key]:["Alt","Shift",key]):[key];
+    return controlling||!letters||el.closest("#nav")?(isMac?["\u2303","\u2325",key]:["Alt","Shift",key]):[key];
   }
   return el.id==="close-log"?["Esc"]:[];
 }
@@ -299,7 +311,8 @@ document.addEventListener("focusin",function(e){
 
 /* ---------- Status ---------- */
 var TICON={"":"\u{1F7E2}",slow:"\u{1F7E0}",dead:"\u{1F534}",paused:"⏸️"};
-function setStatus(st,text){dot.className=st;stxt.textContent=text;document.title=TICON[st]+" "+text+" | Miroir";}
+// Screen readers say the status each time it's set
+function setStatus(st,text){dot.className=st;if(stxt.textContent!==text)stxt.textContent=text;document.title=TICON[st]+" "+text+" | Miroir";}
 setStatus("dead",t("connecting"));
 
 function showVeil(mode,title,text){
@@ -325,10 +338,10 @@ function wake(){
   app.classList.remove("idle");clearTimeout(idleTimer);
   idleTimer=setTimeout(function(){
     // Stay visible while something needs attention or a menu is open
-    if(live&&!paused&&!app.classList.contains("ctl")&&!$("panel").classList.contains("open")&&!$("drawer").classList.contains("open")&&!$("dock").matches(":hover"))app.classList.add("idle");
+    if(live&&!paused&&!app.classList.contains("ctl")&&!$("panel").classList.contains("open")&&!$("drawer").classList.contains("open")&&!$("dock").matches(":hover")&&!$("dock").querySelector(":focus-visible"))app.classList.add("idle");
   },3000);
 }
-["mousemove","pointerdown","keydown","touchstart"].forEach(function(e){document.addEventListener(e,wake,{passive:true});});
+["mousemove","pointerdown","keydown","touchstart","focusout"].forEach(function(e){document.addEventListener(e,wake,{passive:true});});
 wake();
 
 /* ---------- Diagnostics ---------- */
@@ -355,11 +368,23 @@ function handleErr(err){
     if(!errCount){badge.textContent=warnCount;badge.className="warn";label(badge,t("warnings",warnCount));}
   }
 }
-function openLog(){$("drawer").classList.add("open");closePanel();}
+var logFrom=null;
+function openLog(){
+  var from=document.activeElement;
+  // The button in the settings goes away with them
+  logFrom=$("panel").contains(from)?$("btn-settings"):from;
+  $("drawer").classList.add("open");closePanel();$("close-log").focus();
+}
+function closeLog(){
+  if(!$("drawer").classList.contains("open"))return;
+  var inside=$("drawer").contains(document.activeElement);
+  $("drawer").classList.remove("open");
+  if(inside&&logFrom&&logFrom.focus)logFrom.focus({preventScroll:true});
+}
 $("open-log").onclick=openLog;
 badge.onclick=openLog;
 badge.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openLog();}};
-$("close-log").onclick=function(){$("drawer").classList.remove("open");};
+$("close-log").onclick=closeLog;
 window.addEventListener("error",function(e){handleErr({level:"ERROR",source:"Browser",msg:e.message+(e.lineno?" (line "+e.lineno+")":""),ts:Date.now()});});
 window.addEventListener("unhandledrejection",function(e){handleErr({level:"WARNING",source:"Browser",msg:"Unhandled promise: "+(e.reason&&e.reason.message?e.reason.message:String(e.reason)),ts:Date.now()});});
 
@@ -821,7 +846,6 @@ document.addEventListener("click",function(e){if(!$("panel").contains(e.target))
 
 // Keep this screen on: off by default, remembered per browser. Needs HTTPS (or localhost).
 var wakeLock=null,wakeBox=$("wake");
-function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 function acquireWake(){
   if(!wakeBox.checked||!navigator.wakeLock||document.hidden||wakeLock)return;
   navigator.wakeLock.request("screen").then(function(l){wakeLock=l;l.addEventListener("release",function(){wakeLock=null;});}).catch(function(){});
@@ -1102,7 +1126,7 @@ function shortcut(e){
   if(e.isComposing||e.keyCode===229||e.metaKey||e.getModifierState("AltGraph"))return false;
   var full=e.altKey&&(isMac?e.ctrlKey&&!e.shiftKey:e.shiftKey&&!e.ctrlKey);
   if(!full){
-    if(ctl.state==="on"||e.ctrlKey||e.altKey)return false;
+    if(!letters||ctl.state==="on"||e.ctrlKey||e.altKey)return false;
     if(/^(input|select|textarea)$/i.test(e.target.tagName||""))return false;
   }
   // Where the layout or the modifiers make it something else, the key's place on the keyboard counts
@@ -1123,7 +1147,7 @@ function shortcut(e){
 document.addEventListener("keydown",function(e){
   hideTip();
   if(shortcut(e)){e.preventDefault();e.stopPropagation();return;}
-  if(e.key==="Escape"&&ctl.state!=="on"){closePanel();$("drawer").classList.remove("open");}
+  if(e.key==="Escape"&&ctl.state!=="on"){if($("panel").contains(document.activeElement))$("btn-settings").focus();closePanel();closeLog();}
 },true);
 </script>
 </body>

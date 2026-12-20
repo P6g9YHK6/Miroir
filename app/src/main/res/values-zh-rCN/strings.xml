@@ -233,6 +233,8 @@
     <string name="viewer_delay_steady">稳定，300 毫秒</string>
     <string name="viewer_delay_buffered">缓冲，600 毫秒</string>
     <string name="viewer_keep_on">保持此屏幕常亮</string>
+    <string name="viewer_letter_keys">单字母快捷键</string>
+    <string name="viewer_picture">手机屏幕</string>
     <string name="viewer_diagnostics">诊断</string>
     <string name="viewer_no_events">暂无需要报告的内容。</string>
     <string name="viewer_errors">错误：%1$d</string>

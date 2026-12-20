@@ -234,6 +234,8 @@
     <string name="viewer_delay_steady">Kararlı, 300 ms</string>
     <string name="viewer_delay_buffered">Tamponlu, 600 ms</string>
     <string name="viewer_keep_on">Bu ekranı açık tut</string>
+    <string name="viewer_letter_keys">Tek harfli kısayollar</string>
+    <string name="viewer_picture">Telefonun ekranı</string>
     <string name="viewer_diagnostics">Tanılama</string>
     <string name="viewer_no_events">Şimdilik bildirilecek bir şey yok.</string>
     <string name="viewer_errors">Hatalar: %1$d</string>

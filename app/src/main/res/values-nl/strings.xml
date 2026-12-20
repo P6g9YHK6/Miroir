@@ -234,6 +234,8 @@
     <string name="viewer_delay_steady">Stabiel, 300 ms</string>
     <string name="viewer_delay_buffered">Gebufferd, 600 ms</string>
     <string name="viewer_keep_on">Dit scherm aan houden</string>
+    <string name="viewer_letter_keys">Sneltoetsen met één letter</string>
+    <string name="viewer_picture">Het scherm van de telefoon</string>
     <string name="viewer_diagnostics">Diagnose</string>
     <string name="viewer_no_events">Nog niets te melden.</string>
     <string name="viewer_errors">Fouten: %1$d</string>

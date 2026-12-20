@@ -234,6 +234,8 @@
     <string name="viewer_delay_steady">Stabil, 300 ms</string>
     <string name="viewer_delay_buffered">Gepuffert, 600 ms</string>
     <string name="viewer_keep_on">Diesen Bildschirm an lassen</string>
+    <string name="viewer_letter_keys">Tastenkürzel mit einem Buchstaben</string>
+    <string name="viewer_picture">Der Bildschirm des Telefons</string>
     <string name="viewer_diagnostics">Diagnose</string>
     <string name="viewer_no_events">Noch nichts zu melden.</string>
     <string name="viewer_errors">Fehler: %1$d</string>

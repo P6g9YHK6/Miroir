@@ -235,6 +235,8 @@
     <string name="viewer_delay_steady">Stable, 300 ms</string>
     <string name="viewer_delay_buffered">Mis en mémoire, 600 ms</string>
     <string name="viewer_keep_on">Garder cet écran allumé</string>
+    <string name="viewer_letter_keys">Raccourcis à une lettre</string>
+    <string name="viewer_picture">L’écran du téléphone</string>
     <string name="viewer_diagnostics">Diagnostic</string>
     <string name="viewer_no_events">Rien à signaler pour l\'instant.</string>
     <string name="viewer_errors">Erreurs : %1$d</string>
