@@ -51,9 +51,10 @@ function waitPast(nodes) {
   console.log('     (an app was not responding, waited for it)');
   return true;
 }
+const accessibility = () => shell(`settings put secure enabled_accessibility_services ${PKG}/com.miroir.AccessibilityInput; settings put secure accessibility_enabled 1`);
 // A busy emulator can take a while to get somewhere
-async function until(what, check) {
-  for (const end = Date.now() + 30000; Date.now() < end; await sleep(500)) if (check()) return;
+async function until(what, check, ms = 30000) {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(500)) if (check()) return;
   throw new Error('gave up waiting for ' + what);
 }
 async function waitFor(id, text) {
@@ -93,7 +94,7 @@ async function stream(theme, control) {
   await settings(theme, control);
   await start('-a com.miroir.START_STREAM');
   // Not earlier: stopping an app also turns its accessibility service off
-  shell(`settings put secure enabled_accessibility_services ${PKG}/com.miroir.AccessibilityInput; settings put secure accessibility_enabled 1`);
+  accessibility();
   for (let i = 0; i < 60; i++) {
     const ok = await fetch(`http://127.0.0.1:${LOCAL}/ping?pin=${PIN}`, {signal: AbortSignal.timeout(2000)}).then(r => r.ok, () => false);
     if (ok) return sleep(1500);
@@ -155,7 +156,13 @@ try {
       await waitFor('btn_detail_back');
       // Looking for views turns accessibility services off for a moment, and the control page says so
       if (row === 'header_control') {
-        await until('the accessibility service', () => /Bound services:\{Service\[label=Miroir/.test(shell('dumpsys accessibility')));
+        // A slow emulator may not bring it back by itself, so turn it on again now and then
+        let tries = 0;
+        await until('the accessibility service', () => {
+          if (/Bound services:\{Service\[label=Miroir/.test(shell('dumpsys accessibility'))) return true;
+          if (++tries % 10 === 0) { shell('settings put secure enabled_accessibility_services null'); accessibility(); }
+          return false;
+        }, 90000);
         await sleep(2000);
       } else await sleep(600);
       shot(name);
