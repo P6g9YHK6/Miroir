@@ -116,7 +116,7 @@ In H.264 mode `/stream` answers 503, since the screen goes straight into the har
 
 ## Your own certificate
 
-With HTTPS on, **Access → Certificate → Import .p12 / .pfx** gets rid of the browser warning. The certificate has to cover the address viewers open; `miroir.local` is the easiest, since it doesn't change with the phone's IP.
+With HTTPS on, **Network → Certificate → Import .p12 / .pfx** gets rid of the browser warning. The certificate has to cover the address viewers open; `miroir.local` is the easiest, since it doesn't change with the phone's IP.
 
 ```bash
 openssl pkcs12 -export -in cert.pem -inkey key.pem -out miroir.p12   # add -legacy for Android 9 and older
@@ -160,7 +160,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.STOP_STREAM
 | `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` | Find the address for the stream |
 | `CHANGE_WIFI_MULTICAST_STATE` | Answer `miroir.local` lookups (can be turned off under Network) |
 | `POST_NOTIFICATIONS` | The stream's controls, control requests and errors (Android 13+) |
-| `WAKE_LOCK` | Keep the screen awake while streaming (can be turned off under Picture) |
+| `WAKE_LOCK` | Keep the screen awake while streaming (can be turned off under Other) |
 | `WRITE_SECURE_SETTINGS` | Only if you ask Miroir to turn wireless debugging back on by itself; granted through the pairing, never by Android |
 
 ---
