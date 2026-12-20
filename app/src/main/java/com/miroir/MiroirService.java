@@ -53,6 +53,7 @@ import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -945,6 +946,35 @@ public class MiroirService extends Service {
             try { image.close(); } catch (Exception ignored) {}
         }
     }
+    /**
+     * Closing hangs up at once. Sending what's left first, as streams normally do, would wait for a
+     * slow viewer, and crashes on the main thread, where Android allows no network use.
+     */
+    private static final class ViewerStream extends BufferedOutputStream {
+        private final Socket socket;
+        ViewerStream(Socket socket, int size) throws IOException {
+            super(socket.getOutputStream(), size);
+            this.socket = socket;
+        }
+        @Override public void close() throws IOException { socket.close(); }
+    }
+
+    private void closeClients() {
+        hangUp(videoClients);
+        hangUp(sseClients);
+        hangUp(audioClients);
+        videoClients.clear(); sseClients.clear(); audioClients.clear();
+    }
+
+    /** Never on the calling thread: closing an HTTPS connection sends a goodbye, which can block too. */
+    private static void hangUp(List<OutputStream> viewers) {
+        for (OutputStream os : viewers) {
+            Thread thread = new Thread(() -> { try { os.close(); } catch (IOException ignored) {} }, "HangUp");
+            thread.setDaemon(true);
+            thread.start();
+        }
+    }
+
     private void stopCapture() {
         // Capture thread/handler refs upfront so concurrent stopCapture() calls
         // (from onStartCommand, MediaProjection.Callback, startCapture, onDestroy)
@@ -968,10 +998,7 @@ public class MiroirService extends Service {
         }
         stopOpus();
 
-        for (OutputStream os : videoClients) { try { os.close(); } catch (IOException ignored) {} }
-        for (OutputStream os : sseClients)   { try { os.close(); } catch (IOException ignored) {} }
-        for (OutputStream os : audioClients) { try { os.close(); } catch (IOException ignored) {} }
-        videoClients.clear(); sseClients.clear(); audioClients.clear();
+        closeClients();
 
         if (virtualDisplay != null) {
             try { virtualDisplay.setSurface(null); virtualDisplay.release(); }
@@ -1657,7 +1684,7 @@ public class MiroirService extends Service {
         try {
             if (!running) { sendHttpError(socket, 503, "Stream not active"); return; }
             if (sessionH264) { sendHttpError(socket, 503, "Stream is in H.264 mode, see /video.mp4"); return; }
-            os = new BufferedOutputStream(socket.getOutputStream(), 64 * 1024);
+            os = new ViewerStream(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\n"
                 + "Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n"
                 + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
@@ -1727,7 +1754,7 @@ public class MiroirService extends Service {
             int sr   = currentAudioRate;
             int ch   = audioChannels.get();
             int bits = currentAudioBits;
-            BufferedOutputStream bos = new BufferedOutputStream(socket.getOutputStream(), 65536);
+            ViewerStream bos = new ViewerStream(socket, 64 * 1024);
             PrintStream ps = new PrintStream(bos);
             ps.print("HTTP/1.1 200 OK\r\n");
             ps.print("Content-Type: audio/raw\r\n");
@@ -1804,7 +1831,7 @@ public class MiroirService extends Service {
     private void serveSseStream(Socket socket) {
         OutputStream os = null;
         try {
-            os = socket.getOutputStream();
+            os = new ViewerStream(socket, 8 * 1024);
             StringBuilder head = new StringBuilder()
                 .append("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n")
                 .append("Access-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
