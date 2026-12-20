@@ -280,24 +280,90 @@
                                     android:src="@drawable/ic_expand"/>
                             </LinearLayout>
                             <LinearLayout android:id="@+id/body_picture" style="@style/SectionBody">
-                                <TextView style="@style/Label" android:text="@string/resolution_label"/>
-                                <Spinner
-                                    android:id="@+id/spinner_resolution"
-                                    style="@style/Picker"
-                                    android:layout_width="match_parent"
-                                    android:layout_marginTop="4dp"/>
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:text="@string/resolution_label"/>
+                                    </LinearLayout>
+                                    <EditText
+                                        android:id="@+id/edit_width"
+                                        style="@style/NumberBox"
+                                        android:autofillHints=""
+                                        android:contentDescription="@string/width"
+                                        android:imeOptions="actionNext"
+                                        android:inputType="number"
+                                        android:maxLength="4"
+                                        tools:ignore="LabelFor"/>
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="6dp"
+                                        android:layout_marginEnd="6dp"
+                                        android:importantForAccessibility="no"
+                                        android:text="@string/times"
+                                        android:textColor="?attr/appTextMuted"
+                                        android:textSize="13sp"/>
+                                    <EditText
+                                        android:id="@+id/edit_height"
+                                        style="@style/NumberBox"
+                                        android:autofillHints=""
+                                        android:contentDescription="@string/height"
+                                        android:imeOptions="actionDone"
+                                        android:inputType="number"
+                                        android:maxLength="4"
+                                        tools:ignore="LabelFor"/>
+                                </LinearLayout>
+                                <LinearLayout style="@style/Row" android:layout_marginTop="4dp">
+                                    <Button
+                                        android:id="@+id/btn_size_480"
+                                        style="@style/FlatButton.Choice"
+                                        android:layout_height="40dp"
+                                        android:layout_marginEnd="4dp"
+                                        android:textSize="12sp"/>
+                                    <Button
+                                        android:id="@+id/btn_size_720"
+                                        style="@style/FlatButton.Choice"
+                                        android:layout_height="40dp"
+                                        android:layout_marginEnd="4dp"
+                                        android:textSize="12sp"/>
+                                    <Button
+                                        android:id="@+id/btn_size_1080"
+                                        style="@style/FlatButton.Choice"
+                                        android:layout_height="40dp"
+                                        android:layout_marginEnd="4dp"
+                                        android:textSize="12sp"/>
+                                    <Button
+                                        android:id="@+id/btn_size_custom"
+                                        style="@style/FlatButton.Choice"
+                                        android:layout_height="40dp"
+                                        android:textSize="12sp"
+                                        android:text="@string/resolution_custom"
+                                        app:autoSizeMaxTextSize="12sp"
+                                        app:autoSizeMinTextSize="8sp"
+                                        app:autoSizeTextType="uniform"/>
+                                </LinearLayout>
+                                <TextView android:id="@+id/tv_size_hint" style="@style/Hint" android:text="@string/resolution_custom_hint" android:textColor="?attr/appTextMuted"/>
                                 <LinearLayout style="@style/Row" android:layout_marginTop="14dp">
                                     <LinearLayout style="@style/RowText">
                                         <TextView style="@style/Label" android:text="@string/frame_rate_label"/>
                                     </LinearLayout>
+                                    <EditText
+                                        android:id="@+id/edit_fps"
+                                        style="@style/NumberBox"
+                                        android:autofillHints=""
+                                        android:contentDescription="@string/frame_rate_label"
+                                        android:imeOptions="actionDone"
+                                        android:inputType="number"
+                                        android:maxLength="3"
+                                        tools:ignore="LabelFor"/>
                                     <TextView
-                                        android:id="@+id/tv_fps_label"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:textColor="?attr/appPrimary"
-                                        android:textSize="14sp"
-                                        android:textStyle="bold"
-                                        tools:text="24 fps"/>
+                                        android:layout_marginStart="6dp"
+                                        android:layout_marginEnd="0dp"
+                                        android:importantForAccessibility="no"
+                                        android:text="@string/viewer_fps_unit"
+                                        android:textColor="?attr/appTextMuted"
+                                        android:textSize="13sp"/>
                                 </LinearLayout>
                                 <LinearLayout style="@style/Row" android:layout_marginTop="4dp">
                                     <Button

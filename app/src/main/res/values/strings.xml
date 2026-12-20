@@ -11,7 +11,8 @@
     <string name="fps_24" translatable="false">24</string>
     <string name="fps_30" translatable="false">30</string>
     <string name="fps_60" translatable="false">60</string>
-    <string name="resolution_value" translatable="false">%1$dx%2$d (%2$dp)</string>
+    <string name="times" translatable="false">×</string>
+    <string name="size_value" translatable="false">%1$d × %2$d</string>
 
     <string name="height_p" translatable="false">%1$dp</string>
     <string name="codec_pcm" translatable="false">PCM</string>
@@ -84,6 +85,12 @@
     <string name="frame_rate_label">FRAME RATE</string>
     <string name="fps_value">%1$d fps</string>
     <string name="resolution_label">RESOLUTION</string>
+    <string name="resolution_custom">Custom</string>
+    <string name="width">Width</string>
+    <string name="height">Height</string>
+    <string name="resolution_custom_hint">Exact size in pixels, for another aspect ratio. Black bars fill the rest.</string>
+    <string name="resolution_invalid">Width and height must be between %1$d and %2$d</string>
+    <string name="fps_invalid">The frame rate must be between 1 and %1$d</string>
     <string name="quality_label">JPEG QUALITY</string>
     <string name="percent">%1$d%%</string>
     <string name="audio_label">STREAM AUDIO</string>

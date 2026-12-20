@@ -66,6 +66,12 @@
     <string name="frame_rate_label">KARE HIZI</string>
     <string name="fps_value">%1$d fps</string>
     <string name="resolution_label">ÇÖZÜNÜRLÜK</string>
+    <string name="resolution_custom">Özel</string>
+    <string name="width">Genişlik</string>
+    <string name="height">Yükseklik</string>
+    <string name="resolution_custom_hint">Başka bir en boy oranı için piksel cinsinden tam boyut. Kalanı siyah şeritler doldurur.</string>
+    <string name="resolution_invalid">Genişlik ve yükseklik %1$d ile %2$d arasında olmalıdır</string>
+    <string name="fps_invalid">Kare hızı 1 ile %1$d arasında olmalıdır</string>
     <string name="quality_label">JPEG KALİTESİ</string>
     <string name="percent">%%%1$d</string>
     <string name="audio_label">SESİ YAYINLA</string>

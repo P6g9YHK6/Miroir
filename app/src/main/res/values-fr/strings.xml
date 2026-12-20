@@ -66,6 +66,12 @@
     <string name="frame_rate_label">IMAGES PAR SECONDE</string>
     <string name="fps_value">%1$d i/s</string>
     <string name="resolution_label">RÉSOLUTION</string>
+    <string name="resolution_custom">Autre</string>
+    <string name="width">Largeur</string>
+    <string name="height">Hauteur</string>
+    <string name="resolution_custom_hint">Taille exacte en pixels, pour un autre format d\'image. Des bandes noires remplissent le reste.</string>
+    <string name="resolution_invalid">La largeur et la hauteur doivent être comprises entre %1$d et %2$d</string>
+    <string name="fps_invalid">La fréquence d\'images doit être comprise entre 1 et %1$d</string>
     <string name="quality_label">QUALITÉ JPEG</string>
     <string name="percent">%1$d %%</string>
     <string name="audio_label">DIFFUSER LE SON</string>

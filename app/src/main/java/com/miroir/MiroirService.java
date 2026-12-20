@@ -128,6 +128,8 @@ public class MiroirService extends Service {
 
     public static final String EXTRA_MAX_WIDTH  = "EXTRA_MAX_WIDTH";
     public static final String EXTRA_MAX_HEIGHT = "EXTRA_MAX_HEIGHT";
+    /** The width and height are the stream's own, not limits for the screen's shape to fit in. */
+    public static final String EXTRA_EXACT_SIZE = "EXTRA_EXACT_SIZE";
 
     // Changed whenever the key spec changes, so existing installs get a new key
     private static final String HTTPS_KEY_ALIAS = "airscreen_https_key_v6";
@@ -136,6 +138,7 @@ public class MiroirService extends Service {
 
     private static final AtomicInteger  jpegQuality     = new AtomicInteger(70);
     private static final AtomicInteger  targetFps       = new AtomicInteger(24);
+    private static volatile boolean     exactSize;
     private static final AtomicBoolean  audioEnabled    = new AtomicBoolean(true);
     private static final AtomicBoolean  httpsEnabled    = new AtomicBoolean(false);
     private static final AtomicBoolean  httpsUserCert   = new AtomicBoolean(false);
@@ -418,6 +421,7 @@ public class MiroirService extends Service {
         targetFps.set(i.getIntExtra(EXTRA_FPS, 24));
         maxWidth.set(i.getIntExtra(EXTRA_MAX_WIDTH, 1280));
         maxHeight.set(i.getIntExtra(EXTRA_MAX_HEIGHT, 720));
+        exactSize = i.getBooleanExtra(EXTRA_EXACT_SIZE, false);
         videoCodec.set(CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC)) ? CODEC_H264 : CODEC_MJPEG);
     }
 
@@ -429,7 +433,7 @@ public class MiroirService extends Service {
         audioEncoding.set(i.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
     }
 
-    private static String pictureShape() { return maxWidth + "x" + maxHeight + " " + videoCodec; }
+    private static String pictureShape() { return maxWidth + "x" + maxHeight + (exactSize ? " exact " : " ") + videoCodec; }
 
     private static String sound() {
         return !audioEnabled.get() ? "off" : CODEC_OPUS.equals(audioCodec.get()) ? "opus " + audioChannels
@@ -685,10 +689,21 @@ public class MiroirService extends Service {
 
     /** Session details for the viewer page, including which endpoints to use. */
     private String sessionJson(int sid) {
-        return "{\"type\":\"session\",\"id\":" + sid + ",\"w\":" + streamWidth.get() + ",\"h\":" + streamHeight.get()
+        return "{\"type\":\"session\",\"id\":" + sid + "," + sizeJson()
             + ",\"video\":\"" + (sessionH264 ? CODEC_H264 : CODEC_MJPEG) + "\""
             + ",\"audio\":\"" + (opus != null ? CODEC_OPUS : audioRecord != null ? CODEC_PCM : "none") + "\"}";
     }
+
+    /** The stream's size and the phone's, which the page needs to tell the picture from its black bars. */
+    private String sizeJson() {
+        DisplayMetrics m = new DisplayMetrics();
+        Display d = displayManager != null ? displayManager.getDisplay(Display.DEFAULT_DISPLAY) : null;
+        if (d != null) d.getRealMetrics(m);
+        return "\"w\":" + streamWidth.get() + ",\"h\":" + streamHeight.get()
+            + ",\"sw\":" + m.widthPixels + ",\"sh\":" + m.heightPixels;
+    }
+
+    private void pushSize() { pushSseEvent("{\"type\":\"orient\"," + sizeJson() + "}"); }
 
     int viewerCount() { return videoClients.size() + videoFanOut.size() + rawFanOut.size(); }
 
@@ -782,7 +797,7 @@ public class MiroirService extends Service {
                 return;
             }
             if (!newSettings && newW == capWidth && newH == capHeight) {
-                pushSseEvent("{\"type\":\"orient\",\"w\":" + capWidth + ",\"h\":" + capHeight + "}");
+                pushSize();
                 return;
             }
 
@@ -839,7 +854,7 @@ public class MiroirService extends Service {
                     virtualDisplay.resize(lW, lH, lDpi);
                     virtualDisplay.setSurface(captureSurface());
                     if (sessionH264 != wasH264) pushSseEvent(sessionJson(sessionId.get()));
-                    else pushSseEvent("{\"type\":\"orient\",\"w\":" + lW + ",\"h\":" + lH + "}");
+                    else pushSize();
                     ErrorReporter.get().info(ErrorReporter.Source.DISPLAY_CHANGE, "Rebuild done: " + lW + "x" + lH);
                 } catch (SecurityException se) {
                     ErrorReporter.get().warn(ErrorReporter.Source.VIRTUAL_DISPLAY,
@@ -930,6 +945,8 @@ public class MiroirService extends Service {
     }
 
     private static int[] computeCapSize(int rawW, int rawH) {
+        // Android fits the screen into any size itself, centered between black bars
+        if (exactSize) return new int[]{maxWidth.get() & ~1, maxHeight.get() & ~1};
         return computeCapSize(rawW, rawH, maxWidth.get(), maxHeight.get());
     }
 

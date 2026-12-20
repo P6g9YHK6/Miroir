@@ -66,6 +66,12 @@
     <string name="frame_rate_label">BEELDEN PER SECONDE</string>
     <string name="fps_value">%1$d fps</string>
     <string name="resolution_label">RESOLUTIE</string>
+    <string name="resolution_custom">Eigen</string>
+    <string name="width">Breedte</string>
+    <string name="height">Hoogte</string>
+    <string name="resolution_custom_hint">Exact formaat in pixels, voor een andere beeldverhouding. Zwarte balken vullen de rest.</string>
+    <string name="resolution_invalid">Breedte en hoogte moeten tussen %1$d en %2$d liggen</string>
+    <string name="fps_invalid">De beeldsnelheid moet tussen 1 en %1$d liggen</string>
     <string name="quality_label">JPEG-KWALITEIT</string>
     <string name="percent">%1$d%%</string>
     <string name="audio_label">GELUID UITZENDEN</string>

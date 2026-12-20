@@ -619,6 +619,7 @@ function sse(){
     if(d.type==="pause"){setPaused(d.on);return;}
     if(d.type==="control"){ctlOffered(d.on,d.why);return;}
     if(d.type==="moved"){moved(d);return;}
+    if(d.sw&&d.sh)phoneRatio=d.sw/d.sh;
     if(d.w&&d.h){$("res").textContent=d.w+" × "+d.h;}
     if(d.type==="session"){
       var changed=d.id!==session.id,first=session.id===0;
@@ -983,12 +984,16 @@ function fitDock(){
 window.addEventListener("resize",fitDock);
 if(window.ResizeObserver)new ResizeObserver(fitDock).observe(dock);
 
-// Where a point is on the phone's screen, 0 to 1, leaving out the bars around the picture
+// Where a point is on the phone's screen, 0 to 1, leaving out the bars around the picture and
+// those inside it, when the stream has its own shape
+var phoneRatio=0;
 function spot(e,clamp){
   var el=mediaEl(),w=el.naturalWidth||el.videoWidth||el.width,h=el.naturalHeight||el.videoHeight||el.height;
   var r=el.getBoundingClientRect();
   if(!w||!h||!r.width||!r.height)return null;
   var k=Math.min(r.width/w,r.height/h),pw=w*k,ph=h*k;
+  // Anything less is only the stream's size being rounded
+  if(phoneRatio&&Math.abs(phoneRatio/(w/h)-1)>0.02){if(phoneRatio<w/h)pw=ph*phoneRatio;else ph=pw/phoneRatio;}
   var x=(e.clientX-r.left-(r.width-pw)/2)/pw,y=(e.clientY-r.top-(r.height-ph)/2)/ph;
   if(!clamp&&(x<0||x>1||y<0||y>1))return null;
   return {x:Math.max(0,Math.min(1,x)),y:Math.max(0,Math.min(1,y)),h:ph};

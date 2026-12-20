@@ -66,6 +66,12 @@
     <string name="frame_rate_label">ЧАСТОТА КАДРОВ</string>
     <string name="fps_value">%1$d к/с</string>
     <string name="resolution_label">РАЗРЕШЕНИЕ</string>
+    <string name="resolution_custom">Свой</string>
+    <string name="width">Ширина</string>
+    <string name="height">Высота</string>
+    <string name="resolution_custom_hint">Точный размер в пикселях для другого соотношения сторон. Остальное заполнят чёрные полосы.</string>
+    <string name="resolution_invalid">Ширина и высота должны быть от %1$d до %2$d</string>
+    <string name="fps_invalid">Частота кадров должна быть от 1 до %1$d</string>
     <string name="quality_label">КАЧЕСТВО JPEG</string>
     <string name="percent">%1$d %%</string>
     <string name="audio_label">ТРАНСЛИРОВАТЬ ЗВУК</string>

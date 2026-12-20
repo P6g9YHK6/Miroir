@@ -66,6 +66,12 @@
     <string name="frame_rate_label">BILDRATE</string>
     <string name="fps_value">%1$d fps</string>
     <string name="resolution_label">AUFLÖSUNG</string>
+    <string name="resolution_custom">Eigene</string>
+    <string name="width">Breite</string>
+    <string name="height">Höhe</string>
+    <string name="resolution_custom_hint">Genaue Größe in Pixeln, für ein anderes Seitenverhältnis. Schwarze Balken füllen den Rest.</string>
+    <string name="resolution_invalid">Breite und Höhe müssen zwischen %1$d und %2$d liegen</string>
+    <string name="fps_invalid">Die Bildrate muss zwischen 1 und %1$d liegen</string>
     <string name="quality_label">JPEG-QUALITÄT</string>
     <string name="percent">%1$d %%</string>
     <string name="audio_label">TON ÜBERTRAGEN</string>

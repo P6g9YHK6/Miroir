@@ -52,6 +52,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.zxing.BarcodeFormat;
@@ -81,6 +82,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int[] SAMPLE_RATES = {16000, 22050, 44100, 48000};
     private static final int[][] RESOLUTIONS = {{854, 480}, {1280, 720}, {1920, 1080}};
+    static final int MIN_SIZE = 144, MAX_SIZE = 3840, MAX_FPS = 120;
 
     /** Video/audio profiles. Auth and port are left alone on purpose. */
     private enum Preset {
@@ -98,7 +100,10 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private TextView tvStatus, tvUrl, tvUrlLabel, tvUrlHint, tvQuality, tvFpsLabel, tvPin, tvViewers;
+    private TextView tvStatus, tvUrl, tvUrlLabel, tvUrlHint, tvQuality, tvPin, tvViewers;
+    private EditText editFps, editWidth, editHeight;
+    private View     tvSizeHint;
+    private Button[] btnSizes;
     private Button   btnToggle, btnPause, btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60;
     private Button   btnPinRegen, btnBasicRegen, btnShare;
     private SeekBar      seekBarQuality;
@@ -113,7 +118,7 @@ public class MainActivity extends AppCompatActivity {
     private Button     btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding, spinnerAuthMode;
     private ImageButton btnIpDropdown;
-    private Spinner  spinnerResolution, spinnerVideoCodec, spinnerAudioCodec;
+    private Spinner  spinnerVideoCodec, spinnerAudioCodec;
     private TextView tvQualityLabel, tvVideoCodecHint;
     private ImageButton  btnQrCode;
     private ImageButton  btnTheme;
@@ -151,6 +156,7 @@ public class MainActivity extends AppCompatActivity {
     private int     selectedPort       = DEFAULT_PORT;
     private int     maxWidthPref     = 1280;
     private int     maxHeightPref    = 720;
+    private boolean exactSize        = false;
     private String  currentUrl         = "";
     private String  currentHost        = "";
     private boolean isResumed          = false;
@@ -322,10 +328,12 @@ public class MainActivity extends AppCompatActivity {
         selectedEncoding   = AudioFormat.ENCODING_PCM_16BIT;
         settings.putInt(Settings.KEY_MAX_WIDTH, maxWidthPref);
         settings.putInt(Settings.KEY_MAX_HEIGHT, maxHeightPref);
+        exactSize = false;
+        settings.putBoolean(Settings.KEY_EXACT_SIZE, false);
         settings.putInt(Settings.KEY_AUDIO_SAMPLE_RATE, selectedSampleRate);
         settings.putInt(Settings.KEY_AUDIO_CHANNELS, selectedChannels);
         settings.putInt(Settings.KEY_AUDIO_ENCODING, selectedEncoding);
-        spinnerResolution.setSelection(indexOfResolution(maxWidthPref, maxHeightPref, 1));
+        refreshSizeViews();
         spinnerSampleRate.setSelection(indexOf(SAMPLE_RATES, selectedSampleRate, 2));
         spinnerChannels.setSelection(1);
         spinnerEncoding.setSelection(0);
@@ -340,7 +348,11 @@ public class MainActivity extends AppCompatActivity {
         tvUrlLabel        = findViewById(R.id.tv_url_label);
         tvUrlHint         = findViewById(R.id.tv_url_hint);
         tvQuality         = findViewById(R.id.tv_quality);
-        tvFpsLabel        = findViewById(R.id.tv_fps_label);
+        editFps          = findViewById(R.id.edit_fps);
+        editWidth        = findViewById(R.id.edit_width);
+        editHeight       = findViewById(R.id.edit_height);
+        tvSizeHint       = findViewById(R.id.tv_size_hint);
+        btnSizes         = new Button[]{findViewById(R.id.btn_size_480), findViewById(R.id.btn_size_720), findViewById(R.id.btn_size_1080), findViewById(R.id.btn_size_custom)};
         btnToggle         = findViewById(R.id.btn_toggle);
         btnShare          = findViewById(R.id.btn_share);
         tvViewers         = findViewById(R.id.tv_viewers);
@@ -382,7 +394,6 @@ public class MainActivity extends AppCompatActivity {
         btnPresetGaming    = findViewById(R.id.btn_preset_gaming);
         btnPresetDashboard = findViewById(R.id.btn_preset_dashboard);
         btnPresetLowBW     = findViewById(R.id.btn_preset_low_bandwidth);
-        spinnerResolution  = findViewById(R.id.spinner_resolution);
         spinnerVideoCodec  = findViewById(R.id.spinner_video_codec);
         spinnerAudioCodec  = findViewById(R.id.spinner_audio_codec);
         tvQualityLabel     = findViewById(R.id.tv_quality_label);
@@ -459,23 +470,37 @@ public class MainActivity extends AppCompatActivity {
         for (Button b : new Button[]{btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60})
             b.setOnClickListener(click);
         setFps(settings.getInt(Settings.KEY_FPS, 24));
+        applyOnDone(editFps);
+        editFps.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) return;
+            int fps = number(editFps);
+            if (fps < 1 || fps > MAX_FPS) {
+                Toast.makeText(this, getString(R.string.fps_invalid, MAX_FPS), Toast.LENGTH_SHORT).show();
+                editFps.setText(String.valueOf(selectedFps));
+            } else if (fps != selectedFps) {
+                setFps(fps);
+            }
+        });
     }
 
     private void setFps(int fps) {
         selectedFps = fps;
         settings.putInt(Settings.KEY_FPS, fps);
         applyToStream();
-        tvFpsLabel.setText(getString(R.string.fps_value, fps));
+        setIfChanged(editFps, String.valueOf(fps));
         updateQualityLabel(seekBarQuality.getProgress());
         refreshSummaries();
-        int active   = themeColor(R.attr.appPrimary);
-        int inactive = themeColor(R.attr.appSurfaceAlt);
         int[] rates = {5, 10, 15, 24, 30, 60};
         Button[] buttons = {btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60};
         for (int i = 0; i < rates.length; i++) {
-            buttons[i].setBackgroundColor(rates[i] == fps ? active : inactive);
-            buttons[i].setTextColor(themeColor(rates[i] == fps ? R.attr.appOnPrimary : R.attr.appText));
+            highlight(buttons[i], rates[i] == fps);
         }
+    }
+
+    private void highlight(Button choice, boolean picked) {
+        choice.setBackgroundColor(themeColor(picked ? R.attr.appPrimary : R.attr.appSurfaceAlt));
+        choice.setTextColor(themeColor(picked ? R.attr.appOnPrimary : R.attr.appText));
+        choice.setSelected(picked);
     }
 
     private void setupAudio() {
@@ -1022,31 +1047,71 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupResolution() {
-        String[] resLabels = new String[RESOLUTIONS.length];
-        for (int i = 0; i < RESOLUTIONS.length; i++) {
-            resLabels[i] = getString(R.string.resolution_value, RESOLUTIONS[i][0], RESOLUTIONS[i][1]);
-        }
-        ArrayAdapter<String> resAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, resLabels);
-        resAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerResolution.setAdapter(resAdapter);
-
         maxWidthPref  = settings.getInt(Settings.KEY_MAX_WIDTH, 1280);
         maxHeightPref = settings.getInt(Settings.KEY_MAX_HEIGHT, 720);
-        spinnerResolution.setSelection(indexOfResolution(maxWidthPref, maxHeightPref, 1));
-
-        spinnerResolution.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                maxWidthPref  = RESOLUTIONS[pos][0];
-                maxHeightPref = RESOLUTIONS[pos][1];
-                settings.putInt(Settings.KEY_MAX_WIDTH, maxWidthPref);
-                settings.putInt(Settings.KEY_MAX_HEIGHT, maxHeightPref);
-                applyToStream();
-                updateQualityLabel(seekBarQuality.getProgress());
-                refreshSummaries();
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
+        exactSize     = settings.getBoolean(Settings.KEY_EXACT_SIZE, false);
+        for (int i = 0; i < RESOLUTIONS.length; i++) {
+            int[] size = RESOLUTIONS[i];
+            btnSizes[i].setText(getString(R.string.height_p, size[1]));
+            btnSizes[i].setOnClickListener(v -> setSize(size[0], size[1], false));
+        }
+        btnSizes[RESOLUTIONS.length].setOnClickListener(v -> {
+            setSize(maxWidthPref, maxHeightPref, true);
+            editWidth.requestFocus();
+            editWidth.selectAll();
+            WindowCompat.getInsetsController(getWindow(), editWidth).show(WindowInsetsCompat.Type.ime());
         });
+        for (EditText field : new EditText[]{editWidth, editHeight}) {
+            // Going from one to the other isn't done yet
+            field.setOnFocusChangeListener((v, hasFocus) -> v.post(() -> {
+                if (!editWidth.hasFocus() && !editHeight.hasFocus()) applyTypedSize();
+            }));
+        }
+        applyOnDone(editHeight);
+        refreshSizeViews();
+    }
+
+    /** {@code exact} streams that very size; otherwise the phone's own shape is fitted within it. */
+    private void setSize(int w, int h, boolean exact) {
+        // Encoders only take even sizes
+        maxWidthPref  = w & ~1;
+        maxHeightPref = h & ~1;
+        exactSize     = exact;
+        settings.putInt(Settings.KEY_MAX_WIDTH, maxWidthPref);
+        settings.putInt(Settings.KEY_MAX_HEIGHT, maxHeightPref);
+        settings.putBoolean(Settings.KEY_EXACT_SIZE, exactSize);
+        refreshSizeViews();
+        applyToStream();
+        updateQualityLabel(seekBarQuality.getProgress());
+        refreshSummaries();
+    }
+
+    private void refreshSizeViews() {
+        tvSizeHint.setVisibility(exactSize ? View.VISIBLE : View.GONE);
+        int picked = exactSize ? RESOLUTIONS.length : indexOfResolution(maxWidthPref, maxHeightPref, 1);
+        for (int i = 0; i < btnSizes.length; i++) highlight(btnSizes[i], i == picked);
+        setIfChanged(editWidth, String.valueOf(maxWidthPref));
+        setIfChanged(editHeight, String.valueOf(maxHeightPref));
+    }
+
+    private void applyTypedSize() {
+        if (isDestroyed()) return;
+        int w = number(editWidth), h = number(editHeight);
+        if (w < MIN_SIZE || w > MAX_SIZE || h < MIN_SIZE || h > MAX_SIZE) {
+            Toast.makeText(this, getString(R.string.resolution_invalid, MIN_SIZE, MAX_SIZE), Toast.LENGTH_SHORT).show();
+            refreshSizeViews();
+            return;
+        }
+        if (w != maxWidthPref || h != maxHeightPref) setSize(w, h, true);
+    }
+
+    /** What's typed in a number field, or -1. */
+    private static int number(EditText field) {
+        try {
+            return Integer.parseInt(field.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     private static final String[] VIDEO_CODECS = {MiroirService.CODEC_MJPEG, MiroirService.CODEC_H264};
@@ -1357,7 +1422,8 @@ public class MainActivity extends AppCompatActivity {
     /** The current choices, shown beside each section's title so it can stay folded. */
     private void refreshSummaries() {
         layout.setSummary(AdaptiveLayout.PICTURE, getString(R.string.summary_pair,
-            getString(R.string.height_p, maxHeightPref), getString(R.string.fps_value, selectedFps)));
+            exactSize ? getString(R.string.size_value, maxWidthPref, maxHeightPref)
+                : getString(R.string.height_p, maxHeightPref), getString(R.string.fps_value, selectedFps)));
         layout.setSummary(AdaptiveLayout.SOUND, getString(!audioEnabled ? R.string.sound_off
             : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm));
         String auth = getResources().getStringArray(R.array.auth_mode_labels)[authModeToIndex(authMode)];
@@ -1499,6 +1565,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_AUDIO_ENC, selectedEncoding);
         svc.putExtra(MiroirService.EXTRA_MAX_WIDTH, maxWidthPref);
         svc.putExtra(MiroirService.EXTRA_MAX_HEIGHT, maxHeightPref);
+        svc.putExtra(MiroirService.EXTRA_EXACT_SIZE, exactSize);
         svc.putExtra(MiroirService.EXTRA_AUTH_MODE, authMode.name());
         svc.putExtra(MiroirService.EXTRA_PIN, currentPin);
         svc.putExtra(MiroirService.EXTRA_BASIC_USER, basicUser);

@@ -104,7 +104,7 @@ public class MainActivityBindingTest {
             for (int id : new int[]{R.id.btn_fps_60, R.id.switch_audio, R.id.switch_https, R.id.btn_cert_import,
                     R.id.switch_keep_awake, R.id.switch_mdns, R.id.spinner_sample_rate, R.id.spinner_channels,
                     R.id.spinner_encoding, R.id.edit_port, R.id.switch_auto_restart, R.id.spinner_auth_mode,
-                    R.id.spinner_resolution, R.id.spinner_video_codec, R.id.spinner_audio_codec, R.id.btn_pin_regen,
+                    R.id.btn_size_custom, R.id.edit_width, R.id.edit_fps, R.id.spinner_video_codec, R.id.spinner_audio_codec, R.id.btn_pin_regen,
                     R.id.btn_basic_regen, R.id.edit_basic_user, R.id.edit_basic_pass, R.id.btn_preset_gaming}) {
                 assertTrue(activity.getResources().getResourceEntryName(id), activity.findViewById(id).isEnabled());
             }
@@ -125,5 +125,44 @@ public class MainActivityBindingTest {
             active.set(null, false);
             controller.pause().stop().destroy();
         }
+    }
+
+    /** The usual sizes and frame rates are one tap away, and any other can be typed. */
+    @Test
+    public void sizeAndFrameRateCanBePickedOrTyped() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = controller.get();
+        Settings saved = new Settings(a);
+        android.widget.EditText w = a.findViewById(R.id.edit_width), h = a.findViewById(R.id.edit_height),
+            fps = a.findViewById(R.id.edit_fps);
+
+        a.findViewById(R.id.btn_size_1080).performClick();
+        assertEquals("1920", w.getText().toString());
+        assertEquals(false, saved.getBoolean(Settings.KEY_EXACT_SIZE, true));
+
+        type(w, "1000");
+        type(h, "801");
+        assertEquals(1000, saved.getInt(Settings.KEY_MAX_WIDTH, 0));
+        assertEquals("odd sizes can't be encoded", 800, saved.getInt(Settings.KEY_MAX_HEIGHT, 0));
+        assertEquals(true, saved.getBoolean(Settings.KEY_EXACT_SIZE, false));
+        assertTrue(a.findViewById(R.id.btn_size_custom).isSelected());
+
+        type(w, "20");
+        assertEquals("an impossible size is put back", "1000", w.getText().toString());
+
+        type(fps, "48");
+        assertEquals(48, saved.getInt(Settings.KEY_FPS, 0));
+        type(fps, "");
+        assertEquals("48", fps.getText().toString());
+        a.findViewById(R.id.btn_fps_30).performClick();
+        assertEquals("30", fps.getText().toString());
+        controller.pause().stop().destroy();
+    }
+
+    private static void type(android.widget.EditText field, String text) {
+        field.requestFocus();
+        field.setText(text);
+        field.clearFocus();
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
     }
 }

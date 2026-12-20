@@ -66,6 +66,12 @@
     <string name="frame_rate_label">FOTOGRAMAS POR SEGUNDO</string>
     <string name="fps_value">%1$d fps</string>
     <string name="resolution_label">RESOLUCIÓN</string>
+    <string name="resolution_custom">Otro</string>
+    <string name="width">Ancho</string>
+    <string name="height">Alto</string>
+    <string name="resolution_custom_hint">Tamaño exacto en píxeles, para otra relación de aspecto. El resto se rellena con franjas negras.</string>
+    <string name="resolution_invalid">El ancho y el alto deben estar entre %1$d y %2$d</string>
+    <string name="fps_invalid">La frecuencia de imágenes debe estar entre 1 y %1$d</string>
     <string name="quality_label">CALIDAD JPEG</string>
     <string name="percent">%1$d %%</string>
     <string name="audio_label">TRANSMITIR AUDIO</string>
