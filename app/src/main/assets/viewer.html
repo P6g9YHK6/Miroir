@@ -341,7 +341,7 @@ function ping(){
   var to=setTimeout(function(){if(ac)ac.abort();},8000);
   fetch(url,{cache:"no-store",signal:ac?ac.signal:undefined}).then(function(r){
     // The PIN changed or was turned on: the address now leads to the page that asks for it
-    if(r.status===403)location.reload();
+    if(r.status===403||r.status===401)location.reload();
     if(!r.ok)throw new Error(r.status);
     var rtt=performance.now()-t0,e=performance.getEntriesByName(url).pop();
     if(e&&e.requestStart>0&&e.responseStart>=e.requestStart)rtt=e.responseStart-e.requestStart;
@@ -561,20 +561,34 @@ function sse(){
     if(d.type==="error"&&d.error){handleErr(d.error);return;}
     if(d.type==="pause"){setPaused(d.on);return;}
     if(d.type==="control"){ctlOffered(d.on,d.why);return;}
+    if(d.type==="moved"){moved(d);return;}
     if(d.w&&d.h){$("res").textContent=d.w+" × "+d.h;}
     if(d.type==="session"){
       var changed=d.id!==session.id,first=session.id===0;
-      var codecChanged=d.video!==session.video||d.audio!==session.audio;
+      var videoChanged=first||changed||d.video!==session.video,audioChanged=videoChanged||d.audio!==session.audio;
       session={id:d.id,video:d.video||"mjpeg",audio:d.audio||"pcm"};
-      if(first||changed||codecChanged){
+      if(videoChanged){
         if(!first)showVeil("connecting","Miroir",t("restarted"));
         clearTimeout(vTimer);vTimer=null;vRetry=0;
         setTimeout(connectVideo,first?0:300);
-        if(soundWanted){stopSound();aRetry=0;setTimeout(startSound,first?0:500);}
+      }
+      if(audioChanged){
+        // Sound was off in the app, not muted here: it comes back with the app's setting
+        if(soundOffInApp&&session.audio!=="none"){soundWanted=true;setSoundButton("on");}
+        if(soundWanted){stopSound();aRetry=0;clearTimeout(aTimer);aTimer=setTimeout(startSound,first?0:500);}
       }
     }
   };
   es.onerror=function(){es.close();if(!sseTimer)sseTimer=setTimeout(sse,3000);};
+}
+// The port, HTTPS or the certificate changed in the app. Behind a proxy or a forwarded port the
+// address here isn't the phone's own, so there the page just reconnects.
+function moved(d){
+  var port=location.port||(location.protocol==="https:"?"443":"80");
+  if(port!==String(d.from))return;
+  showVeil("connecting","Miroir",t("restarted"));
+  var to=(d.https?"https://":"http://")+location.hostname+":"+d.port+location.pathname+location.search;
+  setTimeout(function(){location.replace(to);},900);
 }
 sse();
 // Without the event stream (a proxy that buffers it, say) there's no session to wait for
@@ -593,7 +607,7 @@ function setPaused(on){
 }
 
 /* ---------- Sound ---------- */
-var soundWanted=true,soundActive=false,aRetry=0,aTimer=null,actx=null,analyser=null,levelRaf=0,pcmReader=null,opusPipe=null;
+var soundWanted=true,soundOffInApp=false,soundActive=false,aRetry=0,aTimer=null,actx=null,analyser=null,levelRaf=0,pcmReader=null,opusPipe=null;
 var btnSound=$("btn-sound");
 function latency(){return parseFloat($("sel-lat").value);}
 function setSoundButton(state){
@@ -624,6 +638,7 @@ function newContext(){
 
 function startSound(){
   if(!soundWanted||soundActive)return;
+  soundOffInApp=false;
   if(session.audio==="none"){noSound(t("sound_off_in_app"));return;}
   var opusType='audio/webm; codecs="opus"';
   if(session.audio==="opus"&&MS&&MS.isTypeSupported(opusType))startOpus(opusType);
@@ -684,7 +699,7 @@ async function startPcm(){
     stopSound();if(soundWanted)retrySound();
   }
 }
-function noSound(msg){stopSound();soundWanted=false;setSoundButton("none");toast(msg,"warn");}
+function noSound(msg){stopSound();soundOffInApp=soundWanted;soundWanted=false;setSoundButton("none");toast(msg,"warn");}
 function retrySound(){stopSound();var d=Math.min(8000,500*Math.pow(2,aRetry));aRetry++;clearTimeout(aTimer);aTimer=setTimeout(function(){if(soundWanted)startSound();},d);}
 function stopSound(){
   soundActive=false;cancelAnimationFrame(levelRaf);

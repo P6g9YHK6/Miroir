@@ -11,7 +11,9 @@ import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -84,6 +86,41 @@ public class MainActivityBindingTest {
             active.set(null, true);
             controller.resume();
             assertEquals(controller.get().getString(R.string.status_live), status.getText().toString());
+        } finally {
+            active.set(null, false);
+            controller.pause().stop().destroy();
+        }
+    }
+
+    /** Every setting stays usable during a stream, and one changed goes to the service. */
+    @Test
+    public void settingsCanChangeDuringAStream() throws Exception {
+        java.lang.reflect.Field active = MiroirService.class.getDeclaredField("streamActive");
+        active.setAccessible(true);
+        active.set(null, true);
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        try {
+            MainActivity activity = controller.get();
+            for (int id : new int[]{R.id.btn_fps_60, R.id.switch_audio, R.id.switch_https, R.id.btn_cert_import,
+                    R.id.switch_keep_awake, R.id.switch_mdns, R.id.spinner_sample_rate, R.id.spinner_channels,
+                    R.id.spinner_encoding, R.id.edit_port, R.id.switch_auto_restart, R.id.spinner_auth_mode,
+                    R.id.spinner_resolution, R.id.spinner_video_codec, R.id.spinner_audio_codec, R.id.btn_pin_regen,
+                    R.id.btn_basic_regen, R.id.edit_basic_user, R.id.edit_basic_pass, R.id.btn_preset_gaming}) {
+                assertTrue(activity.getResources().getResourceEntryName(id), activity.findViewById(id).isEnabled());
+            }
+            org.robolectric.shadows.ShadowApplication app =
+                org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication());
+            while (app.getNextStartedService() != null) { }
+
+            activity.findViewById(R.id.btn_fps_60).performClick();
+            activity.findViewById(R.id.btn_fps_15).performClick();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(java.time.Duration.ofMillis(500));
+            android.content.Intent sent = app.getNextStartedService();
+            assertNotNull("the stream wasn't told", sent);
+            assertEquals(MiroirService.ACTION_SETTINGS, sent.getAction());
+            assertEquals(15, sent.getIntExtra(MiroirService.EXTRA_FPS, 0));
+            assertNull("two quick changes count as one", app.getNextStartedService());
         } finally {
             active.set(null, false);
             controller.pause().stop().destroy();

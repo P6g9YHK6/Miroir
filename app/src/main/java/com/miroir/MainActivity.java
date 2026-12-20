@@ -152,6 +152,7 @@ public class MainActivity extends AppCompatActivity {
     private int     maxWidthPref     = 1280;
     private int     maxHeightPref    = 720;
     private String  currentUrl         = "";
+    private String  currentHost        = "";
     private boolean isResumed          = false;
     private boolean pendingAutoRestart = false;
 
@@ -165,6 +166,10 @@ public class MainActivity extends AppCompatActivity {
         public void onReceive(Context context, Intent intent) {
             if (MiroirService.ACTION_PAUSE_CHANGED.equals(intent.getAction())) {
                 if (isStreaming) refreshPauseButton();
+                return;
+            }
+            if (MiroirService.ACTION_ADDRESS_KEPT.equals(intent.getAction())) {
+                if (isStreaming) showKeptAddress();
                 return;
             }
             if (MiroirService.ACTION_VIEWERS_CHANGED.equals(intent.getAction())) {
@@ -211,7 +216,9 @@ public class MainActivity extends AppCompatActivity {
             if (!granted) {
                 Toast.makeText(this, R.string.audio_denied, Toast.LENGTH_SHORT).show();
             }
-            launchCapturePermission();
+            if (!isStreaming) launchCapturePermission();
+            else if (granted) applyToStream();
+            else switchAudio.setChecked(false);
         });
 
     @Override
@@ -242,6 +249,7 @@ public class MainActivity extends AppCompatActivity {
         IntentFilter serviceEvents = new IntentFilter(MiroirService.ACTION_STOPPED);
         serviceEvents.addAction(MiroirService.ACTION_PAUSE_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_VIEWERS_CHANGED);
+        serviceEvents.addAction(MiroirService.ACTION_ADDRESS_KEPT);
         serviceEvents.addAction(MiroirService.ACTION_CONTROL_CHANGED);
         ContextCompat.registerReceiver(this, stoppedReceiver, serviceEvents, ContextCompat.RECEIVER_NOT_EXPORTED);
 
@@ -317,13 +325,11 @@ public class MainActivity extends AppCompatActivity {
         settings.putInt(Settings.KEY_AUDIO_SAMPLE_RATE, selectedSampleRate);
         settings.putInt(Settings.KEY_AUDIO_CHANNELS, selectedChannels);
         settings.putInt(Settings.KEY_AUDIO_ENCODING, selectedEncoding);
-        MiroirService.setAudioSampleRate(selectedSampleRate);
-        MiroirService.setAudioChannels(selectedChannels);
-        MiroirService.setAudioEncoding(selectedEncoding);
         spinnerResolution.setSelection(indexOfResolution(maxWidthPref, maxHeightPref, 1));
         spinnerSampleRate.setSelection(indexOf(SAMPLE_RATES, selectedSampleRate, 2));
         spinnerChannels.setSelection(1);
         spinnerEncoding.setSelection(0);
+        applyToStream();
         updateQualityLabel(seekBarQuality.getProgress());
         refreshSummaries();
     }
@@ -433,8 +439,8 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onProgressChanged(SeekBar s, int p, boolean f) {
                 int clamped = Math.max(10, p);
                 updateQualityLabel(clamped);
-                MiroirService.setJpegQuality(clamped);
                 settings.putInt(Settings.KEY_QUALITY, clamped);
+                applyToStream();
             }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}
@@ -457,8 +463,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void setFps(int fps) {
         selectedFps = fps;
-        MiroirService.setTargetFps(fps);
         settings.putInt(Settings.KEY_FPS, fps);
+        applyToStream();
         tvFpsLabel.setText(getString(R.string.fps_value, fps));
         updateQualityLabel(seekBarQuality.getProgress());
         refreshSummaries();
@@ -475,10 +481,14 @@ public class MainActivity extends AppCompatActivity {
     private void setupAudio() {
         audioEnabled = settings.getBoolean(Settings.KEY_AUDIO_ENABLED, true);
         switchAudio.setChecked(audioEnabled);
-        MiroirService.setAudioEnabled(audioEnabled);
         switchAudio.setOnCheckedChangeListener((btn, checked) -> {
             audioEnabled = checked;
-            MiroirService.setAudioEnabled(checked);
+            // Otherwise asked for when a stream starts
+            if (checked && isStreaming && !canRecordAudio()) {
+                audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO);
+            } else {
+                applyToStream();
+            }
             settings.putBoolean(Settings.KEY_AUDIO_ENABLED, checked);
             refreshSummaries();
         });
@@ -489,10 +499,12 @@ public class MainActivity extends AppCompatActivity {
         // to carry it over silently
         httpsEnabled = false;
         switchHttps.setChecked(false);
-        MiroirService.setHttpsEnabled(false);
         switchHttps.setOnCheckedChangeListener((btn, checked) -> {
+            boolean changed = httpsEnabled != checked;
             httpsEnabled = checked;
-            MiroirService.setHttpsEnabled(checked);
+            // An imported certificate brings its own host names
+            if (changed && isStreaming) currentHost = defaultHost();
+            applyToStream();
             layoutCert.setVisibility(checked ? View.VISIBLE : View.GONE);
             refreshSummaries();
             refreshControlViews();
@@ -504,7 +516,7 @@ public class MainActivity extends AppCompatActivity {
         btnCertRemove.setOnClickListener(v -> new AlertDialog.Builder(this)
             .setTitle(R.string.cert_remove_title)
             .setMessage(R.string.cert_remove_message)
-            .setPositiveButton(R.string.remove, (d, w) -> { UserCertificate.remove(this); refreshCertViews(); })
+            .setPositiveButton(R.string.remove, (d, w) -> { UserCertificate.remove(this); refreshCertViews(); applyToStream(); })
             .setNegativeButton(android.R.string.cancel, null)
             .show());
         refreshCertViews();
@@ -551,6 +563,7 @@ public class MainActivity extends AppCompatActivity {
                 } else {
                     Toast.makeText(this, getString(R.string.cert_imported, result.subject), Toast.LENGTH_SHORT).show();
                     refreshCertViews();
+                    applyToStream();
                 }
             });
         }, "CertImport").start();
@@ -601,7 +614,9 @@ public class MainActivity extends AppCompatActivity {
         switchKeepAwake.setChecked(keepAwake);
         switchKeepAwake.setOnCheckedChangeListener((btn, checked) -> {
             keepAwake = checked;
+            refreshKeepScreenOn();
             settings.putBoolean(Settings.KEY_KEEP_AWAKE, checked);
+            applyToStream();
         });
     }
 
@@ -611,6 +626,7 @@ public class MainActivity extends AppCompatActivity {
         switchMdns.setOnCheckedChangeListener((btn, checked) -> {
             mdnsEnabled = checked;
             settings.putBoolean(Settings.KEY_MDNS, checked);
+            applyToStream();
         });
     }
 
@@ -814,6 +830,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateUrlDisplay(String ip) {
+        currentHost = ip;
         currentUrl = buildUrl(ip);
         tvUrl.setText(currentUrl);
         tvUrl.setVisibility(View.VISIBLE);
@@ -947,12 +964,11 @@ public class MainActivity extends AppCompatActivity {
         spinnerSampleRate.setAdapter(srAdapter);
         selectedSampleRate = settings.getInt(Settings.KEY_AUDIO_SAMPLE_RATE, 44100);
         spinnerSampleRate.setSelection(indexOf(srValues, selectedSampleRate, 2));
-        MiroirService.setAudioSampleRate(selectedSampleRate);
         spinnerSampleRate.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
                 selectedSampleRate = srValues[pos];
-                MiroirService.setAudioSampleRate(selectedSampleRate);
                 settings.putInt(Settings.KEY_AUDIO_SAMPLE_RATE, selectedSampleRate);
+                applyToStream();
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}
         });
@@ -966,12 +982,11 @@ public class MainActivity extends AppCompatActivity {
         spinnerChannels.setAdapter(chAdapter);
         selectedChannels = settings.getInt(Settings.KEY_AUDIO_CHANNELS, 2);
         spinnerChannels.setSelection(indexOf(chValues, selectedChannels, 1));
-        MiroirService.setAudioChannels(selectedChannels);
         spinnerChannels.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
                 selectedChannels = chValues[pos];
-                MiroirService.setAudioChannels(selectedChannels);
                 settings.putInt(Settings.KEY_AUDIO_CHANNELS, selectedChannels);
+                applyToStream();
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}
         });
@@ -989,12 +1004,11 @@ public class MainActivity extends AppCompatActivity {
         spinnerEncoding.setAdapter(encAdapter);
         selectedEncoding = settings.getInt(Settings.KEY_AUDIO_ENCODING, AudioFormat.ENCODING_PCM_16BIT);
         spinnerEncoding.setSelection(indexOf(encValues, selectedEncoding, 0));
-        MiroirService.setAudioEncoding(selectedEncoding);
         spinnerEncoding.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
                 selectedEncoding = encValues[pos];
-                MiroirService.setAudioEncoding(selectedEncoding);
                 settings.putInt(Settings.KEY_AUDIO_ENCODING, selectedEncoding);
+                applyToStream();
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}
         });
@@ -1027,6 +1041,7 @@ public class MainActivity extends AppCompatActivity {
                 maxHeightPref = RESOLUTIONS[pos][1];
                 settings.putInt(Settings.KEY_MAX_WIDTH, maxWidthPref);
                 settings.putInt(Settings.KEY_MAX_HEIGHT, maxHeightPref);
+                applyToStream();
                 updateQualityLabel(seekBarQuality.getProgress());
                 refreshSummaries();
             }
@@ -1043,10 +1058,12 @@ public class MainActivity extends AppCompatActivity {
         bindCodecSpinner(spinnerVideoCodec, R.array.video_codec_labels, VIDEO_CODECS, videoCodec, picked -> {
             videoCodec = picked;
             settings.putString(Settings.KEY_VIDEO_CODEC, picked);
+            applyToStream();
         });
         bindCodecSpinner(spinnerAudioCodec, R.array.audio_codec_labels, AUDIO_CODECS, audioCodec, picked -> {
             audioCodec = picked;
             settings.putString(Settings.KEY_AUDIO_CODEC, picked);
+            applyToStream();
         });
         refreshCodecViews();
     }
@@ -1074,7 +1091,7 @@ public class MainActivity extends AppCompatActivity {
         boolean h264 = MiroirService.CODEC_H264.equals(videoCodec);
         tvVideoCodecHint.setText(h264 ? R.string.video_codec_hint_h264 : R.string.video_codec_hint_mjpeg);
         updateQualityLabel(seekBarQuality.getProgress());
-        boolean pcmOptions = !isStreaming && !MiroirService.CODEC_OPUS.equals(audioCodec);
+        boolean pcmOptions = !MiroirService.CODEC_OPUS.equals(audioCodec);
         spinnerSampleRate.setEnabled(pcmOptions);
         spinnerEncoding.setEnabled(pcmOptions);
         refreshSummaries();
@@ -1105,11 +1122,13 @@ public class MainActivity extends AppCompatActivity {
         editPort.setOnFocusChangeListener((v, hasFocus) -> {
             if (!hasFocus) validateAndApplyPort();
         });
-        editPort.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                validateAndApplyPort();
-                editPort.clearFocus();
-            }
+        applyOnDone(editPort);
+    }
+
+    /** Fields are saved when they lose focus, which Done alone doesn't do. */
+    private static void applyOnDone(EditText field) {
+        field.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) field.clearFocus();
             return false;
         });
     }
@@ -1147,6 +1166,7 @@ public class MainActivity extends AppCompatActivity {
                 boolean changed = authMode != indexToAuthMode(pos);
                 authMode = indexToAuthMode(pos);
                 settings.putString(Settings.KEY_AUTH_MODE, authMode.name());
+                applyToStream();
                 refreshAuthViews();
                 if (changed && authMode == MiroirService.AuthMode.NONE
                         && controlRights == ControlSession.Rights.UNLIMITED) confirmOpenControl();
@@ -1162,22 +1182,28 @@ public class MainActivity extends AppCompatActivity {
             currentPin = generatePin();
             settings.putString(Settings.KEY_PIN, currentPin);
             refreshAuthViews();
+            applyToStream();
         });
         btnBasicRegen.setOnClickListener(v -> {
             basicPass = generatePassword();
             settings.putString(Settings.KEY_BASIC_PASS, basicPass);
             refreshAuthViews();
+            applyToStream();
         });
+        applyOnDone(editBasicUser);
+        applyOnDone(editBasicPass);
         editBasicUser.setOnFocusChangeListener((v, hasFocus) -> {
             if (!hasFocus) {
                 basicUser = editBasicUser.getText().toString();
                 settings.putString(Settings.KEY_BASIC_USER, basicUser);
+                applyToStream();
             }
         });
         editBasicPass.setOnFocusChangeListener((v, hasFocus) -> {
             if (!hasFocus) {
                 basicPass = editBasicPass.getText().toString();
                 settings.putString(Settings.KEY_BASIC_PASS, basicPass);
+                applyToStream();
             }
         });
     }
@@ -1389,6 +1415,7 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 selectedPort = port;
                 settings.putInt(Settings.KEY_PORT, selectedPort);
+                applyToStream();
                 refreshSummaries();
             }
         } catch (NumberFormatException e) {
@@ -1419,14 +1446,22 @@ public class MainActivity extends AppCompatActivity {
     private void requestCapturePermission() {
         validateAndApplyPort();
         // Tapping Start doesn't remove focus, so save a field that's still being edited
-        View focused = getCurrentFocus();
-        if (focused instanceof EditText) focused.clearFocus();
-        if (audioEnabled && ActivityCompat.checkSelfPermission(this,
-                android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+        saveFocusedField();
+        if (audioEnabled && !canRecordAudio()) {
             audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO);
         } else {
             launchCapturePermission();
         }
+    }
+
+    private void saveFocusedField() {
+        View focused = getCurrentFocus();
+        if (focused instanceof EditText) focused.clearFocus();
+    }
+
+    private boolean canRecordAudio() {
+        return ActivityCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO)
+            == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 
     private void launchCapturePermission() {
@@ -1440,6 +1475,15 @@ public class MainActivity extends AppCompatActivity {
         svc.setAction(MiroirService.ACTION_START);
         svc.putExtra(MiroirService.EXTRA_RESULT_CODE, resultCode);
         svc.putExtra(MiroirService.EXTRA_DATA, data);
+        putSettings(svc);
+        svc.putExtra(MiroirService.EXTRA_CONTROL, controlRights.name());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
+        else startService(svc);
+        isStreaming = true;
+        updateStatusRunning();
+    }
+
+    private void putSettings(Intent svc) {
         svc.putExtra(MiroirService.EXTRA_PORT, selectedPort);
         svc.putExtra(MiroirService.EXTRA_QUALITY, seekBarQuality.getProgress());
         svc.putExtra(MiroirService.EXTRA_FPS, selectedFps);
@@ -1457,13 +1501,37 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_MAX_HEIGHT, maxHeightPref);
         svc.putExtra(MiroirService.EXTRA_AUTH_MODE, authMode.name());
         svc.putExtra(MiroirService.EXTRA_PIN, currentPin);
-        svc.putExtra(MiroirService.EXTRA_CONTROL, controlRights.name());
         svc.putExtra(MiroirService.EXTRA_BASIC_USER, basicUser);
         svc.putExtra(MiroirService.EXTRA_BASIC_PASS, basicPass);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
-        else startService(svc);
-        isStreaming = true;
-        updateStatusRunning();
+    }
+
+    private final Runnable sendSettings = () -> {
+        if (!isStreaming) return;
+        Intent svc = new Intent(this, MiroirService.class).setAction(MiroirService.ACTION_SETTINGS);
+        putSettings(svc);
+        startService(svc);
+    };
+
+    /**
+     * Passes the settings on to a running stream, which works out what changed. A moment later, so
+     * a preset or a dragged slider counts as one change.
+     */
+    private void applyToStream() {
+        if (!isStreaming) return;
+        tvStatus.removeCallbacks(sendSettings);
+        tvStatus.postDelayed(sendSettings, 250);
+        updateUrlDisplay(currentHost);
+    }
+
+    /** The stream couldn't take the new port or HTTPS: show the ones it still has. */
+    private void showKeptAddress() {
+        selectedPort = MiroirService.port();
+        settings.putInt(Settings.KEY_PORT, selectedPort);
+        editPort.setText(String.valueOf(selectedPort));
+        httpsEnabled = MiroirService.isHttpsEnabled();
+        switchHttps.setChecked(httpsEnabled);
+        refreshSummaries();
+        updateUrlDisplay(currentHost);
     }
 
     private void stopStreaming() {
@@ -1483,10 +1551,7 @@ public class MainActivity extends AppCompatActivity {
         refreshPauseButton();
         refreshViewers();
         updateUrlDisplay(defaultHost());
-        setOptionsEnabled(false);
-        if (keepAwake) {
-            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        }
+        refreshKeepScreenOn();
     }
 
     private void updateStatusStopped() {
@@ -1503,8 +1568,7 @@ public class MainActivity extends AppCompatActivity {
         tvViewers.setVisibility(View.GONE);
         currentUrl = "";
         refreshUrlViews();
-        setOptionsEnabled(true);
-        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        refreshKeepScreenOn();
     }
 
     private void refreshPauseButton() {
@@ -1514,31 +1578,9 @@ public class MainActivity extends AppCompatActivity {
         tvStatus.setTextColor(themeColor(paused ? R.attr.appTextMuted : R.attr.appGood));
     }
 
-    private void setOptionsEnabled(boolean on) {
-        for (Button b : new Button[]{btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60})
-            b.setEnabled(on);
-        switchAudio.setEnabled(on);
-        switchHttps.setEnabled(on);
-        btnCertImport.setEnabled(on);
-        btnCertRemove.setEnabled(on);
-        switchKeepAwake.setEnabled(on);
-        switchMdns.setEnabled(on);
-        spinnerSampleRate.setEnabled(on);
-        spinnerChannels.setEnabled(on);
-        spinnerEncoding.setEnabled(on);
-        editPort.setEnabled(on);
-        switchAutoRestart.setEnabled(on);
-        spinnerAuthMode.setEnabled(on);
-        spinnerResolution.setEnabled(on);
-        spinnerVideoCodec.setEnabled(on);
-        spinnerAudioCodec.setEnabled(on);
-        btnPinRegen.setEnabled(on);
-        btnBasicRegen.setEnabled(on);
-        for (Button b : new Button[]{btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW})
-            b.setEnabled(on);
-        editBasicUser.setEnabled(on);
-        editBasicPass.setEnabled(on);
-        refreshCodecViews();
+    private void refreshKeepScreenOn() {
+        int flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        if (isStreaming && keepAwake) getWindow().addFlags(flag); else getWindow().clearFlags(flag);
     }
 
     private void showErrorDialog(ErrorReporter.AppError error) {
@@ -1593,6 +1635,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         isResumed = false;
+        if (isStreaming) saveFocusedField();
         if (controlDialog != null) { controlDialog.dismiss(); controlDialog = null; }
     }
 

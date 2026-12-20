@@ -310,6 +310,42 @@ sleep 1
 [ "$(pause_state)" = false ] || fail "resume button didn't resume the stream"
 pass "and resumes"
 
+# Settings changed during the stream, sent the way the app sends them
+change() {
+    adb shell run-as "$PKG" am startservice --user 0 -n "$PKG/com.miroir.MiroirService" \
+        -a com.miroir.ACTION_SETTINGS --ei EXTRA_PORT $PORT --es EXTRA_PIN 123456 "$@" >/dev/null
+}
+# Waits up to 10s for the event stream to contain $1
+wait_event() {
+    for _ in $(seq 1 10); do
+        # Not a pipe: curl always ends by timing out here, which would count as a failure
+        curl -s -N -m 1 "$BASE/events" > "$TMP/wait.txt" || true
+        grep -q "$1" "$TMP/wait.txt" && return 0
+        sleep .5
+    done
+    return 1
+}
+change --ei EXTRA_MAX_WIDTH 640 --ei EXTRA_MAX_HEIGHT 360
+wait_event '"w":360,"h":640\|"w":[0-9]*,"h":640' || fail "the resolution didn't change during the stream"
+change --es EXTRA_VIDEO_CODEC h264
+if wait_event '"video":"h264"'; then
+    code=$(curl -s -m 4 -o /dev/null -w '%{http_code}' "$BASE/video.mp4") || true
+    [ "$code" = 200 ] || fail "/video.mp4 returned $code after switching to H.264"
+fi
+change --es EXTRA_VIDEO_CODEC mjpeg
+wait_event '"video":"mjpeg"' || fail "the codec didn't change back during the stream"
+curl -s -m 3 "$BASE/stream" -o "$TMP/live.bin" || true
+first_jpeg "$TMP/live.bin" - || fail "no frame after changing codecs"
+change --es EXTRA_AUTH_MODE PIN
+sleep 2
+code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/ping") || true
+[ "$code" = 403 ] || fail "a PIN turned on during the stream isn't asked for ($code)"
+change
+sleep 2
+code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/ping") || true
+[ "$code" = 204 ] || fail "the PIN is still asked for after turning it off ($code)"
+pass "settings change during the stream"
+
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
 sleep 2
 shot 5-stopped

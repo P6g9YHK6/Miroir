@@ -87,6 +87,10 @@ public class MiroirService extends Service {
     public static final String ACTION_RESUME     = "com.miroir.ACTION_RESUME";
     public static final String ACTION_PAUSE_CHANGED = "com.miroir.ACTION_PAUSE_CHANGED";
     static final String ACTION_VIEWERS_CHANGED      = "com.miroir.ACTION_VIEWERS_CHANGED";
+    /** The settings changed during a stream; carries the same extras as ACTION_START, minus the capture grant. */
+    static final String ACTION_SETTINGS             = "com.miroir.ACTION_SETTINGS";
+    /** A new port or HTTPS couldn't be used, so the stream stayed where it was. */
+    static final String ACTION_ADDRESS_KEPT         = "com.miroir.ACTION_ADDRESS_KEPT";
     static final String ACTION_CONTROL_RIGHTS       = "com.miroir.ACTION_CONTROL_RIGHTS";
     static final String ACTION_CONTROL_STOP         = "com.miroir.ACTION_CONTROL_STOP";
     static final String ACTION_CONTROL_ALLOW        = "com.miroir.ACTION_CONTROL_ALLOW";
@@ -207,7 +211,10 @@ public class MiroirService extends Service {
     private int    capWidth, capHeight, capDpi;
     private int    savedResultCode;
     private Intent savedData;
-    private int    savedPort = 8080;
+    private volatile int savedPort = 8080;
+    private static volatile int servedPort = 8080;
+    // When the imported certificate being served was installed, to notice a new one
+    private long   servedCert;
 
     // Encoder state (imageHandler thread only). The newest image waits here until a
     // frame is due and a viewer is connected.
@@ -279,7 +286,7 @@ public class MiroirService extends Service {
                 lastKnownH = h;
                 ErrorReporter.get().info(ErrorReporter.Source.DISPLAY_CHANGE,
                     "Display changed to " + w + "x" + h);
-                rebuildExecutor.submit(() -> safeRebuild(w, h));
+                rebuildExecutor.submit(() -> safeRebuild(w, h, false));
             }
         } catch (Exception e) {
             ErrorReporter.get().error(ErrorReporter.Source.DISPLAY_CHANGE,
@@ -287,17 +294,12 @@ public class MiroirService extends Service {
         }
     }
 
-    public static void setJpegQuality(int q)        { jpegQuality.set(q); }
-    public static void setTargetFps(int fps)        { targetFps.set(fps); }
-    public static void setAudioEnabled(boolean on)  { audioEnabled.set(on); }
     public static void setHttpsEnabled(boolean on)  { httpsEnabled.set(on); }
     public static boolean isStreamActive()          { return streamActive; }
     static int viewers()                            { return shownViewers; }
+    static int port()                               { return servedPort; }
     public static boolean isHttpsEnabled()          { return httpsEnabled.get(); }
     public static boolean isPaused()                { return paused.get(); }
-    public static void setAudioSampleRate(int sr)   { audioSampleRate.set(sr); }
-    public static void setAudioChannels(int ch)     { audioChannels.set(ch); }
-    public static void setAudioEncoding(int enc)    { audioEncoding.set(enc); }
     public static void setAuthMode(AuthMode mode)   { authMode.set(mode != null ? mode : AuthMode.NONE); }
     public static void setRequiredPin(String pin)   { requiredPin.set(pin != null ? pin : ""); }
     public static void setBasicCredentials(String user, String pass) {
@@ -350,6 +352,12 @@ public class MiroirService extends Service {
             return START_NOT_STICKY;
         }
 
+        if (ACTION_SETTINGS.equals(action)) {
+            // After a start that's still under way, and never alongside a rebuild
+            captureExecutor.execute(() -> rebuildExecutor.execute(() -> applySettings(intent)));
+            return START_NOT_STICKY;
+        }
+
         if (action != null && action.startsWith("com.miroir.ACTION_CONTROL_")) {
             if (running) onControlAction(action, intent);
             return START_NOT_STICKY;
@@ -372,17 +380,13 @@ public class MiroirService extends Service {
                 stopSelf();
                 return START_NOT_STICKY;
             }
-            jpegQuality.set(intent.getIntExtra(EXTRA_QUALITY, 70));
-            targetFps.set(intent.getIntExtra(EXTRA_FPS, 24));
-            audioEnabled.set(intent.getBooleanExtra(EXTRA_AUDIO, true));
+            readPicture(intent);
+            readSound(intent);
             httpsEnabled.set(intent.getBooleanExtra(EXTRA_HTTPS, false));
             httpsUserCert.set(intent.getBooleanExtra(EXTRA_HTTPS_USER_CERT, false));
             mdnsEnabled.set(intent.getBooleanExtra(EXTRA_MDNS, true));
-            videoCodec.set(CODEC_H264.equals(intent.getStringExtra(EXTRA_VIDEO_CODEC)) ? CODEC_H264 : CODEC_MJPEG);
-            audioCodec.set(CODEC_OPUS.equals(intent.getStringExtra(EXTRA_AUDIO_CODEC)) ? CODEC_OPUS : CODEC_PCM);
-            audioSampleRate.set(intent.getIntExtra(EXTRA_AUDIO_SR, 44100));
-            audioChannels.set(intent.getIntExtra(EXTRA_AUDIO_CH, 2));
-            audioEncoding.set(intent.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
+            servedPort = savedPort;
+            servedCert = certStamp();
             setAuthMode(parseAuthMode(intent.getStringExtra(EXTRA_AUTH_MODE)));
             setRequiredPin(intent.getStringExtra(EXTRA_PIN));
             setBasicCredentials(intent.getStringExtra(EXTRA_BASIC_USER), intent.getStringExtra(EXTRA_BASIC_PASS));
@@ -392,9 +396,6 @@ public class MiroirService extends Service {
             final int     resultCode = savedResultCode;
             final Intent  data       = savedData;
             final int     port       = savedPort;
-
-            maxWidth.set(intent.getIntExtra(EXTRA_MAX_WIDTH, 1280));
-            maxHeight.set(intent.getIntExtra(EXTRA_MAX_HEIGHT, 720));
 
             startForeground(NOTIFICATION_ID, buildNotification(savedPort));
 
@@ -410,6 +411,157 @@ public class MiroirService extends Service {
     @Nullable
     @Override
     public IBinder onBind(Intent intent) { return null; }
+
+    private static void readPicture(Intent i) {
+        jpegQuality.set(i.getIntExtra(EXTRA_QUALITY, 70));
+        targetFps.set(i.getIntExtra(EXTRA_FPS, 24));
+        maxWidth.set(i.getIntExtra(EXTRA_MAX_WIDTH, 1280));
+        maxHeight.set(i.getIntExtra(EXTRA_MAX_HEIGHT, 720));
+        videoCodec.set(CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC)) ? CODEC_H264 : CODEC_MJPEG);
+    }
+
+    private static void readSound(Intent i) {
+        audioEnabled.set(i.getBooleanExtra(EXTRA_AUDIO, true));
+        audioCodec.set(CODEC_OPUS.equals(i.getStringExtra(EXTRA_AUDIO_CODEC)) ? CODEC_OPUS : CODEC_PCM);
+        audioSampleRate.set(i.getIntExtra(EXTRA_AUDIO_SR, 44100));
+        audioChannels.set(i.getIntExtra(EXTRA_AUDIO_CH, 2));
+        audioEncoding.set(i.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
+    }
+
+    private static String pictureShape() { return maxWidth + "x" + maxHeight + " " + videoCodec; }
+
+    private static String sound() {
+        return !audioEnabled.get() ? "off" : CODEC_OPUS.equals(audioCodec.get()) ? "opus " + audioChannels
+            : audioSampleRate + " " + audioChannels + " " + audioEncoding;
+    }
+
+    private static String logins() {
+        switch (authMode.get()) {
+            case PIN:   return "pin " + requiredPin;
+            case BASIC: return "basic " + basicUser + ":" + basicPass;
+            default:    return "";
+        }
+    }
+
+    private long certStamp() { return httpsUserCert.get() ? UserCertificate.file(this).lastModified() : 0; }
+
+    /** Runs on rebuildExecutor. Only what changed is touched, so viewers notice as little as possible. */
+    private void applySettings(Intent i) {
+        if (!running) return;
+
+        String oldShape = pictureShape();
+        int oldFps = targetFps.get(), oldQuality = jpegQuality.get();
+        readPicture(i);
+        // H.264 encoders take their frame rate when they start; a new quality they take any time
+        if (!pictureShape().equals(oldShape) || (sessionH264 && targetFps.get() != oldFps)) {
+            DisplayMetrics m = new DisplayMetrics();
+            Display d = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
+            if (d != null) {
+                d.getRealMetrics(m);
+                safeRebuild(m.widthPixels, m.heightPixels, true);
+                if (!running) return;
+            }
+        } else if (jpegQuality.get() != oldQuality) {
+            H264Streamer h = h264;
+            if (h != null) h.setBitrate(H264Streamer.bitrateFor(capWidth, capHeight, targetFps.get(), jpegQuality.get()));
+        }
+
+        String oldSound = sound();
+        readSound(i);
+        if (!sound().equals(oldSound) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            stopAudioCapture();
+            if (audioEnabled.get()) startAudioCapture();
+            pushSseEvent(sessionJson(sessionId.get()));
+        }
+
+        if (i.getBooleanExtra(EXTRA_KEEP_AWAKE, true)) acquireWakeLock(); else releaseWakeLock();
+
+        String oldLogins = logins();
+        setRequiredPin(i.getStringExtra(EXTRA_PIN));
+        setBasicCredentials(i.getStringExtra(EXTRA_BASIC_USER), i.getStringExtra(EXTRA_BASIC_PASS));
+        setAuthMode(parseAuthMode(i.getStringExtra(EXTRA_AUTH_MODE)));
+        // Whoever is watching got in with the old PIN or login, or without any
+        if (!logins().equals(oldLogins) && authMode.get() != AuthMode.NONE) disconnectViewers();
+
+        boolean moved = moveServer(i.getIntExtra(EXTRA_PORT, savedPort), i.getBooleanExtra(EXTRA_HTTPS, false),
+            i.getBooleanExtra(EXTRA_HTTPS_USER_CERT, false));
+        if (!running) return;
+
+        boolean name = i.getBooleanExtra(EXTRA_MDNS, true);
+        if (mdnsEnabled.getAndSet(name) != name || (moved && name)) {
+            if (mdns != null) { mdns.stop(); mdns = null; }
+            if (name) {
+                mdns = new MdnsResponder(this, "miroir", savedPort, httpsEnabled.get());
+                mdns.start();
+            }
+        }
+        updateNotification();
+        // Stopped meanwhile: nothing started above may outlive the stream
+        if (!running) stopCapture();
+    }
+
+    /** Ends every viewer's connections, control included. Pages come back by themselves if they still may. */
+    private void disconnectViewers() {
+        closeClients();
+        videoFanOut.closeAll();
+        rawFanOut.closeAll();
+        audioFanOut.closeAll();
+        ControlSession.Rights rights = control.rights();
+        control.close();
+        control.open(rights);
+        if (paused.get()) control.setPaused(true);
+    }
+
+    private void closeClients() {
+        for (OutputStream os : videoClients) { try { os.close(); } catch (IOException ignored) {} }
+        for (OutputStream os : sseClients)   { try { os.close(); } catch (IOException ignored) {} }
+        for (OutputStream os : audioClients) { try { os.close(); } catch (IOException ignored) {} }
+        videoClients.clear(); sseClients.clear(); audioClients.clear();
+    }
+
+    /** Runs on rebuildExecutor. Returns whether the stream now has another address or certificate. */
+    private boolean moveServer(int port, boolean https, boolean userCert) {
+        int oldPort = savedPort;
+        boolean oldHttps = httpsEnabled.get(), oldUserCert = httpsUserCert.get();
+        httpsUserCert.set(userCert);
+        long cert = certStamp();
+        if (port == oldPort && https == oldHttps && userCert == oldUserCert && cert == servedCert) return false;
+        httpsEnabled.set(https);
+        ServerSocket old = serverSocket;
+        ServerSocket fresh = null;
+        try {
+            // The same port can only be taken once it's free, another one is tried first
+            if (port == oldPort && old != null) old.close();
+            fresh = port == oldPort ? reopenServer(port) : openServer(port);
+        } catch (Exception e) {
+            httpsEnabled.set(oldHttps);
+            httpsUserCert.set(oldUserCert);
+            ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER, serverFailureMessage(port, e), e);
+            if (port == oldPort) {
+                try {
+                    fresh = reopenServer(oldPort);
+                    serverSocket = fresh;
+                    acceptLoop(fresh);
+                } catch (Exception again) {
+                    ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER, serverFailureMessage(oldPort, again), again);
+                    abortSession();
+                    return false;
+                }
+            }
+            sendBroadcast(new Intent(ACTION_ADDRESS_KEPT).setPackage(getPackageName()));
+            return false;
+        }
+        serverSocket = fresh;
+        savedPort = servedPort = port;
+        servedCert = cert;
+        acceptLoop(fresh);
+        // Pages still hear this on their old connection, then go to the new address
+        pushSseEvent("{\"type\":\"moved\",\"from\":" + oldPort + ",\"port\":" + port + ",\"https\":" + https + "}");
+        try { Thread.sleep(400); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        if (port != oldPort && old != null) { try { old.close(); } catch (IOException ignored) {} }
+        disconnectViewers();
+        return true;
+    }
 
     private void startCapture(int port, int resultCode, Intent data, boolean keepAwake) {
         if (running || mediaProjection != null) {
@@ -541,6 +693,17 @@ public class MiroirService extends Service {
         h264 = s;
     }
 
+    /** Some encoders reject odd sizes or are busy: MJPEG still works everywhere. */
+    private void startH264OrMjpeg(int w, int h) {
+        try {
+            startH264(w, h);
+        } catch (Exception e) {
+            ErrorReporter.get().error(ErrorReporter.Source.IMAGE_ENCODE,
+                "H.264 encoder unavailable (" + e.getMessage() + "), streaming MJPEG instead", e);
+            sessionH264 = false;
+        }
+    }
+
     private void stopH264() {
         H264Streamer s = h264;
         h264 = null;
@@ -572,7 +735,9 @@ public class MiroirService extends Service {
         return r != null ? r.getSurface() : null;
     }
 
-    private void safeRebuild(int newRawW, int newRawH) {
+    /** {@code newSettings} also takes a new codec or frame rate, so it rebuilds at the same size too. */
+    private void safeRebuild(int newRawW, int newRawH, boolean newSettings) {
+        boolean wasH264 = sessionH264;
         try {
             if (!running) return;
             rebuilding.set(true);
@@ -593,12 +758,12 @@ public class MiroirService extends Service {
                     "Invalid computed size " + newW + "x" + newH + ", skipping rebuild");
                 return;
             }
-            if (newW == capWidth && newH == capHeight) {
+            if (!newSettings && newW == capWidth && newH == capHeight) {
                 pushSseEvent("{\"type\":\"orient\",\"w\":" + capWidth + ",\"h\":" + capHeight + "}");
                 return;
             }
 
-            TimeUnit.MILLISECONDS.sleep(150);
+            if (!newSettings) TimeUnit.MILLISECONDS.sleep(150);
             if (!running) return;
 
             if (virtualDisplay != null) {
@@ -617,6 +782,7 @@ public class MiroirService extends Service {
                 }
             }
             if (sessionH264) stopH264();
+            if (newSettings) sessionH264 = CODEC_H264.equals(videoCodec.get());
 
             Display display = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
             if (display == null) {
@@ -635,18 +801,12 @@ public class MiroirService extends Service {
             final int lH   = capHeight;
             final int lDpi = capDpi;
 
-            if (sessionH264) {
-                try {
-                    startH264(lW, lH);
-                } catch (Exception e) {
-                    ErrorReporter.get().error(ErrorReporter.Source.IMAGE_ENCODE,
-                        "H.264 encoder failed after the display changed: " + e.getMessage(), e);
-                    stopCapture();
-                    stopSelf();
-                    return;
-                }
-            } else {
-                imageReader = createImageReader(lW, lH);
+            if (sessionH264) startH264OrMjpeg(lW, lH);
+            if (!sessionH264) imageReader = createImageReader(lW, lH);
+            if (sessionH264 && !wasH264) {
+                // Their loops wait for JPEGs that no longer come
+                for (OutputStream os : videoClients) { try { os.close(); } catch (IOException ignored) {} }
+                synchronized (frameLock) { frameLock.notifyAll(); }
             }
             latestFrame.set(null); // old size/orientation
             if (paused.get() && imageHandler != null) imageHandler.post(this::publishPauseCard);
@@ -655,7 +815,8 @@ public class MiroirService extends Service {
                 try {
                     virtualDisplay.resize(lW, lH, lDpi);
                     virtualDisplay.setSurface(captureSurface());
-                    pushSseEvent("{\"type\":\"orient\",\"w\":" + lW + ",\"h\":" + lH + "}");
+                    if (sessionH264 != wasH264) pushSseEvent(sessionJson(sessionId.get()));
+                    else pushSseEvent("{\"type\":\"orient\",\"w\":" + lW + ",\"h\":" + lH + "}");
                     ErrorReporter.get().info(ErrorReporter.Source.DISPLAY_CHANGE, "Rebuild done: " + lW + "x" + lH);
                 } catch (SecurityException se) {
                     ErrorReporter.get().warn(ErrorReporter.Source.VIRTUAL_DISPLAY,
@@ -720,16 +881,7 @@ public class MiroirService extends Service {
 
         streamWidth.set(capWidth);
         streamHeight.set(capHeight);
-        if (sessionH264) {
-            try {
-                startH264(capWidth, capHeight);
-            } catch (Exception e) {
-                // Some encoders reject odd sizes or are busy: MJPEG still works everywhere
-                ErrorReporter.get().error(ErrorReporter.Source.IMAGE_ENCODE,
-                    "H.264 encoder unavailable (" + e.getMessage() + "), streaming MJPEG instead", e);
-                sessionH264 = false;
-            }
-        }
+        if (sessionH264) startH264OrMjpeg(capWidth, capHeight);
         if (!sessionH264) imageReader = createImageReader(capWidth, capHeight);
 
         ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE,
@@ -1000,18 +1152,8 @@ public class MiroirService extends Service {
         try { displayManager.unregisterDisplayListener(displayListener); }
         catch (Exception ignored) {}
 
-        if (audioThread != null)         { audioThread.interrupt();         audioThread = null; }
-        if (audioRecord != null) {
-            try { audioRecord.stop();    } catch (Exception ignored) {}
-            try { audioRecord.release(); } catch (Exception ignored) {}
-            audioRecord = null;
-        }
-        stopOpus();
-
-        for (OutputStream os : videoClients) { try { os.close(); } catch (IOException ignored) {} }
-        for (OutputStream os : sseClients)   { try { os.close(); } catch (IOException ignored) {} }
-        for (OutputStream os : audioClients) { try { os.close(); } catch (IOException ignored) {} }
-        videoClients.clear(); sseClients.clear(); audioClients.clear();
+        stopAudioCapture();
+        closeClients();
 
         if (virtualDisplay != null) {
             try { virtualDisplay.setSurface(null); virtualDisplay.release(); }
@@ -1178,36 +1320,6 @@ public class MiroirService extends Service {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
                 byte[] buf = new byte[finalReadUnit];
                 while (running && !Thread.currentThread().isInterrupted()) {
-                    if (!audioEnabled.get()) {
-                        try { rec.stop(); } catch (Exception ignored) {}
-                        while (running && !audioEnabled.get() && !Thread.currentThread().isInterrupted()) {
-                            try { Thread.sleep(50); } catch (InterruptedException e) { return; }
-                        }
-                        if (!running) break;
-                        boolean started = false;
-                        for (int retry = 0; retry < 3 && !started && running; retry++) {
-                            try {
-                                rec.startRecording();
-                                started = true;
-                            } catch (Exception e) {
-                                ErrorReporter.get().warn(ErrorReporter.Source.AUDIO_CAPTURE,
-                                    "AudioRecord startRecording retry " + (retry + 1) + " failed: " + e.getMessage());
-                                try { Thread.sleep(100); } catch (InterruptedException ignored) {}
-                            }
-                        }
-                        if (!started) {
-                            ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE,
-                                "Failed to restart audio recording after 3 retries");
-                            break;
-                        }
-                        continue;
-                    }
-                    if (audioChannels.get() != finalCh || (!useOpus
-                            && (audioSampleRate.get() != finalSr || audioEncoding.get() != finalEnc))) {
-                        ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "Audio config changed");
-                        if (imageHandler != null) imageHandler.post(this::restartAudioCapture);
-                        break;
-                    }
                     int read = rec.read(buf, 0, finalReadUnit);
                     if (read < 0) {
                         String errName;
@@ -1257,15 +1369,24 @@ public class MiroirService extends Service {
         }
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.Q)
-    private void restartAudioCapture() {
-        if (audioThread != null) { audioThread.interrupt(); audioThread = null; }
-        if (audioRecord != null) {
-            try { audioRecord.stop(); audioRecord.release(); } catch (Exception ignored) {}
-            audioRecord = null;
+    private void stopAudioCapture() {
+        Thread thread = audioThread;
+        AudioRecord rec = audioRecord;
+        audioThread = null;
+        audioRecord = null;
+        if (thread != null) thread.interrupt();
+        if (rec != null) {
+            // Stopping ends a read in progress; released only once nothing reads from it
+            try { rec.stop(); } catch (Exception ignored) {}
+            if (thread != null && thread != Thread.currentThread()) {
+                try { thread.join(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            }
+            try { rec.release(); } catch (Exception ignored) {}
         }
+        // The next recording can have another format, which players only learn when they connect
+        for (OutputStream os : audioClients) { try { os.close(); } catch (IOException ignored) {} }
+        audioClients.clear();
         stopOpus();
-        startAudioCapture();
     }
 
     private void stopOpus() {
@@ -1377,79 +1498,107 @@ public class MiroirService extends Service {
     }
 
     private void startHttpServer(int port) {
+        // Making the HTTPS key takes a while the first time
         serverThread = new Thread(() -> {
-            boolean servingUserCert = false;
             try {
-                if (httpsEnabled.get() && httpsUserCert.get()) {
-                    try {
-                        serverSocket = buildUserCertServerSocket(port);
-                        servingUserCert = true;
-                    } catch (Exception e) {
-                        // Still serve HTTPS, with the self-signed certificate
-                        ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
-                            "Couldn't use your certificate (" + e.getMessage()
-                                + "), falling back to the self-signed one", e);
-                        ensureHttpsKeyExists();
-                        serverSocket = buildSslServerSocket(port);
-                    }
-                } else if (httpsEnabled.get()) {
-                    try {
-                        ensureHttpsKeyExists();
-                        serverSocket = buildSslServerSocket(port);
-                    } catch (Exception e) {
-                        // A broken or partial key makes setup fail: regenerate it once
-                        ErrorReporter.get().warn(ErrorReporter.Source.HTTP_SERVER,
-                            "HTTPS key/socket setup failed, regenerating: " + e.getMessage());
-                        try {
-                            KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
-                            ks.load(null);
-                            ks.deleteEntry(HTTPS_KEY_ALIAS);
-                        } catch (Exception ignored) {}
-                        ensureHttpsKeyExists();
-                        serverSocket = buildSslServerSocket(port);
-                    }
-                } else {
-                    serverSocket = new ServerSocket(port);
-                }
-                // Local copy: stopCapture() closes and nulls the field from another thread
-                ServerSocket socket = serverSocket;
-                socket.setReuseAddress(true);
-                ErrorReporter.get().info(ErrorReporter.Source.HTTP_SERVER,
-                    (!httpsEnabled.get() ? "Listening on port "
-                        : servingUserCert ? "Listening (HTTPS, your certificate) on port "
-                        : "Listening (HTTPS) on port ") + port);
-                while (!Thread.currentThread().isInterrupted()) {
-                    try {
-                        Socket client = socket.accept();
-                        new Thread(() -> handleClient(client), "HttpClient").start();
-                    } catch (IOException e) {
-                        if (!socket.isClosed()) {
-                            ErrorReporter.get().warn(ErrorReporter.Source.HTTP_SERVER,
-                                "Accept error: " + e.getMessage());
-                        } else break;
-                    }
-                }
-            } catch (BindException be) {
-                ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
-                    bindFailureMessage(port, be.getMessage()), be);
-                abortSession();
-            } catch (GeneralSecurityException gse) {
-                ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
-                    "Failed to set up HTTPS certificate: " + gse.getMessage(), gse);
-                abortSession();
-            } catch (IOException e) {
-                ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
-                    "Server socket error: " + e.getMessage(), e);
-                abortSession();
+                ServerSocket socket = openServer(port);
+                serverSocket = socket;
+                // The stream can have been stopped in the meantime
+                if (Thread.currentThread().isInterrupted()) socket.close(); else acceptLoop(socket);
             } catch (Exception e) {
-                // e.g. an unchecked ProviderException from AndroidKeyStore
-                ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
-                    "Unexpected HTTP server failure: " + e.getMessage(), e);
+                // Also e.g. an unchecked ProviderException from AndroidKeyStore
+                ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER, serverFailureMessage(port, e), e);
                 abortSession();
             }
         }, "HttpServer");
         serverThread.setDaemon(true);
         serverThread.start();
+    }
+
+    /** A socket that was just closed can hold on to its port for a moment longer. */
+    private ServerSocket reopenServer(int port) throws GeneralSecurityException, IOException {
+        for (int tries = 0; ; tries++) {
+            try {
+                return openServer(port);
+            } catch (BindException e) {
+                if (tries == 20) throw e;
+                try {
+                    Thread.sleep(100);
+                } catch (InterruptedException stopped) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
+    }
+
+    /** Listens on {@code port}, with or without TLS as the settings say. */
+    private ServerSocket openServer(int port) throws GeneralSecurityException, IOException {
+        ServerSocket socket = null;
+        boolean servingUserCert = false;
+        if (httpsEnabled.get() && httpsUserCert.get()) {
+            try {
+                socket = buildUserCertServerSocket(port);
+                servingUserCert = true;
+            } catch (BindException e) {
+                throw e;
+            } catch (Exception e) {
+                // Still serve HTTPS, with the self-signed certificate
+                ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
+                    "Couldn't use your certificate (" + e.getMessage()
+                        + "), falling back to the self-signed one", e);
+                ensureHttpsKeyExists();
+                socket = buildSslServerSocket(port);
+            }
+        } else if (httpsEnabled.get()) {
+            try {
+                ensureHttpsKeyExists();
+                socket = buildSslServerSocket(port);
+            } catch (BindException e) {
+                throw e;
+            } catch (Exception e) {
+                // A broken or partial key makes setup fail: regenerate it once
+                ErrorReporter.get().warn(ErrorReporter.Source.HTTP_SERVER,
+                    "HTTPS key/socket setup failed, regenerating: " + e.getMessage());
+                try {
+                    KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+                    ks.load(null);
+                    ks.deleteEntry(HTTPS_KEY_ALIAS);
+                } catch (Exception ignored) {}
+                ensureHttpsKeyExists();
+                socket = buildSslServerSocket(port);
+            }
+        } else {
+            socket = new ServerSocket(port);
+        }
+        ErrorReporter.get().info(ErrorReporter.Source.HTTP_SERVER,
+            (!httpsEnabled.get() ? "Listening on port "
+                : servingUserCert ? "Listening (HTTPS, your certificate) on port "
+                : "Listening (HTTPS) on port ") + port);
+        return socket;
+    }
+
+    /** Takes viewers in until the socket is closed. */
+    private void acceptLoop(ServerSocket socket) {
+        Thread thread = new Thread(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    Socket client = socket.accept();
+                    new Thread(() -> handleClient(client), "HttpClient").start();
+                } catch (IOException e) {
+                    if (socket.isClosed()) break;
+                    ErrorReporter.get().warn(ErrorReporter.Source.HTTP_SERVER, "Accept error: " + e.getMessage());
+                }
+            }
+        }, "HttpAccept");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    static String serverFailureMessage(int port, Exception e) {
+        if (e instanceof BindException) return bindFailureMessage(port, e.getMessage());
+        if (e instanceof GeneralSecurityException) return "Failed to set up HTTPS certificate: " + e.getMessage();
+        return "Server error: " + e.getMessage();
     }
 
     /** The server couldn't start, so there is nothing to stream to: end the session
@@ -1841,7 +1990,7 @@ public class MiroirService extends Service {
             if (h != null) h.post(this::encodePendingOrRequestFrame);
 
             byte[] lastSent = null;
-            while (running) {
+            while (running && !sessionH264) {
                 byte[] frame = awaitFrame(lastSent, FRAME_KEEPALIVE_MS);
                 if (!running) break;
                 if (frame == null) continue;
@@ -1921,6 +2070,11 @@ public class MiroirService extends Service {
     private void serveH264Stream(Socket socket, boolean raw) {
         try {
             H264Streamer s = h264;
+            // There's none for a moment while a rotation or a new setting replaces the encoder
+            for (int i = 0; i < 40 && s == null && running && sessionH264; i++) {
+                Thread.sleep(50);
+                s = h264;
+            }
             if (!running || s == null) { sendHttpError(socket, 503, "H.264 mode is off"); return; }
             byte[] init = s.awaitInitSegment(500);
             if (init == null) {

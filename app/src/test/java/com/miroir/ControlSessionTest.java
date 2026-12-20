@@ -159,6 +159,7 @@ public class ControlSessionTest {
         Viewer a = new Viewer("a").start();
         a.expect("asking");
         a.send("{\"t\":\"text\",\"text\":\"early\"}");
+        settle();
         new Viewer("b").start().expect("busy");
         session.answer(askId + 1, true);
         assertNull("an answer to another request counts for nothing", session.controllerName());

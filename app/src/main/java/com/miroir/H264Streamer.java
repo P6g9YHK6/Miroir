@@ -98,12 +98,17 @@ final class H264Streamer {
         return m != null ? m.codecString() : "avc1.42e01f";
     }
 
-    void requestKeyframe() {
+    /** Takes effect at once, without restarting the encoder. */
+    void setBitrate(int bps) { setParameter(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bps); }
+
+    void requestKeyframe() { setParameter(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); }
+
+    private void setParameter(String key, int value) {
         MediaCodec c = codec;
         if (c == null || !running) return;
         try {
             Bundle b = new Bundle();
-            b.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
+            b.putInt(key, value);
             c.setParameters(b);
         } catch (IllegalStateException ignored) {}
     }
