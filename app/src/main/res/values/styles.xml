@@ -38,12 +38,15 @@
     <style name="Picker">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
         <item name="android:backgroundTint">?attr/appPrimary</item>
         <item name="android:spinnerMode">dropdown</item>
     </style>
     <style name="Toggle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
         <item name="thumbTint">?attr/appPrimary</item>
         <item name="trackTint">?attr/appTrack</item>
     </style>
@@ -54,14 +57,15 @@
         <item name="android:textColorHint">?attr/appTextMuted</item>
         <item name="android:textSize">14sp</item>
         <item name="android:fontFamily">monospace</item>
-        <item name="android:gravity">end</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">end|center_vertical</item>
         <item name="android:background">@android:color/transparent</item>
         <item name="android:singleLine">true</item>
     </style>
     <!-- A small box to type a number in, beside the buttons for the usual ones -->
     <style name="NumberBox">
         <item name="android:layout_width">60dp</item>
-        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_height">48dp</item>
         <item name="android:background">@drawable/bg_number</item>
         <item name="android:gravity">center</item>
         <item name="android:padding">0dp</item>
@@ -157,14 +161,28 @@
         <item name="android:visibility">gone</item>
     </style>
     <style name="FlatButton.Small">
-        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
         <item name="android:textSize">12sp</item>
     </style>
     <style name="FlatButton.Choice">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:minWidth">0dp</item>
-        <item name="android:padding">0dp</item>
+        <item name="android:padding">2dp</item>
+        <item name="android:letterSpacing">0</item>
         <item name="android:maxLines">1</item>
+    </style>
+    <!-- Small text that opens something, with room around it for a finger -->
+    <style name="FooterLink">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:textColor">?attr/appPrimary</item>
+        <item name="android:textSize">12sp</item>
     </style>
 </resources>

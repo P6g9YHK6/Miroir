@@ -74,7 +74,7 @@
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:gravity="end"
-                        android:maxLines="2"
+                        android:maxLines="3"
                         android:text="@string/tagline"
                         android:textColor="?attr/appTextMuted"
                         android:textSize="13sp"/>
@@ -104,6 +104,7 @@
                         <LinearLayout style="@style/Row" android:layout_marginTop="2dp">
                             <TextView
                                 android:id="@+id/tv_status"
+                                android:accessibilityLiveRegion="polite"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -215,20 +216,12 @@
                         style="@style/FlatButton.Choice"
                         android:layout_height="48dp"
                         android:layout_marginEnd="6dp"
-                        android:letterSpacing="0"
-                        android:text="@string/preset_presentation"
-                        app:autoSizeMaxTextSize="13sp"
-                        app:autoSizeMinTextSize="8sp"
-                        app:autoSizeTextType="uniform"/>
+                        android:text="@string/preset_presentation"/>
                     <Button
                         android:id="@+id/btn_preset_gaming"
                         style="@style/FlatButton.Choice"
                         android:layout_height="48dp"
-                        android:letterSpacing="0"
-                        android:text="@string/preset_gaming"
-                        app:autoSizeMaxTextSize="13sp"
-                        app:autoSizeMinTextSize="8sp"
-                        app:autoSizeTextType="uniform"/>
+                        android:text="@string/preset_gaming"/>
                 </LinearLayout>
                 <LinearLayout android:id="@+id/row_presets_2" style="@style/Row">
                     <Button
@@ -236,20 +229,12 @@
                         style="@style/FlatButton.Choice"
                         android:layout_height="48dp"
                         android:layout_marginEnd="6dp"
-                        android:letterSpacing="0"
-                        android:text="@string/preset_dashboard"
-                        app:autoSizeMaxTextSize="13sp"
-                        app:autoSizeMinTextSize="8sp"
-                        app:autoSizeTextType="uniform"/>
+                        android:text="@string/preset_dashboard"/>
                     <Button
                         android:id="@+id/btn_preset_low_bandwidth"
                         style="@style/FlatButton.Choice"
                         android:layout_height="48dp"
-                        android:letterSpacing="0"
-                        android:text="@string/preset_low_bw"
-                        app:autoSizeMaxTextSize="13sp"
-                        app:autoSizeMinTextSize="8sp"
-                        app:autoSizeTextType="uniform"/>
+                        android:text="@string/preset_low_bw"/>
                 </LinearLayout>
             </LinearLayout>
 
@@ -282,13 +267,13 @@
                             <LinearLayout android:id="@+id/body_picture" style="@style/SectionBody">
                                 <LinearLayout style="@style/Row">
                                     <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:text="@string/resolution_label"/>
+                                        <TextView style="@style/Label" android:labelFor="@+id/edit_width" android:text="@string/resolution_label"/>
                                     </LinearLayout>
                                     <EditText
                                         android:id="@+id/edit_width"
                                         style="@style/NumberBox"
                                         android:autofillHints=""
-                                        android:contentDescription="@string/width"
+                                        android:hint="@string/width"
                                         android:imeOptions="actionNext"
                                         android:inputType="number"
                                         android:maxLength="4"
@@ -306,7 +291,7 @@
                                         android:id="@+id/edit_height"
                                         style="@style/NumberBox"
                                         android:autofillHints=""
-                                        android:contentDescription="@string/height"
+                                        android:hint="@string/height"
                                         android:imeOptions="actionDone"
                                         android:inputType="number"
                                         android:maxLength="4"
@@ -316,41 +301,33 @@
                                     <Button
                                         android:id="@+id/btn_size_480"
                                         style="@style/FlatButton.Choice"
-                                        android:layout_height="40dp"
-                                        android:layout_marginEnd="4dp"
-                                        android:textSize="12sp"/>
+                                        android:layout_height="48dp"
+                                        android:layout_marginEnd="4dp"/>
                                     <Button
                                         android:id="@+id/btn_size_720"
                                         style="@style/FlatButton.Choice"
-                                        android:layout_height="40dp"
-                                        android:layout_marginEnd="4dp"
-                                        android:textSize="12sp"/>
+                                        android:layout_height="48dp"
+                                        android:layout_marginEnd="4dp"/>
                                     <Button
                                         android:id="@+id/btn_size_1080"
                                         style="@style/FlatButton.Choice"
-                                        android:layout_height="40dp"
-                                        android:layout_marginEnd="4dp"
-                                        android:textSize="12sp"/>
+                                        android:layout_height="48dp"
+                                        android:layout_marginEnd="4dp"/>
                                     <Button
                                         android:id="@+id/btn_size_custom"
                                         style="@style/FlatButton.Choice"
-                                        android:layout_height="40dp"
-                                        android:textSize="12sp"
-                                        android:text="@string/resolution_custom"
-                                        app:autoSizeMaxTextSize="12sp"
-                                        app:autoSizeMinTextSize="8sp"
-                                        app:autoSizeTextType="uniform"/>
+                                        android:layout_height="48dp"
+                                        android:text="@string/resolution_custom"/>
                                 </LinearLayout>
                                 <TextView android:id="@+id/tv_size_hint" style="@style/Hint" android:text="@string/resolution_custom_hint" android:textColor="?attr/appTextMuted"/>
                                 <LinearLayout style="@style/Row" android:layout_marginTop="14dp">
                                     <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:text="@string/frame_rate_label"/>
+                                        <TextView style="@style/Label" android:labelFor="@+id/edit_fps" android:text="@string/frame_rate_label"/>
                                     </LinearLayout>
                                     <EditText
                                         android:id="@+id/edit_fps"
                                         style="@style/NumberBox"
                                         android:autofillHints=""
-                                        android:contentDescription="@string/frame_rate_label"
                                         android:imeOptions="actionDone"
                                         android:inputType="number"
                                         android:maxLength="3"
@@ -369,48 +346,43 @@
                                     <Button
                                         android:id="@+id/btn_fps_5"
                                         style="@style/FlatButton.Choice"
-                                        android:layout_height="40dp"
+                                        android:layout_height="48dp"
                                         android:layout_marginEnd="4dp"
-                                        android:textSize="12sp"
                                         android:text="@string/fps_5"/>
                                     <Button
                                         android:id="@+id/btn_fps_10"
                                         style="@style/FlatButton.Choice"
-                                        android:layout_height="40dp"
+                                        android:layout_height="48dp"
                                         android:layout_marginEnd="4dp"
-                                        android:textSize="12sp"
                                         android:text="@string/fps_10"/>
                                     <Button
                                         android:id="@+id/btn_fps_15"
                                         style="@style/FlatButton.Choice"
-                                        android:layout_height="40dp"
+                                        android:layout_height="48dp"
                                         android:layout_marginEnd="4dp"
-                                        android:textSize="12sp"
                                         android:text="@string/fps_15"/>
                                     <Button
                                         android:id="@+id/btn_fps_24"
                                         style="@style/FlatButton.Choice"
-                                        android:layout_height="40dp"
+                                        android:layout_height="48dp"
                                         android:layout_marginEnd="4dp"
-                                        android:textSize="12sp"
                                         android:text="@string/fps_24"/>
                                     <Button
                                         android:id="@+id/btn_fps_30"
                                         style="@style/FlatButton.Choice"
-                                        android:layout_height="40dp"
+                                        android:layout_height="48dp"
                                         android:layout_marginEnd="4dp"
-                                        android:textSize="12sp"
                                         android:text="@string/fps_30"/>
                                     <Button
                                         android:id="@+id/btn_fps_60"
                                         style="@style/FlatButton.Choice"
-                                        android:layout_height="40dp"
-                                        android:textSize="12sp"
+                                        android:layout_height="48dp"
                                         android:text="@string/fps_60"/>
                                 </LinearLayout>
                                 <TextView
                                     style="@style/Label"
                                     android:layout_marginTop="14dp"
+                                    android:labelFor="@+id/spinner_video_codec"
                                     android:text="@string/video_codec_label"/>
                                 <Spinner
                                     android:id="@+id/spinner_video_codec"
@@ -427,7 +399,8 @@
                                         style="@style/Label"
                                         android:layout_width="0dp"
                                         android:layout_weight="1"
-                                        android:text="@string/quality_label"/>
+                                        android:labelFor="@+id/seekbar_quality"
+                                    android:text="@string/quality_label"/>
                                     <TextView
                                         android:id="@+id/tv_quality"
                                         android:layout_width="wrap_content"
@@ -443,6 +416,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="8dp"
                                     android:min="10"
+                                    android:minHeight="48dp"
                                     android:progressTint="?attr/appPrimary"
                                     android:thumbTint="?attr/appPrimary"/>
                             </LinearLayout>
@@ -466,13 +440,13 @@
                             <LinearLayout android:id="@+id/body_sound" style="@style/SectionBody">
                                 <LinearLayout style="@style/Row">
                                     <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:text="@string/audio_label"/>
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_audio" android:text="@string/audio_label"/>
                                         <TextView style="@style/Hint" android:text="@string/audio_hint"/>
                                     </LinearLayout>
                                     <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_audio" style="@style/Toggle"/>
                                 </LinearLayout>
                                 <View style="@style/Divider"/>
-                                <TextView style="@style/Label" android:text="@string/audio_codec_label"/>
+                                <TextView style="@style/Label" android:labelFor="@+id/spinner_audio_codec" android:text="@string/audio_codec_label"/>
                                 <Spinner
                                     android:id="@+id/spinner_audio_codec"
                                     style="@style/Picker"
@@ -481,6 +455,7 @@
                                 <TextView
                                     style="@style/Label"
                                     android:layout_marginTop="14dp"
+                                    android:labelFor="@+id/spinner_sample_rate"
                                     android:text="@string/sample_rate_label"/>
                                 <Spinner
                                     android:id="@+id/spinner_sample_rate"
@@ -490,6 +465,7 @@
                                 <TextView
                                     style="@style/Label"
                                     android:layout_marginTop="14dp"
+                                    android:labelFor="@+id/spinner_channels"
                                     android:text="@string/channels_label"/>
                                 <Spinner
                                     android:id="@+id/spinner_channels"
@@ -499,6 +475,7 @@
                                 <TextView
                                     style="@style/Label"
                                     android:layout_marginTop="14dp"
+                                    android:labelFor="@+id/spinner_encoding"
                                     android:text="@string/encoding_label"/>
                                 <Spinner
                                     android:id="@+id/spinner_encoding"
@@ -524,14 +501,14 @@
                                     android:src="@drawable/ic_expand"/>
                             </LinearLayout>
                             <LinearLayout android:id="@+id/body_access" style="@style/SectionBody">
-                                <LinearLayout style="@style/Row" android:orientation="@integer/auth_row_orientation">
+                                <LinearLayout android:id="@+id/row_auth" style="@style/Row" android:orientation="@integer/auth_row_orientation">
                                     <LinearLayout
                                         android:layout_width="@integer/auth_label_width"
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
                                         android:orientation="vertical"
                                         tools:ignore="InefficientWeight">
-                                        <TextView style="@style/Label" android:text="@string/auth_label"/>
+                                        <TextView style="@style/Label" android:labelFor="@+id/spinner_auth_mode" android:text="@string/auth_label"/>
                                         <TextView style="@style/Hint" android:text="@string/auth_hint"/>
                                     </LinearLayout>
                                     <Spinner android:id="@+id/spinner_auth_mode" style="@style/Picker"/>
@@ -619,7 +596,8 @@
                                     android:src="@drawable/ic_expand"/>
                             </LinearLayout>
                             <LinearLayout android:id="@+id/body_control" style="@style/SectionBody">
-                                <TextView style="@style/Hint" android:text="@string/control_hint"/>
+                                <TextView style="@style/Hint" android:labelFor="@+id/spinner_control"
+                                    android:text="@string/control_hint"/>
                                 <Spinner
                                     android:id="@+id/spinner_control"
                                     style="@style/Picker"
@@ -641,7 +619,7 @@
                                     <LinearLayout
                                         android:id="@+id/control_accessibility"
                                         style="@style/ControlSource">
-                                        <LinearLayout style="@style/Row">
+                                        <LinearLayout android:id="@+id/row_accessibility" style="@style/Row">
                                             <LinearLayout style="@style/RowText">
                                                 <TextView style="@style/Label" android:text="@string/control_accessibility" android:textAllCaps="true"/>
                                                 <TextView
@@ -662,7 +640,7 @@
                                     <LinearLayout
                                         android:id="@+id/control_wireless"
                                         style="@style/ControlSource">
-                                        <LinearLayout style="@style/Row">
+                                        <LinearLayout android:id="@+id/row_wireless" style="@style/Row">
                                             <LinearLayout style="@style/RowText">
                                                 <TextView style="@style/Label" android:text="@string/setup_title" android:textAllCaps="true"/>
                                                 <TextView
@@ -708,7 +686,7 @@
                             <LinearLayout android:id="@+id/body_network" style="@style/SectionBody">
                                 <LinearLayout style="@style/Row">
                                     <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:text="@string/port_label"/>
+                                        <TextView style="@style/Label" android:labelFor="@+id/edit_port" android:text="@string/port_label"/>
                                         <TextView style="@style/Hint" android:text="@string/port_hint"/>
                                     </LinearLayout>
                                     <EditText
@@ -724,7 +702,7 @@
                                 <View style="@style/Divider"/>
                                 <LinearLayout style="@style/Row">
                                     <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:text="@string/https_label"/>
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_https" android:text="@string/https_label"/>
                                         <TextView style="@style/Hint" android:text="@string/https_hint"/>
                                     </LinearLayout>
                                     <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_https" style="@style/Toggle"/>
@@ -738,51 +716,43 @@
                                     android:orientation="vertical"
                                     android:visibility="gone">
                                     <TextView style="@style/Label" android:text="@string/cert_label"/>
-                                    <TextView
-                                        android:id="@+id/tv_cert_status"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginTop="4dp"
-                                        android:text="@string/cert_self_signed_short"
-                                        android:textColor="?attr/appText"
-                                        android:textSize="13sp"/>
-                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                    <LinearLayout android:id="@+id/row_cert_status" style="@style/Row">
+                                        <TextView
+                                            android:id="@+id/tv_cert_status"
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:layout_weight="1"
+                                            android:layout_marginTop="4dp"
+                                            android:text="@string/cert_self_signed_short"
+                                            android:textColor="?attr/appText"
+                                            android:textSize="13sp"/>
                                         <Button
                                             android:id="@+id/btn_cert_remove"
-                                            style="@style/FlatButton.Choice"
-                                            android:layout_height="40dp"
-                                            android:layout_marginEnd="4dp"
-                                            android:letterSpacing="0"
+                                            style="@style/FlatButton.Small"
+                                            android:layout_marginStart="8dp"
                                             android:text="@string/remove"
-                                            android:visibility="gone"
-                                            app:autoSizeMaxTextSize="12sp"
-                                            app:autoSizeMinTextSize="8sp"
-                                            app:autoSizeTextType="uniform"/>
+                                            android:visibility="gone"/>
+                                    </LinearLayout>
+                                    <LinearLayout android:id="@+id/row_cert" style="@style/Row" android:layout_marginTop="8dp">
                                         <Button
                                             android:id="@+id/btn_cert_follow"
+                                            android:maxLines="2"
                                             style="@style/FlatButton.Choice"
-                                            android:layout_height="40dp"
+                                            android:layout_height="48dp"
                                             android:layout_marginEnd="4dp"
-                                            android:letterSpacing="0"
-                                            android:text="@string/cert_follow"
-                                            app:autoSizeMaxTextSize="12sp"
-                                            app:autoSizeMinTextSize="8sp"
-                                            app:autoSizeTextType="uniform"/>
+                                            android:text="@string/cert_follow"/>
                                         <Button
                                             android:id="@+id/btn_cert_import"
+                                            android:maxLines="2"
                                             style="@style/FlatButton.Choice"
-                                            android:layout_height="40dp"
-                                            android:letterSpacing="0"
-                                            android:text="@string/cert_import"
-                                            app:autoSizeMaxTextSize="12sp"
-                                            app:autoSizeMinTextSize="8sp"
-                                            app:autoSizeTextType="uniform"/>
+                                            android:layout_height="48dp"
+                                            android:text="@string/cert_import"/>
                                     </LinearLayout>
                                 </LinearLayout>
                                 <View style="@style/Divider"/>
                                 <LinearLayout style="@style/Row">
                                     <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:text="@string/mdns_label"/>
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_mdns" android:text="@string/mdns_label"/>
                                         <TextView style="@style/Hint" android:text="@string/mdns_hint"/>
                                     </LinearLayout>
                                     <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_mdns" style="@style/Toggle"/>
@@ -808,7 +778,7 @@
                             <LinearLayout android:id="@+id/body_other" style="@style/SectionBody">
                                 <LinearLayout style="@style/Row">
                                     <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:text="@string/keep_awake_label"/>
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_keep_awake" android:text="@string/keep_awake_label"/>
                                         <TextView style="@style/Hint" android:text="@string/keep_awake_hint"/>
                                     </LinearLayout>
                                     <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_keep_awake" style="@style/Toggle"/>
@@ -816,7 +786,7 @@
                                 <View style="@style/Divider"/>
                                 <LinearLayout style="@style/Row">
                                     <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:text="@string/auto_restart_label"/>
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_auto_restart" android:text="@string/auto_restart_label"/>
                                         <TextView style="@style/Hint" android:text="@string/auto_restart_hint"/>
                                     </LinearLayout>
                                     <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_auto_restart" style="@style/Toggle"/>
@@ -848,38 +818,31 @@
                     android:id="@+id/tv_version"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
                     android:textColor="?attr/appTextMuted"
                     android:textSize="11sp"/>
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="6dp"
+                    android:importantForAccessibility="no"
                     android:text="@string/separator_dot"
                     android:textColor="?attr/appTextMuted"
                     android:textSize="11sp"/>
                 <TextView
                     android:id="@+id/tv_github"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:text="@string/github"
-                    android:textColor="?attr/appPrimary"
-                    android:textSize="11sp"/>
+                    style="@style/FooterLink"
+                    android:text="@string/github"/>
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="6dp"
+                    android:importantForAccessibility="no"
                     android:text="@string/separator_dot"
                     android:textColor="?attr/appTextMuted"
                     android:textSize="11sp"/>
                 <TextView
                     android:id="@+id/tv_licenses"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:text="@string/licenses"
-                    android:textColor="?attr/appPrimary"
-                    android:textSize="11sp"/>
+                    style="@style/FooterLink"
+                    android:text="@string/licenses"/>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
@@ -901,10 +864,10 @@
             android:textColor="?attr/appOnPrimary"
             android:textSize="15sp"
             android:textStyle="bold"
+            android:letterSpacing="0.03"
             android:maxLines="1"
-            app:autoSizeMaxTextSize="15sp"
-            app:autoSizeMinTextSize="10sp"
-            app:autoSizeTextType="uniform"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
             app:backgroundTint="?attr/appPrimary"/>
         <Button
             android:id="@+id/btn_pause"

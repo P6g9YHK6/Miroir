@@ -42,7 +42,7 @@ public class MainActivityThemeTest {
 
     @Test
     public void everyThemeInflatesWithItsOwnColors() {
-        assertEquals(0xff2f6fe0, primaryFor("light"));
+        assertEquals(0xff2763d0, primaryFor("light"));
         assertEquals(0xff4f8ef7, primaryFor("dark"));
         assertEquals(0xff4f8ef7, primaryFor("black"));
         assertEquals(0xffffd60a, primaryFor("contrast"));
@@ -56,7 +56,7 @@ public class MainActivityThemeTest {
     @Test
     @Config(qualifiers = "notnight")
     public void systemFollowsLightMode() {
-        assertEquals(0xff2f6fe0, primaryFor("system"));
+        assertEquals(0xff2763d0, primaryFor("system"));
     }
 
     @Test

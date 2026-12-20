@@ -24,6 +24,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
@@ -54,6 +55,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.widget.TextViewCompat;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
@@ -245,6 +247,7 @@ public class MainActivity extends AppCompatActivity {
 
         padForBars(this);
 
+        fitLargeText();
         layout = new AdaptiveLayout(this, savedInstanceState);
         bindViewsAndListeners();
 
@@ -1653,8 +1656,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateStatusRunning() {
-        tvStatus.setText(R.string.status_live);
-        tvStatus.setTextColor(themeColor(R.attr.appGood));
         btnToggle.setText(R.string.stop_streaming);
         btnToggle.setBackgroundColor(themeColor(R.attr.appBad));
         btnPause.setVisibility(View.VISIBLE);
@@ -1665,8 +1666,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateStatusStopped() {
-        tvStatus.setText(R.string.status_stopped);
-        tvStatus.setTextColor(themeColor(R.attr.appTextMuted));
+        showStatus(R.string.status_stopped, R.attr.appTextMuted);
         btnToggle.setText(R.string.start_streaming);
         btnToggle.setBackgroundColor(themeColor(R.attr.appPrimary));
         btnPause.setVisibility(View.GONE);
@@ -1684,8 +1684,41 @@ public class MainActivity extends AppCompatActivity {
     private void refreshPauseButton() {
         boolean paused = MiroirService.isPaused();
         btnPause.setText(paused ? R.string.resume : R.string.pause);
-        tvStatus.setText(paused ? R.string.status_paused : R.string.status_live);
-        tvStatus.setTextColor(themeColor(paused ? R.attr.appTextMuted : R.attr.appGood));
+        showStatus(paused ? R.string.status_paused : R.string.status_live, paused ? R.attr.appTextMuted : R.attr.appGood);
+    }
+
+    /** Android lets people double the size of text: buttons shrink theirs to fit, and labels go above what they name. */
+    private void fitLargeText() {
+        float dp = getResources().getDisplayMetrics().density;
+        for (int id : new int[]{R.id.btn_preset_presentation, R.id.btn_preset_gaming, R.id.btn_preset_dashboard,
+                R.id.btn_preset_low_bandwidth, R.id.btn_size_480, R.id.btn_size_720, R.id.btn_size_1080, R.id.btn_size_custom,
+                R.id.btn_fps_5, R.id.btn_fps_10, R.id.btn_fps_15, R.id.btn_fps_24, R.id.btn_fps_30, R.id.btn_fps_60,
+                R.id.btn_cert_follow, R.id.btn_cert_import, R.id.btn_share, R.id.btn_toggle, R.id.btn_pause}) {
+            float size = id == R.id.btn_toggle || id == R.id.btn_pause ? 15 : id == R.id.btn_share ? 14 : 12.5f;
+            int max = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, getResources().getDisplayMetrics()));
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration((Button) findViewById(id),
+                Math.min(Math.round(11 * dp), max - 1), max, 1, TypedValue.COMPLEX_UNIT_PX);
+        }
+        if (getResources().getConfiguration().fontScale < 1.3f) return;
+        for (int id : new int[]{R.id.row_auth, R.id.row_cert_status, R.id.layout_pin_row, R.id.row_accessibility, R.id.row_wireless}) {
+            LinearLayout row = findViewById(id);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setGravity(android.view.Gravity.START);
+            row.getChildAt(0).setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        for (int id : new int[]{R.id.edit_width, R.id.edit_height, R.id.edit_fps})
+            ((TextView) findViewById(id)).setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        LinearLayout cert = findViewById(R.id.row_cert);
+        cert.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < cert.getChildCount(); i++)
+            cert.getChildAt(i).setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(48 * dp)));
+    }
+
+    /** Screen readers say it each time it's set, so only when it's something new. */
+    private void showStatus(int text, int color) {
+        if (!getString(text).contentEquals(tvStatus.getText())) tvStatus.setText(text);
+        tvStatus.setTextColor(themeColor(color));
     }
 
     private void refreshKeepScreenOn() {
