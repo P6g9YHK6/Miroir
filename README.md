@@ -56,13 +56,18 @@ Requires Android 6.0+. Anyone on the network can watch until you set a PIN or a 
 - **Follows rotation and foldables**, restarts and reconnects on its own
 - **Quick Settings tile, launcher shortcuts and ADB** to start, stop or pick a preset
 - **Works with your tools**: VLC, Home Assistant and anything else that reads MJPEG
-- **Light on the battery**: only encodes while someone is watching
 
 Why a browser? Miracast needs Wi-Fi Direct, which many networks block, and Chromecast needs a Google account and a network that doesn't isolate clients. Miroir is a small web server on the phone: if a device can open a web page, it can watch.
 
 ---
 
 ## Remote control
+
+Tap, swipe and type on the phone from the stream page, with buttons for Back, Home, Recents, notifications, volume and the keyboard.
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="80%" alt="The stream page while controlling the phone, with the control buttons under the picture" />
+</p>
 
 Under **Remote control**, choose **Ask me each time** or **Unlimited**, then turn on one of these. One is enough; with both, each covers for the other.
 
