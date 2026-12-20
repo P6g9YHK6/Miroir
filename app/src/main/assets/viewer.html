@@ -121,6 +121,12 @@ button{cursor:pointer;border:0;background:none}
 #toast.err{border-color:rgba(255,93,93,.5);color:#ffc4c4}
 #toast.warn{border-color:rgba(245,165,36,.5);color:#ffdc9e}
 
+/* Tooltip */
+#tip{position:absolute;left:0;top:0;display:none;align-items:center;gap:8px;max-width:min(320px,calc(100% - 16px));padding:6px 10px;border-radius:9px;font-size:12.5px;line-height:1.35;color:var(--silver);background:var(--glass-hi);border:1px solid var(--edge);z-index:60;pointer-events:none}
+#tip.show{display:flex}
+#tip .keys{display:flex;gap:3px;flex:none}
+#tip kbd{min-width:20px;padding:1px 6px;border-radius:5px;border:1px solid var(--edge);background:rgba(255,255,255,.09);font:600 11.5px/1.5 var(--ui);text-align:center}
+
 /* Diagnostics drawer */
 #drawer{position:absolute;top:0;right:0;bottom:0;width:min(360px,100%);display:none;flex-direction:column;z-index:50;background:rgba(14,15,20,.96);border-left:1px solid var(--edge)}
 #drawer.open{display:flex}
@@ -208,6 +214,7 @@ button{cursor:pointer;border:0;background:none}
   </div>
 
   <div id="toast" role="alert"></div>
+  <div id="tip" aria-hidden="true"></div>
 
   <aside id="drawer" aria-labelledby="drawer-title">
     <header><h2 id="drawer-title" data-t="diagnostics"></h2><button class="btn" id="close-log"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
@@ -228,17 +235,67 @@ function t(key){
   return s.replace(/%(\d)\$[sd]/g,function(m,i){return args[+i];});
 }
 document.querySelectorAll("[data-t]").forEach(function(el){el.textContent=t(el.dataset.t);});
-function label(el,text,key){el.setAttribute("aria-label",text);el.title=key?text+" ("+key+")":text;}
+// Letters work on their own while watching. While controlling they belong to the phone, so they need
+// Alt+Shift too, or Ctrl+Option on a Mac, where Option types characters.
+var isMac=/^(Mac|iP)/.test(navigator.platform||""),controlling=false;
+var SHORTCUTS={c:"btn-ctl",m:"btn-sound",s:"btn-snap",f:"btn-fs",o:"btn-settings",d:"open-log",
+  b:"back",h:"home",a:"recents",n:"notifications",arrowdown:"volume_down",arrowup:"volume_up",r:"rotate",x:"screen",p:"power",k:"btn-kbd"};
+function shortcutButton(name){return $(name)||document.querySelector('#nav [data-btn="'+name+'"]');}
+function keysOf(el){
+  for(var k in SHORTCUTS)if(shortcutButton(SHORTCUTS[k])===el){
+    var key=k==="arrowup"?"\u2191":k==="arrowdown"?"\u2193":k.toUpperCase();
+    return controlling||el.closest("#nav")?(isMac?["\u2303","\u2325",key]:["Alt","Shift",key]):[key];
+  }
+  return el.id==="close-log"?["Esc"]:[];
+}
+function label(el,text){
+  el.setAttribute("aria-label",text);hint(el,text);
+  if(tipFor===el)showTip(el);
+}
+function hint(el,text){el.dataset.tip=text;}
 
 var app=$("app"),img=$("mjpeg"),video=$("h264"),canvas=$("h264raw"),veil=$("veil"),veilTitle=$("veil-title"),veilText=$("veil-text");
 var stxt=$("stxt"),dot=$("dot"),toastEl=$("toast"),badge=$("badge");
 var MS=window.ManagedMediaSource||window.MediaSource;
+var tipFor=null;
 
-label($("btn-snap"),t("snapshot"),"S");
+label($("btn-snap"),t("snapshot"));
 label($("btn-settings"),t("settings"));
-label($("btn-fs"),t("fullscreen"),"F");
+label($("btn-fs"),t("fullscreen"));
+label($("open-log"),t("diagnostics"));
 label($("close-log"),t("close"));
-$("fps-stat").title=t("fps_hint");$("lat-stat").title=t("latency_hint");$("viewers-stat").title=t("viewers_hint");
+hint($("fps-stat"),t("fps_hint"));hint($("lat-stat"),t("latency_hint"));hint($("viewers-stat"),t("viewers_hint"));
+
+/* ---------- Tooltips ---------- */
+function showTip(el){
+  var tip=$("tip");
+  // The settings open right where this would be
+  if(!el||!el.dataset.tip||el.getAttribute("aria-expanded")==="true"){hideTip();return;}
+  tipFor=el;tip.textContent=el.dataset.tip;
+  var keys=el.disabled?[]:keysOf(el);
+  if(keys.length){
+    var box=document.createElement("span");box.className="keys";
+    keys.forEach(function(k){var c=document.createElement("kbd");c.textContent=k;box.appendChild(c);});
+    tip.appendChild(box);
+  }
+  tip.classList.add("show");
+  var r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+  var top=r.top-h-12;if(top<8)top=r.bottom+8;
+  tip.style.transform="translate("+Math.round(Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)))+"px,"+Math.round(top)+"px)";
+}
+function hideTip(){tipFor=null;$("tip").classList.remove("show");}
+document.addEventListener("pointerover",function(e){
+  // A finger would leave it standing there
+  if(e.pointerType==="touch")return;
+  var el=e.target.closest&&e.target.closest("[data-tip]");
+  if(el!==tipFor)showTip(el);
+});
+document.documentElement.addEventListener("pointerleave",hideTip);
+document.addEventListener("pointerdown",hideTip,true);
+document.addEventListener("focusin",function(e){
+  var el=e.target;
+  if(el.dataset.tip&&el.matches(":focus-visible"))showTip(el);else if(tipFor&&!tipFor.matches(":hover"))hideTip();
+});
 
 /* ---------- Status ---------- */
 var TICON={"":"\u{1F7E2}",slow:"\u{1F7E0}",dead:"\u{1F534}",paused:"⏸️"};
@@ -615,7 +672,7 @@ function setSoundButton(state){
   btnSound.disabled=state==="none";
   btnSound.setAttribute("aria-pressed",state==="on"?"true":"false");
   btnSound.classList.toggle("off",state!=="on");
-  label(btnSound,state==="none"?t("no_sound"):state==="on"?t("mute"):t("unmute"),state==="none"?null:"M");
+  label(btnSound,state==="none"?t("no_sound"):state==="on"?t("mute"):t("unmute"));
 }
 setSoundButton("on");
 
@@ -749,7 +806,7 @@ function toggleFs(){
   else toast(t("fullscreen_error","-"),"warn");
 }
 $("btn-fs").onclick=toggleFs;
-function syncFs(){label($("btn-fs"),(document.fullscreenElement||document.webkitFullscreenElement)?t("exit_fullscreen"):t("fullscreen"),"F");}
+function syncFs(){label($("btn-fs"),(document.fullscreenElement||document.webkitFullscreenElement)?t("exit_fullscreen"):t("fullscreen"));}
 document.addEventListener("fullscreenchange",syncFs);document.addEventListener("webkitfullscreenchange",syncFs);syncFs();
 
 /* ---------- Settings ---------- */
@@ -828,6 +885,7 @@ function ctlWhy(){
 function ctlState(state){
   ctl.state=state;
   var on=state==="on";
+  controlling=on;
   if(on!==app.classList.contains("ctl")){
     app.classList.toggle("ctl",on);
     if(!on){fingers={};kbd.blur();}
@@ -1026,18 +1084,33 @@ kbd.addEventListener("keydown",function(e){
 });
 
 /* ---------- Keyboard ---------- */
-document.addEventListener("keydown",function(e){
-  // These letters are for the phone while controlling it
-  if(ctl.state==="on")return;
-  if(e.ctrlKey||e.metaKey||e.altKey)return;
-  var tag=(e.target.tagName||"").toLowerCase();
-  if(tag==="input"||tag==="select"||tag==="textarea")return;
+function shortcut(e){
+  if(e.isComposing||e.keyCode===229||e.metaKey||e.getModifierState("AltGraph"))return false;
+  var full=e.altKey&&(isMac?e.ctrlKey&&!e.shiftKey:e.shiftKey&&!e.ctrlKey);
+  if(!full){
+    if(ctl.state==="on"||e.ctrlKey||e.altKey)return false;
+    if(/^(input|select|textarea)$/i.test(e.target.tagName||""))return false;
+  }
+  // Where the layout or the modifiers make it something else, the key's place on the keyboard counts
   var k=e.key.toLowerCase();
-  if(k==="f"){e.preventDefault();toggleFs();}
-  else if(k==="m"){e.preventDefault();toggleSound();}
-  else if(k==="s"){e.preventDefault();snapshot();}
-  else if(k==="escape"){closePanel();$("drawer").classList.remove("open");}
-});
+  if(!/^([a-z]|arrow(up|down))$/.test(k))k=/^Key[A-Z]$/.test(e.code||"")?e.code.slice(3).toLowerCase():"";
+  var name=SHORTCUTS.hasOwnProperty(k)&&SHORTCUTS[k],b=name&&shortcutButton(name);
+  if(!b)return false;
+  if(name==="open-log"){
+    if(!e.repeat){if($("drawer").classList.contains("open"))$("close-log").click();else openLog();}
+    return true;
+  }
+  // Not on the page right now, or not something this phone can do
+  if(!b.offsetParent||b.disabled)return full;
+  if(!e.repeat||k.indexOf("arrow")===0)b.click();
+  return true;
+}
+// Ahead of the typing above, which would send the key to the phone
+document.addEventListener("keydown",function(e){
+  hideTip();
+  if(shortcut(e)){e.preventDefault();e.stopPropagation();return;}
+  if(e.key==="Escape"&&ctl.state!=="on"){closePanel();$("drawer").classList.remove("open");}
+},true);
 </script>
 </body>
 </html>
