@@ -104,6 +104,16 @@ public class AdaptiveLayoutTest {
         again.destroy();
     }
 
+    /** Views keep the pixel sizes they were made with, so a new density needs new views. */
+    @Test
+    public void densityChangesRecreateTheScreen() throws Exception {
+        android.content.Context app = org.robolectric.RuntimeEnvironment.getApplication();
+        int handled = app.getPackageManager().getActivityInfo(
+            new android.content.ComponentName(app, MainActivity.class), 0).configChanges;
+        assertEquals(0, handled & android.content.pm.ActivityInfo.CONFIG_DENSITY);
+        assertNotEquals(0, handled & android.content.pm.ActivityInfo.CONFIG_ORIENTATION);
+    }
+
     @Test
     public void summariesFollowTheSettings() {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class);
