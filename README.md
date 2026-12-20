@@ -191,6 +191,10 @@ node scripts/media/capture.mjs app-release.apk    # a signed release build, on a
 node scripts/media/compose.mjs                    # writes build/media/repo and build/site
 ```
 
+## To do
+
+- Camera streaming: share a phone camera, either as a small picture on top of the screen or as a stream on its own
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECURITY.md](SECURITY.md) to report a vulnerability privately. There is also a [code of conduct](CODE_OF_CONDUCT.md), and [ACCESSIBILITY.md](ACCESSIBILITY.md) says how Miroir works for people with disabilities.
