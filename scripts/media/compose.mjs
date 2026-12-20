@@ -21,7 +21,7 @@ cpSync(root + 'site', site, {recursive: true});
 mkdirSync(site + '/media');
 copyFileSync(root + 'graphics/icon.svg', site + '/icon.svg');
 
-const STORE = ['app-live', 'viewer', 'viewer-control', 'app-picture', 'app-control', 'app-dark'];
+const STORE = ['app-live', 'viewer', 'viewer-control', 'app-home', 'app-settings', 'app-picture', 'app-access', 'app-control', 'app-dark'];
 const shotPath = name => `${IMAGES}/phoneScreenshots/${STORE.indexOf(name) + 1}.png`;
 STORE.forEach((name, i) => copyFileSync(`${raw}/${name}.png`, `${store}/phoneScreenshots/${i + 1}.png`));
 
@@ -49,10 +49,10 @@ try {
     banner('social', 1280, 640, 1, repo + '/graphics/social-preview.png'),
     banner('feature', 1024, 500, 1, store + '/featureGraphic.png'),
     picture('viewer', 1920, 1200), picture('viewer-control', 1600, 1000), picture('phone-lake', 1200, 540),
-    ...['app-home', 'app-live', 'app-qr', 'app-picture', 'app-control', 'app-dark'].map(n => picture(n, 720, 1600)),
+    ...['app-home', 'app-live', 'app-settings', 'app-picture', 'app-access', 'app-control', 'app-dark'].map(n => picture(n, 720, 1600)),
   ]);
 
-  // The share of pixels that differ clearly, leaving out the gesture bar, which changes its shade
+  // The share of pixels that differ clearly, leaving out Android's own bars at the top and bottom of the phone
   const compare = await browser.open('about:blank', 100, 100);
   const difference = async path => {
     if (!existsSync(root + path)) return 1;
@@ -63,9 +63,9 @@ try {
         const c=new OffscreenCanvas(i.naturalWidth,i.naturalHeight),g=c.getContext("2d");g.drawImage(i,0,0);
         return g.getImageData(0,0,c.width,c.height);}));
       if(a.width!==b.width||a.height!==b.height)return 1;
-      const end=a.width*(a.height>a.width?Math.floor(a.height*.97):a.height)*4;let n=0;
-      for(let p=0;p<end;p+=4)if(Math.max(Math.abs(a.data[p]-b.data[p]),Math.abs(a.data[p+1]-b.data[p+1]),Math.abs(a.data[p+2]-b.data[p+2]))>40)n++;
-      return n/(end/4);})()`);
+      const phone=a.height>a.width,start=phone?a.width*Math.ceil(a.height*.04)*4:0,end=a.width*(phone?Math.floor(a.height*.97):a.height)*4;let n=0;
+      for(let p=start;p<end;p+=4)if(Math.max(Math.abs(a.data[p]-b.data[p]),Math.abs(a.data[p+1]-b.data[p+1]),Math.abs(a.data[p+2]-b.data[p+2]))>40)n++;
+      return n/((end-start)/4);})()`);
   };
   // The frame rate and delay are never the same twice, and the stream's picture moves
   const live = ['graphics/hero.png', 'graphics/social-preview.png', `${IMAGES}/featureGraphic.png`, shotPath('viewer')];

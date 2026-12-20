@@ -57,9 +57,9 @@
   <section class="wrap steps" aria-labelledby="how">
     <h2 id="how">Three steps, then it stays out of the way</h2>
     <ol>
-      <li><img src="media/app-home.webp" width="720" height="1600" loading="lazy" alt="Miroir’s main screen with the presets and the Start button"><h3>Start the stream</h3><p>Pick a preset or your own settings, tap Start Streaming and accept Android’s screen capture prompt.</p></li>
-      <li><img src="media/app-qr.webp" width="720" height="1600" loading="lazy" alt="A QR code with the stream’s address"><h3>Share the address</h3><p>Type it, send it, or let the other device scan the QR code. Most computers and phones find <code>miroir.local</code> too.</p></li>
-      <li><img src="media/app-live.webp" width="720" height="1600" loading="lazy" alt="Miroir while live, with the address, the PIN and one viewer"><h3>Everyone watches</h3><p>The app counts the viewers. Others can join at any time with the same address.</p></li>
+      <li><img src="media/app-home.webp" width="720" height="1600" loading="lazy" alt="Miroir’s start page: what are you sharing, with four presets, and the Start button"><h3>Start the stream</h3><p>Say what you’re sharing, tap Start streaming and accept Android’s screen capture prompt.</p></li>
+      <li><img src="media/app-live.webp" width="720" height="1600" loading="lazy" alt="Miroir while live: a code to scan, the address and the PIN in large type"><h3>Share the code</h3><p>The other device scans it, or opens the address underneath. Share and Copy send the address in a message.</p></li>
+      <li><img src="media/app-access.webp" width="720" height="1600" loading="lazy" alt="Who can watch: anyone on this Wi-Fi, people with the PIN, or people with a password"><h3>Choose who watches</h3><p>Anyone on the Wi-Fi, people with the PIN, or people with a password. The app shows how many are watching.</p></li>
     </ol>
   </section>
 
@@ -67,7 +67,7 @@
     <div class="wrap">
       <div class="words">
         <h2>Use the phone from the browser</h2>
-        <p>Click to tap, drag to swipe, and type on your keyboard. Remote control is off until you turn it on, and the phone can ask you each time someone wants it.</p>
+        <p>Click to tap, drag to swipe, and type on your keyboard. Back, Home and the other phone buttons sit under the picture. Remote control is off until you turn it on, and the phone can ask you each time someone wants it.</p>
         <p>There are two ways to allow it, and one is enough:</p>
         <dl>
           <dt>Accessibility</dt>
@@ -90,7 +90,7 @@
         <li><b>Joining</b> scan a QR code or open miroir.local, no IP address to type</li>
         <li><b>Picture</b> 480p, 720p, 1080p or any exact size, up to 120 fps</li>
         <li><b>Sound</b> the phone’s own audio, on Android 10 and newer</li>
-        <li><b>Presets</b> Presentation, Gaming, Dashboard and Low Bandwidth</li>
+        <li><b>Presets</b> Presentation, Gaming, Dashboard and Save data</li>
         <li><b>Rotation</b> follows the phone, and foldables when they open</li>
         <li><b>Shortcuts</b> a Quick Settings tile, launcher shortcuts and ADB</li>
         <li><b>Your tools</b> VLC, Home Assistant and anything else that reads MJPEG</li>
@@ -110,7 +110,7 @@
     <h2>Questions</h2>
     <div>
       <details><summary>Why not Miracast or Chromecast?</summary><p>Miracast needs Wi-Fi Direct, which many networks block. Chromecast needs a Google account and a network that lets devices see each other’s casts. Miroir only needs the other device to open a web page.</p></details>
-      <details><summary>The page doesn’t open. What now?</summary><p>Check that both devices are on the same network. Guest Wi-Fi often keeps devices apart. If <code>miroir.local</code> isn’t found, use the IP address from the app’s address list. A VPN on the phone can also block viewers: exclude Miroir in the VPN app.</p></details>
+      <details><summary>The page doesn’t open. What now?</summary><p>Check that both devices are on the same network. Guest Wi-Fi often keeps devices apart. If <code>miroir.local</code> isn’t found, tap “Not opening? Other addresses” in the app and use an IP address from there. A VPN on the phone can also block viewers: exclude Miroir in the VPN app.</p></details>
       <details><summary>Why does my browser warn me about HTTPS?</summary><p>Browsers don’t know the certificate Miroir makes for itself. The stream is encrypted anyway. To lose the warning, import your own certificate as a .p12 or .pfx file. Miroir can also follow a file that something else renews.</p></details>
       <details><summary>There’s no sound.</summary><p>Sound needs Android 10 or newer on the phone, and some apps don’t let theirs be captured. Many browsers also wait for a click on the page before they play anything.</p></details>
       <details><summary>Does it work in a Tesla?</summary><p>The car’s browser refuses private addresses such as 192.168.x, 10.x and 172.16 to 172.31.x, so the phone needs an address outside those ranges.</p></details>

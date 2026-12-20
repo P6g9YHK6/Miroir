@@ -27,21 +27,21 @@ Stream your Android screen and sound to any browser on the same Wi-Fi, and contr
 </p>
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Streaming live, with the address, a PIN and one viewer" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="24%" alt="Resolution, frame rate, codec and quality settings" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="24%" alt="Remote control settings" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="24%" alt="The dark theme" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="24%" alt="The start page: what you're sharing, who can watch, and the Start button" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Streaming live: the code to scan, the address and the PIN, with one person watching" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="24%" alt="The settings list" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.png" width="24%" alt="Streaming in the dark theme" />
 </p>
 
 ---
 
 ## Quick start
 
-1. Open **Miroir** and pick a preset, or tweak the settings
-2. Tap **Start Streaming** and accept the screen capture prompt
-3. Open the address it shows on another device, or scan the QR code. Most computers and phones also find it at `http://miroir.local:8080` (the address list in the app has the exact name)
+1. Open **Miroir** and pick what you're sharing: Presentation, Gaming, Dashboard or Save data
+2. Tap **Start streaming** and accept the screen capture prompt
+3. On another device, scan the code or open the address shown, usually `http://miroir.local:8080`, then type the PIN. If it doesn't open, **Not opening? Other addresses** lists the phone's IP addresses
 
-Requires Android 6.0+. Anyone on the network can watch until you set a PIN or a password under **Access**.
+Requires Android 6.0+. Choose who can watch under **Who can watch**: anyone on the Wi-Fi, people with the PIN, or people with a password.
 
 ## Features
 
@@ -51,7 +51,7 @@ Requires Android 6.0+. Anyone on the network can watch until you set a PIN or a 
 - **Remote control** from the browser: touch, typing and the phone's buttons. Off by default
 - **Any size, any speed**: 480p to 1080p or an exact resolution, up to 120 fps
 - **H.264 and Opus** when Wi-Fi is tight, MJPEG and PCM by default because they play everywhere
-- **Presets**: Presentation, Gaming, Dashboard and Low Bandwidth
+- **Presets**: Presentation, Gaming, Dashboard and Save data
 - **PIN or Basic Auth**, blocked for 5 minutes after 10 wrong tries, and **HTTPS** with a self-signed certificate or your own
 - **Follows rotation and foldables**, restarts and reconnects on its own
 - **Quick Settings tile, launcher shortcuts and ADB** to start, stop or pick a preset
@@ -69,7 +69,7 @@ Tap, swipe and type on the phone from the stream page, with buttons for Back, Ho
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="80%" alt="The stream page while controlling the phone, with the control buttons under the picture" />
 </p>
 
-Under **Remote control**, choose **Ask me each time** or **Unlimited**, then turn on one of these. One is enough; with both, each covers for the other.
+Open **Remote control** in the app, turn on **Let viewers control this phone** and choose **Ask me each time** or **Anyone watching**. Then turn on one of these; one is enough, and with both, each covers for the other. The second one is under **Get more features**.
 
 | | Accessibility | Wireless debugging |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Under **Remote control**, choose **Ask me each time** or **Unlimited**, then tur
 | Rotate, power, phone screen off while streaming | | Yes |
 | Needs | Android 7+ | Android 11+, Wi-Fi and a one-time pairing |
 
-Then click the arrow button on the stream page. If control isn't available, the button says what's missing.
+Then click **Control** on the stream page. If control isn't available, the button says what's missing.
 
 - If Android calls the accessibility setting restricted, open Miroir's App info, tap ⋮ and choose **Allow restricted settings**
 - Wireless debugging gives Miroir the same access as a computer connected over ADB. It's only used on the setup screen and while a stream with remote control runs, the key stays on the phone, and **Unpair Miroir** deletes it
@@ -96,13 +96,13 @@ Then click the arrow button on the stream page. If control isn't available, the 
 | O | Settings | X, P | Phone screen off or on, power |
 | D | Diagnostics | K | Keyboard |
 
-The keys on the left also take Alt+Shift while controlling, since plain letters are typed on the phone.
+The keys on the left also take Alt+Shift while controlling, since plain letters are typed on the phone. To always use Alt+Shift, so stray key presses do nothing, turn off **Single-letter shortcuts** in the page's settings. The less used phone buttons are under **More**.
 
 ---
 
 ## Codecs
 
-**Picture → Video codec** and **Sound → Audio codec**. The viewer page picks whatever the phone sends.
+**Picture → Advanced → Video codec** and **Sound → Audio codec**. The viewer page picks whatever the phone sends.
 
 | Mode | Endpoint | Plays in |
 | --- | --- | --- |
@@ -160,7 +160,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.STOP_STREAM
 | `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` | Find the address for the stream |
 | `CHANGE_WIFI_MULTICAST_STATE` | Answer `miroir.local` lookups (can be turned off under Network) |
 | `POST_NOTIFICATIONS` | The stream's controls, control requests and errors (Android 13+) |
-| `WAKE_LOCK` | Keep the screen awake while streaming (can be turned off under Other) |
+| `WAKE_LOCK` | Keep the screen awake while streaming (**Keep the screen on** in Settings) |
 | `WRITE_SECURE_SETTINGS` | Only if you ask Miroir to turn wireless debugging back on by itself; granted through the pairing, never by Android |
 
 ---

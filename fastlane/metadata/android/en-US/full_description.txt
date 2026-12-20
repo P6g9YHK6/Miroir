@@ -5,7 +5,7 @@ FEATURES
 • Video and audio in any browser, no plugins (audio needs Android 10+)
 • Optional remote control: tap, swipe and type on the phone from the browser, off by default
 • Optional H.264 and Opus for much less Wi-Fi traffic; MJPEG and PCM stay the default and play everywhere
-• Presets: Presentation, Gaming, Dashboard and Low Bandwidth, also as launcher shortcuts
+• Presets: Presentation, Gaming, Dashboard and Save data, also as launcher shortcuts
 • Quick Settings tile to start and stop
 • Pause from the app or the notification: viewers see a "Paused" card, never your screen
 • Find the stream as miroir.local, no IP address to type

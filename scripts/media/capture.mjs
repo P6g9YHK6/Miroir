@@ -32,7 +32,11 @@ function find(id, text = '') {
   const node = shell('cat /sdcard/ui.xml 2>/dev/null || true').match(/<node[^>]*>/g)?.find(n => n.includes(`resource-id="${PKG}:id/${id}"`) && n.match(/ text="([^"]*)"/)[1].includes(text));
   return node ? node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number) : null;
 }
-// A busy emulator can take a while to show something
+// A busy emulator can take a while to get somewhere
+async function until(what, check) {
+  for (const end = Date.now() + 30000; Date.now() < end; await sleep(500)) if (check()) return;
+  throw new Error('gave up waiting for ' + what);
+}
 async function waitFor(id, text) {
   for (const end = Date.now() + 30000; Date.now() < end; await sleep(500)) {
     const b = find(id, text);
@@ -49,11 +53,6 @@ async function tap(id, text) {
 async function pickLocalName() {
   await tap('btn_ip_dropdown');
   await tap('tv_ip_url', 'miroir');
-}
-// Scrolls the settings to their end, the one place that's the same every time, with the view in sight
-async function toEnd(id) {
-  for (let i = 0; i < 3; i++) { shell('input swipe 540 1900 540 500 300'); await sleep(700); }
-  await waitFor(id);
 }
 async function settings(theme, control = 'REQUEST') {
   shell(`am force-stop ${PKG}`);
@@ -94,6 +93,9 @@ adb('install', '-r', '-g', apk);
 shell(`pm clear ${PKG}`);
 shell(`pm grant ${PKG} android.permission.RECORD_AUDIO; pm grant ${PKG} android.permission.POST_NOTIFICATIONS; appops set ${PKG} PROJECT_MEDIA allow`);
 shell('settings put system accelerometer_rotation 0; wm user-rotation lock 0; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
+// Wi-Fi connects a while after the emulator starts, and would add its own icon to the tidy status bar
+await until('Wi-Fi', () => shell('cmd wifi status').includes('Wifi is connected'));
+await sleep(3000);
 // Noon, full battery and no notifications, whatever the emulator is up to
 shell('settings put global sysui_demo_allowed 1; settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1');
 for (const c of ['enter', 'clock -e hhmm 1200', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'network -e mobile hide', 'notifications -e visible false'])
@@ -121,18 +123,23 @@ try {
     await stream('light');
     const watching = await browser.open(`http://127.0.0.1:${LOCAL}/?pin=${PIN}`, 1280, 800);
     await pickLocalName();
+    await waitFor('tv_viewers', '1 ');
     shot('app-live');
-    await tap('btn_qr_code');
-    shot('app-qr');
-    await tap('btn_qr_close');
-    await tap('header_access');
-    await tap('header_picture');
-    await toEnd('header_picture');
-    shot('app-picture');
-    await tap('header_picture');
-    await tap('header_control');
-    await toEnd('header_control');
-    shot('app-control');
+    // Every setting has its own page, behind the settings list
+    await tap('btn_settings');
+    await waitFor('header_picture');
+    shot('app-settings');
+    for (const [row, name] of [['header_picture', 'app-picture'], ['header_access', 'app-access'], ['header_control', 'app-control']]) {
+      await tap(row);
+      await waitFor('btn_detail_back');
+      // Looking for views turns accessibility services off for a moment, and the control page says so
+      if (row === 'header_control') {
+        await until('the accessibility service', () => /Bound services:\{Service\[label=Miroir/.test(shell('dumpsys accessibility')));
+        await sleep(2000);
+      } else await sleep(600);
+      shot(name);
+      await tap('btn_detail_back');
+    }
     await watching.close();
   }
 
@@ -182,6 +189,7 @@ try {
     await stream('dark');
     const watching = await browser.open(`http://127.0.0.1:${LOCAL}/?pin=${PIN}`, 1280, 800);
     await pickLocalName();
+    await waitFor('tv_viewers', '1 ');
     shot('app-dark');
     await watching.close();
   }
