@@ -31,6 +31,8 @@ final class ViewerPage {
 
     // Listed explicitly so resource shrinking keeps them
     private static final int[] STRINGS = {
+        R.string.viewer_short_recents, R.string.viewer_more, R.string.viewer_short_control,
+        R.string.viewer_short_control_stop, R.string.viewer_short_sound, R.string.viewer_short_snapshot,
         R.string.viewer_bonjour, R.string.viewer_connecting, R.string.viewer_live, R.string.viewer_slow,
         R.string.viewer_timed_out, R.string.viewer_reconnecting, R.string.viewer_retry_in,
         R.string.viewer_connection_lost, R.string.viewer_restarted, R.string.viewer_paused,

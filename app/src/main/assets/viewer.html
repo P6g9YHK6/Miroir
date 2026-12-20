@@ -63,7 +63,7 @@ button{cursor:pointer;border:0;background:none}
 .btn:hover{background:rgba(255,255,255,.08)}
 .btn[aria-pressed="true"]{color:var(--blue)}
 /* Not by colour alone */
-#btn-ctl[aria-pressed="true"]::after,#btn-kbd[aria-pressed="true"]::after{content:"";position:absolute;left:13px;right:13px;bottom:4px;height:2px;border-radius:2px;background:currentColor}
+#btn-ctl[aria-pressed="true"]::after,#btn-kbd[aria-pressed="true"]::after{content:"";position:absolute;left:30%;right:30%;top:31px;height:2px;border-radius:2px;background:currentColor}
 .btn:disabled{color:var(--dim);cursor:default;background:none}
 .btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btn .ico-off,.btn.off .ico-on{display:none}
@@ -111,6 +111,18 @@ button{cursor:pointer;border:0;background:none}
 #nav{display:none;align-items:center;gap:4px}
 #app.ctl #nav{display:flex}
 #nav .btn[hidden]{display:none}
+#btn-kbd,.ctl-only{display:none}
+#app.ctl #btn-kbd:not([hidden]){display:grid}
+#app.ctl .ctl-only{display:block}
+/* Each button says what it is under its icon */
+#dock .btn{width:auto;min-width:52px;height:54px;padding:5px 6px 4px;grid-template-rows:24px auto;gap:3px;justify-items:center}
+.lbl{font-size:11px;line-height:1.1;color:var(--pewter);white-space:nowrap}
+.btn[aria-pressed="true"] .lbl,.btn[aria-expanded="true"] .lbl{color:currentColor}
+.more-wrap{position:relative}
+#more{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);display:none;flex-direction:column;gap:2px;padding:6px;border-radius:12px;min-width:200px}
+#more.open{display:flex}
+#more .btn{width:100%;height:44px;grid-template-columns:24px auto;grid-template-rows:none;justify-content:start;gap:12px;padding:0 10px}
+#more .lbl{font-size:13px;color:var(--silver)}
 #kbd{position:absolute;left:50%;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px;z-index:-1}
 #btn-ctl[hidden]{display:none}
 #btn-ctl.wait{animation:wait 1s ease-in-out infinite alternate}
@@ -182,15 +194,22 @@ button{cursor:pointer;border:0;background:none}
       <button class="btn" data-btn="back"><svg viewBox="0 0 24 24"><path d="M16 5l-9 7 9 7z"/></svg></button>
       <button class="btn" data-btn="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></svg></button>
       <button class="btn" data-btn="recents"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
-      <button class="btn" data-btn="notifications"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5h4"/></svg></button>
-      <button class="btn" data-btn="volume_down"><svg viewBox="0 0 24 24"><path d="M5 9.5h3.5L13 5.5v13l-4.5-4H5z"/><path d="M16 12h5"/></svg></button>
-      <button class="btn" data-btn="volume_up"><svg viewBox="0 0 24 24"><path d="M5 9.5h3.5L13 5.5v13l-4.5-4H5z"/><path d="M16 12h5M18.5 9.5v5"/></svg></button>
-      <button class="btn" data-btn="rotate"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="13" rx="1.5"/><path d="M4 14a9 9 0 0 0 7 6.5M4 14l-1 3M4 14l3 1"/></svg></button>
-      <button class="btn" data-btn="screen"><svg viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M4 4l16 16"/></svg></button>
-      <button class="btn" data-btn="power"><svg viewBox="0 0 24 24"><path d="M12 4v8M7.5 7a7 7 0 1 0 9 0"/></svg></button>
-      <button class="btn" id="btn-kbd" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14.5h8"/></svg></button>
+      <div class="more-wrap">
+        <button class="btn" id="btn-more" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></svg></button>
+        <div id="more" class="glass">
+          <button class="btn" data-btn="notifications"><svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5h4"/></svg></button>
+          <button class="btn" data-btn="volume_down"><svg viewBox="0 0 24 24"><path d="M5 9.5h3.5L13 5.5v13l-4.5-4H5z"/><path d="M16 12h5"/></svg></button>
+          <button class="btn" data-btn="volume_up"><svg viewBox="0 0 24 24"><path d="M5 9.5h3.5L13 5.5v13l-4.5-4H5z"/><path d="M16 12h5M18.5 9.5v5"/></svg></button>
+          <button class="btn" data-btn="rotate"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="13" rx="1.5"/><path d="M4 14a9 9 0 0 0 7 6.5M4 14l-1 3M4 14l3 1"/></svg></button>
+          <button class="btn" data-btn="screen"><svg viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M4 4l16 16"/></svg></button>
+          <button class="btn" data-btn="power"><svg viewBox="0 0 24 24"><path d="M12 4v8M7.5 7a7 7 0 1 0 9 0"/></svg></button>
+        </div>
+      </div>
     </div>
+    <span class="sep ctl-only"></span>
     <button class="btn off" id="btn-ctl" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4l12 7-5.2 1.4L10.5 18z"/></svg></button>
+    <button class="btn" id="btn-kbd" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14.5h8"/></svg></button>
+    <span class="sep ctl-only"></span>
     <button class="btn" id="btn-sound" aria-pressed="true">
       <svg viewBox="0 0 24 24" class="ico-on"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
       <svg viewBox="0 0 24 24" class="ico-off"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
@@ -246,7 +265,7 @@ $("kbd").setAttribute("aria-label",t("keyboard"));
 // Alt+Shift too, or Ctrl+Option on a Mac, where Option types characters.
 var isMac=/^(Mac|iP)/.test(navigator.platform||""),controlling=false;
 var SHORTCUTS={c:"btn-ctl",m:"btn-sound",s:"btn-snap",f:"btn-fs",o:"btn-settings",d:"open-log",
-  b:"back",h:"home",a:"recents",n:"notifications",arrowdown:"volume_down",arrowup:"volume_up",r:"rotate",x:"screen",p:"power",k:"btn-kbd"};
+  b:"back",h:"home",a:"recents",n:"notifications",arrowdown:"volume_down",arrowup:"volume_up",r:"rotate",x:"screen",p:"power",k:"btn-kbd",e:"btn-more"};
 function shortcutButton(name){return $(name)||document.querySelector('#nav [data-btn="'+name+'"]');}
 // Off for those whose speech input or shaky hands press letters by accident
 var letters=store("miroir.letters")!=="0";
@@ -256,15 +275,26 @@ $("letters").onchange=function(){letters=this.checked;store("miroir.letters",let
 function keysOf(el){
   for(var k in SHORTCUTS)if(shortcutButton(SHORTCUTS[k])===el){
     var key=k==="arrowup"?"\u2191":k==="arrowdown"?"\u2193":k.toUpperCase();
-    return controlling||!letters||el.closest("#nav")?(isMac?["\u2303","\u2325",key]:["Alt","Shift",key]):[key];
+    return controlling||!letters||el.closest("#nav")||el.id==="btn-kbd"?(isMac?["\u2303","\u2325",key]:["Alt","Shift",key]):[key];
   }
   return el.id==="close-log"?["Esc"]:[];
 }
 function label(el,text){
-  el.setAttribute("aria-label",text);hint(el,text);
+  // A button with a word under it is called by that word, and the longer text describes it
+  if(el.querySelector(".lbl"))el.setAttribute("aria-description",text);else el.setAttribute("aria-label",text);
+  hint(el,text);
   if(tipFor===el)showTip(el);
 }
 function hint(el,text){el.dataset.tip=text;}
+/* The word under a dock button; its full name stays the one screen readers say */
+function short(el,text){
+  var s=el.querySelector(".lbl");
+  if(!s){
+    s=document.createElement("span");s.className="lbl";el.appendChild(s);
+    if(el.hasAttribute("aria-label")){el.setAttribute("aria-description",el.getAttribute("aria-label"));el.removeAttribute("aria-label");}
+  }
+  s.textContent=text;
+}
 
 var app=$("app"),img=$("mjpeg"),video=$("h264"),canvas=$("h264raw"),veil=$("veil"),veilTitle=$("veil-title"),veilText=$("veil-text");
 var stxt=$("stxt"),dot=$("dot"),toastEl=$("toast"),badge=$("badge");
@@ -883,7 +913,7 @@ var pad=$("pad"),kbd=$("kbd"),btnCtl=$("btn-ctl"),dock=$("dock");
 var powerAsked=0;
 var ctl={ws:null,state:"off",grant:"",retries:0,timer:null,features:[]};
 document.querySelectorAll("#nav [data-btn]").forEach(function(b){
-  label(b,t(b.dataset.btn));
+  label(b,t(b.dataset.btn));short(b,t(b.dataset.btn==="recents"?"short_recents":b.dataset.btn));
   b.onclick=function(){
     // Locking the phone can end the stream, so that takes a second click
     if(b.dataset.btn==="power"&&Date.now()-powerAsked>6000){powerAsked=Date.now();toast(t("power_confirm"),"warn");return;}
@@ -891,7 +921,17 @@ document.querySelectorAll("#nav [data-btn]").forEach(function(b){
     ctlSend({t:"button",name:b.dataset.btn});refocus();
   };
 });
-label($("btn-kbd"),t("keyboard"));
+label($("btn-kbd"),t("keyboard"));short($("btn-kbd"),t("keyboard"));
+var btnMore=$("btn-more"),moreMenu=$("more");
+label(btnMore,t("more"));short(btnMore,t("more"));short(btnCtl,t("short_control"));
+function showMore(open){moreMenu.classList.toggle("open",open);btnMore.setAttribute("aria-expanded",String(open));}
+btnMore.onclick=function(){showMore(!moreMenu.classList.contains("open"));};
+moreMenu.addEventListener("click",function(){showMore(false);});
+document.addEventListener("click",function(e){if(!e.target.closest(".more-wrap"))showMore(false);});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&moreMenu.classList.contains("open")){showMore(false);btnMore.focus();}});
+// Shown only when the phone offers at least one of them
+function refreshMore(){btnMore.hidden=!Array.prototype.some.call(moreMenu.querySelectorAll("[data-btn]"),function(b){return !b.hidden;});}
+["btn-sound","btn-snap","btn-settings","btn-fs"].forEach(function(id,i){short($(id),t(["short_sound","short_snapshot","settings","fullscreen"][i]));});
 function ctlSend(m){if(ctl.state==="on"&&ctl.ws&&ctl.ws.readyState===1)ctl.ws.send(JSON.stringify(m));}
 function ctlHas(f){return ctl.features.indexOf(f)>=0;}
 // Inside another site's frame, clicks could be lured onto the phone without the viewer knowing
@@ -918,7 +958,7 @@ function ctlState(state){
   }
   btnCtl.classList.toggle("wait",state==="wait");
   btnCtl.setAttribute("aria-pressed",String(on));
-  label(btnCtl,on?t("control_stop"):t("control"));
+  label(btnCtl,on?t("control_stop"):t("control"));short(btnCtl,on?t("short_control_stop"):t("short_control"));
 }
 // Copied on the phone, and still to be copied here. Over HTTP a page may only copy just after a click,
 // and browsers don't offer a permission for it: the click that copied on the phone often still counts,
@@ -972,7 +1012,7 @@ function ctlConnect(){
       var first=!ctl.grant&&ctl.retries===0;
       ctl.grant=m.grant||"";ctl.retries=0;ctl.features=m.features||[];
       document.querySelectorAll("#nav [data-btn]").forEach(function(b){b.hidden=!ctlHas(b.dataset.btn);});
-      $("btn-kbd").hidden=!ctlHas("text");
+      $("btn-kbd").hidden=!ctlHas("text");refreshMore();
       ctlState("on");refocus();
       var notes=[];
       if(ctl.why==="partial")notes.push(t("why_partial"));
@@ -1139,7 +1179,9 @@ function shortcut(e){
     return true;
   }
   // Not on the page right now, or not something this phone can do
-  if(!b.offsetParent||b.disabled)return full;
+  // What's in the More menu works without opening it
+  var folded=!b.hidden&&b.closest("#more")&&$("btn-more").offsetParent;
+  if((!b.offsetParent&&!folded)||b.disabled)return full;
   if(!e.repeat||k.indexOf("arrow")===0)b.click();
   return true;
 }

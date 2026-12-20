@@ -261,9 +261,14 @@ try {
   await letter('c');
   check('C starts control', await until('ctl.state==="on"'));
   await accessible('while controlling');
+  // The less used phone buttons are in the More menu: open, so they're counted too
+  await js('$("btn-more").click()');
   const keys = await tooltips();
+  await js('$("btn-more").click()');
+  // An open menu hides its own button's tooltip
+  keys['btn-more'] = (await tooltips())['btn-more'];
   // The snapshot makes room for the phone's buttons
-  same('every button still has a key', [Object.keys(keys).length, Object.entries(keys).filter(([id, k]) => !/^Alt\+Shift\+.$/.test(k) && id !== 'btn-sound').map(String)], [4 + 10, []]);
+  same('every button still has a key', [Object.keys(keys).length, Object.entries(keys).filter(([id, k]) => !/^Alt\+Shift\+.$/.test(k) && id !== 'btn-sound').map(String)], [4 + 11, []]);
   got = [];
   for (const c of 'anrxbh') await letter(c, ALT_SHIFT);
   await key('ArrowUp', 'ArrowUp', 38, ALT_SHIFT);
