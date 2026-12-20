@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -97,6 +98,34 @@ public class MiroirServiceStreamingTest {
             byte[] second = {9, 8, 7};
             invoke("publishFrame", new Class<?>[]{byte[].class}, (Object) second);
             assertArrayEquals(second, readNextPart(in));
+        }
+    }
+
+    /** Stop comes in on the main thread, which must not wait for a viewer that takes no data. */
+    @Test
+    public void stoppingDoesNotWaitForAStuckViewer() throws Exception {
+        MiroirService.setHttpsEnabled(false);
+        service = org.robolectric.Robolectric.buildService(MiroirService.class).create().get();
+        setField("running", true);
+        invoke("startHttpServer", new Class<?>[]{int.class}, 0);
+        int port = awaitPort();
+        invoke("publishFrame", new Class<?>[]{byte[].class}, (Object) new byte[30_000_000]);
+
+        try (Socket client = new Socket("127.0.0.1", port)) {
+            client.getOutputStream().write("GET /stream HTTP/1.1\r\nHost: x\r\n\r\n".getBytes(StandardCharsets.UTF_8));
+            // The frame has started, so the rest of it is now stuck behind this viewer
+            assertTrue(client.getInputStream().read() != -1);
+            Thread.sleep(500);
+
+            Thread stop = new Thread(() -> {
+                try { invoke("stopCapture", new Class<?>[0]); } catch (Exception ignored) {}
+            });
+            stop.setDaemon(true);
+            stop.start();
+            stop.join(3000);
+            boolean stuck = stop.isAlive();
+            client.close();
+            assertFalse("stopping waits for the viewer", stuck);
         }
     }
 

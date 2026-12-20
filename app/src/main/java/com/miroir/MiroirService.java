@@ -53,6 +53,7 @@ import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -512,11 +513,33 @@ public class MiroirService extends Service {
         if (paused.get()) control.setPaused(true);
     }
 
+    /**
+     * Closing hangs up at once. Sending what's left first, as streams normally do, would wait for a
+     * slow viewer, and crashes on the main thread, where Android allows no network use.
+     */
+    private static final class ViewerStream extends BufferedOutputStream {
+        private final Socket socket;
+        ViewerStream(Socket socket, int size) throws IOException {
+            super(socket.getOutputStream(), size);
+            this.socket = socket;
+        }
+        @Override public void close() throws IOException { socket.close(); }
+    }
+
     private void closeClients() {
-        for (OutputStream os : videoClients) { try { os.close(); } catch (IOException ignored) {} }
-        for (OutputStream os : sseClients)   { try { os.close(); } catch (IOException ignored) {} }
-        for (OutputStream os : audioClients) { try { os.close(); } catch (IOException ignored) {} }
+        hangUp(videoClients);
+        hangUp(sseClients);
+        hangUp(audioClients);
         videoClients.clear(); sseClients.clear(); audioClients.clear();
+    }
+
+    /** Never on the calling thread: closing an HTTPS connection sends a goodbye, which can block too. */
+    private static void hangUp(List<OutputStream> viewers) {
+        for (OutputStream os : viewers) {
+            Thread thread = new Thread(() -> { try { os.close(); } catch (IOException ignored) {} }, "HangUp");
+            thread.setDaemon(true);
+            thread.start();
+        }
     }
 
     /** Runs on rebuildExecutor. Returns whether the stream now has another address or certificate. */
@@ -805,7 +828,7 @@ public class MiroirService extends Service {
             if (!sessionH264) imageReader = createImageReader(lW, lH);
             if (sessionH264 && !wasH264) {
                 // Their loops wait for JPEGs that no longer come
-                for (OutputStream os : videoClients) { try { os.close(); } catch (IOException ignored) {} }
+                hangUp(videoClients);
                 synchronized (frameLock) { frameLock.notifyAll(); }
             }
             latestFrame.set(null); // old size/orientation
@@ -1374,6 +1397,10 @@ public class MiroirService extends Service {
         AudioRecord rec = audioRecord;
         audioThread = null;
         audioRecord = null;
+        // The next recording can have another format, which players only learn when they connect.
+        // Before waiting for the thread below, as it could be stuck sending to one of them.
+        hangUp(audioClients);
+        audioClients.clear();
         if (thread != null) thread.interrupt();
         if (rec != null) {
             // Stopping ends a read in progress; released only once nothing reads from it
@@ -1383,9 +1410,6 @@ public class MiroirService extends Service {
             }
             try { rec.release(); } catch (Exception ignored) {}
         }
-        // The next recording can have another format, which players only learn when they connect
-        for (OutputStream os : audioClients) { try { os.close(); } catch (IOException ignored) {} }
-        audioClients.clear();
         stopOpus();
     }
 
@@ -1975,7 +1999,7 @@ public class MiroirService extends Service {
         try {
             if (!running) { sendHttpError(socket, 503, "Stream not active"); return; }
             if (sessionH264) { sendHttpError(socket, 503, "Stream is in H.264 mode, see /video.mp4"); return; }
-            os = new BufferedOutputStream(socket.getOutputStream(), 64 * 1024);
+            os = new ViewerStream(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\n"
                 + "Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n"
                 + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
@@ -2045,7 +2069,7 @@ public class MiroirService extends Service {
             int sr   = currentAudioRate;
             int ch   = audioChannels.get();
             int bits = currentAudioBits;
-            BufferedOutputStream bos = new BufferedOutputStream(socket.getOutputStream(), 65536);
+            ViewerStream bos = new ViewerStream(socket, 64 * 1024);
             PrintStream ps = new PrintStream(bos);
             ps.print("HTTP/1.1 200 OK\r\n");
             ps.print("Content-Type: audio/raw\r\n");
@@ -2127,7 +2151,7 @@ public class MiroirService extends Service {
     private void serveSseStream(Socket socket) {
         OutputStream os = null;
         try {
-            os = socket.getOutputStream();
+            os = new ViewerStream(socket, 8 * 1024);
             StringBuilder head = new StringBuilder()
                 .append("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n")
                 .append("Access-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
