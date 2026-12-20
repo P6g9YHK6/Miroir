@@ -3,12 +3,13 @@ Zend het scherm van je Android-toestel uit naar elke browser op je lokale wifi. 
 FUNCTIES
 
 • Beeld en geluid in elke browser, zonder plug-ins (geluid vereist Android 10+)
+• Optionele bediening op afstand: tik, veeg en typ op de telefoon vanuit de browser, standaard uit
 • Optioneel H.264 en Opus voor veel minder wifiverkeer; MJPEG en PCM blijven standaard en werken overal
 • Profielen: Presentatie, Gamen, Dashboard en Weinig bandbreedte, ook als snelkoppelingen
 • Tegel in Snelle instellingen om te starten en te stoppen
 • Pauzeren vanuit de app of de melding: kijkers zien een pauzescherm, nooit jouw scherm
 • Vind de uitzending als miroir.local, geen IP-adres typen
-• Instelbaar: 5 tot 60 fps, 480p tot 1080p, kwaliteit of bitrate, geluidsformaat, poort
+• Instelbaar tijdens het uitzenden: tot 120 fps, 480p tot 1080p of elk exact formaat, kwaliteit of bitrate, geluidsformaat, poort
 • Optioneel pincode of Basic Auth, en HTTPS met een zelfondertekend of je eigen certificaat
 • Volgt draaien en vouwtoestellen, herstart en verbindt vanzelf opnieuw
 • Een kijkpagina die niet in de weg zit, met momentopnamen, volledig scherm en sneltoetsen

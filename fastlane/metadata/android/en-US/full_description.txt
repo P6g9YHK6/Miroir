@@ -3,12 +3,13 @@ Stream your Android screen to any browser on your local Wi-Fi. No accounts, no c
 FEATURES
 
 • Video and audio in any browser, no plugins (audio needs Android 10+)
+• Optional remote control: tap, swipe and type on the phone from the browser, off by default
 • Optional H.264 and Opus for much less Wi-Fi traffic; MJPEG and PCM stay the default and play everywhere
 • Presets: Presentation, Gaming, Dashboard and Low Bandwidth, also as launcher shortcuts
 • Quick Settings tile to start and stop
 • Pause from the app or the notification: viewers see a "Paused" card, never your screen
 • Find the stream as miroir.local, no IP address to type
-• Tunable: 5 to 60 fps, 480p to 1080p, quality or bitrate, audio format, port
+• Adjustable while streaming: up to 120 fps, 480p to 1080p or any exact size, quality or bitrate, audio format, port
 • Optional PIN or Basic Auth, and HTTPS with a self-signed or your own certificate
 • Follows rotation and foldables, restarts and reconnects on its own
 • A viewer page that stays out of the way, with snapshots, fullscreen and keyboard shortcuts

@@ -3,12 +3,13 @@ Przesyłaj ekran Androida do dowolnej przeglądarki w lokalnej sieci Wi-Fi. Bez 
 FUNKCJE
 
 • Obraz i dźwięk w każdej przeglądarce, bez wtyczek (dźwięk wymaga Androida 10+)
+• Opcjonalne zdalne sterowanie: dotykaj, przesuwaj i pisz na telefonie z przeglądarki; domyślnie wyłączone
 • Opcjonalnie H.264 i Opus, które mocno odciążają Wi-Fi; MJPEG i PCM zostają domyślne i działają wszędzie
 • Profile: Prezentacja, Gry, Pulpit i Słabe łącze, także jako skróty
 • Kafelek szybkich ustawień do włączania i wyłączania
 • Pauza z aplikacji lub powiadomienia: widzowie widzą planszę pauzy, nigdy twój ekran
 • Transmisja dostępna jako miroir.local, bez wpisywania adresu IP
-• Regulacja: od 5 do 60 kl./s, od 480p do 1080p, jakość lub przepływność, format dźwięku, port
+• Regulacja w trakcie transmisji: do 120 kl./s, od 480p do 1080p lub dowolny rozmiar, jakość lub przepływność, format dźwięku, port
 • Opcjonalny PIN lub Basic Auth oraz HTTPS z certyfikatem samopodpisanym lub własnym
 • Reaguje na obrót i składane ekrany, sam się restartuje i łączy ponownie
 • Strona do oglądania, która nie przeszkadza: zrzuty, pełny ekran i skróty klawiszowe

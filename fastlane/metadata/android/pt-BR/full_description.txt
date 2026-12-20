@@ -3,12 +3,13 @@ Transmita a tela do seu Android para qualquer navegador no seu Wi-Fi. Sem conta,
 RECURSOS
 
 • Vídeo e som em qualquer navegador, sem plug-ins (o som precisa do Android 10+)
+• Controle remoto opcional: toque, deslize e digite no celular pelo navegador; desativado por padrão
 • H.264 e Opus opcionais para muito menos tráfego no Wi-Fi; MJPEG e PCM continuam como padrão e funcionam em tudo
 • Perfis: Apresentação, Jogos, Painel e Pouca banda, também como atalhos
 • Bloco de configurações rápidas para começar e parar
 • Pausa pelo app ou pela notificação: quem assiste vê um aviso de pausa, nunca a sua tela
 • Encontre a transmissão como miroir.local, sem digitar IP
-• Ajustável: de 5 a 60 fps, de 480p a 1080p, qualidade ou taxa de bits, formato de áudio, porta
+• Ajustável durante a transmissão: até 120 fps, de 480p a 1080p ou qualquer tamanho exato, qualidade ou taxa de bits, formato de áudio, porta
 • PIN ou Basic Auth opcionais, e HTTPS com certificado autoassinado ou o seu
 • Acompanha a rotação e os dobráveis, reinicia e reconecta sozinho
 • Uma página de exibição discreta, com capturas, tela cheia e atalhos de teclado

@@ -3,12 +3,13 @@
 FUNKTIONEN
 
 • Bild und Ton in jedem Browser, ohne Plug-ins (Ton braucht Android 10+)
+• Optionale Fernsteuerung: im Browser tippen, wischen und schreiben, standardmäßig aus
 • Optional H.264 und Opus für viel weniger WLAN-Verkehr; MJPEG und PCM bleiben Standard und laufen überall
 • Profile: Präsentation, Spielen, Dashboard und wenig Bandbreite, auch als Verknüpfungen
 • Schnelleinstellungs-Kachel zum Starten und Beenden
 • Pause in der App oder der Benachrichtigung: Zuschauer sehen eine Pausenanzeige, nie deinen Bildschirm
 • Unter miroir.local auffindbar, keine IP-Adresse eintippen
-• Einstellbar: 5 bis 60 fps, 480p bis 1080p, Qualität oder Bitrate, Tonformat, Port
+• Während der Übertragung einstellbar: bis 120 fps, 480p bis 1080p oder jede genaue Größe, Qualität oder Bitrate, Tonformat, Port
 • Optional PIN oder Basic Auth, dazu HTTPS mit selbst signiertem oder eigenem Zertifikat
 • Folgt Drehungen und Faltgeräten, startet neu und verbindet sich selbst wieder
 • Eine Zuschauerseite, die nicht im Weg ist, mit Standbildern, Vollbild und Tastenkürzeln
