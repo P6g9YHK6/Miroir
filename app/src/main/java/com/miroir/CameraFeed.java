@@ -9,6 +9,7 @@ import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
+import android.graphics.Rect;
 import android.hardware.camera2.params.OutputConfiguration;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.os.Build;
@@ -71,7 +72,11 @@ final class CameraFeed {
     private final Handler handler;
     private CameraDevice device;
     private CameraCaptureSession session;
+    private CaptureRequest.Builder request;
     private volatile boolean closed;
+    /** What an NVR asked for: the flashlight, autofocus, and the zoom from 0 (widest) to 1 (closest). */
+    private volatile boolean torch, autoFocus = true;
+    private volatile float zoom;
 
     CameraFeed(Context context, Lens lens, Surface target, Handler handler) {
         this.manager = context.getSystemService(CameraManager.class);
@@ -237,7 +242,8 @@ final class CameraFeed {
                 try {
                     CaptureRequest.Builder b = d.createCaptureRequest(CameraDevice.TEMPLATE_RECORD);
                     b.addTarget(target);
-                    s.setRepeatingRequest(b.build(), null, handler);
+                    request = b;
+                    applyControls();
                 } catch (Exception e) {
                     ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera wouldn't start: " + e.getMessage());
                 }
@@ -257,6 +263,72 @@ final class CameraFeed {
         } catch (Exception e) {
             ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera session failed: " + e.getMessage());
         }
+    }
+
+    /** Whether this lens has a light to turn on. */
+    boolean hasTorch() {
+        try {
+            Boolean f = manager.getCameraCharacteristics(lens.cameraId).get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+            return f != null && f;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Sets what an NVR asks for; kept for when the camera opens if it isn't yet. */
+    void setControls(boolean torch, boolean autoFocus, float zoom) {
+        this.torch = torch;
+        this.autoFocus = autoFocus;
+        this.zoom = Math.max(0, Math.min(1, zoom));
+        handler.post(this::applyControls);
+    }
+
+    /** Runs on the camera's handler. */
+    private void applyControls() {
+        CaptureRequest.Builder b = request;
+        CameraCaptureSession s = session;
+        if (b == null || s == null || closed) return;
+        try {
+            CameraCharacteristics c = manager.getCameraCharacteristics(lens.cameraId);
+            b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
+            b.set(CaptureRequest.FLASH_MODE, torch ? CaptureRequest.FLASH_MODE_TORCH : CaptureRequest.FLASH_MODE_OFF);
+            b.set(CaptureRequest.CONTROL_AF_MODE, autoFocus && has(c.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES),
+                CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO) ? CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO : CaptureRequest.CONTROL_AF_MODE_OFF);
+            setZoom(b, c, zoom);
+            s.setRepeatingRequest(b.build(), null, handler);
+        } catch (Exception e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera wouldn't take the change: " + e.getMessage());
+        }
+    }
+
+    /** The zoom ratio between the lens's own limits on Android 11 and later, a crop before that. */
+    private static void setZoom(CaptureRequest.Builder b, CameraCharacteristics c, float z) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            android.util.Range<Float> range = c.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
+            if (range != null) {
+                // From 1x, not from the widest: zoom 0 is the lens as chosen in the app
+                float low = Math.max(1f, range.getLower()), high = Math.max(low, range.getUpper());
+                b.set(CaptureRequest.CONTROL_ZOOM_RATIO, low + (high - low) * z);
+                return;
+            }
+        }
+        Float max = c.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
+        Rect active = c.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
+        if (max == null || active == null || max <= 1) return;
+        b.set(CaptureRequest.SCALER_CROP_REGION, cropFor(active.width(), active.height(), 1 + (max - 1) * z));
+    }
+
+    /** The middle of the sensor that a zoom of {@code ratio} shows. */
+    static Rect cropFor(int w, int h, float ratio) {
+        int cw = Math.round(w / Math.max(1f, ratio)), ch = Math.round(h / Math.max(1f, ratio));
+        int x = (w - cw) / 2, y = (h - ch) / 2;
+        return new Rect(x, y, x + cw, y + ch);
+    }
+
+    private static boolean has(int[] modes, int mode) {
+        if (modes == null) return false;
+        for (int m : modes) if (m == mode) return true;
+        return false;
     }
 
     void close() {

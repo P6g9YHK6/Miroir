@@ -36,6 +36,14 @@ public class Settings {
     // RTSP for NVRs, on the web port, and ONVIF so they find the phone by themselves
     public static final String KEY_RTSP                 = "rtsp";
     public static final String KEY_ONVIF                = "onvif";
+    // Motion detection told to NVRs, how small a movement counts (1 to 100), and seconds it stays on
+    public static final String KEY_MOTION               = "motion";
+    public static final String KEY_MOTION_SENSITIVITY   = "motion_sensitivity";
+    public static final String KEY_MOTION_HOLD          = "motion_hold";
+    // NVRs may use the flashlight, zoom, focus, the date stamp, and restart the stream
+    public static final String KEY_NVR_CONTROL          = "nvr_control";
+    // The date and time in the picture
+    public static final String KEY_TIMESTAMP            = "timestamp";
     // Made once: how NVRs know the phone again after a restart or a new address
     static final String KEY_DEVICE_ID                   = "device_id";
     public static final String KEY_VIDEO_CODEC          = "video_codec";

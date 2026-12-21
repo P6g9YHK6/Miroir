@@ -94,6 +94,13 @@ public class MiroirService extends Service {
     static final String ACTION_SETTINGS             = "com.miroir.ACTION_SETTINGS";
     /** The file the certificate follows was renewed, or can't be used any more. */
     static final String ACTION_CERT_CHANGED         = "com.miroir.ACTION_CERT_CHANGED";
+    /** How much moves in the picture, a few times a second while motion detection is on: for the app's live line. */
+    static final String ACTION_MOTION               = "com.miroir.ACTION_MOTION";
+    static final String EXTRA_MOTION_NOW            = "EXTRA_MOTION_NOW";
+    static final String EXTRA_MOTION_LEVEL          = "EXTRA_MOTION_LEVEL";
+    static final String EXTRA_MOTION_THRESHOLD      = "EXTRA_MOTION_THRESHOLD";
+    /** An NVR turned the date stamp on or off: the app's switch follows. */
+    static final String ACTION_TIMESTAMP_CHANGED    = "com.miroir.ACTION_TIMESTAMP_CHANGED";
     private static final int CERT_CHECK_S = 30;
     /** A new port or HTTPS couldn't be used, so the stream stayed where it was. */
     static final String ACTION_ADDRESS_KEPT         = "com.miroir.ACTION_ADDRESS_KEPT";
@@ -129,6 +136,16 @@ public class MiroirService extends Service {
     public static final String EXTRA_RTSP        = "EXTRA_RTSP";
     /** ONVIF: NVRs find the phone on the network and learn its stream by themselves. */
     public static final String EXTRA_ONVIF       = "EXTRA_ONVIF";
+    /** Motion detection in the streamed picture, told to NVRs as ONVIF events. Needs ONVIF. */
+    public static final String EXTRA_MOTION      = "EXTRA_MOTION";
+    /** 1 (large movements only) to 100 (the smallest). */
+    public static final String EXTRA_MOTION_SENSITIVITY = "EXTRA_MOTION_SENSITIVITY";
+    /** Seconds the motion sensor stays on after the last movement. */
+    public static final String EXTRA_MOTION_HOLD = "EXTRA_MOTION_HOLD";
+    /** NVRs may use the flashlight, zoom, focus, the date stamp and restart the stream. */
+    public static final String EXTRA_NVR_CONTROL = "EXTRA_NVR_CONTROL";
+    /** The date and time in the picture. */
+    public static final String EXTRA_TIMESTAMP   = "EXTRA_TIMESTAMP";
     public static final String EXTRA_VIDEO_CODEC = "EXTRA_VIDEO_CODEC";
     public static final String EXTRA_AUDIO_CODEC = "EXTRA_AUDIO_CODEC";
     /** The quality follows the viewers and the phone, up to EXTRA_QUALITY. */
@@ -198,6 +215,10 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  mdnsEnabled     = new AtomicBoolean(true);
     private static final AtomicBoolean  rtspEnabled     = new AtomicBoolean(false);
     private static final AtomicBoolean  onvifEnabled    = new AtomicBoolean(false);
+    private static final AtomicBoolean  motionEnabled   = new AtomicBoolean(false);
+    private static final AtomicBoolean  nvrControl      = new AtomicBoolean(true);
+    private static final AtomicBoolean  timestampOn     = new AtomicBoolean(false);
+    private static volatile int         motionSensitivity = 50, motionHoldS = 5;
     // Privacy pause: viewers get a "Paused" card and no audio until resumed
     private static final AtomicBoolean  paused          = new AtomicBoolean(false);
     // Opt-in codecs; /stream (MJPEG) and /audio (PCM) stay the defaults
@@ -266,7 +287,10 @@ public class MiroirService extends Service {
     // What discovery was started with, to restart it when the address changes
     private String discoveryAt;
     private final Onvif.Device onvifDevice = new Onvif.Device() {
-        @Override public String scheme() { return httpsEnabled.get() ? "https" : "http"; }
+        @Override public String scheme() {
+            String asked = onvifScheme.get();
+            return asked != null ? asked : httpsEnabled.get() ? "https" : "http";
+        }
         @Override public int httpPort() { return savedPort; }
         @Override public boolean rtsp() { return rtsp != null; }
         @Override public boolean h264() { return sessionH264; }
@@ -285,6 +309,52 @@ public class MiroirService extends Service {
         @Override public String deviceId() { return new Settings(MiroirService.this).deviceId(); }
         @Override public String model() { return Build.MANUFACTURER + " " + Build.MODEL; }
         @Override public String version() { return BuildConfig.VERSION_NAME; }
+        @Override public boolean nvrControl() { return nvrControl.get(); }
+        @Override public boolean motionDetection() { return motionActive(); }
+        @Override public OnvifEvents events() { return onvifEvents; }
+        @Override public void restart() { restartFromNvr(); }
+        @Override public boolean timestamp() { return timestampOn.get(); }
+        @Override public void setTimestamp(boolean on) { timestampFromNvr(on); }
+        @Override public boolean cameraOn() { return camera != null; }
+        @Override public boolean torch() { return torchOn; }
+        @Override public boolean setTorch(boolean on) {
+            CameraFeed f = camera;
+            if (f == null || (on && !f.hasTorch())) return false;
+            torchOn = on;
+            applyCameraControls();
+            return true;
+        }
+        @Override public boolean autoFocus() { return autoFocusOn; }
+        @Override public void setAutoFocus(boolean on) { autoFocusOn = on; applyCameraControls(); }
+        @Override public float zoom() { return zoomLevel; }
+        @Override public void setZoom(float z) { zoomStopNow(); zoomLevel = Onvif.clamp(z); applyCameraControls(); }
+        @Override public void zoomMove(float speed, long ms) { zoomMoveFor(speed, ms); }
+        @Override public void zoomStop() { zoomStopNow(); }
+    };
+
+    // ---- What NVRs control, kept while the stream runs ----
+    private final OnvifEvents onvifEvents = new OnvifEvents();
+    private final MotionDetector motionDetector = new MotionDetector();
+    private volatile boolean torchOn, autoFocusOn = true;
+    private volatile float zoomLevel, zoomSpeed;
+    private volatile long zoomUntil;
+    private static final long ZOOM_STEP_MS = 50;
+    private final Runnable zoomStep = new Runnable() {
+        @Override public void run() {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (zoomSpeed == 0 || now >= zoomUntil) { zoomSpeed = 0; return; }
+            zoomLevel = Onvif.clamp(zoomLevel + zoomSpeed * ZOOM_STEP_MS / 1000f);
+            applyCameraControls();
+            if (zoomLevel > 0 && zoomLevel < 1) mainHandler.postDelayed(this, ZOOM_STEP_MS); else zoomSpeed = 0;
+        }
+    };
+    private final Compositor.MotionListener motionListener = (on, changed, level, threshold) -> {
+        if (changed) {
+            onvifEvents.motion(on, System.currentTimeMillis());
+            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, on ? "Motion" : "Motion ended");
+        }
+        sendBroadcast(new Intent(ACTION_MOTION).setPackage(getPackageName())
+            .putExtra(EXTRA_MOTION_NOW, on).putExtra(EXTRA_MOTION_LEVEL, level).putExtra(EXTRA_MOTION_THRESHOLD, threshold));
     };
     private final RtspServer.Host rtspHost = new RtspServer.Host() {
         @Override public boolean live() { return running; }
@@ -598,6 +668,12 @@ public class MiroirService extends Service {
         sizePx = i.getBooleanExtra(EXTRA_SIZE_PX, false);
         sizePercent = Math.max(10, Math.min(100, i.getIntExtra(EXTRA_SIZE_PERCENT, 100)));
         exactSize = sizePx && i.getBooleanExtra(EXTRA_EXACT_SIZE, false);
+        onvifEnabled.set(i.getBooleanExtra(EXTRA_ONVIF, false));
+        motionEnabled.set(i.getBooleanExtra(EXTRA_MOTION, false));
+        motionSensitivity = Math.max(1, Math.min(100, i.getIntExtra(EXTRA_MOTION_SENSITIVITY, 50)));
+        motionHoldS = Math.max(1, Math.min(600, i.getIntExtra(EXTRA_MOTION_HOLD, 5)));
+        nvrControl.set(i.getBooleanExtra(EXTRA_NVR_CONTROL, true));
+        timestampOn.set(i.getBooleanExtra(EXTRA_TIMESTAMP, false));
         rtspEnabled.set(i.getBooleanExtra(EXTRA_RTSP, false));
         // RTSP only carries H.264, so it takes the whole stream there
         videoCodec.set(CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC)) || rtspEnabled.get() ? CODEC_H264 : CODEC_MJPEG);
@@ -669,12 +745,10 @@ public class MiroirService extends Service {
         } else if (quality() != oldQuality) {
             setBitrate();
         }
-        if ((oldCamera == 0) != (cameraMode == 0)) {
-            if (cameraMode != 0) startCamera(); else stopCamera();
-            if (screenOff) screenChanged();
-        } else if (cameraMode != 0 && !oldLens.equals(cameraLens + cameraFront)) {
-            openCamera();
-        }
+        boolean lensChanged = cameraMode != 0 && oldCamera != 0 && !oldLens.equals(cameraLens + cameraFront);
+        syncCompositor();
+        if (lensChanged && camera != null) openCamera();
+        if ((oldCamera == 0) != (cameraMode == 0) && screenOff) screenChanged();
         Compositor c = compositor;
         if (c != null) {
             c.setLayout(cameraMode, cameraCorner, cameraSize);
@@ -966,7 +1040,7 @@ public class MiroirService extends Service {
         // The camera first, so the display is made drawing into the compositor. Made on the stream
         // and moved after, it lets go of the stream in the system's own time, and cut the
         // compositor off from it: a black stream
-        if (cameraMode != 0) startCamera();
+        syncCompositor();
         try {
             buildVirtualDisplay();
         } catch (Exception e) {
@@ -1180,32 +1254,124 @@ public class MiroirService extends Service {
         }
     }
 
+    /** Motion detection runs: it was asked for, and ONVIF is there to tell NVRs. */
+    private static boolean motionActive() { return motionEnabled.get() && onvifEnabled.get(); }
+
     /**
-     * Puts the compositor between the screen and the stream and opens the camera. Without the
-     * camera permission or a camera, the stream goes on with the screen alone.
+     * Puts the compositor between the screen and the stream while something needs it (a camera,
+     * the date stamp, motion detection), opens or closes the camera, and takes it away when
+     * nothing needs it any more.
      */
-    private void startCamera() {
-        if (compositor != null || !running) return;
-        if (!mayUseCamera()) {
+    private void syncCompositor() {
+        if (!running) return;
+        boolean cameraWanted = cameraMode != 0;
+        if (cameraWanted && !mayUseCamera() && camera == null && !warnedNoCamera) {
+            warnedNoCamera = true;
             ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "No camera permission, streaming the screen alone");
+        }
+        if (!cameraWanted) warnedNoCamera = false;
+        boolean camera = cameraWanted && mayUseCamera();
+        boolean motion = motionActive();
+        if (!camera && !timestampOn.get() && !motion) {
+            if (compositor != null) stopCamera();
+            onvifEvents.motion(false, System.currentTimeMillis());
             return;
         }
+        if (compositor == null && !startCompositor()) return;
+        Compositor c = compositor;
+        if (c == null) return;
+        c.setLayout(cameraMode, cameraCorner, cameraSize);
+        c.setStamp(timestampOn.get());
+        motionDetector.setSensitivity(motionSensitivity);
+        motionDetector.setHoldMs(motionHoldS * 1000L);
+        c.setMotion(motion ? motionDetector : null, motionListener);
+        if (!motion) onvifEvents.motion(false, System.currentTimeMillis());
+        if (camera && this.camera == null) {
+            goForeground(savedPort);
+            openCamera();
+        } else if (!camera && this.camera != null) {
+            closeCamera();
+        }
+    }
+
+    private boolean warnedNoCamera;
+
+    /** Puts the compositor between the screen and the stream, drawing the screen alone for now. */
+    private boolean startCompositor() {
         android.view.Surface output = captureSurface();
-        if (output == null) return;
+        if (output == null) return false;
         VirtualDisplay vd = virtualDisplay;
         try {
-            goForeground(savedPort);
             // A surface takes pictures from one source at a time: the display lets go first
             if (vd != null) vd.setSurface(null);
             Compositor c = new Compositor(output, capWidth, capHeight, fps());
             c.setLayout(cameraMode, cameraCorner, cameraSize);
+            c.setScreenOff(screenOff);
             compositor = c;
             if (vd != null) vd.setSurface(c.screenInput());
-            openCamera();
+            return true;
         } catch (Exception e) {
-            ErrorReporter.get().error(ErrorReporter.Source.CAMERA, "Couldn't show the camera: " + e.getMessage(), e);
+            ErrorReporter.get().error(ErrorReporter.Source.CAMERA, "Couldn't mix the picture: " + e.getMessage(), e);
             stopCamera();
+            return false;
         }
+    }
+
+    /** The camera off, the compositor kept for the stamp or motion detection. */
+    private void closeCamera() {
+        CameraFeed f = camera;
+        camera = null;
+        if (f != null) {
+            f.close();
+            ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera off");
+        }
+        Compositor c = compositor;
+        if (c != null) c.cameraGone();
+        if (running) goForeground(savedPort);
+    }
+
+    /** Hands the flashlight, focus and zoom NVRs asked for to the camera. */
+    private void applyCameraControls() {
+        CameraFeed f = camera;
+        if (f != null) f.setControls(torchOn, autoFocusOn, zoomLevel);
+    }
+
+    private void zoomMoveFor(float speed, long ms) {
+        mainHandler.removeCallbacks(zoomStep);
+        zoomSpeed = speed;
+        zoomUntil = android.os.SystemClock.uptimeMillis() + ms;
+        mainHandler.post(zoomStep);
+    }
+
+    private void zoomStopNow() {
+        zoomSpeed = 0;
+        mainHandler.removeCallbacks(zoomStep);
+    }
+
+    /** An NVR's "reboot": the stream starts again at the same size, and viewers come back by themselves. */
+    private void restartFromNvr() {
+        ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Restart asked for over ONVIF");
+        ExecutorService rebuilds = rebuildExecutor;
+        if (rebuilds == null || rebuilds.isShutdown()) return;
+        rebuilds.execute(() -> {
+            Display d = displayManager != null ? displayManager.getDisplay(Display.DEFAULT_DISPLAY) : null;
+            if (d == null || !running) return;
+            DisplayMetrics m = new DisplayMetrics();
+            d.getRealMetrics(m);
+            safeRebuild(m.widthPixels, m.heightPixels, true);
+            RtspServer r = rtsp;
+            if (r != null) r.closeClients();
+        });
+    }
+
+    /** An NVR's "set the clock": the date stamp on or off, kept in the settings and shown in the app. */
+    private void timestampFromNvr(boolean on) {
+        timestampOn.set(on);
+        new Settings(this).putBoolean(Settings.KEY_TIMESTAMP, on);
+        sendBroadcast(new Intent(ACTION_TIMESTAMP_CHANGED).setPackage(getPackageName()).putExtra(EXTRA_TIMESTAMP, on));
+        ErrorReporter.get().info(ErrorReporter.Source.NETWORK, on ? "Date stamp on, asked over ONVIF" : "Date stamp off, asked over ONVIF");
+        ExecutorService rebuilds = rebuildExecutor;
+        if (rebuilds != null && !rebuilds.isShutdown()) rebuilds.execute(this::syncCompositor);
     }
 
     /** Opens the chosen lens, closing the one before. */
@@ -1222,6 +1388,7 @@ public class MiroirService extends Service {
         }
         android.util.Size size = new CameraFeed(this, lens, null, c.handler()).size(1280);
         CameraFeed feed = new CameraFeed(this, lens, c.cameraInput(size.getWidth(), size.getHeight()), c.handler());
+        feed.setControls(torchOn, autoFocusOn, zoomLevel);
         camera = feed;
         cameraW = size.getWidth();
         cameraH = size.getHeight();
@@ -1748,6 +1915,13 @@ public class MiroirService extends Service {
         closeClients();
         // Before the display and the stream's surfaces go away underneath it
         stopCamera();
+        // What NVRs set lasts as long as the stream
+        zoomStopNow();
+        torchOn = false;
+        autoFocusOn = true;
+        zoomLevel = 0;
+        onvifEvents.motion(false, System.currentTimeMillis());
+        onvifEvents.clear();
 
         if (virtualDisplay != null) {
             try { virtualDisplay.setSurface(null); virtualDisplay.release(); }
@@ -2112,7 +2286,11 @@ public class MiroirService extends Service {
         }
     }
 
-    /** Plain HTTP while HTTPS is on, from an old link or a typed address: the same page, over HTTPS. */
+    /**
+     * Plain HTTP while HTTPS is on, from an old link or a typed address: the same page, over HTTPS.
+     * ONVIF's requests are answered as they are: NVRs speak plain HTTP to cameras, and each request
+     * carries its own login.
+     */
     private void redirectToHttps(Socket socket) {
         try {
             socket.setSoTimeout(5000);
@@ -2121,12 +2299,22 @@ public class MiroirService extends Service {
             String[] lines = head.split("\r\n");
             String[] parts = lines[0].split(" ");
             String target = parts.length >= 2 && parts[1].startsWith("/") ? parts[1] : "/";
-            sendHttpError(socket, 301, "Moved Permanently", "Location: " + httpsLocation(parseHeaders(lines).get("host"),
+            Map<String, String> headers = parseHeaders(lines);
+            String path = target.contains("?") ? target.substring(0, target.indexOf('?')) : target;
+            if (path.startsWith("/onvif/")) {
+                serveOnvif(socket, parts[0], path, head, headers);
+                socket.close();
+                return;
+            }
+            sendHttpError(socket, 301, "Moved Permanently", "Location: " + httpsLocation(headers.get("host"),
                 socket.getLocalAddress().getHostAddress(), socket.getLocalPort(), target) + "\r\n");
         } catch (IOException e) {
             try { socket.close(); } catch (IOException ignored) {}
         }
     }
+
+    /** The scheme of the connection an ONVIF request came on, for the addresses in its answer. */
+    private static final ThreadLocal<String> onvifScheme = new ThreadLocal<>();
 
     /** Where to send a plain HTTP request: its own host and path, with https. Only safe characters of the host are kept. */
     static String httpsLocation(String host, String localIp, int port, String target) {
@@ -2348,7 +2536,7 @@ public class MiroirService extends Service {
             }
             Map<String, String> headers = parseHeaders(lines);
             if (path.startsWith("/onvif/")) {
-                serveOnvif(socket, parts[0], request, headers);
+                serveOnvif(socket, parts[0], path, request, headers);
                 return;
             }
             socket.setSoTimeout(0);
@@ -2862,7 +3050,7 @@ public class MiroirService extends Service {
     }
 
     /** ONVIF's SOAP requests: they carry their own login, so they skip the page's. */
-    private void serveOnvif(Socket socket, String method, String request, Map<String, String> headers) throws IOException {
+    private void serveOnvif(Socket socket, String method, String path, String request, Map<String, String> headers) throws IOException {
         if (!onvifEnabled.get()) { sendHttpError(socket, 404, "Not Found"); return; }
         if (!"POST".equals(method)) { sendHttpError(socket, 405, "Method Not Allowed", "Allow: POST\r\n"); return; }
         int length;
@@ -2884,8 +3072,16 @@ public class MiroirService extends Service {
             if (n < 0) break;
             body.write(buf, 0, n);
         }
-        Onvif.Response r = Onvif.handle(new String(body.toByteArray(), StandardCharsets.UTF_8), headers, headers.get("host"),
-            AuthLimiter.keyFor(socket.getInetAddress()), onvifDevice);
+        // An event pull waits up to a minute for news before it answers
+        socket.setSoTimeout((int) OnvifEvents.MAX_WAIT_MS + 15_000);
+        onvifScheme.set(socket instanceof javax.net.ssl.SSLSocket ? "https" : "http");
+        Onvif.Response r;
+        try {
+            r = Onvif.handle(path, new String(body.toByteArray(), StandardCharsets.UTF_8), headers, headers.get("host"),
+                AuthLimiter.keyFor(socket.getInetAddress()), onvifDevice);
+        } finally {
+            onvifScheme.remove();
+        }
         byte[] out = r.body.getBytes(StandardCharsets.UTF_8);
         String status = r.status == 200 ? "200 OK" : r.status == 400 ? "400 Bad Request" : "500 Internal Server Error";
         OutputStream os = socket.getOutputStream();

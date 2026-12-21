@@ -461,6 +461,14 @@
                 </LinearLayout>
                 <androidx.cardview.widget.CardView android:id="@+id/group_system" style="@style/Card">
                     <LinearLayout style="@style/Group">
+                        <LinearLayout android:id="@+id/header_nvr" style="@style/SettingRow">
+                            <ImageView style="@style/RowIcon" android:src="@drawable/ic_cctv"/>
+                            <LinearLayout style="@style/RowText">
+                                <TextView style="@style/RowTitle" android:text="@string/section_nvr"/>
+                                <TextView android:id="@+id/summary_nvr" style="@style/RowSummary"/>
+                            </LinearLayout>
+                            <ImageView style="@style/Chevron"/>
+                        </LinearLayout>
                         <LinearLayout android:id="@+id/header_network" style="@style/SettingRow">
                             <ImageView style="@style/RowIcon" android:src="@drawable/ic_wifi"/>
                             <LinearLayout style="@style/RowText">
@@ -1050,6 +1058,25 @@
                             <View style="@style/Divider"/>
                             <LinearLayout style="@style/Row">
                                 <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_share_diagnostics" android:text="@string/share_diagnostics_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/share_diagnostics_hint"/>
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_share_diagnostics" style="@style/Toggle"/>
+                            </LinearLayout>
+                            <View style="@style/Divider"/>
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_adb_protection" android:text="@string/adb_protection_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/adb_protection_hint"/>
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_adb_protection" style="@style/Toggle"/>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+                    <androidx.cardview.widget.CardView android:id="@+id/section_nvr" style="@style/Card">
+                        <LinearLayout android:id="@+id/body_nvr" style="@style/SectionBody" android:paddingTop="14dp">
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_rtsp" android:text="@string/rtsp_label"/>
                                     <TextView style="@style/Hint" android:text="@string/rtsp_hint"/>
                                 </LinearLayout>
@@ -1071,21 +1098,64 @@
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_onvif" style="@style/Toggle"/>
                             </LinearLayout>
-                            <View style="@style/Divider"/>
-                            <LinearLayout style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/switch_share_diagnostics" android:text="@string/share_diagnostics_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/share_diagnostics_hint"/>
+                            <!-- Shown while ONVIF is on -->
+                            <LinearLayout
+                                android:id="@+id/block_onvif"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+                                <TextView style="@style/Label" android:layout_marginTop="10dp" android:text="@string/nvr_add_title"/>
+                                <TextView android:id="@+id/tv_nvr_details" style="@style/Hint" android:layout_width="match_parent"
+                                    android:layout_marginTop="2dp" tools:text="Address 192.168.1.193, port 8080. Any user name, the PIN as password."/>
+                                <TextView style="@style/Hint" android:layout_width="match_parent" android:layout_marginTop="4dp"
+                                    android:text="@string/nvr_add_discovery"/>
+                                <View style="@style/Divider"/>
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_motion" android:text="@string/motion_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/motion_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_motion" style="@style/Toggle"/>
                                 </LinearLayout>
-                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_share_diagnostics" style="@style/Toggle"/>
+                                <!-- Shown while motion detection is on -->
+                                <LinearLayout
+                                    android:id="@+id/block_motion"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:visibility="gone">
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                        <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                                            android:text="@string/motion_sensitivity_label"/>
+                                        <TextView android:id="@+id/value_motion_sensitivity" style="@style/ValueBox"/>
+                                    </LinearLayout>
+                                    <com.miroir.ValueBar android:id="@+id/bar_motion_sensitivity" style="@style/ValueBar"/>
+                                    <TextView android:id="@+id/tv_motion_now" style="@style/Hint" android:layout_width="match_parent"
+                                        android:layout_marginTop="2dp" android:text="@string/motion_waiting"/>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="12dp">
+                                        <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                                            android:text="@string/motion_hold_label"/>
+                                        <TextView android:id="@+id/value_motion_hold" style="@style/ValueBox"/>
+                                    </LinearLayout>
+                                    <com.miroir.ValueBar android:id="@+id/bar_motion_hold" style="@style/ValueBar"/>
+                                </LinearLayout>
+                                <View style="@style/Divider"/>
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_nvr_control" android:text="@string/nvr_control_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/nvr_control_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_nvr_control" style="@style/Toggle"/>
+                                </LinearLayout>
                             </LinearLayout>
                             <View style="@style/Divider"/>
                             <LinearLayout style="@style/Row">
                                 <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/switch_adb_protection" android:text="@string/adb_protection_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/adb_protection_hint"/>
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_timestamp" android:text="@string/timestamp_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/timestamp_hint"/>
                                 </LinearLayout>
-                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_adb_protection" style="@style/Toggle"/>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_timestamp" style="@style/Toggle"/>
                             </LinearLayout>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>

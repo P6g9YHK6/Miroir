@@ -50,7 +50,7 @@ public class OnvifTest {
     private static String media(String action) { return "<" + action + " xmlns=\"http://www.onvif.org/ver10/media/wsdl\"><ProfileToken>main</ProfileToken></" + action + ">"; }
     private static String dev(String action) { return "<" + action + " xmlns=\"http://www.onvif.org/ver10/device/wsdl\"/>"; }
 
-    private Onvif.Response ask(String body) { return Onvif.handle(body, new HashMap<>(), "192.168.1.30:8080", "k", device); }
+    private Onvif.Response ask(String body) { return Onvif.handle("/onvif/device_service", body, new HashMap<>(), "192.168.1.30:8080", "k", device); }
 
     @Test
     public void passwordDigestMatchesTheOnvifGuide() {
@@ -138,7 +138,7 @@ public class OnvifTest {
 
         Map<String, String> basic = new HashMap<>();
         basic.put("authorization", "Basic " + android.util.Base64.encodeToString("nvr:2468".getBytes(), android.util.Base64.NO_WRAP));
-        assertEquals(200, Onvif.handle(request(null, media("GetProfiles")), basic, "h", "k2", device).status);
+        assertEquals(200, Onvif.handle("/onvif/media_service", request(null, media("GetProfiles")), basic, "h", "k2", device).status);
     }
 
     @Test

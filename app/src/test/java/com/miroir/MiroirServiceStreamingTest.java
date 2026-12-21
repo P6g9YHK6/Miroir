@@ -305,6 +305,43 @@ public class MiroirServiceStreamingTest {
         }
     }
 
+    /** With HTTPS on, NVRs still speak plain HTTP to ONVIF; everything else is sent to HTTPS. */
+    @Test
+    public void onvifAnswersPlainHttpWhileHttpsIsOn() throws Exception {
+        android.content.Context ctx = org.robolectric.RuntimeEnvironment.getApplication();
+        // A certificate of its own: the built-in one needs the phone's key store
+        UserCertificate.install(ctx, getClass().getClassLoader().getResourceAsStream("certs/modern.p12"), "test-pass");
+        service = org.robolectric.Robolectric.buildService(MiroirService.class).create().get();
+        MiroirService.setHttpsEnabled(true);
+        Field userCert = MiroirService.class.getDeclaredField("httpsUserCert");
+        userCert.setAccessible(true);
+        ((java.util.concurrent.atomic.AtomicBoolean) userCert.get(null)).set(true);
+        setField("running", true);
+        invoke("startHttpServer", new Class<?>[]{int.class}, 0);
+        int port = awaitPort();
+        Field on = MiroirService.class.getDeclaredField("onvifEnabled");
+        on.setAccessible(true);
+        java.util.concurrent.atomic.AtomicBoolean onvif = (java.util.concurrent.atomic.AtomicBoolean) on.get(null);
+        String soap = "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\"><s:Body>"
+            + "<GetCapabilities xmlns=\"http://www.onvif.org/ver10/device/wsdl\"/></s:Body></s:Envelope>";
+        try {
+            onvif.set(true);
+            String answer = post(port, "/onvif/device_service", soap);
+            assertTrue(answer, answer.startsWith("HTTP/1.1 200"));
+            // Addresses for the connection it came on, not https
+            assertTrue(answer, answer.contains("<tt:XAddr>http://127.0.0.1:"));
+            assertFalse(answer, answer.contains("https://"));
+            String page = get(port, "/");
+            assertTrue(page, page.startsWith("HTTP/1.1 301"));
+            assertTrue(page, page.contains("Location: https://"));
+        } finally {
+            onvif.set(false);
+            MiroirService.setHttpsEnabled(false);
+            ((java.util.concurrent.atomic.AtomicBoolean) userCert.get(null)).set(false);
+            UserCertificate.remove(ctx);
+        }
+    }
+
     private static String post(int port, String path, String body) throws IOException {
         byte[] b = body.getBytes(StandardCharsets.UTF_8);
         try (Socket client = new Socket("127.0.0.1", port)) {

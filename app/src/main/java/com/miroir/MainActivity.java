@@ -131,8 +131,14 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton  lockQuality, lockSize, lockFps;
     private int          autoLocks;
     private SwitchCompat switchMdns, switchShareDiagnostics, switchAdbProtection;
-    private SwitchCompat switchRtsp, switchOnvif;
-    private TextView tvRtspAddress;
+    private SwitchCompat switchRtsp, switchOnvif, switchMotion, switchNvrControl, switchTimestamp;
+    private TextView tvRtspAddress, tvNvrDetails, tvMotionNow, valueMotionSensitivity, valueMotionHold;
+    private View blockOnvif, blockMotion;
+    private ValueBar barMotionSensitivity, barMotionHold;
+    private static final int[] MOTION_SENSITIVITY_STOPS = {1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100};
+    private static final int[] MOTION_HOLD_STOPS = {2, 3, 5, 10, 15, 20, 30, 45, 60};
+    /** Set while the service's own change is shown, so it isn't sent back. */
+    private boolean showingServiceChange;
     private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding;
     private RadioGroup groupAuth, groupControl;
@@ -173,7 +179,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean keepAwake          = true;
     private boolean autoQuality;
     private boolean mdnsEnabled        = true;
-    private boolean rtspEnabled, onvifEnabled;
+    private boolean rtspEnabled, onvifEnabled, motionEnabled, nvrControlEnabled = true, timestampEnabled;
+    private int motionSensitivity = 50, motionHold = 5;
     private boolean shareDiagnostics   = false;
     private String  videoCodec         = MiroirService.CODEC_MJPEG;
     private String  audioCodec         = MiroirService.CODEC_PCM;
@@ -214,6 +221,18 @@ public class MainActivity extends AppCompatActivity {
             }
             if (MiroirService.ACTION_VIEWERS_CHANGED.equals(intent.getAction())) {
                 if (isStreaming) refreshViewers();
+                return;
+            }
+            if (MiroirService.ACTION_MOTION.equals(intent.getAction())) {
+                showMotion(intent.getBooleanExtra(MiroirService.EXTRA_MOTION_NOW, false),
+                    intent.getFloatExtra(MiroirService.EXTRA_MOTION_LEVEL, 0), intent.getFloatExtra(MiroirService.EXTRA_MOTION_THRESHOLD, 0));
+                return;
+            }
+            if (MiroirService.ACTION_TIMESTAMP_CHANGED.equals(intent.getAction())) {
+                // An NVR's button: the service already has it
+                showingServiceChange = true;
+                switchTimestamp.setChecked(intent.getBooleanExtra(MiroirService.EXTRA_TIMESTAMP, false));
+                showingServiceChange = false;
                 return;
             }
             if (MiroirService.ACTION_CONTROL_CHANGED.equals(intent.getAction())) {
@@ -312,6 +331,8 @@ public class MainActivity extends AppCompatActivity {
         serviceEvents.addAction(MiroirService.ACTION_ADDRESS_KEPT);
         serviceEvents.addAction(MiroirService.ACTION_CERT_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_CONTROL_CHANGED);
+        serviceEvents.addAction(MiroirService.ACTION_MOTION);
+        serviceEvents.addAction(MiroirService.ACTION_TIMESTAMP_CHANGED);
         ContextCompat.registerReceiver(this, stoppedReceiver, serviceEvents, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         if (MiroirService.isStreamActive()) {
@@ -409,7 +430,7 @@ public class MainActivity extends AppCompatActivity {
     /** What com.miroir.SET takes, open to any app: nothing here turns protection down. */
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "theme",
-        "rtsp", "onvif",
+        "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
         "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics"};
@@ -554,10 +575,23 @@ public class MainActivity extends AppCompatActivity {
                     if (ok) { editPort.setText(String.valueOf(n)); validateAndApplyPort(); }
                     break;
                 }
-                case "rtsp": case "onvif": {
+                case "rtsp": case "onvif": case "motion": case "nvr_control": case "timestamp": {
                     Boolean b = parseBool(v);
                     ok = b != null;
-                    if (ok) (key.equals("rtsp") ? switchRtsp : switchOnvif).setChecked(b);
+                    if (ok) (key.equals("rtsp") ? switchRtsp : key.equals("onvif") ? switchOnvif : key.equals("motion") ? switchMotion
+                        : key.equals("nvr_control") ? switchNvrControl : switchTimestamp).setChecked(b);
+                    break;
+                }
+                case "motion_sensitivity": {
+                    int n = parseInt(v);
+                    ok = n >= 1 && n <= 100;
+                    if (ok) setMotionSensitivity(n);
+                    break;
+                }
+                case "motion_hold": {
+                    int n = parseInt(v);
+                    ok = n >= 1 && n <= 600;
+                    if (ok) setMotionHold(n);
                     break;
                 }
                 case "mdns": case "keep_awake": case "auto_restart": case "https": case "share_diagnostics": {
@@ -608,6 +642,7 @@ public class MainActivity extends AppCompatActivity {
                     if (key.equals("user")) {
                         basicUser = typed;
                         settings.putString(Settings.KEY_BASIC_USER, basicUser);
+                        refreshNvrDetails();
                     } else {
                         basicPass = typed.equals("new") ? generatePassword() : typed;
                         settings.putString(Settings.KEY_BASIC_PASS, basicPass);
@@ -862,6 +897,17 @@ public class MainActivity extends AppCompatActivity {
         switchRtsp         = findViewById(R.id.switch_rtsp);
         switchOnvif        = findViewById(R.id.switch_onvif);
         tvRtspAddress      = findViewById(R.id.tv_rtsp_address);
+        switchMotion       = findViewById(R.id.switch_motion);
+        switchNvrControl   = findViewById(R.id.switch_nvr_control);
+        switchTimestamp    = findViewById(R.id.switch_timestamp);
+        tvNvrDetails       = findViewById(R.id.tv_nvr_details);
+        tvMotionNow        = findViewById(R.id.tv_motion_now);
+        valueMotionSensitivity = findViewById(R.id.value_motion_sensitivity);
+        valueMotionHold    = findViewById(R.id.value_motion_hold);
+        blockOnvif         = findViewById(R.id.block_onvif);
+        blockMotion        = findViewById(R.id.block_motion);
+        barMotionSensitivity = findViewById(R.id.bar_motion_sensitivity);
+        barMotionHold      = findViewById(R.id.bar_motion_hold);
         switchShareDiagnostics = findViewById(R.id.switch_share_diagnostics);
         switchAdbProtection    = findViewById(R.id.switch_adb_protection);
         btnPresetPres      = findViewById(R.id.btn_preset_presentation);
@@ -1298,27 +1344,129 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /** RTSP and ONVIF for NVRs and camera apps, both off until asked for. */
+    /**
+     * The Security camera screen: RTSP and ONVIF for NVRs and camera apps (both off until asked
+     * for), motion detection, what an NVR may control, and the date stamp.
+     */
     private void setupNvr() {
         onvifEnabled = settings.getBoolean(Settings.KEY_ONVIF, false);
+        motionEnabled = settings.getBoolean(Settings.KEY_MOTION, false);
+        motionSensitivity = Math.max(1, Math.min(100, settings.getInt(Settings.KEY_MOTION_SENSITIVITY, 50)));
+        motionHold = Math.max(1, Math.min(600, settings.getInt(Settings.KEY_MOTION_HOLD, 5)));
+        nvrControlEnabled = settings.getBoolean(Settings.KEY_NVR_CONTROL, true);
+        timestampEnabled = settings.getBoolean(Settings.KEY_TIMESTAMP, false);
         switchRtsp.setChecked(rtspEnabled);
         switchOnvif.setChecked(onvifEnabled);
+        switchMotion.setChecked(motionEnabled);
+        switchNvrControl.setChecked(nvrControlEnabled);
+        switchTimestamp.setChecked(timestampEnabled);
         tvRtspAddress.setVisibility(rtspEnabled ? View.VISIBLE : View.GONE);
+        refreshNvrBlocks();
         switchRtsp.setOnCheckedChangeListener((btn, checked) -> {
             rtspEnabled = checked;
             settings.putBoolean(Settings.KEY_RTSP, checked);
             tvRtspAddress.setVisibility(checked ? View.VISIBLE : View.GONE);
             refreshLocks();
             refreshCodecViews();
+            refreshSummaries();
             applyToStream();
         });
         switchOnvif.setOnCheckedChangeListener((btn, checked) -> {
             onvifEnabled = checked;
             settings.putBoolean(Settings.KEY_ONVIF, checked);
+            refreshNvrBlocks();
             refreshSummaries();
             applyToStream();
         });
+        switchMotion.setOnCheckedChangeListener((btn, checked) -> {
+            motionEnabled = checked;
+            settings.putBoolean(Settings.KEY_MOTION, checked);
+            tvMotionNow.setText(R.string.motion_waiting);
+            barMotionSensitivity.setNow(-1, -1);
+            refreshNvrBlocks();
+            refreshSummaries();
+            applyToStream();
+        });
+        switchNvrControl.setOnCheckedChangeListener((btn, checked) -> {
+            nvrControlEnabled = checked;
+            settings.putBoolean(Settings.KEY_NVR_CONTROL, checked);
+            applyToStream();
+        });
+        switchTimestamp.setOnCheckedChangeListener((btn, checked) -> {
+            timestampEnabled = checked;
+            settings.putBoolean(Settings.KEY_TIMESTAMP, checked);
+            refreshSummaries();
+            if (!showingServiceChange) applyToStream();
+        });
+
+        String[] sensitivityLabels = new String[MOTION_SENSITIVITY_STOPS.length];
+        java.util.Arrays.fill(sensitivityLabels, "");
+        sensitivityLabels[0] = getString(R.string.motion_sensitivity_low);
+        sensitivityLabels[sensitivityLabels.length - 1] = getString(R.string.motion_sensitivity_high);
+        barMotionSensitivity.setStops(MOTION_SENSITIVITY_STOPS, sensitivityLabels);
+        barMotionSensitivity.setListener(this::setMotionSensitivity);
+        String[] holdLabels = new String[MOTION_HOLD_STOPS.length];
+        for (int i = 0; i < holdLabels.length; i++) holdLabels[i] = getString(R.string.motion_hold_value, MOTION_HOLD_STOPS[i]);
+        barMotionHold.setStops(MOTION_HOLD_STOPS, holdLabels);
+        barMotionHold.setListener(this::setMotionHold);
+        showMotionValues();
         refreshRtspAddress();
+    }
+
+    private void setMotionSensitivity(int s) {
+        motionSensitivity = s;
+        settings.putInt(Settings.KEY_MOTION_SENSITIVITY, s);
+        showMotionValues();
+        applyToStream();
+    }
+
+    private void setMotionHold(int seconds) {
+        motionHold = seconds;
+        settings.putInt(Settings.KEY_MOTION_HOLD, seconds);
+        showMotionValues();
+        applyToStream();
+    }
+
+    private void showMotionValues() {
+        barMotionSensitivity.setValue(motionSensitivity);
+        valueMotionSensitivity.setText(String.valueOf(motionSensitivity));
+        barMotionHold.setValue(motionHold);
+        valueMotionHold.setText(getString(R.string.motion_hold_value, motionHold));
+        barMotionSensitivity.setContentDescription(getString(R.string.motion_sensitivity_label));
+        barMotionHold.setContentDescription(getString(R.string.motion_hold_label));
+        ViewCompat.setStateDescription(barMotionSensitivity, valueMotionSensitivity.getText());
+        ViewCompat.setStateDescription(barMotionHold, valueMotionHold.getText());
+        valueMotionSensitivity.setContentDescription(getString(R.string.summary_pair,
+            getString(R.string.motion_sensitivity_label), valueMotionSensitivity.getText()));
+        valueMotionHold.setContentDescription(getString(R.string.summary_pair,
+            getString(R.string.motion_hold_label), valueMotionHold.getText()));
+    }
+
+    private void refreshNvrBlocks() {
+        blockOnvif.setVisibility(onvifEnabled ? View.VISIBLE : View.GONE);
+        blockMotion.setVisibility(motionEnabled ? View.VISIBLE : View.GONE);
+        refreshNvrDetails();
+    }
+
+    /** What to type into an NVR: the address, the port and the login the phone asks for. */
+    private void refreshNvrDetails() {
+        if (tvNvrDetails == null) return;
+        String host = currentHost != null && !currentHost.isEmpty() ? currentHost : "miroir.local";
+        String login = authMode == MiroirService.AuthMode.PIN ? getString(R.string.nvr_login_pin)
+            : authMode == MiroirService.AuthMode.BASIC ? getString(R.string.nvr_login_password, basicUser != null ? basicUser : "")
+            : getString(R.string.nvr_login_none);
+        tvNvrDetails.setText(getString(R.string.nvr_add_details, host, selectedPort, login));
+    }
+
+    /** What the service saw move: the share of the picture, and where that sits on the sensitivity bar. */
+    private void showMotion(boolean now, float level, float threshold) {
+        if (tvMotionNow == null || !motionEnabled) return;
+        tvMotionNow.setText(getString(now ? R.string.motion_now : R.string.motion_still, percent(level), percent(threshold)));
+        barMotionSensitivity.setNow(MotionDetector.sensitivityToCatch(level), -1);
+    }
+
+    private static String percent(float share) {
+        return String.format(Locale.getDefault(), share < .1f ? "%.1f%%" : "%.0f%%", share * 100);
     }
 
     /** What to give an NVR: the web port's address, as rtsp://. Plain RTSP even with HTTPS on. */
@@ -1326,6 +1474,7 @@ public class MainActivity extends AppCompatActivity {
         if (tvRtspAddress == null) return;
         String host = currentHost != null && !currentHost.isEmpty() ? currentHost : "miroir.local";
         tvRtspAddress.setText(getString(R.string.rtsp_address, "rtsp://" + host + ":" + selectedPort + "/live"));
+        refreshNvrDetails();
     }
 
     /** RTSP only sends H.264, so the stream is in H.264 while it's on, whatever the choice. */
@@ -2149,6 +2298,7 @@ public class MainActivity extends AppCompatActivity {
     private void setAuthMode(MiroirService.AuthMode mode) {
         if (mode == authMode) return;
         authMode = mode;
+        refreshNvrDetails();
         settings.putString(Settings.KEY_AUTH_MODE, authMode.name());
         if (groupAuth.getCheckedRadioButtonId() != AUTH_RADIOS[authModeToIndex(mode)]) groupAuth.check(AUTH_RADIOS[authModeToIndex(mode)]);
         applyToStream();
@@ -2334,9 +2484,14 @@ public class MainActivity extends AppCompatActivity {
         if (httpsEnabled) network = getString(R.string.summary_pair, network, getString(R.string.https_label));
         if (mdnsEnabled) network = getString(R.string.summary_pair, network, MdnsResponder.claimedHost() != null
             ? MdnsResponder.claimedHost() : "miroir.local");
-        if (rtspEnabled) network = getString(R.string.summary_pair, network, "RTSP");
-        if (onvifEnabled) network = getString(R.string.summary_pair, network, "ONVIF");
         layout.setSummary(AdaptiveLayout.NETWORK, network);
+        String nvr = null;
+        if (rtspEnabled) nvr = "RTSP";
+        if (onvifEnabled) nvr = nvr == null ? "ONVIF" : getString(R.string.summary_pair, nvr, "ONVIF");
+        if (onvifEnabled && motionEnabled) nvr = getString(R.string.summary_pair, nvr, getString(R.string.nvr_summary_motion));
+        if (timestampEnabled) nvr = nvr == null ? getString(R.string.nvr_summary_timestamp)
+            : getString(R.string.summary_pair, nvr, getString(R.string.nvr_summary_timestamp));
+        layout.setSummary(AdaptiveLayout.NVR, nvr != null ? nvr : getString(R.string.nvr_summary_off));
         layout.setSummary(AdaptiveLayout.CONTROL, controlLabel());
         if (cameraPage != null) layout.setSummary(AdaptiveLayout.CAMERA, cameraPage.summary());
         String theme = settings.getString(Settings.KEY_THEME, "system");
@@ -2476,6 +2631,11 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_MDNS, mdnsEnabled);
         svc.putExtra(MiroirService.EXTRA_RTSP, rtspEnabled);
         svc.putExtra(MiroirService.EXTRA_ONVIF, onvifEnabled);
+        svc.putExtra(MiroirService.EXTRA_MOTION, motionEnabled);
+        svc.putExtra(MiroirService.EXTRA_MOTION_SENSITIVITY, motionSensitivity);
+        svc.putExtra(MiroirService.EXTRA_MOTION_HOLD, motionHold);
+        svc.putExtra(MiroirService.EXTRA_NVR_CONTROL, nvrControlEnabled);
+        svc.putExtra(MiroirService.EXTRA_TIMESTAMP, timestampEnabled);
         svc.putExtra(MiroirService.EXTRA_SHARE_DIAGNOSTICS, shareDiagnostics);
         svc.putExtra(MiroirService.EXTRA_VIDEO_CODEC, videoCodec);
         svc.putExtra(MiroirService.EXTRA_AUDIO_CODEC, audioCodec);

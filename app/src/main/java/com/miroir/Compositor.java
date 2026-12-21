@@ -1,6 +1,12 @@
 package com.miroir;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
+import android.graphics.Typeface;
 import android.opengl.EGL14;
 import android.opengl.EGLConfig;
 import android.opengl.EGLContext;
@@ -9,6 +15,7 @@ import android.opengl.EGLExt;
 import android.opengl.EGLSurface;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
+import android.opengl.GLUtils;
 import android.opengl.Matrix;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -18,6 +25,10 @@ import android.view.Surface;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
+import java.text.DateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -25,8 +36,9 @@ import java.util.concurrent.TimeUnit;
 /**
  * Mixes the screen and a camera into the stream's surface, the H.264 encoder's or the JPEG
  * reader's, with OpenGL. The virtual display draws into {@link #screenInput}, the camera into
- * {@link #cameraInput}. Only used while a camera is on: without one, the screen goes straight
- * into the stream as before.
+ * {@link #cameraInput}. It can also put the date and time in the picture, and hand small grey
+ * copies of it to a {@link MotionDetector}. Only used while one of these is on: otherwise the
+ * screen goes straight into the stream.
  */
 final class Compositor {
 
@@ -51,6 +63,24 @@ final class Compositor {
         + "  vUv = (uTex * vec4(aPos.x, 1.0 - aPos.y, 0.0, 1.0)).xy;\n"
         + "  vLocal = aPos;\n"
         + "}\n";
+
+    /** For the date stamp: a plain picture, already multiplied by its alpha. */
+    private static final String FRAGMENT_2D =
+        "precision mediump float;\n"
+        + "uniform sampler2D uImage;\n"
+        + "varying vec2 vUv;\n"
+        + "varying vec2 vLocal;\n"
+        + "void main() { gl_FragColor = texture2D(uImage, vUv); }\n";
+
+    /** The size of the grey copies motion detection looks at. */
+    static final int SAMPLE_W = 64, SAMPLE_H = 48;
+    private static final long SAMPLE_EVERY_MS = 250, TICK_MS = 500;
+
+    /** Hears what motion detection finds. Called on the compositor's thread. */
+    interface MotionListener {
+        /** {@code changed}: motion started or ended with this copy. */
+        void motion(boolean on, boolean changed, float level, float threshold);
+    }
 
     private static final String FRAGMENT =
         "#extension GL_OES_EGL_image_external : require\n"
@@ -81,6 +111,21 @@ final class Compositor {
     private int outW, outH;
 
     private int program, aPos, uRect, uOut, uTex, uSize, uRadius;
+    private int program2d, aPos2d, uRect2d, uOut2d, uTex2d;
+    private final float[] flip = new float[16];
+
+    private volatile boolean stamp;
+    private int stampTex;
+    private long stampSecond = -1;
+    private int stampW, stampH;
+
+    private volatile MotionDetector detector;
+    private volatile MotionListener motionListener;
+    private int sampleFbo, sampleTex;
+    private long lastSample;
+    private ByteBuffer sampleBuf;
+    private byte[] sampleLuma;
+    private final Runnable tick = this::tick;
     private FloatBuffer quad;
 
     private int screenTex, cameraTex;
@@ -160,6 +205,43 @@ final class Compositor {
         handler.post(draw);
     }
 
+    /** The date and time in the bottom left corner of the picture, kept to the second. */
+    void setStamp(boolean on) {
+        if (stamp == on) return;
+        stamp = on;
+        handler.post(() -> { stampSecond = -1; draw(); });
+        ticking();
+    }
+
+    /** Motion detection on the picture as streamed; null stops it. */
+    void setMotion(MotionDetector d, MotionListener listener) {
+        motionListener = listener;
+        if (detector == d) return;
+        detector = d;
+        if (d != null) d.reset();
+        ticking();
+    }
+
+    /** The camera went away: draw the screen alone until it comes back. */
+    void cameraGone() {
+        handler.post(() -> { haveCamera = false; draw(); });
+    }
+
+    /** A timer while the stamp or motion need one: a still screen sends no frames to draw on. */
+    private void ticking() {
+        handler.removeCallbacks(tick);
+        if (stamp || detector != null) handler.postDelayed(tick, TICK_MS);
+    }
+
+    private void tick() {
+        long now = System.currentTimeMillis();
+        if (stamp && now / 1000 != stampSecond) schedule();
+        MotionDetector d = detector;
+        MotionListener l = motionListener;
+        if (d != null && d.check(now) && l != null) l.motion(false, true, d.level(), d.threshold());
+        if (stamp || detector != null) handler.postDelayed(tick, TICK_MS);
+    }
+
     void setLayout(int mode, int corner, int size) {
         this.mode = mode;
         this.corner = corner;
@@ -179,6 +261,7 @@ final class Compositor {
     void release() {
         handler.post(() -> {
             handler.removeCallbacks(draw);
+            handler.removeCallbacks(tick);
             if (screenSurface != null) screenSurface.release();
             if (cameraSurface != null) cameraSurface.release();
             if (screenTexture != null) screenTexture.release();
@@ -236,6 +319,20 @@ final class Compositor {
         uTex = GLES20.glGetUniformLocation(program, "uTex");
         uSize = GLES20.glGetUniformLocation(program, "uSize");
         uRadius = GLES20.glGetUniformLocation(program, "uRadius");
+        program2d = GLES20.glCreateProgram();
+        GLES20.glAttachShader(program2d, shader(GLES20.GL_VERTEX_SHADER, VERTEX));
+        GLES20.glAttachShader(program2d, shader(GLES20.GL_FRAGMENT_SHADER, FRAGMENT_2D));
+        GLES20.glLinkProgram(program2d);
+        GLES20.glGetProgramiv(program2d, GLES20.GL_LINK_STATUS, ok, 0);
+        if (ok[0] == 0) throw new IllegalStateException("Shaders: " + GLES20.glGetProgramInfoLog(program2d));
+        aPos2d = GLES20.glGetAttribLocation(program2d, "aPos");
+        uRect2d = GLES20.glGetUniformLocation(program2d, "uRect");
+        uOut2d = GLES20.glGetUniformLocation(program2d, "uOut");
+        uTex2d = GLES20.glGetUniformLocation(program2d, "uTex");
+        // A bitmap's first row is its top: undo the flip the vertex shader makes for camera pictures
+        Matrix.setIdentityM(flip, 0);
+        Matrix.translateM(flip, 0, 0, 1, 0);
+        Matrix.scaleM(flip, 0, 1, -1, 1);
         quad = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         quad.put(new float[]{0, 0, 1, 0, 0, 1, 1, 1}).position(0);
         Matrix.setIdentityM(screenMatrix, 0);
@@ -338,18 +435,133 @@ final class Compositor {
             GLES20.glEnable(GLES20.GL_BLEND);
             GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
 
-            int m = screenOff ? INSTEAD : mode;
+            // Without a camera there is nothing else to show with the screen off
+            boolean camera = haveCamera && mode != 0;
+            int m = screenOff && camera ? INSTEAD : mode;
+            sampleMotion(m, camera);
+            GLES20.glUseProgram(program);
+            GLES20.glUniform2f(uOut, outW, outH);
             if (m != INSTEAD && haveScreen) quad(screenTex, screenMatrix, 0, 0, outW, outH, 0);
-            if (haveCamera) {
+            if (camera) {
                 float[] r = m == INSTEAD ? new float[]{0, 0, outW, outH} : bubble(outW, outH, corner, size);
                 fit(r[2] / r[3]);
                 quad(cameraTex, mixed, r[0], r[1], r[2], r[3], m == INSTEAD ? 0 : r[2] * .12f);
             }
+            if (stamp) drawStamp();
             EGLExt.eglPresentationTimeANDROID(display, out, System.nanoTime());
             EGL14.eglSwapBuffers(display, out);
         } catch (RuntimeException e) {
             ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Couldn't mix the camera in: " + e.getMessage());
         }
+    }
+
+    /**
+     * A few times a second, the picture as it will be streamed (without the stamp, whose seconds
+     * would look like movement) goes into a small copy for motion detection.
+     */
+    private void sampleMotion(int m, boolean camera) {
+        MotionDetector d = detector;
+        long now = System.currentTimeMillis();
+        if (d == null || now - lastSample < SAMPLE_EVERY_MS) return;
+        lastSample = now;
+        if (sampleFbo == 0) {
+            int[] ids = new int[1];
+            GLES20.glGenTextures(1, ids, 0);
+            sampleTex = ids[0];
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, sampleTex);
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, SAMPLE_W, SAMPLE_H, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+            GLES20.glGenFramebuffers(1, ids, 0);
+            sampleFbo = ids[0];
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sampleFbo);
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, sampleTex, 0);
+            sampleBuf = ByteBuffer.allocateDirect(SAMPLE_W * SAMPLE_H * 4).order(ByteOrder.nativeOrder());
+            sampleLuma = new byte[SAMPLE_W * SAMPLE_H];
+        }
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sampleFbo);
+        GLES20.glViewport(0, 0, SAMPLE_W, SAMPLE_H);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glUseProgram(program);
+        GLES20.glUniform2f(uOut, outW, outH);
+        if (m != INSTEAD && haveScreen) quad(screenTex, screenMatrix, 0, 0, outW, outH, 0);
+        if (camera) {
+            float[] r = m == INSTEAD ? new float[]{0, 0, outW, outH} : bubble(outW, outH, corner, size);
+            fit(r[2] / r[3]);
+            quad(cameraTex, mixed, r[0], r[1], r[2], r[3], 0);
+        }
+        sampleBuf.position(0);
+        GLES20.glReadPixels(0, 0, SAMPLE_W, SAMPLE_H, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, sampleBuf);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        GLES20.glViewport(0, 0, outW, outH);
+        for (int i = 0, n = SAMPLE_W * SAMPLE_H; i < n; i++) {
+            int r = sampleBuf.get(i * 4) & 0xff, g = sampleBuf.get(i * 4 + 1) & 0xff, b = sampleBuf.get(i * 4 + 2) & 0xff;
+            sampleLuma[i] = (byte) ((r * 77 + g * 150 + b * 29) >> 8);
+        }
+        boolean changed = d.update(sampleLuma, SAMPLE_W, SAMPLE_H, now);
+        MotionListener l = motionListener;
+        if (l != null) l.motion(d.motion(), changed, d.level(), d.threshold());
+    }
+
+    /** The date and time, drawn again when the second changes. */
+    private void drawStamp() {
+        long now = System.currentTimeMillis();
+        if (now / 1000 != stampSecond || stampTex == 0) {
+            stampSecond = now / 1000;
+            Bitmap b = stampBitmap(stampText(now, Locale.getDefault(), TimeZone.getDefault()), Math.min(outW, outH));
+            if (stampTex == 0) {
+                int[] ids = new int[1];
+                GLES20.glGenTextures(1, ids, 0);
+                stampTex = ids[0];
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, stampTex);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+            }
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, stampTex);
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
+            stampW = b.getWidth();
+            stampH = b.getHeight();
+            b.recycle();
+        }
+        float margin = Math.min(outW, outH) * .03f;
+        GLES20.glUseProgram(program2d);
+        GLES20.glUniform2f(uOut2d, outW, outH);
+        GLES20.glEnableVertexAttribArray(aPos2d);
+        GLES20.glVertexAttribPointer(aPos2d, 2, GLES20.GL_FLOAT, false, 0, quad);
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, stampTex);
+        GLES20.glUniform4f(uRect2d, margin, outH - margin - stampH, stampW, stampH);
+        GLES20.glUniformMatrix4fv(uTex2d, 1, false, flip, 0);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+    }
+
+    /** The stamp's words: the date and the time, the phone's way. */
+    static String stampText(long ms, Locale locale, TimeZone zone) {
+        DateFormat f = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, locale);
+        f.setTimeZone(zone);
+        return f.format(new Date(ms));
+    }
+
+    /** White words on a soft dark pill, sized to the picture's short side. */
+    private static Bitmap stampBitmap(String text, int shortSide) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.WHITE);
+        p.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+        p.setTextSize(Math.max(14, shortSide * .035f));
+        Paint.FontMetrics fm = p.getFontMetrics();
+        float pad = p.getTextSize() * .45f;
+        int w = (int) Math.ceil(p.measureText(text) + pad * 2), h = (int) Math.ceil(fm.descent - fm.ascent + pad * 1.2f);
+        Bitmap b = Bitmap.createBitmap(Math.max(1, w), Math.max(1, h), Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint pill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        pill.setColor(Color.argb(150, 0, 0, 0));
+        c.drawRoundRect(new RectF(0, 0, w, h), h / 2f, h / 2f, pill);
+        c.drawText(text, pad, (h - (fm.descent - fm.ascent)) / 2f - fm.ascent, p);
+        return b;
     }
 
     private void quad(int tex, float[] matrix, float x, float y, float w, float h, float radius) {

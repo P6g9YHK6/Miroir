@@ -92,6 +92,11 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `mdns` | `true`, `false` | Answer `miroir.local` |
 | `rtsp` | `true`, `false` | RTSP for NVRs at `rtsp://<phone>:<port>/live`, on the web port. Puts the stream in H.264 |
 | `onvif` | `true`, `false` | NVRs and camera apps find the phone by themselves (ONVIF) |
+| `motion` | `true`, `false` | Motion detection for NVRs and Home Assistant (needs `onvif`) |
+| `motion_sensitivity` | `1` to `100` | Higher catches smaller moves. Default `50` |
+| `motion_hold` | `1` to `600` | Seconds motion stays on after the last move. Default `5` |
+| `nvr_control` | `true`, `false` | Let the NVR control flashlight, zoom, focus, date stamp and restart. Default `true` |
+| `timestamp` | `true`, `false` | Date and time in the picture |
 | `keep_awake` | `true`, `false` | Keep the phone awake while streaming |
 | `auto_restart` | `true`, `false` | Start again when the system ends the stream |
 | `theme` | `system`, `light`, `dark`, `black`, `contrast`, `you` | `you` needs Android 12 |
