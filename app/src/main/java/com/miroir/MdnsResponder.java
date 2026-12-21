@@ -71,7 +71,7 @@ final class MdnsResponder {
     // ---- Network side ----------------------------------------------------------------------
 
     /** A network a viewer could be on, with its addresses. Either family can be missing. */
-    private static final class Iface {
+    static final class Iface {
         final NetworkInterface nif;
         final Inet4Address v4;
         final int prefix;
@@ -231,7 +231,7 @@ final class MdnsResponder {
     }
 
     /** Interfaces a viewer could be on: up, multicast-capable, not a tunnel or mobile data. */
-    private static List<Iface> interfaces() throws IOException {
+    static List<Iface> interfaces() throws IOException {
         List<Iface> out = new ArrayList<>();
         for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
             String name = nif.getName().toLowerCase(Locale.ROOT);
@@ -254,7 +254,7 @@ final class MdnsResponder {
         return out;
     }
 
-    private static boolean isOwnAddress(InetAddress a, List<Iface> ifaces) {
+    static boolean isOwnAddress(InetAddress a, List<Iface> ifaces) {
         for (Iface i : ifaces) {
             if (a.equals(i.v4)) return true;
             for (Inet6Address v6 : i.v6) if (Arrays.equals(v6.getAddress(), a.getAddress())) return true;
@@ -263,7 +263,7 @@ final class MdnsResponder {
     }
 
     /** The interface the question came in on, so the answer carries addresses the asker can reach. */
-    private static Iface ifaceFor(InetAddress src, List<Iface> ifaces) {
+    static Iface ifaceFor(InetAddress src, List<Iface> ifaces) {
         if (src instanceof Inet4Address) {
             for (Iface i : ifaces) if (i.v4 != null && sameSubnet(i.v4, (Inet4Address) src, i.prefix)) return i;
         } else if (src instanceof Inet6Address) {

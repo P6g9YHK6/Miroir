@@ -129,6 +129,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_RTSP        = "EXTRA_RTSP";
     public static final String EXTRA_RTSP_PORT   = "EXTRA_RTSP_PORT";
     public static final int    DEFAULT_RTSP_PORT = 8554;
+    /** ONVIF: NVRs find the phone on the network and learn its stream by themselves. */
+    public static final String EXTRA_ONVIF       = "EXTRA_ONVIF";
     public static final String EXTRA_VIDEO_CODEC = "EXTRA_VIDEO_CODEC";
     public static final String EXTRA_AUDIO_CODEC = "EXTRA_AUDIO_CODEC";
     /** The quality follows the viewers and the phone, up to EXTRA_QUALITY. */
@@ -198,6 +200,7 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  mdnsEnabled     = new AtomicBoolean(true);
     private static final AtomicBoolean  rtspEnabled     = new AtomicBoolean(false);
     private static final AtomicInteger  rtspPort        = new AtomicInteger(DEFAULT_RTSP_PORT);
+    private static final AtomicBoolean  onvifEnabled    = new AtomicBoolean(false);
     // Privacy pause: viewers get a "Paused" card and no audio until resumed
     private static final AtomicBoolean  paused          = new AtomicBoolean(false);
     // Opt-in codecs; /stream (MJPEG) and /audio (PCM) stay the defaults
@@ -255,6 +258,30 @@ public class MiroirService extends Service {
     private final FanOut rtspVideo   = new FanOut(90, this::onH264ViewersChanged);
     private final FanOut rtspAudio   = new FanOut(150, null);
     private volatile RtspServer rtsp;
+    private WsDiscovery discovery;
+    // What discovery was started with, to restart it when the address changes
+    private String discoveryAt;
+    private final Onvif.Device onvifDevice = new Onvif.Device() {
+        @Override public String scheme() { return httpsEnabled.get() ? "https" : "http"; }
+        @Override public int httpPort() { return savedPort; }
+        @Override public int rtspPort() { return rtsp != null ? rtspPort.get() : -1; }
+        @Override public boolean h264() { return sessionH264; }
+        @Override public int width() { return streamWidth.get(); }
+        @Override public int height() { return streamHeight.get(); }
+        @Override public int fps() { return MiroirService.fps(); }
+        @Override public int quality() { return MiroirService.quality(); }
+        @Override public int bitrateKbps() { return H264Streamer.bitrateFor(capWidth, capHeight, MiroirService.fps(), MiroirService.quality()) / 1000; }
+        @Override public int h264Profile() {
+            H264Streamer s = h264;
+            byte[] sps = s != null ? s.sps() : null;
+            return sps != null && sps.length > 1 ? sps[1] & 0xff : 0;
+        }
+        @Override public RtspServer.Login login() { return rtspLogin(); }
+        @Override public AuthLimiter limiter() { return authLimiter; }
+        @Override public String deviceId() { return new Settings(MiroirService.this).deviceId(); }
+        @Override public String model() { return Build.MANUFACTURER + " " + Build.MODEL; }
+        @Override public String version() { return BuildConfig.VERSION_NAME; }
+    };
     private final RtspServer.Host rtspHost = new RtspServer.Host() {
         @Override public boolean live() { return running; }
         @Override public H264Streamer video() { return sessionH264 ? h264 : null; }
@@ -522,6 +549,7 @@ public class MiroirService extends Service {
             httpsEnabled.set(intent.getBooleanExtra(EXTRA_HTTPS, false));
             httpsUserCert.set(intent.getBooleanExtra(EXTRA_HTTPS_USER_CERT, false));
             mdnsEnabled.set(intent.getBooleanExtra(EXTRA_MDNS, true));
+            onvifEnabled.set(intent.getBooleanExtra(EXTRA_ONVIF, false));
             servedPort = savedPort;
             servedCert = certStamp();
             setAuthMode(parseAuthMode(intent.getStringExtra(EXTRA_AUTH_MODE)));
@@ -686,6 +714,8 @@ public class MiroirService extends Service {
             }
         }
         syncRtsp();
+        onvifEnabled.set(i.getBooleanExtra(EXTRA_ONVIF, false));
+        syncOnvif();
         updateNotification();
         // Stopped meanwhile: nothing started above may outlive the stream
         if (!running) stopCapture();
@@ -953,6 +983,7 @@ public class MiroirService extends Service {
             mdns.start();
         }
         syncRtsp();
+        syncOnvif();
 
         if (audioEnabled.get() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startAudioCapture();
@@ -1744,6 +1775,7 @@ public class MiroirService extends Service {
 
         if (mdns != null) { mdns.stop(); mdns = null; }
         syncRtsp();
+        syncOnvif();
 
         // Closed so the next start reopens it with the current HTTP/HTTPS setting
         if (serverThread != null) { serverThread.interrupt(); serverThread = null; }
@@ -2232,6 +2264,10 @@ public class MiroirService extends Service {
                 query = rawPath.substring(qIdx + 1);
             }
             Map<String, String> headers = parseHeaders(lines);
+            if (path.startsWith("/onvif/")) {
+                serveOnvif(socket, parts[0], request, headers);
+                return;
+            }
             socket.setSoTimeout(0);
 
             if (!checkAuth(socket, path, query, headers)) return;
@@ -2296,7 +2332,10 @@ public class MiroirService extends Service {
                 return true;
             case PIN: {
                 String pin = requiredPin.get();
-                return pin != null && !pin.isEmpty() && constantTimeEquals(extractQueryParam(query, "pin"), pin);
+                if (pin == null || pin.isEmpty()) return false;
+                // Cameras tools can't put it in the address: a password with any name does too
+                return constantTimeEquals(extractQueryParam(query, "pin"), pin)
+                    | constantTimeEquals(basicPassword(headers.get("authorization")), pin);
             }
             case BASIC: {
                 if (basicUser.get().isEmpty() && basicPass.get().isEmpty()) return false;
@@ -2316,6 +2355,18 @@ public class MiroirService extends Service {
             }
             default:
                 return true;
+        }
+    }
+
+    /** The password of a Basic login, or null without one. */
+    static String basicPassword(String authorization) {
+        if (authorization == null || !authorization.regionMatches(true, 0, "Basic ", 0, 6)) return null;
+        try {
+            String creds = new String(Base64.decode(authorization.substring(6), Base64.DEFAULT), StandardCharsets.UTF_8);
+            int sep = creds.indexOf(':');
+            return sep >= 0 ? creds.substring(sep + 1) : null;
+        } catch (IllegalArgumentException e) {
+            return null;
         }
     }
 
@@ -2347,6 +2398,9 @@ public class MiroirService extends Service {
             serveLogin(socket, query, headers, tried != null, blocked);
         } else if (blocked > 0) {
             sendHttpError(socket, 429, "Too Many Requests", "Retry-After: " + (blocked + 999) / 1000 + "\r\n");
+        } else if (authMode.get() == AuthMode.PIN && "/snapshot.jpg".equals(path)) {
+            // NVRs and Home Assistant only send their login when asked; the PIN is the password
+            sendHttpError(socket, 401, "Unauthorized", "WWW-Authenticate: Basic realm=\"Miroir\"\r\n");
         } else {
             sendAuthChallenge(socket, headers.containsKey("x-miroir-probe"));
         }
@@ -2355,7 +2409,8 @@ public class MiroirService extends Service {
 
     /** The PIN or login a request came with, or null if it had none. */
     static String triedCredential(String query, Map<String, String> headers) {
-        String tried = authMode.get() == AuthMode.PIN ? extractQueryParam(query, "pin") : headers.get("authorization");
+        String tried = authMode.get() == AuthMode.PIN ? extractQueryParam(query, "pin") : null;
+        if (tried == null || tried.isEmpty()) tried = headers.get("authorization");
         return tried == null || tried.isEmpty() ? null : tried;
     }
 
@@ -2643,6 +2698,57 @@ public class MiroirService extends Service {
                 ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER, "RTSP: " + bindFailureMessage(rtspPort.get(), e.getMessage()));
             }
         }
+    }
+
+    /** Starts, restarts or stops ONVIF discovery to match the settings and the address. */
+    private synchronized void syncOnvif() {
+        boolean on = running && onvifEnabled.get();
+        String at = httpsEnabled.get() + ":" + savedPort;
+        if (discovery != null && (!on || !at.equals(discoveryAt))) {
+            discovery.stop();
+            discovery = null;
+        }
+        if (on && discovery == null) {
+            discovery = new WsDiscovery(this, new Settings(this).deviceId(), httpsEnabled.get(), savedPort,
+                Build.MANUFACTURER + " " + Build.MODEL);
+            discovery.start();
+            discoveryAt = at;
+        }
+    }
+
+    /** ONVIF's SOAP requests: they carry their own login, so they skip the page's. */
+    private void serveOnvif(Socket socket, String method, String request, Map<String, String> headers) throws IOException {
+        if (!onvifEnabled.get()) { sendHttpError(socket, 404, "Not Found"); return; }
+        if (!"POST".equals(method)) { sendHttpError(socket, 405, "Method Not Allowed", "Allow: POST\r\n"); return; }
+        int length;
+        try {
+            length = Integer.parseInt(String.valueOf(headers.get("content-length")).trim());
+        } catch (NumberFormatException e) {
+            sendHttpError(socket, 411, "Length Required");
+            return;
+        }
+        if (length < 0 || length > 64 * 1024) { sendHttpError(socket, 413, "Payload Too Large"); return; }
+        ByteArrayOutputStream body = new ByteArrayOutputStream(length);
+        int split = request.indexOf("\r\n\r\n");
+        if (split >= 0) body.write(request.substring(split + 4).getBytes(StandardCharsets.UTF_8));
+        socket.setSoTimeout(5000);
+        java.io.InputStream in = socket.getInputStream();
+        byte[] buf = new byte[4096];
+        while (body.size() < length) {
+            int n = in.read(buf, 0, Math.min(buf.length, length - body.size()));
+            if (n < 0) break;
+            body.write(buf, 0, n);
+        }
+        Onvif.Response r = Onvif.handle(new String(body.toByteArray(), StandardCharsets.UTF_8), headers, headers.get("host"),
+            AuthLimiter.keyFor(socket.getInetAddress()), onvifDevice);
+        byte[] out = r.body.getBytes(StandardCharsets.UTF_8);
+        String status = r.status == 200 ? "200 OK" : r.status == 400 ? "400 Bad Request" : "500 Internal Server Error";
+        OutputStream os = socket.getOutputStream();
+        os.write(("HTTP/1.1 " + status + "\r\nContent-Type: " + Onvif.CONTENT_TYPE + "\r\nContent-Length: " + out.length
+            + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        os.write(out);
+        os.flush();
+        socket.close();
     }
 
     /** The RTSP port, or -1 while RTSP is off. */

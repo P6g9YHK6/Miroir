@@ -219,7 +219,10 @@ public class MiroirServiceStreamingTest {
 
         MiroirService.setRequiredPin("4321");
         MiroirService.setAuthMode(MiroirService.AuthMode.PIN);
-        assertTrue(get(port, "/snapshot.jpg").startsWith("HTTP/1.1 403"));
+        String asked = get(port, "/snapshot.jpg");
+        assertTrue(asked, asked.startsWith("HTTP/1.1 401") && asked.contains("WWW-Authenticate: Basic"));
+        String basic = android.util.Base64.encodeToString("any:4321".getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
+        assertTrue(getWith(port, "/snapshot.jpg", "Authorization: Basic " + basic).startsWith("HTTP/1.1 200"));
         assertTrue(get(port, "/snapshot.jpg?pin=4321").startsWith("HTTP/1.1 200"));
     }
 
@@ -234,11 +237,61 @@ public class MiroirServiceStreamingTest {
         assertTrue(get(port, "/snapshot.jpg").startsWith("HTTP/1.1 503"));
     }
 
-    /** The whole answer to a GET, read as bytes kept one to one in the string. */
-    private static String get(int port, String path) throws IOException {
+    /** ONVIF's SOAP comes in on the web port, past the page's PIN, and only while ONVIF is on. */
+    @Test
+    public void onvifAnswersOnTheWebPort() throws Exception {
+        MiroirService.setHttpsEnabled(false);
+        service = org.robolectric.Robolectric.buildService(MiroirService.class).create().get();
+        setField("running", true);
+        invoke("startHttpServer", new Class<?>[]{int.class}, 0);
+        int port = awaitPort();
+        MiroirService.setRequiredPin("4321");
+        MiroirService.setAuthMode(MiroirService.AuthMode.PIN);
+        Field on = MiroirService.class.getDeclaredField("onvifEnabled");
+        on.setAccessible(true);
+        java.util.concurrent.atomic.AtomicBoolean onvif = (java.util.concurrent.atomic.AtomicBoolean) on.get(null);
+        String soap = "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\"><s:Body>"
+            + "<GetSystemDateAndTime xmlns=\"http://www.onvif.org/ver10/device/wsdl\"/></s:Body></s:Envelope>";
+        try {
+            onvif.set(true);
+            String answer = post(port, "/onvif/device_service", soap);
+            assertTrue(answer, answer.startsWith("HTTP/1.1 200") && answer.contains("application/soap+xml"));
+            assertTrue(answer, answer.contains("<tt:UTCDateTime>"));
+            onvif.set(false);
+            assertTrue(post(port, "/onvif/device_service", soap).startsWith("HTTP/1.1 404"));
+        } finally {
+            onvif.set(false);
+        }
+    }
+
+    private static String post(int port, String path, String body) throws IOException {
+        byte[] b = body.getBytes(StandardCharsets.UTF_8);
         try (Socket client = new Socket("127.0.0.1", port)) {
             client.setSoTimeout(5000);
-            client.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: x\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            OutputStream out = client.getOutputStream();
+            // Head and body apart, as clients often send them
+            out.write(("POST " + path + " HTTP/1.1\r\nHost: 127.0.0.1:" + port + "\r\nContent-Type: application/soap+xml\r\n"
+                + "Content-Length: " + b.length + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            try { Thread.sleep(50); } catch (InterruptedException ignored) {}
+            out.write(b);
+            out.flush();
+            ByteArrayOutputStream all = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = client.getInputStream().read(buf)) != -1) all.write(buf, 0, n);
+            return new String(all.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
+    /** The whole answer to a GET, read as bytes kept one to one in the string. */
+    private static String get(int port, String path) throws IOException { return getWith(port, path, null); }
+
+    private static String getWith(int port, String path, String header) throws IOException {
+        try (Socket client = new Socket("127.0.0.1", port)) {
+            client.setSoTimeout(5000);
+            client.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: x\r\n" + (header != null ? header + "\r\n" : "") + "\r\n")
+                .getBytes(StandardCharsets.UTF_8));
             ByteArrayOutputStream all = new ByteArrayOutputStream();
             byte[] buf = new byte[4096];
             int n;

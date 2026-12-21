@@ -33,6 +33,12 @@ public class Settings {
     public static final String KEY_KEEP_AWAKE           = "keep_awake";
     public static final String KEY_THEME                = "theme";
     public static final String KEY_MDNS                 = "mdns";
+    // RTSP for NVRs, on its own port, and ONVIF so they find the phone by themselves
+    public static final String KEY_RTSP                 = "rtsp";
+    public static final String KEY_RTSP_PORT            = "rtsp_port";
+    public static final String KEY_ONVIF                = "onvif";
+    // Made once: how NVRs know the phone again after a restart or a new address
+    static final String KEY_DEVICE_ID                   = "device_id";
     public static final String KEY_VIDEO_CODEC          = "video_codec";
     public static final String KEY_AUDIO_CODEC          = "audio_codec";
 
@@ -60,5 +66,15 @@ public class Settings {
     public void putBoolean(String key, boolean value)       { prefs.edit().putBoolean(key, value).apply(); }
 
     public String getString(String key, String defValue) { return prefs.getString(key, defValue); }
+
+    /** A UUID made the first time it's asked for, then kept. */
+    public synchronized String deviceId() {
+        String id = prefs.getString(KEY_DEVICE_ID, null);
+        if (id == null) {
+            id = java.util.UUID.randomUUID().toString();
+            prefs.edit().putString(KEY_DEVICE_ID, id).apply();
+        }
+        return id;
+    }
     public void putString(String key, String value)       { prefs.edit().putString(key, value).apply(); }
 }
