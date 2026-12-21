@@ -193,10 +193,7 @@ button{cursor:pointer;border:0;background:none}
 
   <div id="dock" class="glass ui">
     <div class="stats">
-      <span class="stat" id="fps-stat"><span><b id="fps">-</b> <span data-t="fps_unit"></span></span></span>
-      <span class="stat" id="lat-stat"><span><b id="lat">-</b> ms</span></span>
       <span class="stat" id="viewers-stat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><b id="viewers">-</b></span>
-      <span class="stat" id="res"></span>
     </div>
     <span class="sep wide"></span>
     <span id="badge" role="button" tabindex="0"></span>
@@ -328,7 +325,7 @@ label($("btn-settings"),t("settings"));
 label($("btn-fs"),t("fullscreen"));
 label($("open-log"),t("diagnostics"));
 label($("close-log"),t("close"));
-hint($("fps-stat"),t("fps_hint"));hint($("lat-stat"),t("latency_hint"));hint($("viewers-stat"),t("viewers_hint"));
+hint($("viewers-stat"),t("viewers_hint"));
 
 /* ---------- Tooltips ---------- */
 function showTip(el){
@@ -576,8 +573,8 @@ function ping(){
     if(e&&e.requestStart>0&&e.responseStart>=e.requestStart)rtt=e.responseStart-e.requestStart;
     if(performance.clearResourceTimings)performance.clearResourceTimings();
     lastRtt=Math.round(rtt);lastPingOk=Date.now();
-    $("lat").textContent=lastRtt;keep(G.rtt,lastRtt);drawDiag();
-  }).catch(function(){$("lat").textContent="-";}).then(function(){clearTimeout(to);pingBusy=false;health();});
+    keep(G.rtt,lastRtt);drawDiag();
+  }).catch(function(){}).then(function(){clearTimeout(to);pingBusy=false;health();});
 }
 setInterval(ping,2000);ping();
 
@@ -784,7 +781,6 @@ function sse(){
     lastSse=Date.now();
     var d;try{d=JSON.parse(e.data);}catch(ex){return;}
     if(d.type==="ping"){
-      if(d.fps!=null)$("fps").textContent=d.fps.toFixed(d.fps<10?1:0);
       if(d.viewers!=null)$("viewers").textContent=d.viewers;
       if(d.target!=null){
         lastPing=d;
@@ -799,7 +795,7 @@ function sse(){
     if(d.type==="control"){ctlOffered(d.on,d.why);return;}
     if(d.type==="moved"){moved(d);return;}
     if(d.sw&&d.sh)phoneRatio=d.sw/d.sh;
-    if(d.w&&d.h){$("res").textContent=d.w+" × "+d.h;shape={w:d.w,h:d.h,sw:d.sw,sh:d.sh};}
+    if(d.w&&d.h){shape={w:d.w,h:d.h,sw:d.sw,sh:d.sh};}
     if(d.type==="session"){
       var changed=d.id!==session.id,first=session.id===0;
       var videoChanged=first||changed||d.video!==session.video,audioChanged=videoChanged||d.audio!==session.audio;
