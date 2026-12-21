@@ -153,7 +153,9 @@ public class ShortcutActionsTest {
                 }
         // Set by picking a file, by pairing, or a camera Robolectric doesn't have
         kept.removeAll(Arrays.asList(Settings.KEY_HTTPS_CERT_PASS, Settings.KEY_HTTPS_CERT_LINK, Settings.KEY_HTTPS_CERT_LINK_NAME,
-            Settings.KEY_WIRELESS_ACCEPTED, Settings.KEY_WIRELESS_AUTO, CameraPage.KEY_MODE, CameraPage.KEY_BACK_LENS, CameraPage.KEY_FRONT_LENS));
+            Settings.KEY_WIRELESS_ACCEPTED, Settings.KEY_WIRELESS_AUTO, CameraPage.KEY_MODE, CameraPage.KEY_BACK_LENS, CameraPage.KEY_FRONT_LENS,
+            // Made by itself, never set
+            Settings.KEY_DEVICE_ID));
         android.content.SharedPreferences prefs = RuntimeEnvironment.getApplication().getSharedPreferences("miroir_settings", 0);
         // The switch itself is only in the app, or any app could turn it on
         kept.remove(Settings.KEY_ADB_PROTECTION);
@@ -168,7 +170,8 @@ public class ShortcutActionsTest {
             .putExtra("auto_restart", "true").putExtra("camera", "off").putExtra("camera_lens", "front")
             .putExtra("camera_corner", "bottom_left").putExtra("camera_size", "large").putExtra("camera_turn", "90")
             .putExtra("auth", "password").putExtra("pin", "new").putExtra("user", "someone").putExtra("password", "new")
-            .putExtra("https", "true").putExtra("control", "ask").putExtra("share_diagnostics", "true").putExtra("theme", "black")));
+            .putExtra("https", "true").putExtra("control", "ask").putExtra("share_diagnostics", "true").putExtra("theme", "black")
+            .putExtra("rtsp", "true").putExtra("rtsp_port", "9554").putExtra("onvif", "true")));
         java.util.Map<String, ?> after = prefs.getAll();
         java.util.Set<String> untouched = new java.util.TreeSet<>();
         for (String k : kept) if (java.util.Objects.equals(before.get(k), after.get(k))) untouched.add(k);

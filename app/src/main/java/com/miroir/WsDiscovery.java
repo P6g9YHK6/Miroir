@@ -58,7 +58,7 @@ final class WsDiscovery {
     }
 
     private void run() {
-        WifiManager wm = (WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
+        WifiManager wm = (WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         WifiManager.MulticastLock lock = null;
         MulticastSocket sock = null;
         List<MdnsResponder.Iface> ifaces = Collections.emptyList();

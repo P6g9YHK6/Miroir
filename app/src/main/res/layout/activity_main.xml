@@ -1050,6 +1050,45 @@
                             <View style="@style/Divider"/>
                             <LinearLayout style="@style/Row">
                                 <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_rtsp" android:text="@string/rtsp_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/rtsp_hint"/>
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_rtsp" style="@style/Toggle"/>
+                            </LinearLayout>
+                            <!-- Shown while RTSP is on -->
+                            <LinearLayout
+                                android:id="@+id/layout_rtsp_port"
+                                style="@style/Row"
+                                android:layout_marginTop="8dp"
+                                android:visibility="gone">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/edit_rtsp_port" android:text="@string/rtsp_port_label"/>
+                                    <TextView
+                                        android:id="@+id/tv_rtsp_address"
+                                        style="@style/Hint"
+                                        tools:text="Give your NVR rtsp://miroir.local:8554/live"/>
+                                </LinearLayout>
+                                <EditText
+                                    android:id="@+id/edit_rtsp_port"
+                                    style="@style/Field"
+                                    android:layout_width="90dp"
+                                    android:autofillHints=""
+                                    android:hint="@string/rtsp_port_default"
+                                    android:inputType="number"
+                                    android:maxLength="5"
+                                    tools:text="8554"/>
+                            </LinearLayout>
+                            <View style="@style/Divider"/>
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_onvif" android:text="@string/onvif_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/onvif_hint"/>
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_onvif" style="@style/Toggle"/>
+                            </LinearLayout>
+                            <View style="@style/Divider"/>
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_share_diagnostics" android:text="@string/share_diagnostics_label"/>
                                     <TextView style="@style/Hint" android:text="@string/share_diagnostics_hint"/>
                                 </LinearLayout>

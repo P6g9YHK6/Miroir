@@ -90,6 +90,9 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | --- | --- | --- |
 | `port` | `1` to `65535` | |
 | `mdns` | `true`, `false` | Answer `miroir.local` |
+| `rtsp` | `true`, `false` | RTSP for NVRs at `rtsp://<phone>:<rtsp_port>/live`. Puts the stream in H.264 |
+| `rtsp_port` | `1024` to `65535` | `8554` by default; not the web port |
+| `onvif` | `true`, `false` | NVRs and camera apps find the phone by themselves (ONVIF) |
 | `keep_awake` | `true`, `false` | Keep the phone awake while streaming |
 | `auto_restart` | `true`, `false` | Start again when the system ends the stream |
 | `theme` | `system`, `light`, `dark`, `black`, `contrast`, `you` | `you` needs Android 12 |
@@ -117,10 +120,10 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec mjpe
 adb shell am start -n com.miroir/.MainActivity -a com.miroir.START_STREAM
 ```
 
-**NVR (Frigate, Scrypted, Blue Iris):** an exact 1280x720 in H.264 from the back camera.
+**NVR (Frigate, Scrypted, Blue Iris):** an exact 1280x720 over RTSP from the back camera, found through ONVIF.
 
 ```bash
-adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264 --ei fps 15 --es size 1280x720 --ez exact true --ez audio false --es camera instead --es camera_lens back --es camera_turn 0 --ez auto_restart true
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --ez rtsp true --ez onvif true --ei fps 15 --es size 1280x720 --ez exact true --ez audio false --es camera instead --es camera_lens back --es camera_turn 0 --ez auto_restart true
 adb shell am start -n com.miroir/.MainActivity -a com.miroir.START_STREAM
 ```
 

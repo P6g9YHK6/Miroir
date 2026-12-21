@@ -131,6 +131,10 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton  lockQuality, lockSize, lockFps;
     private int          autoLocks;
     private SwitchCompat switchMdns, switchShareDiagnostics, switchAdbProtection;
+    private SwitchCompat switchRtsp, switchOnvif;
+    private EditText editRtspPort;
+    private View layoutRtspPort;
+    private TextView tvRtspAddress;
     private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding;
     private RadioGroup groupAuth, groupControl;
@@ -171,6 +175,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean keepAwake          = true;
     private boolean autoQuality;
     private boolean mdnsEnabled        = true;
+    private boolean rtspEnabled, onvifEnabled;
+    private int     rtspPort           = MiroirService.DEFAULT_RTSP_PORT;
     private boolean shareDiagnostics   = false;
     private String  videoCodec         = MiroirService.CODEC_MJPEG;
     private String  audioCodec         = MiroirService.CODEC_PCM;
@@ -406,6 +412,7 @@ public class MainActivity extends AppCompatActivity {
     /** What com.miroir.SET takes, open to any app: nothing here turns protection down. */
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "theme",
+        "rtsp", "rtsp_port", "onvif",
         "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics"};
@@ -548,6 +555,18 @@ public class MainActivity extends AppCompatActivity {
                     int n = parseInt(v);
                     ok = n >= 1 && n <= 65535;
                     if (ok) { editPort.setText(String.valueOf(n)); validateAndApplyPort(); }
+                    break;
+                }
+                case "rtsp_port": {
+                    int n = parseInt(v);
+                    ok = rtspPortOk(n);
+                    if (ok) { editRtspPort.setText(String.valueOf(n)); validateAndApplyRtspPort(); }
+                    break;
+                }
+                case "rtsp": case "onvif": {
+                    Boolean b = parseBool(v);
+                    ok = b != null;
+                    if (ok) (key.equals("rtsp") ? switchRtsp : switchOnvif).setChecked(b);
                     break;
                 }
                 case "mdns": case "keep_awake": case "auto_restart": case "https": case "share_diagnostics": {
@@ -849,6 +868,11 @@ public class MainActivity extends AppCompatActivity {
         lockSize           = findViewById(R.id.btn_lock_size);
         lockFps            = findViewById(R.id.btn_lock_fps);
         switchMdns         = findViewById(R.id.switch_mdns);
+        switchRtsp         = findViewById(R.id.switch_rtsp);
+        switchOnvif        = findViewById(R.id.switch_onvif);
+        editRtspPort       = findViewById(R.id.edit_rtsp_port);
+        layoutRtspPort     = findViewById(R.id.layout_rtsp_port);
+        tvRtspAddress      = findViewById(R.id.tv_rtsp_address);
         switchShareDiagnostics = findViewById(R.id.switch_share_diagnostics);
         switchAdbProtection    = findViewById(R.id.switch_adb_protection);
         btnPresetPres      = findViewById(R.id.btn_preset_presentation);
@@ -882,6 +906,8 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.tv_licenses).setOnClickListener(v -> Licenses.show(this));
 
+        // Before the picture controls: RTSP holds the stream in H.264
+        rtspEnabled = settings.getBoolean(Settings.KEY_RTSP, false);
         setupQuality();
         setupFps();
         setupAudio();
@@ -906,6 +932,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public int color(int attr) { return themeColor(attr); }
         });
         setupMdns();
+        setupNvr();
         setupIps();
         setupThemePicker();
         refreshSummaries();
@@ -1227,7 +1254,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** What auto quality can't change because of other settings: pixels, or H.264's frame rate. */
     private int forcedLocks() {
-        return MiroirService.forcedLocks(sizePx, MiroirService.CODEC_H264.equals(videoCodec));
+        return MiroirService.forcedLocks(sizePx, h264Now());
     }
 
     /** The locks show while auto quality is on, closed for what it leaves as set. */
@@ -1281,6 +1308,63 @@ public class MainActivity extends AppCompatActivity {
             applyToStream();
         });
     }
+
+    /** RTSP and ONVIF for NVRs and camera apps, both off until asked for. */
+    private void setupNvr() {
+        onvifEnabled = settings.getBoolean(Settings.KEY_ONVIF, false);
+        rtspPort = settings.getInt(Settings.KEY_RTSP_PORT, MiroirService.DEFAULT_RTSP_PORT);
+        switchRtsp.setChecked(rtspEnabled);
+        switchOnvif.setChecked(onvifEnabled);
+        editRtspPort.setText(String.valueOf(rtspPort));
+        layoutRtspPort.setVisibility(rtspEnabled ? View.VISIBLE : View.GONE);
+        switchRtsp.setOnCheckedChangeListener((btn, checked) -> {
+            rtspEnabled = checked;
+            settings.putBoolean(Settings.KEY_RTSP, checked);
+            layoutRtspPort.setVisibility(checked ? View.VISIBLE : View.GONE);
+            refreshLocks();
+            refreshCodecViews();
+            applyToStream();
+        });
+        switchOnvif.setOnCheckedChangeListener((btn, checked) -> {
+            onvifEnabled = checked;
+            settings.putBoolean(Settings.KEY_ONVIF, checked);
+            refreshSummaries();
+            applyToStream();
+        });
+        editRtspPort.setOnFocusChangeListener((v, hasFocus) -> {
+            if (!hasFocus) validateAndApplyRtspPort();
+        });
+        applyOnDone(editRtspPort);
+        refreshRtspAddress();
+    }
+
+    /** Apps can't use ports under 1024, and the web page has its own. */
+    private boolean rtspPortOk(int port) { return port >= 1024 && port <= 65535 && port != selectedPort; }
+
+    private void validateAndApplyRtspPort() {
+        int port = parseInt(editRtspPort.getText().toString().trim());
+        if (!rtspPortOk(port)) {
+            if (port != rtspPort) Toast.makeText(this, R.string.rtsp_port_invalid, Toast.LENGTH_SHORT).show();
+            editRtspPort.setText(String.valueOf(rtspPort));
+            return;
+        }
+        if (port == rtspPort) return;
+        rtspPort = port;
+        settings.putInt(Settings.KEY_RTSP_PORT, port);
+        refreshRtspAddress();
+        refreshSummaries();
+        applyToStream();
+    }
+
+    /** What to give an NVR, with the address viewers use. */
+    private void refreshRtspAddress() {
+        if (tvRtspAddress == null) return;
+        String host = currentHost != null && !currentHost.isEmpty() ? currentHost : "miroir.local";
+        tvRtspAddress.setText(getString(R.string.rtsp_address, "rtsp://" + host + ":" + rtspPort + "/live"));
+    }
+
+    /** RTSP only sends H.264, so the stream is in H.264 while it's on, whatever the choice. */
+    private boolean h264Now() { return rtspEnabled || MiroirService.CODEC_H264.equals(videoCodec); }
 
     private void setupMdns() {
         mdnsEnabled = settings.getBoolean(Settings.KEY_MDNS, true);
@@ -1509,6 +1593,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateUrlDisplay(String ip) {
         currentHost = ip;
+        refreshRtspAddress();
         currentUrl = buildUrl(ip);
         // Asked for by the QR code shortcut before the stream was up
         if (qrWhenUp && isStreaming) { qrWhenUp = false; tvUrl.post(this::showQrCode); }
@@ -1931,10 +2016,12 @@ public class MainActivity extends AppCompatActivity {
 
     /** H.264 turns the quality slider into a bitrate; Opus fixes the sample rate and encoding. */
     private void refreshCodecViews() {
-        boolean h264 = MiroirService.CODEC_H264.equals(videoCodec);
-        tvVideoCodecHint.setText(h264 ? R.string.video_codec_hint_h264 : R.string.video_codec_hint_mjpeg);
+        boolean h264 = h264Now();
+        tvVideoCodecHint.setText(rtspEnabled ? R.string.video_codec_hint_rtsp
+            : h264 ? R.string.video_codec_hint_h264 : R.string.video_codec_hint_mjpeg);
         highlight(btnCodecMjpeg, !h264);
         highlight(btnCodecH264, h264);
+        btnCodecMjpeg.setEnabled(!rtspEnabled);
         refreshPictureViews();
         boolean pcmOptions = !MiroirService.CODEC_OPUS.equals(audioCodec);
         spinnerSampleRate.setEnabled(pcmOptions);
@@ -1944,7 +2031,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** Quality in percent, or with H.264 the bitrate it gives at this size and frame rate. */
     private String qualityName(int quality) {
-        if (!MiroirService.CODEC_H264.equals(videoCodec)) return getString(R.string.percent, quality);
+        if (!h264Now()) return getString(R.string.percent, quality);
         int[] size = streamSize();
         return getString(R.string.mbps, H264Streamer.bitrateFor(size[0], size[1], selectedFps, quality) / 1_000_000f);
     }
@@ -1952,7 +2039,7 @@ public class MainActivity extends AppCompatActivity {
     /** The values on the bars, and with auto quality, what it uses now. */
     private void refreshPictureViews() {
         if (barQuality == null || barSize == null || barFps == null) return;
-        boolean h264 = MiroirService.CODEC_H264.equals(videoCodec);
+        boolean h264 = h264Now();
         tvQualityLabel.setText(h264 ? (autoQuality ? R.string.highest_bitrate_label : R.string.bitrate_label)
             : (autoQuality ? R.string.highest_quality_label : R.string.quality_label));
         String[] labels = new String[QUALITY_STOPS.length];
@@ -2282,6 +2369,8 @@ public class MainActivity extends AppCompatActivity {
         if (httpsEnabled) network = getString(R.string.summary_pair, network, getString(R.string.https_label));
         if (mdnsEnabled) network = getString(R.string.summary_pair, network, MdnsResponder.claimedHost() != null
             ? MdnsResponder.claimedHost() : "miroir.local");
+        if (rtspEnabled) network = getString(R.string.summary_pair, network, getString(R.string.rtsp_summary, rtspPort));
+        if (onvifEnabled) network = getString(R.string.summary_pair, network, "ONVIF");
         layout.setSummary(AdaptiveLayout.NETWORK, network);
         layout.setSummary(AdaptiveLayout.CONTROL, controlLabel());
         if (cameraPage != null) layout.setSummary(AdaptiveLayout.CAMERA, cameraPage.summary());
@@ -2335,6 +2424,9 @@ public class MainActivity extends AppCompatActivity {
             int port = Integer.parseInt(text);
             if (port < 1 || port > 65535) {
                 Toast.makeText(this, R.string.port_invalid, Toast.LENGTH_SHORT).show();
+                editPort.setText(String.valueOf(selectedPort));
+            } else if (rtspEnabled && port == rtspPort) {
+                Toast.makeText(this, R.string.rtsp_port_invalid, Toast.LENGTH_SHORT).show();
                 editPort.setText(String.valueOf(selectedPort));
             } else {
                 selectedPort = port;
@@ -2419,6 +2511,9 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, httpsEnabled && UserCertificate.isInstalled(this));
         svc.putExtra(MiroirService.EXTRA_KEEP_AWAKE, keepAwake);
         svc.putExtra(MiroirService.EXTRA_MDNS, mdnsEnabled);
+        svc.putExtra(MiroirService.EXTRA_RTSP, rtspEnabled);
+        svc.putExtra(MiroirService.EXTRA_RTSP_PORT, rtspPort);
+        svc.putExtra(MiroirService.EXTRA_ONVIF, onvifEnabled);
         svc.putExtra(MiroirService.EXTRA_SHARE_DIAGNOSTICS, shareDiagnostics);
         svc.putExtra(MiroirService.EXTRA_VIDEO_CODEC, videoCodec);
         svc.putExtra(MiroirService.EXTRA_AUDIO_CODEC, audioCodec);
