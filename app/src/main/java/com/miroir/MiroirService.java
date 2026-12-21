@@ -377,6 +377,8 @@ public class MiroirService extends Service {
     private void autoLimits() {
         auto.setLimits(jpegQuality.get(), sizePercent, targetFps.get(),
             autoLocks | forcedLocks(sizePx, CODEC_H264.equals(videoCodec.get())));
+        // Off, it keeps nothing from before: turned on later, it starts from the settings
+        if (!autoQuality.get()) auto.reset();
         liveQuality.set(auto.quality());
         livePercent.set(auto.percent());
         liveFps.set(auto.fps());

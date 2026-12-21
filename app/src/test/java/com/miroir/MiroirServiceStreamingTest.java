@@ -89,6 +89,32 @@ public class MiroirServiceStreamingTest {
         assertEquals(33.5, health.getDouble("temp"), 0.01);
     }
 
+    /** Off, auto quality keeps nothing: a size lowered then raised again is used as set once it's on. */
+    @Test
+    public void autoQualityOffFollowsTheSettings() throws Exception {
+        service = org.robolectric.Robolectric.buildService(MiroirService.class).create().get();
+        Field percent = MiroirService.class.getDeclaredField("sizePercent"), on = MiroirService.class.getDeclaredField("autoQuality");
+        percent.setAccessible(true);
+        on.setAccessible(true);
+        java.util.concurrent.atomic.AtomicBoolean autoOn = (java.util.concurrent.atomic.AtomicBoolean) on.get(null);
+        Method limits = MiroirService.class.getDeclaredMethod("autoLimits");
+        limits.setAccessible(true);
+        try {
+            autoOn.set(false);
+            percent.set(null, 50);
+            limits.invoke(service);
+            percent.set(null, 100);
+            limits.invoke(service);
+            autoOn.set(true);
+            Method now = MiroirService.class.getDeclaredMethod("percentNow");
+            now.setAccessible(true);
+            assertEquals("the stream uses the size as set", 100, now.invoke(null));
+        } finally {
+            autoOn.set(false);
+            percent.set(null, 100);
+        }
+    }
+
     @Test
     public void pixelsHoldTheSizeAndH264TheFrameRate() {
         assertEquals(0, MiroirService.forcedLocks(false, false));
