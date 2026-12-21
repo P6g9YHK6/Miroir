@@ -1,0 +1,17 @@
+# Miroir
+
+> An Android app that streams the phone's screen and sound to any browser on the same Wi-Fi, and lets that browser control the phone if the owner allows it. No account, no cloud, nothing to install on the viewing side. Free software under the MPL-2.0, on F-Droid and GitHub Releases.
+
+Current version: {{VERSION}}
+
+## Docs
+
+- [README](https://github.com/P6g9YHK6/Miroir/blob/main/README.md): quick start, features, remote control, codecs, certificates, ADB, permissions, building
+- [Releases](https://github.com/P6g9YHK6/Miroir/releases): what changed in each version
+- [ACCESSIBILITY.md](https://github.com/P6g9YHK6/Miroir/blob/main/ACCESSIBILITY.md): what works, known limits, and what the accessibility permission is used for
+- [SECURITY.md](https://github.com/P6g9YHK6/Miroir/blob/main/SECURITY.md): how to report a vulnerability
+
+## Get it
+
+- [F-Droid](https://f-droid.org/packages/com.miroir/)
+- [GitHub Releases](https://github.com/P6g9YHK6/Miroir/releases/latest): signed APK

@@ -95,6 +95,14 @@ const changes = at(`fastlane/metadata/android/en-US/changelogs/${code}.txt`).tri
 const page = readFileSync(site + '/index.html', 'utf8').replaceAll('{{VERSION}}', version).replace('{{CHANGES}}', changes);
 if (page.includes('{{')) throw new Error('index.html has a placeholder nothing fills in');
 writeFileSync(site + '/index.html', page);
+// The files at the root that carry a date or the version
+const today = new Date().toISOString().slice(0, 10);
+const expires = new Date(Date.now() + 365 * 864e5).toISOString().replace(/\.\d+Z$/, 'Z');
+for (const file of ['llms.txt', 'sitemap.xml', '.well-known/security.txt']) {
+  const text = readFileSync(`${site}/${file}`, 'utf8').replaceAll('{{VERSION}}', version).replaceAll('{{DATE}}', today).replaceAll('{{EXPIRES}}', expires);
+  if (text.includes('{{')) throw new Error(`${file} has a placeholder nothing fills in`);
+  writeFileSync(`${site}/${file}`, text);
+}
 // A picture the page asks for and nothing made would show as a broken image
 const missing = [...page.matchAll(/src="(media\/[^"]+)"/g)].map(m => m[1]).filter(f => !existsSync(`${site}/${f}`));
 if (missing.length) throw new Error('index.html shows pictures nothing made: ' + missing.join(', '));
