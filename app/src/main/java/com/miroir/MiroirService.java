@@ -318,7 +318,8 @@ public class MiroirService extends Service {
      *  the capture was built for. lastKnownW/H only move when a rebuild starts, so a
      *  change that lands during a rebuild is caught by the check safeRebuild ends with. */
     private void checkDisplaySize() {
-        if (!running) return;
+        // A Fold changes displays as its screen goes off: the stream keeps its shape, caught up once it's on
+        if (!running || screenOff) return;
         try {
             Display d = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
             if (d == null) {
@@ -789,6 +790,12 @@ public class MiroirService extends Service {
         Compositor c = compositor;
         if (c != null) c.setScreenOff(off);
         screenChanged();
+        Handler h = imageHandler;
+        if (!off && h != null) {
+            h.post(this::checkDisplaySize);
+            h.postDelayed(displayRecheck, 300);
+            h.postDelayed(displayRecheck, 1500);
+        }
     }
 
     /** What viewers see as the screen or the camera comes and goes. */
