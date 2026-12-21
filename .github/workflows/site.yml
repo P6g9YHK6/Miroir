@@ -106,6 +106,8 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: build/site
+          # .well-known/security.txt is a hidden folder, left out otherwise
+          include-hidden-files: true
 
   refresh:
     name: Refresh the pictures in the repository
