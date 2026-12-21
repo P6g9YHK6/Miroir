@@ -520,8 +520,11 @@ final class RtspServer {
 
     private void reports(Connection c) {
         try {
+            // The first one soon: players line the tracks up when it comes, and jump if it's late
+            long wait = 500;
             while (!c.socket.isClosed()) {
-                Thread.sleep(REPORT_MS);
+                Thread.sleep(wait);
+                wait = REPORT_MS;
                 for (Track t : c.tracks) {
                     if (t == null) continue;
                     byte[] sr = t.rtp.senderReport(System.currentTimeMillis());
