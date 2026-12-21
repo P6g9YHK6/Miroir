@@ -256,6 +256,13 @@ public class MiroirService extends Service {
     private final FanOut rtspAudio   = new FanOut(150, null);
     private volatile RtspServer rtsp;
     private WsDiscovery discovery;
+    // Wi-Fi, a VPN or a hotspot coming and going while streaming: mDNS and discovery listen per network
+    private android.net.ConnectivityManager.NetworkCallback networkWatch;
+    private volatile String networkShape = "";
+    private final Handler mainHandler = new Handler(android.os.Looper.getMainLooper());
+    private final Runnable networksSettled = () -> {
+        try { this.rebuildExecutor.execute(this::onNetworksChanged); } catch (java.util.concurrent.RejectedExecutionException ignored) {}
+    };
     // What discovery was started with, to restart it when the address changes
     private String discoveryAt;
     private final Onvif.Device onvifDevice = new Onvif.Device() {
@@ -980,6 +987,7 @@ public class MiroirService extends Service {
         }
         syncRtsp();
         syncOnvif();
+        watchNetworks(true);
 
         if (audioEnabled.get() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startAudioCapture();
@@ -1769,6 +1777,7 @@ public class MiroirService extends Service {
         }
         latestFrame.set(null);
 
+        watchNetworks(false);
         if (mdns != null) { mdns.stop(); mdns = null; }
         syncRtsp();
         syncOnvif();
@@ -2780,6 +2789,76 @@ public class MiroirService extends Service {
             discovery.start();
             discoveryAt = at;
         }
+    }
+
+    /** Follows the phone's networks while streaming, so mDNS and discovery are heard on the ones it has now. */
+    private void watchNetworks(boolean on) {
+        if (on == (networkWatch != null)) return;
+        android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+        if (cm == null) return;
+        if (on && networkWatch == null) {
+            networkShape = networkShape();
+            android.net.ConnectivityManager.NetworkCallback watch = new android.net.ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(android.net.Network n) { networksMayHaveChanged(); }
+                @Override public void onLost(android.net.Network n) { networksMayHaveChanged(); }
+                @Override public void onLinkPropertiesChanged(android.net.Network n, android.net.LinkProperties lp) { networksMayHaveChanged(); }
+            };
+            // Every network, VPNs and Wi-Fi without internet included
+            android.net.NetworkRequest all = new android.net.NetworkRequest.Builder()
+                .removeCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                .removeCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build();
+            try {
+                cm.registerNetworkCallback(all, watch);
+                networkWatch = watch;
+            } catch (RuntimeException e) {
+                ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Can't follow network changes: " + e.getMessage());
+            }
+        } else if (!on && networkWatch != null) {
+            try { cm.unregisterNetworkCallback(networkWatch); } catch (RuntimeException ignored) {}
+            networkWatch = null;
+            mainHandler.removeCallbacks(networksSettled);
+        }
+    }
+
+    /** Changes come in bursts (a VPN going up changes several networks): act once they have settled. */
+    private void networksMayHaveChanged() {
+        mainHandler.removeCallbacks(networksSettled);
+        mainHandler.postDelayed(networksSettled, 1500);
+    }
+
+    /** Runs on rebuildExecutor. Starts mDNS and discovery again if the networks they listen on changed. */
+    private void onNetworksChanged() {
+        if (!running) return;
+        String shape = networkShape();
+        if (shape.equals(networkShape)) return;
+        networkShape = shape;
+        ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Networks changed, announcing the stream on them again");
+        if (mdns != null) {
+            mdns.stop();
+            mdns = new MdnsResponder(this, "miroir", savedPort, httpsEnabled.get());
+            mdns.start();
+        }
+        synchronized (this) {
+            if (discovery != null) {
+                discovery.stop();
+                discovery = null;
+            }
+        }
+        syncOnvif();
+    }
+
+    /** The networks a viewer could be on, with their addresses, to tell when they change. */
+    private static String networkShape() {
+        StringBuilder b = new StringBuilder();
+        try {
+            for (MdnsResponder.Iface i : MdnsResponder.interfaces()) {
+                b.append(i.nif.getName()).append(' ').append(i.v4).append(' ').append(i.v6).append(';');
+            }
+        } catch (IOException e) {
+            return "";
+        }
+        return b.toString();
     }
 
     /** ONVIF's SOAP requests: they carry their own login, so they skip the page's. */
