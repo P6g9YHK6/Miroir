@@ -70,9 +70,9 @@ try {
       return n/((end-start)/4);})()`);
   };
   // The frame rate and delay are never the same twice, and the stream's picture moves
-  const live = ['graphics/hero.png', 'graphics/social-preview.png', `${IMAGES}/featureGraphic.png`, shotPath('viewer')];
+  const live = ['graphics/hero.png', 'graphics/social-preview.png', `${IMAGES}/featureGraphic.png`, shotPath('viewer'), shotPath('viewer-control')];
   const changed = [];
-  for (const path of [...live, ...STORE.filter(n => n !== 'viewer').map(shotPath)]) {
+  for (const path of [...live, ...STORE.filter(n => n !== 'viewer' && n !== 'viewer-control').map(shotPath)]) {
     const d = await difference(path);
     console.log(`     ${(d * 100).toFixed(3)}% of ${path} changed`);
     if (d > (live.includes(path) ? .01 : .00002)) changed.push(path);
