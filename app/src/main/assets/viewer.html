@@ -260,6 +260,7 @@ button{cursor:pointer;border:0;background:none}
       <h3 data-t="stream"></h3><dl class="kv" id="kv-stream"></dl>
       <h3 data-t="this_browser"></h3><dl class="kv" id="kv-browser"></dl>
       <h3 data-t="phone"></h3><dl class="kv" id="kv-phone"></dl><p class="note" id="phone-private" data-t="phone_private"></p>
+      <div id="watching-box" hidden><h3 data-t="watching"></h3><dl class="kv" id="kv-watching"></dl></div>
       <h3 data-t="events"></h3>
       <div id="log"><p class="empty" data-t="no_events"></p></div>
     </div>
@@ -532,6 +533,14 @@ function drawDiag(){
     [t("wifi"),p.rssi==null?null:p.rssi+" dBm"],[t("link"),p.link==null?null:p.link+" Mbit/s"],
     [t("address"),p.address?p.address+(p.port?":"+p.port:""):null]
   ]);
+  // Who else watches, with the phone's leave
+  var w=d.watching;
+  $("watching-box").hidden=!w;
+  if(w)rows("kv-watching",w.map(function(v){
+    var said=[v.via?t("via",v.address,v.via):v.address,v.format,clock(v.secs*1000)];
+    if(v.control)said.push(t("has_control"));
+    return[v.device+(v.you?" ("+t("you")+")":""),said.join(", ")];
+  }));
 }
 window.addEventListener("resize",drawDiag);
 

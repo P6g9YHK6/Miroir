@@ -476,4 +476,10 @@
     <string name="value_now">сейчас %1$s</string>
     <string name="value_locked">закреплено</string>
     <string name="value_as_set">как задано</string>
+    <string name="viewers_show">Показать, кто смотрит</string>
+    <string name="viewers_none">Сейчас никто не смотрит</string>
+    <string name="viewer_has_control">управляет удалённо</string>
+    <string name="viewer_via">%1$s через %2$s</string>
+    <string name="viewer_watching">Смотрят</string>
+    <string name="viewer_you">вы</string>
 </resources>

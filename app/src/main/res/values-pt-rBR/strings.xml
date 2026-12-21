@@ -475,4 +475,10 @@
     <string name="value_now">agora %1$s</string>
     <string name="value_locked">travado</string>
     <string name="value_as_set">como definido</string>
+    <string name="viewers_show">Ver quem está assistindo</string>
+    <string name="viewers_none">Ninguém está assistindo agora</string>
+    <string name="viewer_has_control">tem o controle remoto</string>
+    <string name="viewer_via">%1$s via %2$s</string>
+    <string name="viewer_watching">Assistindo</string>
+    <string name="viewer_you">você</string>
 </resources>

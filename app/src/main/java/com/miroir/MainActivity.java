@@ -568,6 +568,10 @@ public class MainActivity extends AppCompatActivity {
         btnToggle         = findViewById(R.id.btn_toggle);
         btnShare          = findViewById(R.id.btn_share);
         tvViewers         = findViewById(R.id.tv_viewers);
+        tvViewers.setText(viewersTitle(MiroirService.viewers()));
+        tvViewers.setOnClickListener(v -> openViewers());
+        ViewCompat.replaceAccessibilityAction(tvViewers, androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+            getString(R.string.viewers_show), null);
         ivQrInline        = findViewById(R.id.iv_qr_inline);
         rowUrlActions     = findViewById(R.id.row_url_actions);
         btnPause          = findViewById(R.id.btn_pause);
@@ -1293,11 +1297,73 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshViewers() {
-        // Lowercase for the notification, where it follows other words
-        String viewers = MiroirService.viewerText(getResources(), MiroirService.viewers());
-        tvViewers.setText(viewers.substring(0, 1).toUpperCase(androidx.core.os.ConfigurationCompat.getLocales(getResources().getConfiguration()).get(0)) + viewers.substring(1));
+        tvViewers.setText(viewersTitle(MiroirService.viewers()));
         tvViewers.setVisibility(View.VISIBLE);
         refreshAutoNow();
+        if (viewersDialog != null) showViewerList();
+    }
+
+    /** Such as "2 people watching". The service's own words are lowercase, for the notification. */
+    private String viewersTitle(int count) {
+        String viewers = MiroirService.viewerText(getResources(), count);
+        return viewers.substring(0, 1).toUpperCase(androidx.core.os.ConfigurationCompat.getLocales(getResources().getConfiguration()).get(0))
+            + viewers.substring(1);
+    }
+
+    private AlertDialog viewersDialog;
+    private TextView viewersText;
+    /** Keeps the times in the open list going. */
+    private final Runnable viewersTick = new Runnable() {
+        @Override public void run() {
+            if (viewersDialog == null) return;
+            showViewerList();
+            tvViewers.postDelayed(this, 1000);
+        }
+    };
+
+    /** Who is watching: what with, from where, in which format and for how long. */
+    private void openViewers() {
+        float dp = getResources().getDisplayMetrics().density;
+        viewersText = new TextView(this);
+        viewersText.setTextColor(themeColor(R.attr.appText));
+        viewersText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        viewersText.setLineSpacing(0, 1.15f);
+        viewersText.setPadding(Math.round(24 * dp), Math.round(8 * dp), Math.round(24 * dp), Math.round(8 * dp));
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(viewersText);
+        viewersDialog = new AlertDialog.Builder(this)
+            .setTitle(viewersTitle(Viewers.list().size()))
+            .setView(scroll)
+            .setPositiveButton(android.R.string.ok, null)
+            .create();
+        viewersDialog.setOnDismissListener(d -> {
+            viewersDialog = null;
+            tvViewers.removeCallbacks(viewersTick);
+        });
+        viewersDialog.show();
+        viewersTick.run();
+    }
+
+    private void showViewerList() {
+        java.util.List<Viewers.Entry> list = Viewers.list();
+        viewersDialog.setTitle(viewersTitle(list.size()));
+        if (list.isEmpty()) {
+            setIfChanged(viewersText, getString(R.string.viewers_none));
+            return;
+        }
+        String controller = MiroirService.controllerNow();
+        android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder();
+        for (Viewers.Entry e : list) {
+            if (text.length() > 0) text.append("\n\n");
+            int start = text.length();
+            text.append(e.device);
+            text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, text.length(), 0);
+            String where = e.via != null ? getString(R.string.viewer_via, e.address, e.via) : e.address;
+            text.append('\n').append(getString(R.string.summary_pair, getString(R.string.summary_pair, where, e.format),
+                android.text.format.DateUtils.formatElapsedTime(e.seconds())));
+            if (e.address.equals(controller)) text.append('\n').append(getString(R.string.viewer_has_control));
+        }
+        if (!text.toString().contentEquals(viewersText.getText())) viewersText.setText(text);
     }
 
     private boolean isVpnActive() {
@@ -2170,6 +2236,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateStatusStopped() {
+        tvViewers.setVisibility(View.GONE);
+        if (viewersDialog != null) viewersDialog.dismiss();
         showStatus(R.string.status_stopped, R.attr.appTextMuted);
         btnToggle.setText(R.string.start_streaming);
         btnToggle.setBackgroundColor(themeColor(R.attr.appPrimary));

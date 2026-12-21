@@ -100,6 +100,7 @@ final class ViewerPage {
         R.string.viewer_link,
         R.string.viewer_address,
         R.string.viewer_phone_private,
+        R.string.viewer_watching, R.string.viewer_you, R.string.viewer_has_control, R.string.viewer_via,
     };
 
     private final Context ctx;

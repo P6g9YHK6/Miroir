@@ -244,6 +244,15 @@ try {
   await until('!$("kv-phone").hidden');
   check('and when it shares, the battery and Wi-Fi show',
     await js('$("kv-phone").textContent.includes("81%")&&$("kv-phone").textContent.includes("-54 dBm")'));
+  check('without sharing, nobody else is listed', await js('$("watching-box").hidden'));
+  push({...beat, phone: {battery: 81}, watching: [
+    {device: 'Chrome · Windows', address: '192.168.1.20', via: null, format: 'MJPEG', secs: 65, control: true, you: true},
+    {device: 'VLC', address: '192.168.1.30', via: '10.0.0.2', format: 'H.264', secs: 5, control: false, you: false}]});
+  await until('!$("watching-box").hidden');
+  const watching = await js('$("kv-watching").textContent');
+  check('with sharing, who watches is listed', watching.includes('192.168.1.20') && watching.includes('1:05') && watching.includes('VLC'));
+  check('this browser is marked, and who has control', watching.includes('(you)') && watching.includes('has_control'));
+  check('a viewer behind a proxy says so', watching.includes('via'));
   check('the bottom bar has no little graphs any more', await js('!document.querySelector("#dock canvas")'));
   await accessible('in the diagnostics');
   await letter('d');

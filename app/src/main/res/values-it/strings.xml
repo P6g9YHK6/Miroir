@@ -475,4 +475,10 @@
     <string name="value_now">ora %1$s</string>
     <string name="value_locked">bloccato</string>
     <string name="value_as_set">come impostato</string>
+    <string name="viewers_show">Mostra chi sta guardando</string>
+    <string name="viewers_none">Nessuno sta guardando ora</string>
+    <string name="viewer_has_control">ha il controllo remoto</string>
+    <string name="viewer_via">%1$s tramite %2$s</string>
+    <string name="viewer_watching">Spettatori</string>
+    <string name="viewer_you">tu</string>
 </resources>

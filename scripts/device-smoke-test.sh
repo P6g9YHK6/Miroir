@@ -304,6 +304,7 @@ grep -q '"type":"ping".*"kbps":[0-9]' "$TMP/events.txt" || fail "the heartbeat h
 grep -q '"phone":' "$TMP/events.txt" && fail "the phone's battery and Wi-Fi went out without being shared"
 pass "the heartbeat carries the diagnostics, and keeps the phone's own state to itself"
 
+
 code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/audio") || true
 case "$code" in 200|000|501|503) pass "audio endpoint answers ($code)";; *) fail "audio returned $code";; esac
 
@@ -376,6 +377,17 @@ change() {
     adb shell run-as "$PKG" am startservice --user 0 -n "$PKG/com.miroir.MiroirService" \
         -a com.miroir.ACTION_SETTINGS --ei EXTRA_PORT $PORT --es EXTRA_PIN 123456 "$@" >/dev/null
 }
+
+# Shared, the heartbeat lists who watches, by what they are
+change --ez EXTRA_SHARE_DIAGNOSTICS true
+curl -s -N -m 8 "$BASE/stream" -o /dev/null &
+WATCHER=$!
+sleep 1
+curl -s -N -m 5 "$BASE/events" > "$TMP/shared.txt" || true
+wait $WATCHER 2>/dev/null || true
+grep -q '"watching":\[[^]]*"device":"curl"' "$TMP/shared.txt" || fail "a viewer isn't listed with diagnostics shared"
+change --ez EXTRA_SHARE_DIAGNOSTICS false
+pass "with diagnostics shared, the heartbeat lists who watches"
 # Waits up to 10s for the event stream to contain $1
 wait_event() {
     for _ in $(seq 1 10); do

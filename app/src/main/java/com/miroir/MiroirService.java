@@ -355,6 +355,13 @@ public class MiroirService extends Service {
     public static void setHttpsEnabled(boolean on)  { httpsEnabled.set(on); }
     public static boolean isStreamActive()          { return streamActive; }
     static int viewers()                            { return shownViewers; }
+    /** The running service's remote control, for the app to tell who has it. */
+    private static volatile ControlSession liveControl;
+    /** The address of whoever has remote control, as the viewer list shows it, or null. */
+    static String controllerNow() {
+        ControlSession c = liveControl;
+        return c != null ? c.controllerName() : null;
+    }
     /** The quality in use, or -1 when it doesn't adjust by itself. */
     static int autoQualityNow()                     { return streamActive && autoQuality.get() ? liveQuality.get() : -1; }
     /** While auto quality runs: the share of the screen and the frame rate it uses now, or -1. */
@@ -400,6 +407,7 @@ public class MiroirService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        liveControl = control;
         ErrorReporter.get().init(this);
         ErrorReporter.get().setSsePusher(this::pushSseEvent);
         createNotificationChannel();
@@ -684,6 +692,7 @@ public class MiroirService extends Service {
         hangUp(sseClients);
         hangUp(audioClients);
         videoClients.clear(); sseClients.clear(); audioClients.clear();
+        Viewers.clear();
     }
 
     /** Never on the calling thread: closing an HTTPS connection sends a goodbye, which can block too. */
@@ -2080,12 +2089,12 @@ public class MiroirService extends Service {
             if (!checkAuth(socket, path, query, headers)) return;
 
             switch (path) {
-                case "/stream": serveMjpegStream(socket); break;
+                case "/stream": serveMjpegStream(socket, headers); break;
                 case "/audio":  serveAudioStream(socket); break;
-                case "/video.mp4":  serveH264Stream(socket, false); break;
-                case "/video.h264": serveH264Stream(socket, true); break;
+                case "/video.mp4":  serveH264Stream(socket, false, headers); break;
+                case "/video.h264": serveH264Stream(socket, true, headers); break;
                 case "/audio.webm": serveOpusStream(socket); break;
-                case "/events": serveSseStream(socket);   break;
+                case "/events": serveSseStream(socket, headers); break;
                 case "/ping":   servePing(socket);        break;
                 case "/control": serveControl(socket, headers); break;
                 default:        serveHtml(socket, languageChoice(query, headers)); break;
@@ -2308,8 +2317,10 @@ public class MiroirService extends Service {
                 + "Sec-WebSocket-Accept: " + WebSocketConnection.acceptKey(key) + "\r\n\r\n")
                 .getBytes(StandardCharsets.US_ASCII));
             os.flush();
+            // Limited by the connection's own address; named by the one a proxy passed on
+            String direct = socket.getInetAddress().getHostAddress(), forwarded = Viewers.forwardedFor(headers);
             control.serve(new WebSocketConnection(socket.getInputStream(), os), socket,
-                AuthLimiter.keyFor(socket.getInetAddress()), socket.getInetAddress().getHostAddress());
+                AuthLimiter.keyFor(socket.getInetAddress()), forwarded != null ? forwarded : direct);
         } catch (IOException ignored) {
             // Viewer went away
         } finally {
@@ -2415,8 +2426,9 @@ public class MiroirService extends Service {
     }
 
     /** One sender loop per viewer, so a slow viewer can't hold up the others. */
-    private void serveMjpegStream(Socket socket) {
+    private void serveMjpegStream(Socket socket, Map<String, String> headers) {
         OutputStream os = null;
+        int viewer = 0;
         try {
             if (!running) { sendHttpError(socket, 503, "Stream not active"); return; }
             if (sessionH264) { sendHttpError(socket, 503, "Stream is in H.264 mode, see /video.mp4"); return; }
@@ -2426,6 +2438,7 @@ public class MiroirService extends Service {
                 + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             os.flush();
+            viewer = Viewers.add(socket.getInetAddress().getHostAddress(), headers, Viewers.MJPEG);
             videoClients.add(os);
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
                 "Video client connected (total=" + videoClients.size() + ")");
@@ -2454,6 +2467,7 @@ public class MiroirService extends Service {
         } catch (Exception e) {
             ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "MJPEG stream error: " + e.getMessage(), e);
         } finally {
+            Viewers.remove(viewer);
             if (os != null && videoClients.remove(os)) updateNotification();
             try { socket.close(); } catch (IOException ignored) {}
         }
@@ -2513,7 +2527,8 @@ public class MiroirService extends Service {
     }
 
     /** H.264 for the viewer page: fMP4 for its MediaSource, or {@code raw} records for its own decoder. */
-    private void serveH264Stream(Socket socket, boolean raw) {
+    private void serveH264Stream(Socket socket, boolean raw, Map<String, String> headers) {
+        int viewer = 0;
         try {
             H264Streamer s = h264;
             // There's none for a moment while a rotation or a new setting replaces the encoder
@@ -2539,6 +2554,7 @@ public class MiroirService extends Service {
                 .getBytes(StandardCharsets.UTF_8));
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
                 "H.264 client connected (total=" + (viewerCount() + 1) + ")");
+            viewer = Viewers.add(socket.getInetAddress().getHostAddress(), headers, raw ? Viewers.WEBCODECS : Viewers.H264);
             if (raw) rawFanOut.serve(socket, os, new byte[0], true);
             else videoFanOut.serve(socket, os, init, true);
         } catch (InterruptedException e) {
@@ -2546,6 +2562,7 @@ public class MiroirService extends Service {
         } catch (IOException e) {
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "H.264 client disconnected");
         } finally {
+            Viewers.remove(viewer);
             try { socket.close(); } catch (IOException ignored) {}
         }
     }
@@ -2570,7 +2587,7 @@ public class MiroirService extends Service {
         }
     }
 
-    private void serveSseStream(Socket socket) {
+    private void serveSseStream(Socket socket, Map<String, String> headers) {
         OutputStream os = null;
         try {
             os = new ViewerStream(socket, 8 * 1024);
@@ -2592,13 +2609,14 @@ public class MiroirService extends Service {
             // browsers don't report individual MJPEG frames
             int lastCount = framesEncoded.get();
             long lastBytes = bytesSent.get(), lastFrameBytes = frameBytes.get();
+            String forwarded = Viewers.forwardedFor(headers), you = forwarded != null ? forwarded : socket.getInetAddress().getHostAddress();
             while (!socket.isClosed()) {
                 Thread.sleep(SSE_PING_MS);
                 int count = framesEncoded.get();
                 long sent = bytesSent.get(), framed = frameBytes.get();
                 float fps = (count - lastCount) * 1000f / SSE_PING_MS;
                 byte[] ping = ("data:" + pingJson(fps, (sent - lastBytes) * 8 / SSE_PING_MS,
-                        count > lastCount ? (framed - lastFrameBytes) / (count - lastCount) : 0, socket) + "\n\n")
+                        count > lastCount ? (framed - lastFrameBytes) / (count - lastCount) : 0, socket, you) + "\n\n")
                     .getBytes(StandardCharsets.UTF_8);
                 lastCount = count;
                 lastBytes = sent;
@@ -2621,7 +2639,7 @@ public class MiroirService extends Service {
      * The heartbeat, with what the page's Diagnostics draw: frames, data, what auto quality uses.
      * The phone's own state (battery, heat, Wi-Fi) only when it's shared in the settings.
      */
-    private String pingJson(float fps, long kbps, long bytesPerFrame, Socket socket) {
+    private String pingJson(float fps, long kbps, long bytesPerFrame, Socket socket, String you) {
         StringBuilder b = new StringBuilder(String.format(Locale.ROOT,
             "{\"type\":\"ping\",\"fps\":%.1f,\"viewers\":%d,\"target\":%d,\"kbps\":%d,\"frameBytes\":%d,"
                 + "\"auto\":%b,\"quality\":%d,\"setQuality\":%d,\"percent\":%d,\"setPercent\":%d,\"setFps\":%d,"
@@ -2629,8 +2647,28 @@ public class MiroirService extends Service {
             fps, viewerCount(), fps(), kbps, bytesPerFrame, autoQuality.get(), quality(), jpegQuality.get(),
             sizePx ? -1 : percentNow(), sizePx ? -1 : sizePercent, targetFps.get(), Math.round(lastLoad * 100),
             autoLocks | forcedLocks(sizePx, sessionH264)));
-        if (shareDiagnostics) b.append(",\"phone\":").append(PhoneHealth.json(this, socket));
+        if (shareDiagnostics) {
+            b.append(",\"phone\":").append(PhoneHealth.json(this, socket));
+            b.append(",\"watching\":").append(watchingJson(you));
+        }
         return b.append('}').toString();
+    }
+
+    /** Who is watching, for the page's Diagnostics. {@code you} is the address of the page asking. */
+    private String watchingJson(String you) {
+        org.json.JSONArray list = new org.json.JSONArray();
+        String controller = control.controllerName();
+        for (Viewers.Entry e : Viewers.list()) {
+            try {
+                list.put(new org.json.JSONObject()
+                    .put("device", e.device).put("address", e.address).put("via", e.via == null ? org.json.JSONObject.NULL : e.via)
+                    .put("format", e.format).put("secs", e.seconds())
+                    .put("control", e.address.equals(controller)).put("you", e.address.equals(you)));
+            } catch (org.json.JSONException ignored) {
+                // Only strings and numbers go in
+            }
+        }
+        return list.toString();
     }
 
     private void drainUntilClosed(Socket socket) {
@@ -2759,6 +2797,7 @@ public class MiroirService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        liveControl = null;
         stopCapture();
         InputSources.setListener(null);
         InputSources.setCopyListener(null);

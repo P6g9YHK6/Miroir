@@ -473,4 +473,10 @@
     <string name="value_now">현재 %1$s</string>
     <string name="value_locked">잠김</string>
     <string name="value_as_set">설정대로</string>
+    <string name="viewers_show">시청자 보기</string>
+    <string name="viewers_none">지금 시청하는 사람이 없습니다</string>
+    <string name="viewer_has_control">원격 제어 중</string>
+    <string name="viewer_via">%1$s(%2$s 경유)</string>
+    <string name="viewer_watching">시청 중</string>
+    <string name="viewer_you">나</string>
 </resources>

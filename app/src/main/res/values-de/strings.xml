@@ -474,4 +474,10 @@
     <string name="value_now">jetzt %1$s</string>
     <string name="value_locked">gesperrt</string>
     <string name="value_as_set">wie eingestellt</string>
+    <string name="viewers_show">Zeigen, wer zuschaut</string>
+    <string name="viewers_none">Gerade schaut niemand zu</string>
+    <string name="viewer_has_control">steuert das Telefon</string>
+    <string name="viewer_via">%1$s über %2$s</string>
+    <string name="viewer_watching">Zuschauer</string>
+    <string name="viewer_you">du</string>
 </resources>

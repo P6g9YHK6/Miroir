@@ -476,4 +476,10 @@
     <string name="value_now">teraz %1$s</string>
     <string name="value_locked">zablokowane</string>
     <string name="value_as_set">jak ustawiono</string>
+    <string name="viewers_show">Pokaż, kto ogląda</string>
+    <string name="viewers_none">Nikt teraz nie ogląda</string>
+    <string name="viewer_has_control">ma zdalne sterowanie</string>
+    <string name="viewer_via">%1$s przez %2$s</string>
+    <string name="viewer_watching">Oglądający</string>
+    <string name="viewer_you">ty</string>
 </resources>

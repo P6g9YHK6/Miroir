@@ -474,4 +474,10 @@
     <string name="value_now">şu an %1$s</string>
     <string name="value_locked">kilitli</string>
     <string name="value_as_set">ayarlandığı gibi</string>
+    <string name="viewers_show">Kimin izlediğini göster</string>
+    <string name="viewers_none">Şu an kimse izlemiyor</string>
+    <string name="viewer_has_control">uzaktan kontrol ediyor</string>
+    <string name="viewer_via">%1$s, %2$s üzerinden</string>
+    <string name="viewer_watching">İzleyenler</string>
+    <string name="viewer_you">sen</string>
 </resources>

@@ -473,4 +473,10 @@
     <string name="value_now">当前 %1$s</string>
     <string name="value_locked">已锁定</string>
     <string name="value_as_set">按设置</string>
+    <string name="viewers_show">查看谁在观看</string>
+    <string name="viewers_none">现在没有人在观看</string>
+    <string name="viewer_has_control">正在远程控制</string>
+    <string name="viewer_via">%1$s（经由 %2$s）</string>
+    <string name="viewer_watching">观看者</string>
+    <string name="viewer_you">你</string>
 </resources>

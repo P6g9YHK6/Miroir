@@ -473,4 +473,10 @@
     <string name="value_now">現在 %1$s</string>
     <string name="value_locked">固定</string>
     <string name="value_as_set">設定どおり</string>
+    <string name="viewers_show">視聴者を表示</string>
+    <string name="viewers_none">今は誰も視聴していません</string>
+    <string name="viewer_has_control">リモート操作中</string>
+    <string name="viewer_via">%1$s（%2$s 経由）</string>
+    <string name="viewer_watching">視聴中</string>
+    <string name="viewer_you">あなた</string>
 </resources>

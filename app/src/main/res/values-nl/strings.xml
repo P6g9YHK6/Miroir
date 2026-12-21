@@ -474,4 +474,10 @@
     <string name="value_now">nu %1$s</string>
     <string name="value_locked">vast</string>
     <string name="value_as_set">zoals ingesteld</string>
+    <string name="viewers_show">Laten zien wie kijkt</string>
+    <string name="viewers_none">Er kijkt nu niemand</string>
+    <string name="viewer_has_control">heeft de bediening op afstand</string>
+    <string name="viewer_via">%1$s via %2$s</string>
+    <string name="viewer_watching">Kijkers</string>
+    <string name="viewer_you">jij</string>
 </resources>

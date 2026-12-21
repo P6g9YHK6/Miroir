@@ -56,20 +56,32 @@ public class MiroirServiceStreamingTest {
         service = org.robolectric.Robolectric.buildService(MiroirService.class).create().get();
         Field share = MiroirService.class.getDeclaredField("shareDiagnostics");
         share.setAccessible(true);
-        Method ping = MiroirService.class.getDeclaredMethod("pingJson", float.class, long.class, long.class, Socket.class);
+        Method ping = MiroirService.class.getDeclaredMethod("pingJson", float.class, long.class, long.class, Socket.class, String.class);
         ping.setAccessible(true);
         try {
             share.set(null, false);
-            org.json.JSONObject plain = new org.json.JSONObject((String) ping.invoke(service, 24f, 4200L, 17000L, null));
+            org.json.JSONObject plain = new org.json.JSONObject((String) ping.invoke(service, 24f, 4200L, 17000L, null, "192.168.1.20"));
             assertEquals("ping", plain.getString("type"));
             assertEquals(4200, plain.getInt("kbps"));
             assertEquals(17000, plain.getInt("frameBytes"));
             assertTrue(plain.has("target") && plain.has("quality") && plain.has("percent") && plain.has("locks"));
             assertFalse("the phone's state went out without being shared", plain.has("phone"));
+            assertFalse("who watches went out without being shared", plain.has("watching"));
 
             share.set(null, true);
-            org.json.JSONObject shared = new org.json.JSONObject((String) ping.invoke(service, 24f, 0L, 0L, null));
+            java.util.Map<String, String> headers = new java.util.HashMap<>();
+            headers.put("user-agent", "curl/8.5.0");
+            headers.put("x-forwarded-for", "192.168.1.20, 10.0.0.1");
+            int id = Viewers.add("10.0.0.2", headers, Viewers.MJPEG);
+            org.json.JSONObject shared = new org.json.JSONObject((String) ping.invoke(service, 24f, 0L, 0L, null, "192.168.1.20"));
+            Viewers.remove(id);
             assertTrue(shared.has("phone"));
+            org.json.JSONObject viewer = shared.getJSONArray("watching").getJSONObject(0);
+            assertEquals("curl", viewer.getString("device"));
+            assertEquals("the address a proxy passed on", "192.168.1.20", viewer.getString("address"));
+            assertEquals("10.0.0.2", viewer.getString("via"));
+            assertTrue(viewer.getBoolean("you"));
+            assertFalse(viewer.getBoolean("control"));
         } finally {
             share.set(null, false);
         }

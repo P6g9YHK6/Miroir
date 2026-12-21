@@ -507,4 +507,10 @@
     <string name="value_as_set">as set</string>
     <string name="codec_mjpeg" translatable="false">MJPEG</string>
     <string name="codec_h264" translatable="false">H.264</string>
+    <string name="viewers_show">Show who is watching</string>
+    <string name="viewers_none">Nobody is watching right now</string>
+    <string name="viewer_has_control">has remote control</string>
+    <string name="viewer_via">%1$s via %2$s</string>
+    <string name="viewer_watching">Watching</string>
+    <string name="viewer_you">you</string>
 </resources>

@@ -238,6 +238,51 @@ public class MainActivityBindingTest {
         controller.pause().stop().destroy();
     }
 
+    /** Touching the number of viewers lists them, and the list follows them while open. */
+    @Test
+    public void viewerCountOpensTheList() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = controller.get();
+        android.view.View count = a.findViewById(R.id.tv_viewers);
+        boolean named = false;
+        for (android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction action : count.createAccessibilityNodeInfo().getActionList())
+            if (action.getId() == android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK
+                && a.getString(R.string.viewers_show).contentEquals(action.getLabel())) named = true;
+        assertTrue("says what touching it does", named);
+        try {
+            count.performClick();
+            android.app.AlertDialog list = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertTrue(dialogText(list).contains(a.getString(R.string.viewers_none)));
+
+            java.util.Map<String, String> chrome = new java.util.HashMap<>();
+            chrome.put("user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+            Viewers.add("192.168.1.20", chrome, Viewers.MJPEG);
+            java.util.Map<String, String> proxied = new java.util.HashMap<>();
+            proxied.put("user-agent", "VLC/3.0.21 LibVLC/3.0.21");
+            proxied.put("x-forwarded-for", "192.168.1.30");
+            Viewers.add("10.0.0.2", proxied, Viewers.H264);
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
+            String shown = dialogText(list);
+            assertTrue(shown, shown.contains("Chrome · Windows") && shown.contains("192.168.1.20, MJPEG"));
+            assertTrue(shown, shown.contains("VLC") && shown.contains(a.getString(R.string.viewer_via, "192.168.1.30", "10.0.0.2")));
+        } finally {
+            Viewers.clear();
+            controller.pause().stop().destroy();
+        }
+    }
+
+    private static String dialogText(android.app.AlertDialog dialog) {
+        StringBuilder all = new StringBuilder();
+        collectText(dialog.getWindow().getDecorView(), all);
+        return all.toString();
+    }
+
+    private static void collectText(android.view.View v, StringBuilder out) {
+        if (v instanceof android.widget.TextView) out.append(((android.widget.TextView) v).getText()).append('\n');
+        if (v instanceof android.view.ViewGroup)
+            for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) collectText(((android.view.ViewGroup) v).getChildAt(i), out);
+    }
+
     /** The video format is two buttons side by side, and H.264 shows the quality as a bitrate. */
     @Test
     public void videoFormatIsAToggle() {
