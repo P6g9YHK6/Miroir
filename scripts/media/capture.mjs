@@ -228,14 +228,17 @@ try {
     await waitFor('btn_detail_back');
     await sleep(600);
     shot('app-camera');
-    // A spare phone as a camera: the stream is the camera alone
+    // A spare phone as a camera, lying on its side like a security camera: the stream is the camera alone
+    shell('wm user-rotation lock 1');
     await stream('light', 'NONE', 1);
     const page = await browser.open(`http://127.0.0.1:${LOCAL}/?pin=${PIN}`, 1280, 800, 2);
-    await page.until('typeof live!=="undefined"&&live&&img.naturalWidth>0');
-    // The camera takes a moment to settle its exposure
+    await page.until('typeof live!=="undefined"&&live&&img.naturalWidth>img.naturalHeight');
+    // The camera takes a moment to settle its exposure, and the page's hints go by themselves
     await sleep(4000);
+    await page.until('!toastEl.classList.contains("show")', 15000);
     await page.save(`${out}/viewer-camera.png`);
     await page.close();
+    shell('wm user-rotation lock 0');
   }
 
   if (wants('dark')) {
