@@ -118,7 +118,8 @@ public class MainActivity extends AppCompatActivity {
     private View     layoutCert;
     private TextView tvCertStatus;
     private Button   btnCertImport, btnCertFollow, btnCertRemove;
-    private SwitchCompat switchKeepAwake;
+    private SwitchCompat switchKeepAwake, switchAutoQuality;
+    private TextView     tvAutoNow;
     private SwitchCompat switchMdns;
     private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding;
@@ -158,6 +159,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean audioEnabled       = true;
     private boolean httpsEnabled       = false;
     private boolean keepAwake          = true;
+    private boolean autoQuality;
     private boolean mdnsEnabled        = true;
     private String  videoCodec         = MiroirService.CODEC_MJPEG;
     private String  audioCodec         = MiroirService.CODEC_PCM;
@@ -526,6 +528,8 @@ public class MainActivity extends AppCompatActivity {
         btnCertRemove          = findViewById(R.id.btn_cert_remove);
         btnCertFollow          = findViewById(R.id.btn_cert_follow);
         switchKeepAwake    = findViewById(R.id.switch_keep_awake);
+        switchAutoQuality  = findViewById(R.id.switch_auto_quality);
+        tvAutoNow          = findViewById(R.id.tv_auto_now);
         switchMdns         = findViewById(R.id.switch_mdns);
         btnPresetPres      = findViewById(R.id.btn_preset_presentation);
         btnPresetGaming    = findViewById(R.id.btn_preset_gaming);
@@ -569,6 +573,7 @@ public class MainActivity extends AppCompatActivity {
         setupHttps();
         setupControl();
         setupKeepAwake();
+        setupAutoQuality();
         setupMdns();
         setupIps();
         setupThemePicker();
@@ -825,6 +830,30 @@ public class MainActivity extends AppCompatActivity {
         if (info == null) return names;
         for (String n : info.names) if (!n.startsWith("*")) names.add(n);
         return names;
+    }
+
+    private void setupAutoQuality() {
+        autoQuality = settings.getBoolean(Settings.KEY_AUTO_QUALITY, false);
+        switchAutoQuality.setChecked(autoQuality);
+        updateQualityLabel(seekBarQuality.getProgress());
+        switchAutoQuality.setOnCheckedChangeListener((btn, checked) -> {
+            autoQuality = checked;
+            settings.putBoolean(Settings.KEY_AUTO_QUALITY, checked);
+            updateQualityLabel(seekBarQuality.getProgress());
+            applyToStream();
+        });
+    }
+
+    /** While streaming with the quality adjusting by itself, says what it uses right now. */
+    private void refreshAutoNow() {
+        int now = isStreaming ? MiroirService.autoQualityNow() : -1;
+        if (now < 0) { tvAutoNow.setVisibility(View.GONE); return; }
+        String value = MiroirService.CODEC_H264.equals(videoCodec)
+            ? getString(R.string.mbps, H264Streamer.bitrateFor(maxWidthPref, maxHeightPref, selectedFps, now) / 1_000_000f)
+            : getString(R.string.percent, now);
+        String text = getString(R.string.auto_quality_now, value);
+        if (!text.contentEquals(tvAutoNow.getText())) tvAutoNow.setText(text);
+        tvAutoNow.setVisibility(View.VISIBLE);
     }
 
     private void setupKeepAwake() {
@@ -1093,6 +1122,7 @@ public class MainActivity extends AppCompatActivity {
         String viewers = MiroirService.viewerText(getResources(), MiroirService.viewers());
         tvViewers.setText(viewers.substring(0, 1).toUpperCase(androidx.core.os.ConfigurationCompat.getLocales(getResources().getConfiguration()).get(0)) + viewers.substring(1));
         tvViewers.setVisibility(View.VISIBLE);
+        refreshAutoNow();
     }
 
     private boolean isVpnActive() {
@@ -1371,11 +1401,11 @@ public class MainActivity extends AppCompatActivity {
     private void updateQualityLabel(int quality) {
         quality = Math.max(10, quality);
         if (MiroirService.CODEC_H264.equals(videoCodec)) {
-            tvQualityLabel.setText(R.string.bitrate_label);
+            tvQualityLabel.setText(autoQuality ? R.string.highest_bitrate_label : R.string.bitrate_label);
             int bps = H264Streamer.bitrateFor(maxWidthPref, maxHeightPref, selectedFps, quality);
             tvQuality.setText(getString(R.string.mbps, bps / 1_000_000f));
         } else {
-            tvQualityLabel.setText(R.string.quality_label);
+            tvQualityLabel.setText(autoQuality ? R.string.highest_quality_label : R.string.quality_label);
             tvQuality.setText(getString(R.string.percent, quality));
         }
     }
@@ -1795,6 +1825,7 @@ public class MainActivity extends AppCompatActivity {
     private void putSettings(Intent svc) {
         svc.putExtra(MiroirService.EXTRA_PORT, selectedPort);
         svc.putExtra(MiroirService.EXTRA_QUALITY, seekBarQuality.getProgress());
+        svc.putExtra(MiroirService.EXTRA_AUTO_QUALITY, autoQuality);
         svc.putExtra(MiroirService.EXTRA_FPS, selectedFps);
         svc.putExtra(MiroirService.EXTRA_AUDIO, audioEnabled);
         svc.putExtra(MiroirService.EXTRA_HTTPS, httpsEnabled);
@@ -1868,6 +1899,7 @@ public class MainActivity extends AppCompatActivity {
         btnToggle.setText(R.string.start_streaming);
         btnToggle.setBackgroundColor(themeColor(R.attr.appPrimary));
         btnPause.setVisibility(View.GONE);
+        refreshAutoNow();
         currentUrl = "";
         refreshUrlViews();
         refreshKeepScreenOn();

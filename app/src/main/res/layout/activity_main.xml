@@ -632,6 +632,15 @@
                                 </LinearLayout>
 
                                 <View style="@style/Divider"/>
+                                <LinearLayout style="@style/SettingRow" android:background="@null" android:paddingTop="0dp" android:paddingBottom="0dp">
+                                    <ImageView style="@style/RowIcon" android:src="@drawable/ic_auto"/>
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/RowTitle" android:labelFor="@+id/switch_auto_quality" android:text="@string/auto_quality_label"/>
+                                        <TextView style="@style/RowSummary" android:text="@string/auto_quality_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_auto_quality" style="@style/Toggle"/>
+                                </LinearLayout>
+                                <View style="@style/Divider"/>
                                 <LinearLayout style="@style/Row">
                                     <TextView
                                         android:id="@+id/tv_quality_label"
@@ -662,6 +671,12 @@
                                     <TextView style="@style/Hint" android:layout_width="0dp" android:layout_weight="1" android:text="@string/quality_less"/>
                                     <TextView style="@style/Hint" android:layout_width="0dp" android:layout_weight="1" android:gravity="end" android:text="@string/quality_more"/>
                                 </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_auto_now"
+                                    style="@style/Hint"
+                                    android:layout_marginTop="8dp"
+                                    android:accessibilityLiveRegion="polite"
+                                    android:visibility="gone"/>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
                         <androidx.cardview.widget.CardView style="@style/Card">

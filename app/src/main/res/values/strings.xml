@@ -105,6 +105,12 @@
     <string name="video_codec_hint_mjpeg">Plays in any browser, and in tools that read the /stream address</string>
     <string name="video_codec_hint_h264">Much lighter on Wi-Fi. Needs a recent browser; /stream is off in this mode</string>
     <string name="bitrate_label">Bitrate</string>
+    <string name="auto_quality_label">Adjust to the viewers</string>
+    <string name="auto_quality_hint">Lowers the quality when a viewer or this phone can\'t keep up, and raises it again. Never above the slider.</string>
+    <string name="highest_quality_label">Highest quality</string>
+    <string name="highest_bitrate_label">Highest bitrate</string>
+    <!-- While streaming, with the quality adjusting by itself: the quality or bitrate it uses right now -->
+    <string name="auto_quality_now">Right now: %1$s</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">Sound format</string>
     <string-array name="audio_codec_labels">

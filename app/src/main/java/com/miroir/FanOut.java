@@ -6,6 +6,7 @@ import java.net.Socket;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Sends one encoder's output to many viewers. Each viewer has its own bounded queue and is
@@ -30,12 +31,18 @@ final class FanOut {
     private static final class Client {
         final ArrayBlockingQueue<Chunk> queue;
         volatile boolean needKey;
+        /** Chunks written to this viewer, and how many of them {@link #worstDelivered} has seen. */
+        volatile int sent;
+        int sentSeen;
+        boolean seen;
         Client(int capacity, boolean needKey) { this.queue = new ArrayBlockingQueue<>(capacity); this.needKey = needKey; }
     }
 
     private final CopyOnWriteArrayList<Client> clients = new CopyOnWriteArrayList<>();
     private final int capacity;
     private final Listener listener;
+    private final AtomicInteger published = new AtomicInteger();
+    private int publishedSeen;
 
     FanOut(int capacity, Listener listener) {
         this.capacity = capacity;
@@ -47,6 +54,7 @@ final class FanOut {
     /** Queues a chunk for every viewer. Viewers waiting for a keyframe skip anything else. */
     void publish(byte[] data, boolean key) {
         Chunk chunk = new Chunk(data, key);
+        published.incrementAndGet();
         boolean wantKey = false;
         for (Client c : clients) {
             if (c.needKey) {
@@ -61,6 +69,24 @@ final class FanOut {
             }
         }
         if (wantKey && listener != null) listener.onChange(true);
+    }
+
+    /**
+     * Since the last call: the smallest share of the published chunks that one viewer was sent,
+     * 1 with no viewers, or -1 if nothing was published. A viewer that just joined counts from
+     * the next call. Only ever called from one thread.
+     */
+    synchronized float worstDelivered() {
+        int p = published.get(), made = p - publishedSeen;
+        publishedSeen = p;
+        float worst = made > 0 ? 1 : -1;
+        for (Client c : clients) {
+            int s = c.sent, got = s - c.sentSeen;
+            c.sentSeen = s;
+            if (!c.seen) { c.seen = true; continue; }
+            if (made > 0) worst = Math.min(worst, Math.min(1f, got / (float) made));
+        }
+        return worst;
     }
 
     /** After a gap (pause), every viewer has to restart from a keyframe. */
@@ -96,6 +122,7 @@ final class FanOut {
                 if (chunk == CLOSE) break;
                 os.write(chunk.data);
                 os.flush();
+                c.sent++;
             }
         } catch (IOException ignored) {
             // viewer went away

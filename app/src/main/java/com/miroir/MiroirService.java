@@ -63,6 +63,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javax.net.ssl.KeyManager;
@@ -125,6 +126,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_MDNS        = "EXTRA_MDNS";
     public static final String EXTRA_VIDEO_CODEC = "EXTRA_VIDEO_CODEC";
     public static final String EXTRA_AUDIO_CODEC = "EXTRA_AUDIO_CODEC";
+    /** The quality follows the viewers and the phone, up to EXTRA_QUALITY. */
+    public static final String EXTRA_AUTO_QUALITY = "EXTRA_AUTO_QUALITY";
 
     public static final String CODEC_MJPEG = "mjpeg", CODEC_H264 = "h264";
     public static final String CODEC_PCM   = "pcm",   CODEC_OPUS = "opus";
@@ -141,6 +144,15 @@ public class MiroirService extends Service {
 
     private static final AtomicInteger  jpegQuality     = new AtomicInteger(70);
     private static final AtomicInteger  targetFps       = new AtomicInteger(24);
+    private static final AtomicBoolean  autoQuality     = new AtomicBoolean(false);
+    // What the stream uses right now when it adjusts by itself
+    private static final AtomicInteger  liveQuality     = new AtomicInteger(70);
+    private static final long           AUTO_LOOK_S     = 2;
+    private final AutoQuality           auto            = new AutoQuality(70);
+    // Time spent turning frames into JPEGs, and the frame count, as of the last look
+    private final AtomicLong encodeNanos = new AtomicLong();
+    private long encodeNanosSeen, lookedAt;
+    private int  framesSeen;
     private static volatile boolean     exactSize;
     private static final AtomicBoolean  audioEnabled    = new AtomicBoolean(true);
     private static final AtomicBoolean  httpsEnabled    = new AtomicBoolean(false);
@@ -218,7 +230,7 @@ public class MiroirService extends Service {
     private int    capWidth, capHeight, capDpi;
     private int    savedResultCode;
     private Intent savedData;
-    private java.util.concurrent.ScheduledExecutorService certWatcher;
+    private java.util.concurrent.ScheduledExecutorService ticker;
     private volatile int savedPort = 8080;
     private static volatile int servedPort = 8080;
     // When the imported certificate being served was installed, to notice a new one
@@ -305,6 +317,9 @@ public class MiroirService extends Service {
     public static void setHttpsEnabled(boolean on)  { httpsEnabled.set(on); }
     public static boolean isStreamActive()          { return streamActive; }
     static int viewers()                            { return shownViewers; }
+    /** The quality in use, or -1 when it doesn't adjust by itself. */
+    static int autoQualityNow()                     { return streamActive && autoQuality.get() ? liveQuality.get() : -1; }
+    private static int quality()                    { return autoQuality.get() ? liveQuality.get() : jpegQuality.get(); }
     static int port()                               { return servedPort; }
     public static boolean isHttpsEnabled()          { return httpsEnabled.get(); }
     public static boolean isPaused()                { return paused.get(); }
@@ -338,12 +353,13 @@ public class MiroirService extends Service {
             t.setDaemon(true);
             return t;
         });
-        certWatcher = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "CertWatcher");
+        ticker = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "Ticker");
             t.setDaemon(true);
             return t;
         });
-        certWatcher.scheduleWithFixedDelay(this::checkCertificate, CERT_CHECK_S, CERT_CHECK_S, TimeUnit.SECONDS);
+        ticker.scheduleWithFixedDelay(this::checkCertificate, CERT_CHECK_S, CERT_CHECK_S, TimeUnit.SECONDS);
+        ticker.scheduleWithFixedDelay(this::lookAtViewers, AUTO_LOOK_S, AUTO_LOOK_S, TimeUnit.SECONDS);
     }
 
     @Override
@@ -428,6 +444,7 @@ public class MiroirService extends Service {
 
     private static void readPicture(Intent i) {
         jpegQuality.set(i.getIntExtra(EXTRA_QUALITY, 70));
+        autoQuality.set(i.getBooleanExtra(EXTRA_AUTO_QUALITY, false));
         targetFps.set(i.getIntExtra(EXTRA_FPS, 24));
         maxWidth.set(i.getIntExtra(EXTRA_MAX_WIDTH, 1280));
         maxHeight.set(i.getIntExtra(EXTRA_MAX_HEIGHT, 720));
@@ -480,8 +497,12 @@ public class MiroirService extends Service {
         if (!running) return;
 
         String oldShape = pictureShape();
-        int oldFps = targetFps.get(), oldQuality = jpegQuality.get();
+        int oldFps = targetFps.get(), oldQuality = quality();
         readPicture(i);
+        synchronized (auto) {
+            auto.setCeiling(jpegQuality.get());
+            liveQuality.set(auto.now());
+        }
         // H.264 encoders take their frame rate when they start; a new quality they take any time
         if (!pictureShape().equals(oldShape) || (sessionH264 && targetFps.get() != oldFps)) {
             DisplayMetrics m = new DisplayMetrics();
@@ -491,9 +512,8 @@ public class MiroirService extends Service {
                 safeRebuild(m.widthPixels, m.heightPixels, true);
                 if (!running) return;
             }
-        } else if (jpegQuality.get() != oldQuality) {
-            H264Streamer h = h264;
-            if (h != null) h.setBitrate(H264Streamer.bitrateFor(capWidth, capHeight, targetFps.get(), jpegQuality.get()));
+        } else if (quality() != oldQuality) {
+            setBitrate();
         }
 
         String oldSound = sound();
@@ -548,6 +568,10 @@ public class MiroirService extends Service {
      */
     private static final class ViewerStream extends BufferedOutputStream {
         private final Socket socket;
+        /** New frames written, and how many of them the last look at the viewers saw. */
+        volatile int sent;
+        int sentSeen;
+        boolean seen;
         ViewerStream(Socket socket, int size) throws IOException {
             super(socket.getOutputStream(), size);
             this.socket = socket;
@@ -634,6 +658,11 @@ public class MiroirService extends Service {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) MiroirTileService.requestUpdate(this);
         int sid = sessionId.incrementAndGet();
         sessionH264 = CODEC_H264.equals(videoCodec.get());
+        synchronized (auto) {
+            auto.setCeiling(jpegQuality.get());
+            auto.reset();
+            liveQuality.set(auto.now());
+        }
         encodeScheduled = false;
         lastEncodeMs    = 0;
 
@@ -742,10 +771,57 @@ public class MiroirService extends Service {
         updateNotification();
     }
 
+    private void setBitrate() {
+        H264Streamer h = h264;
+        if (h != null) h.setBitrate(H264Streamer.bitrateFor(capWidth, capHeight, targetFps.get(), quality()));
+    }
+
+    /**
+     * Runs on the ticker. Sees how the viewers and the encoder kept up since the last look, and
+     * when the quality adjusts by itself, lets it follow. Always measures, so turning it on
+     * later starts from a fresh window.
+     */
+    private void lookAtViewers() {
+        if (!running) return;
+        long nowNs = System.nanoTime(), spent = encodeNanos.get();
+        float load = 0;
+        float delivered;
+        if (sessionH264) {
+            float a = videoFanOut.worstDelivered(), b = rawFanOut.worstDelivered();
+            delivered = a < 0 ? b : b < 0 ? a : Math.min(a, b);
+        } else {
+            int made = framesEncoded.get() - framesSeen;
+            delivered = made > 0 ? 1 : -1;
+            for (OutputStream os : videoClients) {
+                if (!(os instanceof ViewerStream)) continue;
+                ViewerStream v = (ViewerStream) os;
+                int got = v.sent - v.sentSeen;
+                v.sentSeen = v.sent;
+                if (!v.seen) { v.seen = true; continue; }
+                if (made > 0) delivered = Math.min(delivered, Math.min(1f, got / (float) made));
+            }
+            if (lookedAt != 0) load = (spent - encodeNanosSeen) / (float) Math.max(1, nowNs - lookedAt);
+        }
+        framesSeen = framesEncoded.get();
+        encodeNanosSeen = spent;
+        lookedAt = nowNs;
+        if (!autoQuality.get() || paused.get() || viewerCount() == 0) return;
+        boolean changed;
+        synchronized (auto) {
+            changed = auto.step(delivered, load);
+            liveQuality.set(auto.now());
+        }
+        if (!changed) return;
+        ErrorReporter.get().info(ErrorReporter.Source.IMAGE_ENCODE, "Auto quality " + liveQuality.get()
+            + "% (slowest viewer got " + Math.round(delivered * 100) + "%, encoder busy " + Math.round(load * 100) + "%)");
+        if (sessionH264) setBitrate();
+        sendBroadcast(new Intent(ACTION_VIEWERS_CHANGED).setPackage(getPackageName()));
+    }
+
     /** Starts the H.264 encoder at the capture size. Frames are held back while paused. */
     private void startH264(int w, int h) throws Exception {
         int fps = targetFps.get();
-        H264Streamer s = new H264Streamer(w, h, fps, H264Streamer.bitrateFor(w, h, fps, jpegQuality.get()),
+        H264Streamer s = new H264Streamer(w, h, fps, H264Streamer.bitrateFor(w, h, fps, quality()),
             new H264Streamer.FrameSink() {
                 @Override public void onFragment(byte[] fragment, boolean key) {
                     if (paused.get()) return;
@@ -1149,6 +1225,7 @@ public class MiroirService extends Service {
 
     /** Runs on imageHandler. Always closes {@code image}. */
     private byte[] imageToJpeg(Image image, int imgWidth, int imgHeight) {
+        long started = System.nanoTime();
         try {
             Image.Plane[] planes = image.getPlanes();
             if (planes == null || planes.length == 0) {
@@ -1185,7 +1262,7 @@ public class MiroirService extends Service {
             }
 
             jpegOut.reset();
-            if (!out.compress(Bitmap.CompressFormat.JPEG, jpegQuality.get(), jpegOut)) {
+            if (!out.compress(Bitmap.CompressFormat.JPEG, quality(), jpegOut)) {
                 ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Bitmap.compress returned false");
                 return null;
             }
@@ -1201,6 +1278,7 @@ public class MiroirService extends Service {
             return null;
         } finally {
             try { image.close(); } catch (Exception ignored) {}
+            encodeNanos.addAndGet(System.nanoTime() - started);
         }
     }
     private void stopCapture() {
@@ -2073,6 +2151,7 @@ public class MiroirService extends Service {
                 os.write(frame);
                 os.write(CRLF);
                 os.flush();
+                if (frame != lastSent && os instanceof ViewerStream) ((ViewerStream) os).sent++;
                 lastSent = frame;
             }
         } catch (IOException e) {
@@ -2374,7 +2453,7 @@ public class MiroirService extends Service {
         control.shutdown();
         try { if (serverSocket != null) serverSocket.close(); } catch (IOException ignored) {}
         if (serverThread    != null) serverThread.interrupt();
-        if (certWatcher     != null) certWatcher.shutdownNow();
+        if (ticker     != null) ticker.shutdownNow();
         if (rebuildExecutor != null) rebuildExecutor.shutdownNow();
         if (captureExecutor != null) captureExecutor.shutdownNow();
         sseWriter.shutdownNow();
