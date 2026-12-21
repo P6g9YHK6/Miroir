@@ -279,6 +279,10 @@ final class Compositor {
         outH = h;
         haveScreen = false;
         lostOutput = false;
+        // Frames that came while there was nowhere to draw are still waiting to be taken, and
+        // their senders hold back until they are: nothing would ever draw again otherwise
+        drawPending = false;
+        handler.post(draw);
     }
 
     private void detach() {
