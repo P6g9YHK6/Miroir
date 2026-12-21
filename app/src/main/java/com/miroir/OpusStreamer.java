@@ -16,6 +16,8 @@ final class OpusStreamer {
 
     private final int channels;
     private final FanOut out;
+    // Bare packets for RTSP, each with its timestamp in front: see {@link #timed}
+    private final FanOut packets;
     private final byte[] header;
     private MediaCodec codec;
     private Thread drainThread;
@@ -23,9 +25,12 @@ final class OpusStreamer {
     private long samplesQueued;
     private boolean warnedFull;
 
-    OpusStreamer(int channels, FanOut out) {
+    OpusStreamer(int channels, FanOut out) { this(channels, out, null); }
+
+    OpusStreamer(int channels, FanOut out, FanOut packets) {
         this.channels = channels;
         this.out = out;
+        this.packets = packets;
         this.header = WebmMuxer.header(channels, SAMPLE_RATE);
     }
 
@@ -102,6 +107,9 @@ final class OpusStreamer {
                         buf.position(info.offset);
                         buf.get(packet, 0, info.size);
                         out.publish(WebmMuxer.cluster(info.presentationTimeUs / 1000, packet, 0, info.size), true);
+                        if (packets != null && packets.size() > 0) {
+                            packets.publish(timed(info.presentationTimeUs, packet, 0, info.size), true);
+                        }
                     }
                 }
                 codec.releaseOutputBuffer(idx, false);
@@ -109,6 +117,11 @@ final class OpusStreamer {
                 break;
             }
         }
+    }
+
+    /** A timestamp in microseconds (8 bytes, big-endian), then the data. */
+    static byte[] timed(long ptsUs, byte[] data, int offset, int length) {
+        return java.nio.ByteBuffer.allocate(8 + length).putLong(ptsUs).put(data, offset, length).array();
     }
 
     void stop() {

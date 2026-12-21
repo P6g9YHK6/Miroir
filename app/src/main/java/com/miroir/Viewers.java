@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /** Who is watching: one entry per open video stream, for the app and the page's Diagnostics. */
 final class Viewers {
 
-    static final String MJPEG = "MJPEG", H264 = "H.264", WEBCODECS = "H.264 WebCodecs";
+    static final String MJPEG = "MJPEG", H264 = "H.264", WEBCODECS = "H.264 WebCodecs", RTSP = "RTSP";
 
     static final class Entry {
         final int id;

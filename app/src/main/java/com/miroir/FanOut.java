@@ -105,23 +105,38 @@ final class FanOut {
         }
     }
 
+    /** Where a viewer's chunks go, for viewers that aren't a plain stream of bytes (RTSP). */
+    interface Sink { void write(byte[] chunk) throws IOException; }
+
     /**
      * Writes {@code header} and then queued chunks to {@code os} until the viewer leaves or
      * {@link #closeAll} is called. Runs on the caller's thread.
      */
     void serve(Socket socket, OutputStream os, byte[] header, boolean waitForKeyframe) {
-        Client c = new Client(capacity, waitForKeyframe);
         try {
             os.write(header);
             os.flush();
+        } catch (IOException e) {
+            try { socket.close(); } catch (IOException ignored) {}
+            return;
+        }
+        serve(socket, chunk -> {
+            os.write(chunk);
+            os.flush();
+        }, waitForKeyframe);
+    }
+
+    /** Hands queued chunks to {@code sink} until the viewer leaves or {@link #closeAll} is called. */
+    void serve(Socket socket, Sink sink, boolean waitForKeyframe) {
+        Client c = new Client(capacity, waitForKeyframe);
+        try {
             clients.add(c);
             if (listener != null) listener.onChange(waitForKeyframe);
             while (!socket.isClosed()) {
                 Chunk chunk = c.queue.poll(1, TimeUnit.SECONDS);
                 if (chunk == null) continue;
                 if (chunk == CLOSE) break;
-                os.write(chunk.data);
-                os.flush();
+                sink.write(chunk.data);
                 MiroirService.bytesSent.addAndGet(chunk.data.length);
                 c.sent++;
             }

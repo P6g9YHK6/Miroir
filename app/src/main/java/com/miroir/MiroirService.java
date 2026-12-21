@@ -125,6 +125,10 @@ public class MiroirService extends Service {
     public static final String EXTRA_HTTPS_USER_CERT = "EXTRA_HTTPS_USER_CERT";
     public static final String EXTRA_KEEP_AWAKE  = "EXTRA_KEEP_AWAKE";
     public static final String EXTRA_MDNS        = "EXTRA_MDNS";
+    /** RTSP for NVRs, on its own port. Forces H.264, the one format RTSP is sent in. */
+    public static final String EXTRA_RTSP        = "EXTRA_RTSP";
+    public static final String EXTRA_RTSP_PORT   = "EXTRA_RTSP_PORT";
+    public static final int    DEFAULT_RTSP_PORT = 8554;
     public static final String EXTRA_VIDEO_CODEC = "EXTRA_VIDEO_CODEC";
     public static final String EXTRA_AUDIO_CODEC = "EXTRA_AUDIO_CODEC";
     /** The quality follows the viewers and the phone, up to EXTRA_QUALITY. */
@@ -192,6 +196,8 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  httpsEnabled    = new AtomicBoolean(false);
     private static final AtomicBoolean  httpsUserCert   = new AtomicBoolean(false);
     private static final AtomicBoolean  mdnsEnabled     = new AtomicBoolean(true);
+    private static final AtomicBoolean  rtspEnabled     = new AtomicBoolean(false);
+    private static final AtomicInteger  rtspPort        = new AtomicInteger(DEFAULT_RTSP_PORT);
     // Privacy pause: viewers get a "Paused" card and no audio until resumed
     private static final AtomicBoolean  paused          = new AtomicBoolean(false);
     // Opt-in codecs; /stream (MJPEG) and /audio (PCM) stay the defaults
@@ -245,6 +251,29 @@ public class MiroirService extends Service {
     // The same frames for browsers that decode them without MediaSource
     private final FanOut rawFanOut   = new FanOut(90, this::onH264ViewersChanged);
     private final FanOut audioFanOut = new FanOut(150, null);
+    // RTSP gets the raw records, and the sound as timed Opus packets or 16-bit big-endian samples
+    private final FanOut rtspVideo   = new FanOut(90, this::onH264ViewersChanged);
+    private final FanOut rtspAudio   = new FanOut(150, null);
+    private volatile RtspServer rtsp;
+    private final RtspServer.Host rtspHost = new RtspServer.Host() {
+        @Override public boolean live() { return running; }
+        @Override public H264Streamer video() { return sessionH264 ? h264 : null; }
+        @Override public void needFrame() {
+            Handler h = imageHandler;
+            if (h != null) h.post(MiroirService.this::requestH264Frame);
+        }
+        @Override public String audioCodec() { return audioRecord == null ? null : opus != null ? "opus" : "L16"; }
+        @Override public int audioRate() { return currentAudioRate; }
+        @Override public int audioChannels() { return audioChannels.get(); }
+        @Override public FanOut videoFeed() { return rtspVideo; }
+        @Override public FanOut audioFeed() { return rtspAudio; }
+        @Override public RtspServer.Login login() { return rtspLogin(); }
+        @Override public AuthLimiter limiter() { return authLimiter; }
+        @Override public void viewersChanged() {
+            updateNotification();
+            sendBroadcast(new Intent(ACTION_VIEWERS_CHANGED).setPackage(getPackageName()));
+        }
+    };
     private volatile boolean running = false;
     // Lets a newly created MainActivity see that a stream is already running
     private static volatile boolean streamActive = false;
@@ -537,7 +566,10 @@ public class MiroirService extends Service {
         sizePx = i.getBooleanExtra(EXTRA_SIZE_PX, false);
         sizePercent = Math.max(10, Math.min(100, i.getIntExtra(EXTRA_SIZE_PERCENT, 100)));
         exactSize = sizePx && i.getBooleanExtra(EXTRA_EXACT_SIZE, false);
-        videoCodec.set(CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC)) ? CODEC_H264 : CODEC_MJPEG);
+        rtspEnabled.set(i.getBooleanExtra(EXTRA_RTSP, false));
+        rtspPort.set(i.getIntExtra(EXTRA_RTSP_PORT, DEFAULT_RTSP_PORT));
+        // RTSP only carries H.264, so it takes the whole stream there
+        videoCodec.set(CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC)) || rtspEnabled.get() ? CODEC_H264 : CODEC_MJPEG);
     }
 
     private static void readSound(Intent i) {
@@ -653,6 +685,7 @@ public class MiroirService extends Service {
                 mdns.start();
             }
         }
+        syncRtsp();
         updateNotification();
         // Stopped meanwhile: nothing started above may outlive the stream
         if (!running) stopCapture();
@@ -664,6 +697,8 @@ public class MiroirService extends Service {
         videoFanOut.closeAll();
         rawFanOut.closeAll();
         audioFanOut.closeAll();
+        RtspServer r = rtsp;
+        if (r != null) r.closeClients();
         ControlSession.Rights rights = control.rights();
         control.close();
         control.open(rights);
@@ -917,6 +952,7 @@ public class MiroirService extends Service {
             mdns = new MdnsResponder(this, "miroir", port, httpsEnabled.get());
             mdns.start();
         }
+        syncRtsp();
 
         if (audioEnabled.get() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startAudioCapture();
@@ -949,7 +985,7 @@ public class MiroirService extends Service {
 
     private void pushSize() { pushSseEvent("{\"type\":\"orient\"," + sizeJson() + "}"); }
 
-    int viewerCount() { return videoClients.size() + videoFanOut.size() + rawFanOut.size(); }
+    int viewerCount() { return videoClients.size() + videoFanOut.size() + rawFanOut.size() + rtspVideo.size(); }
 
     private void onH264ViewersChanged(boolean needKeyframe) {
         H264Streamer s = h264;
@@ -1035,7 +1071,9 @@ public class MiroirService extends Service {
                     videoFanOut.publish(fragment, key);
                 }
                 @Override public void onRaw(byte[] record, boolean key) {
-                    if (!paused.get()) rawFanOut.publish(record, key);
+                    if (paused.get()) return;
+                    rawFanOut.publish(record, key);
+                    rtspVideo.publish(record, key);
                 }
             });
         s.start();
@@ -1060,6 +1098,7 @@ public class MiroirService extends Service {
         // Viewers reconnect and get the init segment for the new size
         videoFanOut.closeAll();
         rawFanOut.closeAll();
+        rtspVideo.closeAll();
     }
 
     /** Runs on imageHandler. Re-attaching the surface makes the system render a fresh frame. */
@@ -1704,6 +1743,7 @@ public class MiroirService extends Service {
         latestFrame.set(null);
 
         if (mdns != null) { mdns.stop(); mdns = null; }
+        syncRtsp();
 
         // Closed so the next start reopens it with the current HTTP/HTTPS setting
         if (serverThread != null) { serverThread.interrupt(); serverThread = null; }
@@ -1822,7 +1862,7 @@ public class MiroirService extends Service {
             OpusStreamer opusLocal = null;
             if (useOpus) {
                 try {
-                    opusLocal = new OpusStreamer(ch, audioFanOut);
+                    opusLocal = new OpusStreamer(ch, audioFanOut, rtspAudio);
                     opusLocal.start();
                 } catch (Exception e) {
                     ErrorReporter.get().warn(ErrorReporter.Source.AUDIO_CAPTURE,
@@ -1839,6 +1879,7 @@ public class MiroirService extends Service {
             audioThread = new Thread(() -> {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
                 byte[] buf = new byte[finalReadUnit];
+                long[] pcmFrames = {0};
                 while (running && !Thread.currentThread().isInterrupted()) {
                     int read = rec.read(buf, 0, finalReadUnit);
                     if (read < 0) {
@@ -1863,6 +1904,12 @@ public class MiroirService extends Service {
                     }
                     consecutiveErrors.set(0);
                     if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read);
+                    if (read > 0 && finalOpus == null && rtspAudio.size() > 0 && !paused.get()) {
+                        byte[] samples = l16(buf, read, bitsPerSample);
+                        rtspAudio.publish(OpusStreamer.timed(pcmFrames[0] * 1_000_000L / finalSr,
+                            samples, 0, samples.length), true);
+                    }
+                    if (read > 0) pcmFrames[0] += read / (bitsPerSample / 8 * finalCh);
                     if (read > 0 && !audioClients.isEmpty() && !paused.get()) {
                         for (OutputStream os : audioClients) {
                             try { os.write(buf, 0, read); os.flush(); }
@@ -1898,6 +1945,8 @@ public class MiroirService extends Service {
         // Before waiting for the thread below, as it could be stuck sending to one of them.
         hangUp(audioClients);
         audioClients.clear();
+        // Their description named the old format
+        rtspAudio.closeAll();
         if (thread != null) thread.interrupt();
         if (rec != null) {
             // Stopping ends a read in progress; released only once nothing reads from it
@@ -2574,6 +2623,66 @@ public class MiroirService extends Service {
     }
 
     private static final byte[] CRLF = {'\r', '\n'};
+
+    /** Starts, moves or stops the RTSP server to match the settings. */
+    private synchronized void syncRtsp() {
+        boolean on = running && rtspEnabled.get();
+        RtspServer r = rtsp;
+        if (r != null && (!on || r.port() != rtspPort.get())) {
+            r.stop();
+            rtsp = null;
+            r = null;
+        }
+        if (on && r == null) {
+            r = new RtspServer(rtspHost);
+            try {
+                r.start(rtspPort.get());
+                rtsp = r;
+                ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "RTSP on port " + rtspPort.get());
+            } catch (IOException e) {
+                ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER, "RTSP: " + bindFailureMessage(rtspPort.get(), e.getMessage()));
+            }
+        }
+    }
+
+    /** The RTSP port, or -1 while RTSP is off. */
+    static int rtspPortInUse() { return rtspEnabled.get() ? rtspPort.get() : -1; }
+
+    /** The same PIN or login as the web page. A PIN goes as the password, with any name. */
+    static RtspServer.Login rtspLogin() {
+        switch (authMode.get()) {
+            case PIN:   return new RtspServer.Login(null, requiredPin.get(), true);
+            case BASIC: return new RtspServer.Login(basicUser.get(), basicPass.get(), false);
+            default:    return null;
+        }
+    }
+
+    /** Captured samples as RTP's L16: 16-bit, big-endian. They come little-endian, as 8-bit, 16-bit or float. */
+    static byte[] l16(byte[] pcm, int length, int bits) {
+        if (bits == 8) {
+            byte[] out = new byte[length * 2];
+            for (int i = 0; i < length; i++) out[2 * i] = (byte) ((pcm[i] & 0xff) - 128);
+            return out;
+        }
+        if (bits == 32) {
+            int n = length / 4;
+            byte[] out = new byte[n * 2];
+            ByteBuffer in = ByteBuffer.wrap(pcm, 0, n * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            for (int i = 0; i < n; i++) {
+                int v = Math.round(Math.max(-1f, Math.min(1f, in.getFloat())) * 32767);
+                out[2 * i] = (byte) (v >> 8);
+                out[2 * i + 1] = (byte) v;
+            }
+            return out;
+        }
+        int n = length / 2;
+        byte[] out = new byte[n * 2];
+        for (int i = 0; i < n; i++) {
+            out[2 * i] = pcm[2 * i + 1];
+            out[2 * i + 1] = pcm[2 * i];
+        }
+        return out;
+    }
 
     /** One still picture: what /stream shows right now, also in H.264 mode. */
     private void serveSnapshot(Socket socket) {
