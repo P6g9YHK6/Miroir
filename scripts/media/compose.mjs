@@ -22,7 +22,7 @@ cpSync(root + 'site', site, {recursive: true});
 mkdirSync(site + '/media');
 copyFileSync(root + 'graphics/icon.svg', site + '/icon.svg');
 
-const STORE = ['app-live', 'viewer', 'viewer-control', 'app-home', 'app-settings', 'app-picture', 'app-access', 'app-control', 'app-dark'];
+const STORE = ['app-live', 'viewer', 'viewer-control', 'app-home', 'app-settings', 'app-picture', 'app-access', 'app-control', 'app-dark', 'app-camera', 'viewer-camera'];
 const shotPath = name => `${IMAGES}/phoneScreenshots/${STORE.indexOf(name) + 1}.png`;
 STORE.forEach((name, i) => copyFileSync(`${raw}/${name}.png`, `${store}/phoneScreenshots/${i + 1}.png`));
 
@@ -49,8 +49,8 @@ try {
     banner('hero', 1200, 650, 2, repo + '/graphics/hero.png'),
     banner('social', 1280, 640, 1, repo + '/graphics/social-preview.png'),
     banner('feature', 1024, 500, 1, store + '/featureGraphic.png'),
-    picture('viewer', 1920, 1200), picture('viewer-control', 1600, 1000), picture('phone-lake', 1200, 540),
-    ...['app-home', 'app-live', 'app-settings', 'app-picture', 'app-access', 'app-control', 'app-dark'].map(n => picture(n, 720, 1600)),
+    picture('viewer', 1920, 1200), picture('viewer-control', 1600, 1000), picture('viewer-camera', 1600, 1000), picture('phone-lake', 1200, 540),
+    ...['app-home', 'app-live', 'app-settings', 'app-picture', 'app-access', 'app-control', 'app-dark', 'app-camera'].map(n => picture(n, 720, 1600)),
   ]);
 
   // The share of pixels that differ clearly, leaving out Android's own bars at the top and bottom of the phone
@@ -95,4 +95,7 @@ const changes = at(`fastlane/metadata/android/en-US/changelogs/${code}.txt`).tri
 const page = readFileSync(site + '/index.html', 'utf8').replaceAll('{{VERSION}}', version).replace('{{CHANGES}}', changes);
 if (page.includes('{{')) throw new Error('index.html has a placeholder nothing fills in');
 writeFileSync(site + '/index.html', page);
+// A picture the page asks for and nothing made would show as a broken image
+const missing = [...page.matchAll(/src="(media\/[^"]+)"/g)].map(m => m[1]).filter(f => !existsSync(`${site}/${f}`));
+if (missing.length) throw new Error('index.html shows pictures nothing made: ' + missing.join(', '));
 console.log(`Miroir ${version}: ${site}/index.html`);

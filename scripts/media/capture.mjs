@@ -70,18 +70,23 @@ async function tap(id, text) {
   await sleep(700);
 }
 // Shows the stream's name instead of the emulator's made-up address
+// For a row further down a list: scrolls until it shows
+async function tapFurther(id) {
+  for (let i = 0; i < 4 && !find(id); i++) { shell('input swipe 540 1800 540 900 300'); await sleep(800); }
+  await tap(id);
+}
 async function pickLocalName() {
   await tap('btn_ip_dropdown');
   await tap('tv_ip_url', 'miroir');
 }
 // No sound: an emulator may have no way to record it, and the error would cover the screen
-async function settings(theme, control = 'REQUEST') {
+async function settings(theme, control = 'REQUEST', camera = 0) {
   shell(`am force-stop ${PKG}`);
   const xml = `<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map><string name="theme">${theme}</string><string name="auth_mode">PIN</string><string name="pin">${PIN}</string>
 <string name="control">${control}</string><int name="quality" value="95" />
 <int name="max_width" value="1920" /><int name="max_height" value="1080" />
-<boolean name="audio_enabled" value="false" /></map>`;
+<boolean name="audio_enabled" value="false" /><int name="camera_mode" value="${camera}" /></map>`;
   const dir = `/data/data/${PKG}/shared_prefs`;
   const owner = shell(`stat -c %u:%g /data/data/${PKG}`);
   execFileSync('adb', ['shell', `mkdir -p ${dir} && cat > ${dir}/miroir_settings.xml && chown -R ${owner} ${dir} && restorecon -R ${dir} 2>/dev/null`], {input: xml, stdio: ['pipe', 'ignore', 'inherit']});
@@ -90,8 +95,8 @@ async function start(action = '') {
   shell(`am start -W -n ${PKG}/.MainActivity ${action}`);
   await sleep(1500);
 }
-async function stream(theme, control) {
-  await settings(theme, control);
+async function stream(theme, control, camera) {
+  await settings(theme, control, camera);
   await start('-a com.miroir.START_STREAM');
   // Not earlier: stopping an app also turns its accessibility service off
   accessibility();
@@ -210,6 +215,27 @@ try {
     await page.save(`${out}/viewer.png`);
     await page.close();
     shell('wm user-rotation lock 0');
+  }
+
+  if (wants('camera')) {
+    console.log('The camera');
+    shell(`pm grant ${PKG} android.permission.CAMERA`);
+    // The page with every choice showing: on top of the screen
+    await settings('light', 'REQUEST', 2);
+    await start();
+    await tap('btn_settings');
+    await tapFurther('header_camera');
+    await waitFor('btn_detail_back');
+    await sleep(600);
+    shot('app-camera');
+    // A spare phone as a camera: the stream is the camera alone
+    await stream('light', 'NONE', 1);
+    const page = await browser.open(`http://127.0.0.1:${LOCAL}/?pin=${PIN}`, 1280, 800, 2);
+    await page.until('typeof live!=="undefined"&&live&&img.naturalWidth>0');
+    // The camera takes a moment to settle its exposure
+    await sleep(4000);
+    await page.save(`${out}/viewer-camera.png`);
+    await page.close();
   }
 
   if (wants('dark')) {

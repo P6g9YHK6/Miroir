@@ -22,6 +22,7 @@
   <a class="brand" href="#top"><img src="icon.svg" alt="" width="40" height="40">Miroir</a>
   <nav aria-label="Main">
     <a href="#control">Remote control</a>
+    <a href="#camera">Camera</a>
     <a href="#questions">Questions</a>
     <a href="https://github.com/P6g9YHK6/Miroir">GitHub</a>
   </nav>
@@ -65,18 +66,42 @@
 
   <section class="control" id="control">
     <div class="wrap">
-      <div class="words">
+      <div class="head">
         <h2>Use the phone from the browser</h2>
-        <p>Click to tap, drag to swipe, and type on your keyboard. Back, Home and the other phone buttons sit under the picture. Remote control is off until you turn it on, and the phone can ask you each time someone wants it.</p>
-        <p>There are two ways to allow it, and one is enough:</p>
-        <dl>
-          <dt>Accessibility</dt>
-          <dd>The simple one. Taps, swipes, typing, Back, Home, recent apps, notifications and volume. Works on any network and survives a restart.</dd>
-          <dt>Wireless debugging</dt>
-          <dd>Adds keyboard shortcuts, copying from the phone to the computer, rotating, the power button, and turning the phone’s screen off while it streams. Needs Android 11 and a one-time setup.</dd>
-        </dl>
+        <p>Click to tap, drag to swipe, and type on your keyboard, with Back, Home and the other phone buttons under the picture. <span class="js-only">Try it here: the phone does what this page does.</span> Remote control stays off until you turn it on, and the phone can ask you each time someone wants it.</p>
       </div>
-      <img class="shot" src="media/viewer-control.webp" width="1600" height="1000" loading="lazy" alt="The browser page while controlling the phone, with buttons for Back, Home, volume and the keyboard under the picture">
+      <div class="try" id="try" hidden>
+        <figure class="mock">
+          <div class="bar" aria-hidden="true">miroir.local:8080</div>
+          <div class="desk">
+            <div class="scr" id="live" role="group" aria-label="The phone’s picture in the page"></div>
+            <div class="keys"><button type="button" data-go="home">Back</button><button type="button" data-go="home">Home</button></div>
+          </div>
+        </figure>
+        <figure class="twin">
+          <div class="body"><div class="scr" id="echo" aria-hidden="true"></div></div>
+          <figcaption id="said" aria-live="polite">Click an app in the page</figcaption>
+        </figure>
+      </div>
+      <img class="shot" id="still" src="media/viewer-control.webp" width="1600" height="1000" loading="lazy" alt="The browser page while controlling the phone, with buttons for Back, Home, volume and the keyboard under the picture">
+      <h3>Two ways to allow it. One is enough.</h3>
+      <p class="lede">Accessibility is the simple one. Wireless debugging adds the rest, once it’s paired.</p>
+      <div class="scroll">
+        <table class="cmp">
+          <thead><tr><td></td><th scope="col">Accessibility</th><th scope="col">Wireless debugging</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">Taps, swipes and typing</th><td><span class="yes" aria-label="Yes">✓</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
+          <tr><th scope="row">Back, Home and recent apps</th><td><span class="yes" aria-label="Yes">✓</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
+          <tr><th scope="row">Notifications and volume</th><td><span class="yes" aria-label="Yes">✓</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
+          <tr><th scope="row">Keyboard shortcuts</th><td><span class="no" aria-label="No">–</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
+          <tr><th scope="row">Copy from the phone to the computer</th><td><span class="no" aria-label="No">–</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
+          <tr><th scope="row">Rotate, and the power button</th><td><span class="no" aria-label="No">–</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
+          <tr><th scope="row">Phone screen off while it streams</th><td><span class="no" aria-label="No">–</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
+          <tr><th scope="row">Works on any network, survives a restart</th><td><span class="yes" aria-label="Yes">✓</span></td><td><span class="no" aria-label="No">–</span></td></tr>
+          <tr><th scope="row">Setup</th><td>One switch</td><td>Android 11 or newer, pair once</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -93,8 +118,43 @@
         <li><b>Presets</b> Presentation, Gaming, Dashboard and Save data</li>
         <li><b>Rotation</b> follows the phone, and foldables when they open</li>
         <li><b>Shortcuts</b> a Quick Settings tile, launcher shortcuts and ADB</li>
+        <li><b>Camera</b> instead of the screen, or in a corner of it, from any lens</li>
+        <li><b>IP camera</b> an old phone keeps an eye on a room, or on the 3D printer from OctoPrint, Mainsail or Fluidd</li>
+        <li><b>Auto quality</b> steps down when a viewer can’t keep up, and back up when they can</li>
         <li><b>Your tools</b> VLC, Home Assistant and anything else that reads MJPEG</li>
       </ul>
+    </div>
+  </section>
+
+  <section class="cams" id="camera" aria-labelledby="cams-title">
+    <div class="wrap">
+      <div class="words">
+        <h2 id="cams-title">An old phone makes a good camera</h2>
+        <p>Miroir can send a camera instead of the screen, or tuck it into a corner of the screen for a talk or a game. Long press Back or Front for every lens on that side: the ultra wide takes in a whole room, the telephoto gets close to a print’s first layer.</p>
+        <p>Leave a spare phone on a shelf or next to the 3D printer, plugged in, and watch it from any browser. Or hand the address to the tools you already use.</p>
+      </div>
+      <div class="pair">
+        <figure class="feed">
+          <div class="bar" aria-hidden="true">miroir.local:8080/stream</div>
+          <img src="media/viewer-camera.webp" width="1600" height="1000" loading="lazy" alt="The browser page showing the phone’s camera instead of its screen">
+        </figure>
+        <img class="lens" src="media/app-camera.webp" width="720" height="1600" loading="lazy" alt="Camera settings: off, instead of the screen or on top of it, which lens, which corner and how big">
+      </div>
+    </div>
+    <div class="wrap tools">
+      <div>
+        <h3>One address for everything</h3>
+        <p class="address"><code>http://miroir.local:8080/stream</code></p>
+        <p class="small">With a PIN, add <code>?pin=</code> and the PIN. If a tool can’t find <code>miroir.local</code>, use the phone’s IP address from the app.</p>
+      </div>
+      <dl>
+        <div><dt>OctoPrint</dt><dd>Paste it as the Stream URL of the Classic Webcam</dd></div>
+        <div><dt>Mainsail and Fluidd</dt><dd>Add a webcam of the MJPEG stream kind</dd></div>
+        <div><dt>Home Assistant</dt><dd>Add the MJPEG IP Camera integration</dd></div>
+        <div><dt>Blue Iris, Agent DVR, ZoneMinder</dt><dd>Add it as an MJPEG camera, and let them do the recording</dd></div>
+        <div><dt>VLC</dt><dd>Open it as a network stream</dd></div>
+        <div><dt>Any browser</dt><dd>Open it as it is, or the page without <code>/stream</code> for sound and controls</dd></div>
+      </dl>
     </div>
   </section>
 
@@ -113,6 +173,8 @@
       <details><summary>The page doesn’t open. What now?</summary><p>Check that both devices are on the same network. Guest Wi-Fi often keeps devices apart. If <code>miroir.local</code> isn’t found, tap “Not opening? Other addresses” in the app and use an IP address from there. A VPN on the phone can also block viewers: exclude Miroir in the VPN app.</p></details>
       <details><summary>Why does my browser warn me about HTTPS?</summary><p>Browsers don’t know the certificate Miroir makes for itself. The stream is encrypted anyway. To lose the warning, import your own certificate as a .p12 or .pfx file. Miroir can also follow a file that something else renews.</p></details>
       <details><summary>There’s no sound.</summary><p>Sound needs Android 10 or newer on the phone, and some apps don’t let theirs be captured. Many browsers also wait for a click on the page before they play anything.</p></details>
+      <details><summary>Can it record the camera?</summary><p>Miroir only streams, it keeps nothing. Home Assistant, Blue Iris, Agent DVR and ZoneMinder can record what it sends, and OctoPrint and Mainsail show it next to your prints.</p></details>
+      <details><summary>Does the camera keep going on its own?</summary><p>Yes. Like the screen, the stream restarts and reconnects by itself, and the address stays the same with <code>miroir.local</code>. Keep the phone plugged in, as a camera never sleeps.</p></details>
       <details><summary>Does it work in a Tesla?</summary><p>The car’s browser refuses private addresses such as 192.168.x, 10.x and 172.16 to 172.31.x, so the phone needs an address outside those ranges.</p></details>
     </div>
   </section>
@@ -142,6 +204,7 @@
   </section>
 </main>
 <script src="mist.js"></script>
+<script src="control.js"></script>
 <script src="latest.js"></script>
 </body>
 </html>
