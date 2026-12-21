@@ -424,4 +424,8 @@
     <string name="shortcut_camera">카메라</string>
     <string name="shortcut_camera_long">화면 대신 카메라 스트리밍</string>
     <string name="not_streaming">스트리밍 중이 아닙니다</string>
+    <string name="camera_turn">화면 돌리기</string>
+    <string name="turn_auto">휴대전화에 맞추기</string>
+    <string name="turn_fixed">항상 시계 방향으로 %1$d° 회전</string>
+    <string name="turn_hint">휴대전화에 맞추기는 휴대전화를 돌려도 화면을 똑바로 유지합니다. 고정하면 거치대나 마운트에 둔 휴대전화에서도 그대로입니다.</string>
 </resources>

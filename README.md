@@ -105,7 +105,7 @@ The keys on the left also take Alt+Shift while controlling, since plain letters 
 
 ## Camera
 
-**Camera** in the settings: **Instead of the screen**, or **On top of the screen** in a corner and size of your choice. Tap **Back** or **Front** to pick a side, and long press it for every lens on that side (ultra wide, main, telephoto) where the phone lets apps use them. Changes reach viewers right away. Remote control is off while the camera replaces the screen.
+**Camera** in the settings: **Instead of the screen**, or **On top of the screen** in a corner and size of your choice. **Turn the picture** keeps it upright as the phone turns, or fixes it at 0°, 90°, 180° or 270° for a phone on a stand or a mount. Tap **Back** or **Front** to pick a side, and long press it for every lens on that side (ultra wide, main, telephoto) where the phone lets apps use them. Changes reach viewers right away. Remote control is off while the camera replaces the screen.
 
 An old phone makes a good IP camera, for a room or a 3D printer. Give your tool the MJPEG address, with `?pin=` and the PIN if you set one:
 
@@ -169,7 +169,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.CAMERA_OVER --es le
 | `START_STREAM` / `STOP_STREAM` | Start or stop the stream | yes |
 | `PAUSE_STREAM` / `RESUME_STREAM` / `TOGGLE_PAUSE` | Pause viewers on the pause card, and back | `TOGGLE_PAUSE` |
 | `SHOW_QR` | Show the QR code, starting the stream first if needed | yes |
-| `CAMERA_INSTEAD` / `CAMERA_OVER` / `CAMERA_OFF` | Stream a camera instead of the screen, on top of it, or not. Optional `--es lens back\|front`, `--es corner top_left\|top_right\|bottom_left\|bottom_right`, `--es size small\|medium\|large` | `CAMERA_INSTEAD` |
+| `CAMERA_INSTEAD` / `CAMERA_OVER` / `CAMERA_OFF` | Stream a camera instead of the screen, on top of it, or not. Optional `--es lens back\|front`, `--es corner top_left\|top_right\|bottom_left\|bottom_right`, `--es size small\|medium\|large`, `--es turn auto\|0\|90\|180\|270` | `CAMERA_INSTEAD` |
 | `AUTO_QUALITY` | Adjust the quality to the viewers; `--ez on false` turns it off | |
 | `CONTROL_OFF` | Take remote control away | |
 | `PRESET_PRESENTATION` / `PRESET_GAMING` / `PRESET_DASHBOARD` / `PRESET_LOW_BANDWIDTH` | Apply a preset and start | yes |

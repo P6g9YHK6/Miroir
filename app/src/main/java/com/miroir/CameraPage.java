@@ -35,7 +35,10 @@ final class CameraPage {
     }
 
     static final String KEY_MODE = "camera_mode", KEY_FRONT = "camera_front", KEY_BACK_LENS = "camera_lens_back",
-        KEY_FRONT_LENS = "camera_lens_front", KEY_CORNER = "camera_corner", KEY_SIZE = "camera_size";
+        KEY_FRONT_LENS = "camera_lens_front", KEY_CORNER = "camera_corner", KEY_SIZE = "camera_size",
+        KEY_TURN = "camera_turn";
+    /** The fixed turns, clockwise. Below 0 in the settings: with the phone. */
+    static final int[] TURNS = {0, 90, 180, 270};
 
     private final Activity activity;
     private final Settings settings;
@@ -44,6 +47,8 @@ final class CameraPage {
     private final Button back, front;
     private final ImageButton[] corners = new ImageButton[4];
     private final Button[] sizes = new Button[3];
+    private final Button turnAuto;
+    private final Button[] turns = new Button[4];
     private List<CameraFeed.Lens> lenses;
     private boolean setting;
 
@@ -65,6 +70,16 @@ final class CameraPage {
             int size = i;
             sizes[i] = a.findViewById(sizeIds[i]);
             sizes[i].setOnClickListener(v -> { settings.putInt(KEY_SIZE, size); refresh(); host.changed(); });
+        }
+        turnAuto = a.findViewById(R.id.btn_turn_auto);
+        turnAuto.setOnClickListener(v -> { settings.putInt(KEY_TURN, -1); refresh(); host.changed(); });
+        int[] turnIds = {R.id.btn_turn_0, R.id.btn_turn_90, R.id.btn_turn_180, R.id.btn_turn_270};
+        for (int i = 0; i < 4; i++) {
+            int turn = TURNS[i];
+            turns[i] = a.findViewById(turnIds[i]);
+            turns[i].setText(a.getString(R.string.degrees, turn));
+            turns[i].setContentDescription(a.getString(R.string.turn_fixed, turn));
+            turns[i].setOnClickListener(v -> { settings.putInt(KEY_TURN, turn); refresh(); host.changed(); });
         }
         // With big text, three words side by side would break inside a word
         if (a.getResources().getConfiguration().fontScale >= 1.3f) {
@@ -141,6 +156,10 @@ final class CameraPage {
         if (corner >= 0) settings.putInt(KEY_CORNER, corner);
         int size = indexOf(intent.getStringExtra("size"), "small", "medium", "large");
         if (size >= 0) settings.putInt(KEY_SIZE, size);
+        String turn = intent.getStringExtra("turn");
+        if ("auto".equals(turn)) settings.putInt(KEY_TURN, -1);
+        int fixed = indexOf(turn, "0", "90", "180", "270");
+        if (fixed >= 0) settings.putInt(KEY_TURN, TURNS[fixed]);
         if (mode == 0) { setMode(0); return; }
         if (lenses().isEmpty()) {
             android.widget.Toast.makeText(activity, R.string.no_camera, android.widget.Toast.LENGTH_LONG).show();
@@ -191,6 +210,7 @@ final class CameraPage {
         svc.putExtra(MiroirService.EXTRA_CAMERA_FRONT, isFront);
         svc.putExtra(MiroirService.EXTRA_CAMERA_CORNER, settings.getInt(KEY_CORNER, Compositor.BOTTOM_RIGHT));
         svc.putExtra(MiroirService.EXTRA_CAMERA_SIZE, settings.getInt(KEY_SIZE, Compositor.MEDIUM));
+        svc.putExtra(MiroirService.EXTRA_CAMERA_TURN, settings.getInt(KEY_TURN, -1));
     }
 
     void refresh() {
@@ -214,6 +234,13 @@ final class CameraPage {
         for (int i = 0; i < 3; i++) {
             pick(sizes[i], i == size);
             sizes[i].setTextColor(host.color(i == size ? R.attr.appOnPrimary : R.attr.appText));
+        }
+        int turn = settings.getInt(KEY_TURN, -1);
+        pick(turnAuto, turn < 0);
+        turnAuto.setTextColor(host.color(turn < 0 ? R.attr.appOnPrimary : R.attr.appText));
+        for (int i = 0; i < 4; i++) {
+            pick(turns[i], TURNS[i] == turn);
+            turns[i].setTextColor(host.color(TURNS[i] == turn ? R.attr.appOnPrimary : R.attr.appText));
         }
     }
 

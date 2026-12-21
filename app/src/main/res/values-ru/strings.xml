@@ -427,4 +427,8 @@
     <string name="shortcut_camera">Камера</string>
     <string name="shortcut_camera_long">Транслировать камеру вместо экрана</string>
     <string name="not_streaming">Трансляция не идёт</string>
+    <string name="camera_turn">Поворот картинки</string>
+    <string name="turn_auto">Вместе с телефоном</string>
+    <string name="turn_fixed">Всегда повёрнута на %1$d° по часовой</string>
+    <string name="turn_hint">«Вместе с телефоном» держит картинку ровно, когда вы поворачиваете телефон. Фиксированный поворот не меняется, для телефона на подставке или креплении.</string>
 </resources>

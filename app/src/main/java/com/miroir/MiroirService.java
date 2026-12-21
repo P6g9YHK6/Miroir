@@ -135,6 +135,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_CAMERA_FRONT  = "EXTRA_CAMERA_FRONT";
     public static final String EXTRA_CAMERA_CORNER = "EXTRA_CAMERA_CORNER";
     public static final String EXTRA_CAMERA_SIZE   = "EXTRA_CAMERA_SIZE";
+    /** Below 0: the picture turns with the phone. 0, 90, 180 or 270: it stays turned that far clockwise. */
+    public static final String EXTRA_CAMERA_TURN   = "EXTRA_CAMERA_TURN";
 
     public static final String CODEC_MJPEG = "mjpeg", CODEC_H264 = "h264";
     public static final String CODEC_PCM   = "pcm",   CODEC_OPUS = "opus";
@@ -156,7 +158,7 @@ public class MiroirService extends Service {
     private static final AtomicInteger  liveQuality     = new AtomicInteger(70);
     private static final long           AUTO_LOOK_S     = 2;
     private final AutoQuality           auto            = new AutoQuality(70);
-    private static volatile int         cameraMode, cameraCorner = Compositor.BOTTOM_RIGHT, cameraSize = Compositor.MEDIUM;
+    private static volatile int         cameraMode, cameraCorner = Compositor.BOTTOM_RIGHT, cameraSize = Compositor.MEDIUM, cameraTurn = -1;
     private static volatile String      cameraLens = "";
     private static volatile boolean     cameraFront;
     // While a camera is on, the screen and the camera are mixed here before the stream gets them
@@ -308,7 +310,11 @@ public class MiroirService extends Service {
             DisplayMetrics m = new DisplayMetrics();
             d.getRealMetrics(m);
             int w = m.widthPixels, h = m.heightPixels;
-            if (w == lastKnownW && h == lastKnownH) return;
+            if (w == lastKnownW && h == lastKnownH) {
+                // Turned from one side to the other: same size, nothing to rebuild, but the camera turns
+                if (compositor != null) rebuildExecutor.execute(this::turnCamera);
+                return;
+            }
             if (w <= 0 || h <= 0) {
                 ErrorReporter.get().warn(ErrorReporter.Source.DISPLAY_CHANGE,
                     "Invalid display metrics: " + w + "x" + h);
@@ -463,6 +469,7 @@ public class MiroirService extends Service {
         cameraFront  = i.getBooleanExtra(EXTRA_CAMERA_FRONT, false);
         cameraCorner = i.getIntExtra(EXTRA_CAMERA_CORNER, Compositor.BOTTOM_RIGHT);
         cameraSize   = i.getIntExtra(EXTRA_CAMERA_SIZE, Compositor.MEDIUM);
+        cameraTurn   = i.getIntExtra(EXTRA_CAMERA_TURN, -1);
         targetFps.set(i.getIntExtra(EXTRA_FPS, 24));
         maxWidth.set(i.getIntExtra(EXTRA_MAX_WIDTH, 1280));
         maxHeight.set(i.getIntExtra(EXTRA_MAX_HEIGHT, 720));
@@ -544,6 +551,7 @@ public class MiroirService extends Service {
         if (c != null) {
             c.setLayout(cameraMode, cameraCorner, cameraSize);
             c.setFps(targetFps.get());
+            turnCamera();
         }
         if (oldCamera != cameraMode) {
             control.setRights(rightsNow());
@@ -993,13 +1001,22 @@ public class MiroirService extends Service {
     private int cameraW = 1280, cameraH = 720;
 
     /** Tells the compositor how the camera's picture stands, for how the phone is held now. */
+    private int cameraTurnedTo = -1;
+
     private void turnCamera() {
         Compositor c = compositor;
         CameraFeed f = camera;
         if (c == null || f == null) return;
         Display d = displayManager != null ? displayManager.getDisplay(Display.DEFAULT_DISPLAY) : null;
         int degrees = d == null ? 0 : d.getRotation() * 90;
-        c.setCamera(f.rotation(degrees), cameraW, cameraH);
+        int turn = CameraFeed.turn(degrees, cameraTurn);
+        boolean sideways = f.sideways();
+        c.setCamera(turn, sideways ? cameraH : cameraW, sideways ? cameraW : cameraH);
+        if (turn != cameraTurnedTo) {
+            cameraTurnedTo = turn;
+            ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera turned to " + turn + "°"
+                + (cameraTurn < 0 ? " with the phone at " + degrees + "°" : ", fixed"));
+        }
     }
 
     /** Back to the screen going straight into the stream. */
@@ -1058,6 +1075,8 @@ public class MiroirService extends Service {
                 return;
             }
             if (!newSettings && newW == capWidth && newH == capHeight) {
+                // Turned from one side to the other: the stream keeps its size, the camera turns all the same
+                turnCamera();
                 pushSize();
                 return;
             }

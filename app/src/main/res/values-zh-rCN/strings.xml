@@ -424,4 +424,8 @@
     <string name="shortcut_camera">相机</string>
     <string name="shortcut_camera_long">用相机代替屏幕直播</string>
     <string name="not_streaming">未在直播</string>
+    <string name="camera_turn">旋转画面</string>
+    <string name="turn_auto">跟随手机</string>
+    <string name="turn_fixed">始终顺时针旋转 %1$d°</string>
+    <string name="turn_hint">“跟随手机”会在转动手机时保持画面正立。固定角度则保持不变，适合放在支架上的手机。</string>
 </resources>

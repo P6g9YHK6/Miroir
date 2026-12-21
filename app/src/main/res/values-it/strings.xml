@@ -426,4 +426,8 @@
     <string name="shortcut_camera">Fotocamera</string>
     <string name="shortcut_camera_long">Trasmetti la fotocamera al posto dello schermo</string>
     <string name="not_streaming">Nessuno streaming attivo</string>
+    <string name="camera_turn">Ruota l\'immagine</string>
+    <string name="turn_auto">Con il telefono</string>
+    <string name="turn_fixed">Ruotata di %1$d° in senso orario, sempre</string>
+    <string name="turn_hint">«Con il telefono» tiene l\'immagine dritta quando lo giri. Una rotazione fissa resta, per un telefono su un supporto.</string>
 </resources>

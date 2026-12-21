@@ -80,6 +80,13 @@
     <string name="lens_detail" translatable="false">%1$d MP, f/%2$.1f</string>
     <string name="lens_mp" translatable="false">%1$d MP</string>
     <string name="lenses_note">Only the lenses this phone lets apps use. Some phones show one lens per side and switch by themselves.</string>
+    <string name="camera_turn">Turn the picture</string>
+    <string name="turn_auto">With the phone</string>
+    <!-- A turn in degrees, on the buttons that fix the camera picture's turn -->
+    <string name="degrees" translatable="false">%1$d°</string>
+    <!-- Screen reader name of those buttons -->
+    <string name="turn_fixed">Turned %1$d° clockwise, always</string>
+    <string name="turn_hint">With the phone keeps the picture upright as you turn it. A fixed turn stays put, for a phone on a stand or a mount.</string>
     <string name="camera_corner">Corner</string>
     <string name="corner_tl">Top left</string>
     <string name="corner_tr">Top right</string>

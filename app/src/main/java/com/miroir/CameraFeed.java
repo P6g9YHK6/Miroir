@@ -165,14 +165,26 @@ final class CameraFeed {
         out.add(l);
     }
 
-    /** Which way the camera's picture has to turn to stand up on a phone turned by {@code displayDegrees}. */
-    int rotation(int displayDegrees) {
-        int sensor = 0;
+    /**
+     * Whether the lens sits sideways in the phone. Its pictures then come out of the camera already
+     * turned upright, so their width and height swap places.
+     */
+    boolean sideways() {
         try {
             Integer s = manager.getCameraCharacteristics(lens.cameraId).get(CameraCharacteristics.SENSOR_ORIENTATION);
-            if (s != null) sensor = s;
-        } catch (Exception ignored) {}
-        return lens.front ? (sensor + displayDegrees) % 360 : (sensor - displayDegrees + 360) % 360;
+            return s != null && s % 180 != 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * How far clockwise the compositor turns the camera's picture. The camera already hands it over
+     * upright for the phone held upright (the lens's own angle is taken care of there), so following
+     * the phone means turning back what the screen turned. A fixed turn ignores the phone.
+     */
+    static int turn(int displayDegrees, int fixed) {
+        return fixed >= 0 ? fixed % 360 : (360 - displayDegrees) % 360;
     }
 
     /** The output size closest to {@code longEdge} on its long side, in the sensor's shape. */

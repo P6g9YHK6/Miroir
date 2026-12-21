@@ -426,4 +426,8 @@
     <string name="shortcut_camera">Cámara</string>
     <string name="shortcut_camera_long">Transmitir la cámara en lugar de la pantalla</string>
     <string name="not_streaming">No se está transmitiendo</string>
+    <string name="camera_turn">Girar la imagen</string>
+    <string name="turn_auto">Con el teléfono</string>
+    <string name="turn_fixed">Girada %1$d° a la derecha, siempre</string>
+    <string name="turn_hint">«Con el teléfono» mantiene la imagen derecha al girarlo. Un giro fijo no cambia, para un teléfono en un soporte.</string>
 </resources>

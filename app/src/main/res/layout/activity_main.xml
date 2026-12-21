@@ -1019,6 +1019,16 @@
                                     <Button android:id="@+id/btn_lens_front" style="@style/FlatButton.Choice" android:layout_height="wrap_content" android:minHeight="56dp" android:maxLines="2"/>
                                 </LinearLayout>
                                 <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/lens_long_press"/>
+                                <View style="@style/Divider"/>
+                                <TextView style="@style/Label" android:text="@string/camera_turn"/>
+                                <Button android:id="@+id/btn_turn_auto" style="@style/FlatButton.Choice" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="8dp" android:text="@string/turn_auto"/>
+                                <LinearLayout style="@style/Row" android:layout_marginTop="6dp">
+                                    <Button android:id="@+id/btn_turn_0" style="@style/FlatButton.Choice" android:layout_height="48dp" android:layout_marginEnd="6dp"/>
+                                    <Button android:id="@+id/btn_turn_90" style="@style/FlatButton.Choice" android:layout_height="48dp" android:layout_marginEnd="6dp"/>
+                                    <Button android:id="@+id/btn_turn_180" style="@style/FlatButton.Choice" android:layout_height="48dp" android:layout_marginEnd="6dp"/>
+                                    <Button android:id="@+id/btn_turn_270" style="@style/FlatButton.Choice" android:layout_height="48dp"/>
+                                </LinearLayout>
+                                <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/turn_hint"/>
                                 <LinearLayout
                                     android:id="@+id/block_camera_place"
                                     android:layout_width="match_parent"

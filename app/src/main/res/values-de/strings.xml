@@ -425,4 +425,8 @@
     <string name="shortcut_camera">Kamera</string>
     <string name="shortcut_camera_long">Kamera statt des Bildschirms streamen</string>
     <string name="not_streaming">Kein Stream aktiv</string>
+    <string name="camera_turn">Bild drehen</string>
+    <string name="turn_auto">Mit dem Telefon</string>
+    <string name="turn_fixed">Immer %1$d° im Uhrzeigersinn gedreht</string>
+    <string name="turn_hint">„Mit dem Telefon“ hält das Bild aufrecht, wenn du es drehst. Eine feste Drehung bleibt, für ein Telefon auf einem Ständer oder einer Halterung.</string>
 </resources>

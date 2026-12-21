@@ -533,6 +533,21 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     first_jpeg "$TMP/instead.bin" "$TMP/instead.jpg" || fail "no frame with the camera instead of the screen"
     keep "$TMP/instead.jpg" frame-camera-instead.jpg
     pass "camera instead of the screen"
+    # Upright phone, picture left as the camera hands it over: turning it by the lens's angle again
+    # put it on its side
+    adb logcat -d -s ErrorReporter | grep -q 'Camera turned to 0° with the phone at 0°' \
+        || fail "the camera's picture is turned with the phone upright"
+    mark_log
+    action CAMERA_INSTEAD --es turn 90
+    wait_log 'Camera turned to 90°, fixed' || fail "the camera's picture can't be fixed at 90°"
+    rotate 1
+    sleep 3
+    if adb logcat -d -s ErrorReporter | tail -n +$((LOG_MARK + 1)) | grep -q 'with the phone at'; then
+        fail "a fixed turn followed the phone"
+    fi
+    rotate 0
+    action CAMERA_INSTEAD --es turn auto
+    pass "and its turn can be fixed"
     mark_log
     action CAMERA_OFF
     wait_log 'Camera off' || fail "CAMERA_OFF left the camera on"

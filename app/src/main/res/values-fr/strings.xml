@@ -426,4 +426,8 @@
     <string name="shortcut_camera">Caméra</string>
     <string name="shortcut_camera_long">Diffuser la caméra à la place de l\'écran</string>
     <string name="not_streaming">Pas de diffusion en cours</string>
+    <string name="camera_turn">Tourner l\'image</string>
+    <string name="turn_auto">Avec le téléphone</string>
+    <string name="turn_fixed">Tournée de %1$d° dans le sens horaire, toujours</string>
+    <string name="turn_hint">« Avec le téléphone » garde l\'image droite quand vous le tournez. Une rotation fixe ne bouge pas, pour un téléphone sur un pied ou un support.</string>
 </resources>

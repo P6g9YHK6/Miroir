@@ -425,4 +425,8 @@
     <string name="shortcut_camera">Kamera</string>
     <string name="shortcut_camera_long">Ekran yerine kamerayı yayınla</string>
     <string name="not_streaming">Yayın yapılmıyor</string>
+    <string name="camera_turn">Görüntüyü döndür</string>
+    <string name="turn_auto">Telefonla birlikte</string>
+    <string name="turn_fixed">Her zaman saat yönünde %1$d° döndürülmüş</string>
+    <string name="turn_hint">Telefonla birlikte, siz döndürdükçe görüntüyü dik tutar. Sabit dönüş değişmez, bir stant veya tutucudaki telefon için.</string>
 </resources>

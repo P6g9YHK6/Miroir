@@ -159,6 +159,7 @@ final class Compositor {
 
     /** How the camera's picture turns to stand up, and its size as it comes from the camera. */
     void setCamera(int rotation, int w, int h) {
+        if (rotation == cameraRotation && w == cameraW && h == cameraH) return;
         cameraRotation = rotation;
         cameraW = w;
         cameraH = h;

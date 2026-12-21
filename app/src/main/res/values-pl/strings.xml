@@ -427,4 +427,8 @@
     <string name="shortcut_camera">Aparat</string>
     <string name="shortcut_camera_long">Transmituj aparat zamiast ekranu</string>
     <string name="not_streaming">Brak transmisji</string>
+    <string name="camera_turn">Obróć obraz</string>
+    <string name="turn_auto">Razem z telefonem</string>
+    <string name="turn_fixed">Zawsze obrócony o %1$d° w prawo</string>
+    <string name="turn_hint">„Razem z telefonem” utrzymuje obraz prosto, gdy go obracasz. Stały obrót się nie zmienia, dla telefonu na statywie lub uchwycie.</string>
 </resources>
