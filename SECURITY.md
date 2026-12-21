@@ -22,3 +22,5 @@ Things that matter most:
 - The optional wireless debugging setup: its key, which gives shell access to the phone, leaving the app's private storage, or the helper it starts taking orders from anything but Miroir or outliving its connection
 
 Out of scope: the browser warning on the built-in self-signed certificate (expected, see the README), typing that can be read on the network when control is used over plain HTTP (the app and the page both warn about it), and attacks that need root or physical access to an unlocked phone.
+
+🐤
