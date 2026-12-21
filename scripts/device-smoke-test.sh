@@ -427,6 +427,105 @@ sleep 3
 answers "$BASE" || fail "the stream didn't move back to its port"
 pass "HTTPS and the port change during the stream"
 
+# What launcher shortcuts and adb can start
+action() { adb shell am start -W -n "$PKG/$ACT" -a "com.miroir.$1" "${@:2}" >/dev/null; }
+# Waits up to $2 (15) seconds for an app log line matching $1, among those since the mark
+LOG_MARK=
+mark_log() { LOG_MARK=$(adb logcat -d -s ErrorReporter | wc -l); }
+wait_log() {
+    for _ in $(seq 1 "${2:-15}"); do
+        adb logcat -d -s ErrorReporter | tail -n +$((LOG_MARK + 1)) | grep -q "$1" && return 0
+        sleep 1
+    done
+    return 1
+}
+action PAUSE_STREAM
+sleep 1
+[ "$(pause_state)" = true ] || fail "PAUSE_STREAM didn't pause"
+action RESUME_STREAM
+sleep 1
+[ "$(pause_state)" = false ] || fail "RESUME_STREAM didn't resume"
+action TOGGLE_PAUSE
+sleep 1
+[ "$(pause_state)" = true ] || fail "TOGGLE_PAUSE didn't pause"
+action TOGGLE_PAUSE
+sleep 1
+[ "$(pause_state)" = false ] || fail "TOGGLE_PAUSE didn't resume"
+pass "pause and resume from adb"
+
+# Auto quality: a viewer that can't keep up brings the quality down
+mark_log
+action AUTO_QUALITY
+# The app sends its own settings as well: let those land first
+sleep 3
+change --ez EXTRA_AUTO_QUALITY true --ei EXTRA_QUALITY 90 --ei EXTRA_FPS 60 --ei EXTRA_MAX_WIDTH 1920 --ei EXTRA_MAX_HEIGHT 1080
+sleep 2
+curl -s -N --limit-rate 30k -m 30 "$BASE/stream" -o /dev/null &
+SLOW=$!
+( for _ in $(seq 1 25); do adb shell 'input swipe 500 1400 500 500 200; input swipe 500 500 500 1400 200'; done ) >/dev/null 2>&1 &
+MOVING=$!
+wait_log 'Auto quality [0-9]*% (slowest viewer' 30 || fail "a slow viewer didn't bring the quality down"
+kill $SLOW $MOVING 2>/dev/null || true
+wait $SLOW $MOVING 2>/dev/null || true
+pass "auto quality follows a slow viewer ($(adb logcat -d -s ErrorReporter | grep -o 'Auto quality [0-9]*%' | tail -1))"
+action AUTO_QUALITY --ez on false
+change
+
+# The camera, where the emulator has one
+if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera devices: [1-9]'; then
+    adb shell pm grant "$PKG" android.permission.CAMERA
+    mark_log
+    action CAMERA_OVER --es corner top_left --es size large
+    wait_log 'Camera picture in the stream' || fail "CAMERA_OVER didn't put the camera in the stream"
+    sleep 1
+    check_frame frame-camera-over portrait
+    shot 4d-camera-over
+    pass "camera on top of the screen, from adb"
+    mark_log
+    action CAMERA_INSTEAD --es lens back
+    wait_log 'Camera instead of the screen' || fail "CAMERA_INSTEAD didn't take the screen's place"
+    sleep 1
+    curl -s -m 3 "$BASE/stream" -o "$TMP/instead.bin" || true
+    first_jpeg "$TMP/instead.bin" "$TMP/instead.jpg" || fail "no frame with the camera instead of the screen"
+    keep "$TMP/instead.jpg" frame-camera-instead.jpg
+    pass "camera instead of the screen"
+    mark_log
+    action CAMERA_OFF
+    wait_log 'Camera off' || fail "CAMERA_OFF left the camera on"
+    curl -s -m 3 "$BASE/stream" -o "$TMP/after-camera.bin" || true
+    first_jpeg "$TMP/after-camera.bin" - || fail "no frame after the camera went off"
+    pass "and off again"
+else
+    echo "     no camera on this emulator, camera not tested"
+fi
+
+# Seven quick taps on the version bring the mist; Back lets it go
+misted() { adb shell dumpsys activity top | grep -q 'com.miroir.Mist'; }
+adb shell am start -W -n "$PKG/$ACT" >/dev/null
+# The version is at the end of the settings list
+tap_id btn_settings
+sleep 1
+for _ in 1 2 3; do
+    adb shell input swipe 500 1500 500 300 150
+    adb shell input swipe 500 1500 500 300 150
+    read -r vx vy <<<"$(spot_of "$PKG:id/tv_version")"
+    [ -n "$vy" ] || fail "the version isn't on screen"
+    size=$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')
+    read -r px py <<<"$(python3 -c 'import sys; x, y, s = sys.argv[1:]; w, h = map(int, s.split("x")); print(int(float(x) * w), int(float(y) * h))' "$vx" "$vy" "$size")"
+    adb shell "for i in 1 2 3 4 5 6 7; do input tap $px $py; done"
+    sleep 1
+    misted && break
+    # Too slow for a quick tap on this emulator: let the count reset and try again
+    sleep 1
+done
+misted || fail "seven taps on the version brought no mist"
+shot 4e-mist
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+misted && fail "Back didn't let the mist go"
+adb shell dumpsys window | grep mCurrentFocus | grep -q "$PKG" || fail "Back left the app instead of the mist"
+pass "the egg: mist on seven taps, gone on Back"
+
 # The notification's own buttons
 press_in_notification Pause
 sleep 1
