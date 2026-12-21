@@ -5,7 +5,7 @@
 # Miroir
 
 [![CI](https://github.com/P6g9YHK6/Miroir/actions/workflows/build.yml/badge.svg)](https://github.com/P6g9YHK6/Miroir/actions/workflows/build.yml)
-[![F-Droid](https://img.shields.io/f-droid/v/com.miroir)](https://f-droid.org/packages/com.miroir/)
+[![F-Droid](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Ff-droid.org%2Fapi%2Fv1%2Fpackages%2Fcom.miroir&query=%24.packages%5B0%5D.versionName&label=F-Droid&logo=f-droid)](https://f-droid.org/packages/com.miroir/)
 [![GitHub release](https://img.shields.io/github/v/release/P6g9YHK6/Miroir)](https://github.com/P6g9YHK6/Miroir/releases/latest)
 ![Android 6.0+](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white)
 [![License](https://img.shields.io/github/license/P6g9YHK6/Miroir)](LICENSE)
@@ -13,7 +13,7 @@
 *Miroir, miroir, on the wall, stream my screen to one and all.*
 
 <p align="center">
-  <a href="https://f-droid.org/packages/com.miroir/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80" /></a>
+  <a href="https://f-droid.org/packages/com.miroir/"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="80" /></a>
   <a href="https://github.com/P6g9YHK6/Miroir/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80" /></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/P6g9YHK6/Miroir"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80" /></a>
 </p>
