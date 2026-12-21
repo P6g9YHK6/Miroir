@@ -414,7 +414,7 @@
     <string name="camera_denied">Zonder cameratoestemming kan Miroir alleen het scherm delen.</string>
     <string name="no_camera">Deze telefoon heeft geen camera die Miroir kan gebruiken.</string>
     <string name="auto_quality_label">Aanpassen aan de kijkers</string>
-    <string name="auto_quality_hint">Verlaagt de kwaliteit als een kijker of deze telefoon het niet bijhoudt, en verhoogt hem weer. Nooit boven de schuifregelaar.</string>
+    <string name="auto_quality_hint">Verlaagt kwaliteit, formaat of framerate als een kijker of deze telefoon het niet bijhoudt, en verhoogt ze weer. Nooit boven je instellingen. Zet er een vast om hem te houden zoals hij is.</string>
     <string name="highest_quality_label">Hoogste kwaliteit</string>
     <string name="highest_bitrate_label">Hoogste bitrate</string>
     <string name="auto_quality_now">Nu: %1$s</string>
@@ -432,4 +432,16 @@
     <string name="unit_percent_name">Deel van het scherm</string>
     <string name="unit_px_name">Pixels</string>
     <string name="size_follows">Nu %1$s. Volgt het scherm als het draait of openvouwt.</string>
+    <string name="lock_quality_kept">Beeldkwaliteit: blijft zoals ingesteld</string>
+    <string name="lock_quality_free">Beeldkwaliteit: auto mag hem verlagen</string>
+    <string name="lock_size_kept">Formaat: blijft zoals ingesteld</string>
+    <string name="lock_size_free">Formaat: auto mag het verlagen</string>
+    <string name="lock_size_forced" formatted="false">Formaat: blijft zoals ingesteld, want het is in pixels. Kies % om auto het te laten veranderen</string>
+    <string name="lock_fps_kept">Framerate: blijft zoals ingesteld</string>
+    <string name="lock_fps_free">Framerate: auto mag hem verlagen</string>
+    <string name="lock_fps_forced">Framerate: blijft zoals ingesteld, want H.264 kan hem tijdens het uitzenden niet veranderen</string>
+    <string name="auto_all_locked">Alles staat vast: auto heeft niets te veranderen.</string>
+    <string name="auto_now_size">%1$s van het scherm</string>
+    <string name="auto_now_quality">kwaliteit %1$s</string>
+    <string name="auto_now_full">alles zoals ingesteld</string>
 </resources>

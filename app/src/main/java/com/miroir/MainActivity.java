@@ -125,6 +125,9 @@ public class MainActivity extends AppCompatActivity {
     private Button   btnCertImport, btnCertFollow, btnCertRemove;
     private SwitchCompat switchKeepAwake, switchAutoQuality;
     private TextView     tvAutoNow;
+    /** Auto quality's locks: quality, size and frame rate. */
+    private ImageButton  lockQuality, lockSize, lockFps;
+    private int          autoLocks;
     private SwitchCompat switchMdns;
     private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding;
@@ -592,6 +595,9 @@ public class MainActivity extends AppCompatActivity {
         switchKeepAwake    = findViewById(R.id.switch_keep_awake);
         switchAutoQuality  = findViewById(R.id.switch_auto_quality);
         tvAutoNow          = findViewById(R.id.tv_auto_now);
+        lockQuality        = findViewById(R.id.btn_lock_quality);
+        lockSize           = findViewById(R.id.btn_lock_size);
+        lockFps            = findViewById(R.id.btn_lock_fps);
         switchMdns         = findViewById(R.id.switch_mdns);
         btnPresetPres      = findViewById(R.id.btn_preset_presentation);
         btnPresetGaming    = findViewById(R.id.btn_preset_gaming);
@@ -912,18 +918,75 @@ public class MainActivity extends AppCompatActivity {
             autoQuality = checked;
             settings.putBoolean(Settings.KEY_AUTO_QUALITY, checked);
             updateQualityLabel(seekBarQuality.getProgress());
+            refreshLocks();
             applyToStream();
         });
+        autoLocks = settings.getInt(Settings.KEY_AUTO_LOCKS, 0);
+        ImageButton[] locks = {lockQuality, lockSize, lockFps};
+        int[] bits = {AutoQuality.QUALITY, AutoQuality.SIZE, AutoQuality.FPS};
+        for (int i = 0; i < 3; i++) {
+            int bit = bits[i];
+            locks[i].setOnClickListener(v -> {
+                // Locked by another setting: say why rather than do nothing
+                if ((forcedLocks() & bit) != 0) { v.performLongClick(); return; }
+                autoLocks ^= bit;
+                settings.putInt(Settings.KEY_AUTO_LOCKS, autoLocks);
+                refreshLocks();
+                applyToStream();
+            });
+        }
+        refreshLocks();
+    }
+
+    /** What auto quality can't change because of other settings: pixels, or H.264's frame rate. */
+    private int forcedLocks() {
+        return MiroirService.forcedLocks(sizePx, MiroirService.CODEC_H264.equals(videoCodec));
+    }
+
+    /** The locks show while auto quality is on, closed for what it leaves as set. */
+    private void refreshLocks() {
+        if (lockQuality == null) return;
+        int forced = forcedLocks();
+        lock(lockQuality, AutoQuality.QUALITY, forced, R.string.lock_quality_kept, R.string.lock_quality_free, 0);
+        lock(lockSize, AutoQuality.SIZE, forced, R.string.lock_size_kept, R.string.lock_size_free, R.string.lock_size_forced);
+        lock(lockFps, AutoQuality.FPS, forced, R.string.lock_fps_kept, R.string.lock_fps_free, R.string.lock_fps_forced);
+        refreshAutoNow();
+    }
+
+    private void lock(ImageButton b, int bit, int forced, int kept, int free, int why) {
+        boolean isForced = (forced & bit) != 0, locked = isForced || (autoLocks & bit) != 0;
+        b.setVisibility(autoQuality ? View.VISIBLE : View.GONE);
+        b.setImageResource(locked ? R.drawable.ic_lock : R.drawable.ic_lock_open);
+        androidx.core.widget.ImageViewCompat.setImageTintList(b, ColorStateList.valueOf(
+            themeColor(locked && !isForced ? R.attr.appPrimary : R.attr.appTextMuted)));
+        // Dimmed, but still there to say why when touched
+        b.setAlpha(isForced ? .5f : 1f);
+        String text = getString(isForced ? why : locked ? kept : free);
+        b.setContentDescription(text);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(b, text);
+        b.setSelected(locked);
     }
 
     /** While streaming with the quality adjusting by itself, says what it uses right now. */
     private void refreshAutoNow() {
-        int now = isStreaming ? MiroirService.autoQualityNow() : -1;
-        if (now < 0) { tvAutoNow.setVisibility(View.GONE); return; }
-        String value = MiroirService.CODEC_H264.equals(videoCodec)
-            ? getString(R.string.mbps, H264Streamer.bitrateFor(streamSize()[0], streamSize()[1], selectedFps, now) / 1_000_000f)
-            : getString(R.string.percent, now);
-        String text = getString(R.string.auto_quality_now, value);
+        if (tvAutoNow == null) return;
+        String text = null;
+        if (autoQuality && ((autoLocks | forcedLocks()) & 7) == 7) {
+            text = getString(R.string.auto_all_locked);
+        } else if (isStreaming && MiroirService.autoQualityNow() >= 0) {
+            // Only what's under the settings: the rest is as set
+            int quality = MiroirService.autoQualityNow(), percent = MiroirService.autoPercentNow(),
+                fps = MiroirService.autoFpsNow();
+            String parts = null;
+            if (fps >= 0 && fps < selectedFps) parts = getString(R.string.fps_value, fps);
+            if (percent >= 0 && percent < sizePercent) parts = join(parts, getString(R.string.auto_now_size, getString(R.string.percent, percent)));
+            if (quality < seekBarQuality.getProgress()) parts = join(parts, getString(R.string.auto_now_quality,
+                MiroirService.CODEC_H264.equals(videoCodec)
+                    ? getString(R.string.mbps, H264Streamer.bitrateFor(streamSize()[0], streamSize()[1], selectedFps, quality) / 1_000_000f)
+                    : getString(R.string.percent, quality)));
+            text = getString(R.string.auto_quality_now, parts != null ? parts : getString(R.string.auto_now_full));
+        }
+        if (text == null) { tvAutoNow.setVisibility(View.GONE); return; }
         if (!text.contentEquals(tvAutoNow.getText())) tvAutoNow.setText(text);
         tvAutoNow.setVisibility(View.VISIBLE);
     }
@@ -1461,6 +1524,8 @@ public class MainActivity extends AppCompatActivity {
         tvSizeHint.setVisibility(!sizePx || exactSize ? View.VISIBLE : View.GONE);
         setIfChanged(editWidth, String.valueOf(maxWidthPref));
         setIfChanged(editHeight, String.valueOf(maxHeightPref));
+        // Pixels lock the size for auto quality
+        refreshLocks();
     }
 
     private void applyTypedSize() {
@@ -1483,6 +1548,8 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private String join(String a, String b) { return a == null ? b : getString(R.string.summary_pair, a, b); }
+
     private static final String[] VIDEO_CODECS = {MiroirService.CODEC_MJPEG, MiroirService.CODEC_H264};
     private static final String[] AUDIO_CODECS = {MiroirService.CODEC_PCM, MiroirService.CODEC_OPUS};
 
@@ -1492,6 +1559,7 @@ public class MainActivity extends AppCompatActivity {
         bindCodecSpinner(spinnerVideoCodec, R.array.video_codec_labels, VIDEO_CODECS, videoCodec, picked -> {
             videoCodec = picked;
             settings.putString(Settings.KEY_VIDEO_CODEC, picked);
+            refreshLocks();
             applyToStream();
         });
         bindCodecSpinner(spinnerAudioCodec, R.array.audio_codec_labels, AUDIO_CODECS, audioCodec, picked -> {
@@ -1962,6 +2030,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_PORT, selectedPort);
         svc.putExtra(MiroirService.EXTRA_QUALITY, seekBarQuality.getProgress());
         svc.putExtra(MiroirService.EXTRA_AUTO_QUALITY, autoQuality);
+        svc.putExtra(MiroirService.EXTRA_AUTO_LOCKS, autoLocks);
         if (cameraPage != null) cameraPage.putExtras(svc);
         svc.putExtra(MiroirService.EXTRA_FPS, selectedFps);
         svc.putExtra(MiroirService.EXTRA_AUDIO, audioEnabled);

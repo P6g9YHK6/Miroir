@@ -414,7 +414,7 @@
     <string name="camera_denied">Ohne Kameraberechtigung kann Miroir nur den Bildschirm teilen.</string>
     <string name="no_camera">Dieses Telefon hat keine Kamera, die Miroir nutzen kann.</string>
     <string name="auto_quality_label">An die Zuschauer anpassen</string>
-    <string name="auto_quality_hint">Senkt die Qualität, wenn ein Zuschauer oder dieses Telefon nicht mitkommt, und hebt sie wieder an. Nie über den Regler.</string>
+    <string name="auto_quality_hint">Senkt Qualität, Größe oder Bildrate, wenn ein Zuschauer oder dieses Telefon nicht mitkommt, und hebt sie wieder an. Nie über deinen Einstellungen. Sperre einen Wert, damit er bleibt.</string>
     <string name="highest_quality_label">Höchste Qualität</string>
     <string name="highest_bitrate_label">Höchste Bitrate</string>
     <string name="auto_quality_now">Gerade: %1$s</string>
@@ -432,4 +432,16 @@
     <string name="unit_percent_name">Anteil am Bildschirm</string>
     <string name="unit_px_name">Pixel</string>
     <string name="size_follows">Jetzt %1$s. Folgt dem Bildschirm beim Drehen und Aufklappen.</string>
+    <string name="lock_quality_kept">Bildqualität: bleibt wie eingestellt</string>
+    <string name="lock_quality_free">Bildqualität: Auto darf sie senken</string>
+    <string name="lock_size_kept">Größe: bleibt wie eingestellt</string>
+    <string name="lock_size_free">Größe: Auto darf sie senken</string>
+    <string name="lock_size_forced" formatted="false">Größe: bleibt wie eingestellt, da sie in Pixeln ist. % wählen, damit Auto sie ändern darf</string>
+    <string name="lock_fps_kept">Bildrate: bleibt wie eingestellt</string>
+    <string name="lock_fps_free">Bildrate: Auto darf sie senken</string>
+    <string name="lock_fps_forced">Bildrate: bleibt wie eingestellt, da H.264 sie während der Übertragung nicht ändern kann</string>
+    <string name="auto_all_locked">Alles ist gesperrt: Auto hat nichts zu ändern.</string>
+    <string name="auto_now_size">%1$s des Bildschirms</string>
+    <string name="auto_now_quality">Qualität %1$s</string>
+    <string name="auto_now_full">alles wie eingestellt</string>
 </resources>

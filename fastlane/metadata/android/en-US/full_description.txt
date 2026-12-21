@@ -9,7 +9,7 @@ FEATURES
 • Presets: Presentation, Gaming, Dashboard and Save data, also as launcher shortcuts
 • A camera too: instead of the screen, or as a small picture in a corner, from any lens the phone offers; it stays upright as the phone turns, or keeps a fixed turn on a stand or a mount
 • An IP camera from an old phone: watch a room like CCTV, or your 3D printer from OctoPrint, Mainsail or Fluidd
-• Optional auto quality: steps down when a viewer can't keep up, and back up when they can
+• Optional auto quality: lowers quality, size or frame rate when a viewer or the phone can't keep up, and brings them back when they can; lock any of them to keep it as set
 • Quick Settings tile to start and stop
 • Start, stop, pause, show the QR code, switch the camera or pick a preset from launcher shortcuts or ADB
 • Pause from the app or the notification: viewers see a "Paused" card, never your screen

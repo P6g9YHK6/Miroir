@@ -51,6 +51,13 @@ public class MiroirServiceStreamingTest {
     }
 
     @Test
+    public void pixelsHoldTheSizeAndH264TheFrameRate() {
+        assertEquals(0, MiroirService.forcedLocks(false, false));
+        assertEquals(AutoQuality.SIZE, MiroirService.forcedLocks(true, false));
+        assertEquals(AutoQuality.FPS, MiroirService.forcedLocks(false, true));
+    }
+
+    @Test
     public void aShareOfTheScreenKeepsItsShapeAndFollowsIt() {
         assertArrayEquals(new int[]{1080, 2364}, MiroirService.scaled(1080, 2364, 100));
         assertArrayEquals(new int[]{2364, 1080}, MiroirService.scaled(2364, 1080, 100));

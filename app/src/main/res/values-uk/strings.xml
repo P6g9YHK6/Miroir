@@ -416,7 +416,7 @@
     <string name="camera_denied">Без дозволу на камеру Miroir може показувати лише екран.</string>
     <string name="no_camera">На цьому телефоні немає камери, яку може використати Miroir.</string>
     <string name="auto_quality_label">Підлаштовуватися під глядачів</string>
-    <string name="auto_quality_hint">Знижує якість, коли глядач або цей телефон не встигає, і знову підвищує. Ніколи вище за повзунок.</string>
+    <string name="auto_quality_hint">Знижує якість, розмір або частоту кадрів, коли глядач чи цей телефон не встигає, і потім повертає їх. Ніколи вище за ваші налаштування. Закріпіть будь-яке значення, щоб воно не змінювалося.</string>
     <string name="highest_quality_label">Найвища якість</string>
     <string name="highest_bitrate_label">Найбільший бітрейт</string>
     <string name="auto_quality_now">Зараз: %1$s</string>
@@ -434,4 +434,16 @@
     <string name="unit_percent_name">Частка екрана</string>
     <string name="unit_px_name">Пікселі</string>
     <string name="size_follows">Зараз %1$s. Іде за екраном, коли він повертається чи розкладається.</string>
+    <string name="lock_quality_kept">Якість: як задано</string>
+    <string name="lock_quality_free">Якість: авто може її знижувати</string>
+    <string name="lock_size_kept">Розмір: як задано</string>
+    <string name="lock_size_free">Розмір: авто може його знижувати</string>
+    <string name="lock_size_forced" formatted="false">Розмір: як задано, бо він у пікселях. Виберіть %, щоб авто могло його змінювати</string>
+    <string name="lock_fps_kept">Частота кадрів: як задано</string>
+    <string name="lock_fps_free">Частота кадрів: авто може її знижувати</string>
+    <string name="lock_fps_forced">Частота кадрів: як задано, бо H.264 не може змінювати її під час трансляції</string>
+    <string name="auto_all_locked">Усе закріплено: авто нічого змінювати.</string>
+    <string name="auto_now_size">%1$s екрана</string>
+    <string name="auto_now_quality">якість %1$s</string>
+    <string name="auto_now_full">усе як задано</string>
 </resources>

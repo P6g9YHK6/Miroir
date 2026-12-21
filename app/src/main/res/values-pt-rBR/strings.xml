@@ -415,7 +415,7 @@
     <string name="camera_denied">Sem a permissão da câmera, o Miroir só pode compartilhar a tela.</string>
     <string name="no_camera">Este celular não tem nenhuma câmera que o Miroir possa usar.</string>
     <string name="auto_quality_label">Adaptar a quem assiste</string>
-    <string name="auto_quality_hint">Baixa a qualidade quando alguém assistindo ou este celular não acompanha, e depois sobe de novo. Nunca acima do controle.</string>
+    <string name="auto_quality_hint">Baixa a qualidade, o tamanho ou os quadros por segundo quando um espectador ou este celular não acompanha, e depois sobe de novo. Nunca acima dos seus ajustes. Trave qualquer um para mantê-lo como está.</string>
     <string name="highest_quality_label">Qualidade máxima</string>
     <string name="highest_bitrate_label">Taxa de bits máxima</string>
     <string name="auto_quality_now">Agora: %1$s</string>
@@ -433,4 +433,16 @@
     <string name="unit_percent_name">Parte da tela</string>
     <string name="unit_px_name">Pixels</string>
     <string name="size_follows">Agora %1$s. Acompanha a tela quando ela gira ou abre.</string>
+    <string name="lock_quality_kept">Qualidade da imagem: fica como está</string>
+    <string name="lock_quality_free">Qualidade da imagem: o automático pode baixá-la</string>
+    <string name="lock_size_kept">Tamanho: fica como está</string>
+    <string name="lock_size_free">Tamanho: o automático pode baixá-lo</string>
+    <string name="lock_size_forced" formatted="false">Tamanho: fica como está, porque está em pixels. Escolha % para o automático poder mudá-lo</string>
+    <string name="lock_fps_kept">Quadros por segundo: ficam como estão</string>
+    <string name="lock_fps_free">Quadros por segundo: o automático pode baixá-los</string>
+    <string name="lock_fps_forced">Quadros por segundo: ficam como estão, porque o H.264 não pode mudá-los durante a transmissão</string>
+    <string name="auto_all_locked">Tudo travado: o automático não tem nada para mudar.</string>
+    <string name="auto_now_size">%1$s da tela</string>
+    <string name="auto_now_quality">qualidade %1$s</string>
+    <string name="auto_now_full">tudo como está</string>
 </resources>

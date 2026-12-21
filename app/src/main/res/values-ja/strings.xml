@@ -413,7 +413,7 @@
     <string name="camera_denied">カメラの権限がないと、Miroir は画面しか共有できません。</string>
     <string name="no_camera">このスマートフォンには Miroir が使えるカメラがありません。</string>
     <string name="auto_quality_label">視聴者に合わせる</string>
-    <string name="auto_quality_hint">視聴者かこのスマートフォンが追いつかないときに画質を下げ、また上げます。スライダーより上にはなりません。</string>
+    <string name="auto_quality_hint">視聴者やこのスマートフォンが追いつかないとき、画質・サイズ・フレームレートを下げ、また戻します。設定を超えることはありません。固定したい値はロックできます。</string>
     <string name="highest_quality_label">最高画質</string>
     <string name="highest_bitrate_label">最大ビットレート</string>
     <string name="auto_quality_now">現在: %1$s</string>
@@ -431,4 +431,16 @@
     <string name="unit_percent_name">画面に対する割合</string>
     <string name="unit_px_name">ピクセル</string>
     <string name="size_follows">現在 %1$s。画面の回転や展開に合わせて変わります。</string>
+    <string name="lock_quality_kept">画質：設定のまま</string>
+    <string name="lock_quality_free">画質：自動で下げることがあります</string>
+    <string name="lock_size_kept">サイズ：設定のまま</string>
+    <string name="lock_size_free">サイズ：自動で下げることがあります</string>
+    <string name="lock_size_forced" formatted="false">サイズ：ピクセル指定のため設定のまま。% を選ぶと自動で変えられます</string>
+    <string name="lock_fps_kept">フレームレート：設定のまま</string>
+    <string name="lock_fps_free">フレームレート：自動で下げることがあります</string>
+    <string name="lock_fps_forced">フレームレート：H.264 は配信中に変えられないため設定のまま</string>
+    <string name="auto_all_locked">すべて固定されています：自動で変えるものがありません。</string>
+    <string name="auto_now_size">画面の %1$s</string>
+    <string name="auto_now_quality">画質 %1$s</string>
+    <string name="auto_now_full">すべて設定どおり</string>
 </resources>

@@ -9,7 +9,7 @@ RECURSOS
 • Perfis: Apresentação, Jogos, Painel e Economia, também como atalhos
 • Uma câmera também: no lugar da tela ou como imagem pequena num canto, com qualquer lente do celular; ela fica em pé quando o celular gira, ou mantém um giro fixo num suporte
 • Uma câmera IP com um celular antigo: vigie um cômodo como um CFTV, ou sua impressora 3D pelo OctoPrint, Mainsail ou Fluidd
-• Qualidade automática opcional: baixa quando alguém não acompanha e sobe de novo
+• Qualidade automática opcional: baixa a qualidade, o tamanho ou os quadros por segundo quando alguém ou o celular não acompanha, e sobe de novo; dá para travar qualquer um
 • Bloco de configurações rápidas para começar e parar
 • Começar, parar, pausar, mostrar o código QR, trocar a câmera ou escolher uma predefinição pelos atalhos do launcher ou por ADB
 • Pausa pelo app ou pela notificação: quem assiste vê um aviso de pausa, nunca a sua tela

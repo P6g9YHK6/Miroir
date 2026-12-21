@@ -416,7 +416,7 @@
     <string name="camera_denied">Без разрешения на камеру Miroir может показывать только экран.</string>
     <string name="no_camera">На этом телефоне нет камеры, которую может использовать Miroir.</string>
     <string name="auto_quality_label">Подстраиваться под зрителей</string>
-    <string name="auto_quality_hint">Снижает качество, когда зритель или этот телефон не успевает, и снова повышает. Никогда выше ползунка.</string>
+    <string name="auto_quality_hint">Снижает качество, размер или частоту кадров, когда зритель или этот телефон не успевает, и потом поднимает их обратно. Никогда выше ваших настроек. Закрепите любое значение, чтобы оно не менялось.</string>
     <string name="highest_quality_label">Наивысшее качество</string>
     <string name="highest_bitrate_label">Наибольший битрейт</string>
     <string name="auto_quality_now">Сейчас: %1$s</string>
@@ -434,4 +434,16 @@
     <string name="unit_percent_name">Доля экрана</string>
     <string name="unit_px_name">Пиксели</string>
     <string name="size_follows">Сейчас %1$s. Следует за экраном при повороте и раскрытии.</string>
+    <string name="lock_quality_kept">Качество: как задано</string>
+    <string name="lock_quality_free">Качество: авто может его снижать</string>
+    <string name="lock_size_kept">Размер: как задан</string>
+    <string name="lock_size_free">Размер: авто может его снижать</string>
+    <string name="lock_size_forced" formatted="false">Размер: как задан, потому что он в пикселях. Выберите %, чтобы авто могло его менять</string>
+    <string name="lock_fps_kept">Частота кадров: как задана</string>
+    <string name="lock_fps_free">Частота кадров: авто может её снижать</string>
+    <string name="lock_fps_forced">Частота кадров: как задана, потому что H.264 не может менять её во время трансляции</string>
+    <string name="auto_all_locked">Всё закреплено: авто нечего менять.</string>
+    <string name="auto_now_size">%1$s экрана</string>
+    <string name="auto_now_quality">качество %1$s</string>
+    <string name="auto_now_full">всё как задано</string>
 </resources>

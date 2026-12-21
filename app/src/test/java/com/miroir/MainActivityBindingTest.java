@@ -10,6 +10,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -125,6 +126,50 @@ public class MainActivityBindingTest {
             active.set(null, false);
             controller.pause().stop().destroy();
         }
+    }
+
+    /** Auto quality's locks show with it, save, and say why when another setting holds them. */
+    @Test
+    public void autoQualityLocksKeepValuesAndExplainTheForcedOnes() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = controller.get();
+        Settings saved = new Settings(a);
+        android.view.View quality = a.findViewById(R.id.btn_lock_quality), size = a.findViewById(R.id.btn_lock_size),
+            fps = a.findViewById(R.id.btn_lock_fps);
+        assertEquals("hidden while auto is off", android.view.View.GONE, fps.getVisibility());
+
+        a.findViewById(R.id.switch_auto_quality).performClick();
+        for (android.view.View lock : new android.view.View[]{quality, size, fps})
+            assertEquals(android.view.View.VISIBLE, lock.getVisibility());
+        assertEquals(a.getString(R.string.lock_fps_free), fps.getContentDescription().toString());
+
+        fps.performClick();
+        assertEquals(AutoQuality.FPS, saved.getInt(Settings.KEY_AUTO_LOCKS, 0));
+        assertTrue(fps.isSelected());
+        assertEquals(a.getString(R.string.lock_fps_kept), fps.getContentDescription().toString());
+        assertEquals(a.getString(R.string.lock_fps_kept), fps.getTooltipText().toString());
+
+        // Pixels hold the size: locked whatever its own setting, and touching it only explains
+        a.findViewById(R.id.btn_unit_px).performClick();
+        assertTrue(size.isSelected());
+        assertEquals(a.getString(R.string.lock_size_forced), size.getTooltipText().toString());
+        assertEquals(a.getString(R.string.lock_size_forced), size.getContentDescription().toString());
+        size.performClick();
+        assertEquals("a held lock doesn't change its setting", AutoQuality.FPS, saved.getInt(Settings.KEY_AUTO_LOCKS, 0));
+        a.findViewById(R.id.btn_unit_percent).performClick();
+        assertFalse(size.isSelected());
+
+        quality.performClick();
+        size.performClick();
+        assertEquals(AutoQuality.QUALITY | AutoQuality.SIZE | AutoQuality.FPS, saved.getInt(Settings.KEY_AUTO_LOCKS, 0));
+        android.widget.TextView now = a.findViewById(R.id.tv_auto_now);
+        assertEquals(a.getString(R.string.auto_all_locked), now.getText().toString());
+        assertEquals(android.view.View.VISIBLE, now.getVisibility());
+
+        a.findViewById(R.id.switch_auto_quality).performClick();
+        assertEquals(android.view.View.GONE, fps.getVisibility());
+        assertEquals(android.view.View.GONE, now.getVisibility());
+        controller.pause().stop().destroy();
     }
 
     /** The usual sizes and frame rates are one tap away, and any other can be typed. */

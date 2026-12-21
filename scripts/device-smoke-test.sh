@@ -492,24 +492,39 @@ sleep 1
 [ "$(pause_state)" = false ] || fail "TOGGLE_PAUSE didn't resume"
 pass "pause and resume from adb"
 
-# Auto quality: a viewer that can't keep up brings the quality down. The settings list is long enough
-# to scroll on any screen, which gives the stream new pictures to send
+# Auto quality: a viewer that can't keep up brings the quality down, then the size (or, with the
+# phone too busy, the frame rate then the size). The settings list is long enough to scroll on any
+# screen, which gives the stream new pictures to send
 mark_log
 action AUTO_QUALITY
 tap_id btn_settings
 # The app sends its own settings as well: let those land first
 sleep 3
-change --ez EXTRA_SIZE_PX true --ez EXTRA_AUTO_QUALITY true --ei EXTRA_QUALITY 90 --ei EXTRA_FPS 60 --ei EXTRA_MAX_WIDTH 1920 --ei EXTRA_MAX_HEIGHT 1080
+AUTO="--ez EXTRA_AUTO_QUALITY true --ei EXTRA_QUALITY 40 --ei EXTRA_FPS 60"
+change $AUTO
 sleep 2
-curl -s -N --limit-rate 30k -m 30 "$BASE/stream" -o /dev/null &
+curl -s -N --limit-rate 30k -m 75 "$BASE/stream" -o /dev/null &
 SLOW=$!
-( for _ in $(seq 1 25); do scroll_around; done ) >/dev/null 2>&1 &
+( for _ in $(seq 1 60); do scroll_around; done ) >/dev/null 2>&1 &
 MOVING=$!
-wait_log 'Auto quality [0-9]*% (slowest viewer' 30 || fail "a slow viewer didn't bring the quality down"
+wait_log 'Auto quality [0-9]*%, size [0-9]*%, [0-9]* fps (slowest viewer' 30 || fail "a slow viewer didn't bring the quality down"
+pass "auto quality follows a slow viewer ($(adb logcat -d -s ErrorReporter | grep -o 'Auto quality [0-9]*%' | tail -1))"
+wait_log 'size 75%' 60 || fail "a viewer still behind at the lowest quality didn't bring the size down"
+three_q=$(( (phys_w * 75 + 50) / 100 / 2 * 2 ))
+wait_event "\"w\":$three_q," || fail "the stream didn't get smaller with the size auto quality picked"
+pass "and then the size (${three_q} wide at 75%)"
+# Locked, the size goes back to the setting and stays there
+change $AUTO --ei EXTRA_AUTO_LOCKS 2
+wait_event "\"w\":$phys_w,\"h\":$phys_h" || fail "a locked size didn't go back to the setting"
+mark_log
+sleep 10
+if adb logcat -d -s ErrorReporter | tail -n +$((LOG_MARK + 1)) | grep -q 'size [1-9][0-9]\?%,'; then
+    fail "a locked size still moved: $(adb logcat -d -s ErrorReporter | grep -o 'size [0-9]*%' | tail -1)"
+fi
 kill $SLOW $MOVING 2>/dev/null || true
 wait $SLOW $MOVING 2>/dev/null || true
 adb shell input keyevent KEYCODE_BACK
-pass "auto quality follows a slow viewer ($(adb logcat -d -s ErrorReporter | grep -o 'Auto quality [0-9]*%' | tail -1))"
+pass "a locked size stays as set"
 action AUTO_QUALITY --ez on false
 change
 

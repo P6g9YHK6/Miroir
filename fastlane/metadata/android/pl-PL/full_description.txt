@@ -9,7 +9,7 @@ FUNKCJE
 • Profile: Prezentacja, Gry, Pulpit i Oszczędny, także jako skróty
 • Także aparat: zamiast ekranu albo jako mały obraz w rogu, z dowolnym obiektywem telefonu; obraz zostaje prosto, gdy telefon się obraca, albo ma stały obrót na statywie lub uchwycie
 • Kamera IP ze starego telefonu: podgląd pokoju jak monitoring CCTV albo drukarki 3D w OctoPrint, Mainsail lub Fluidd
-• Automatyczna jakość (opcjonalnie): spada, gdy widz nie nadąża, i znów rośnie
+• Automatyczna jakość (opcjonalnie): obniża jakość, rozmiar lub liczbę klatek, gdy widz albo telefon nie nadąża, i znów je podnosi; każdą wartość można zablokować
 • Kafelek szybkich ustawień do włączania i wyłączania
 • Włączanie, wyłączanie, pauza, kod QR, zmiana kamery lub wybór ustawienia ze skrótów launchera albo przez ADB
 • Pauza z aplikacji lub powiadomienia: widzowie widzą planszę pauzy, nigdy twój ekran

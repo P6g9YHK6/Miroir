@@ -413,7 +413,7 @@
     <string name="camera_denied">没有相机权限时，Miroir 只能共享屏幕。</string>
     <string name="no_camera">此手机没有 Miroir 可以使用的相机。</string>
     <string name="auto_quality_label">根据观看者调整</string>
-    <string name="auto_quality_hint">当观看者或此手机跟不上时降低画质，之后再提高。不会高于滑块。</string>
+    <string name="auto_quality_hint">当观看者或这部手机跟不上时，降低画质、尺寸或帧率，之后再恢复。绝不超过你的设定。可锁定任一项让它保持不变。</string>
     <string name="highest_quality_label">最高画质</string>
     <string name="highest_bitrate_label">最高码率</string>
     <string name="auto_quality_now">当前：%1$s</string>
@@ -431,4 +431,16 @@
     <string name="unit_percent_name">占屏幕的比例</string>
     <string name="unit_px_name">像素</string>
     <string name="size_follows">当前 %1$s。随屏幕旋转或展开而变化。</string>
+    <string name="lock_quality_kept">画质：保持设定</string>
+    <string name="lock_quality_free">画质：自动调节可能会降低它</string>
+    <string name="lock_size_kept">尺寸：保持设定</string>
+    <string name="lock_size_free">尺寸：自动调节可能会降低它</string>
+    <string name="lock_size_forced" formatted="false">尺寸：以像素设定，因此保持不变。选择 % 可让自动调节更改它</string>
+    <string name="lock_fps_kept">帧率：保持设定</string>
+    <string name="lock_fps_free">帧率：自动调节可能会降低它</string>
+    <string name="lock_fps_forced">帧率：H.264 无法在直播中更改，因此保持设定</string>
+    <string name="auto_all_locked">全部已锁定：自动调节没有可更改的内容。</string>
+    <string name="auto_now_size">屏幕的 %1$s</string>
+    <string name="auto_now_quality">画质 %1$s</string>
+    <string name="auto_now_full">全部按设定</string>
 </resources>

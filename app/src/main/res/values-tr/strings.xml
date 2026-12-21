@@ -414,7 +414,7 @@
     <string name="camera_denied">Kamera izni olmadan Miroir yalnızca ekranı paylaşabilir.</string>
     <string name="no_camera">Bu telefonda Miroir\'ın kullanabileceği bir kamera yok.</string>
     <string name="auto_quality_label">İzleyenlere uyum sağla</string>
-    <string name="auto_quality_hint">Bir izleyen ya da bu telefon yetişemediğinde kaliteyi düşürür, sonra yeniden yükseltir. Asla kaydırıcının üstüne çıkmaz.</string>
+    <string name="auto_quality_hint">Bir izleyici veya bu telefon yetişemediğinde kaliteyi, boyutu veya kare hızını düşürür, sonra yeniden yükseltir. Ayarlarının üstüne asla çıkmaz. Olduğu gibi kalması için istediğini kilitle.</string>
     <string name="highest_quality_label">En yüksek kalite</string>
     <string name="highest_bitrate_label">En yüksek bit hızı</string>
     <string name="auto_quality_now">Şu an: %1$s</string>
@@ -432,4 +432,16 @@
     <string name="unit_percent_name">Ekranın oranı</string>
     <string name="unit_px_name">Piksel</string>
     <string name="size_follows">Şu an %1$s. Ekran dönünce veya açılınca ona uyar.</string>
+    <string name="lock_quality_kept">Görüntü kalitesi: ayarlandığı gibi kalır</string>
+    <string name="lock_quality_free">Görüntü kalitesi: otomatik düşürebilir</string>
+    <string name="lock_size_kept">Boyut: ayarlandığı gibi kalır</string>
+    <string name="lock_size_free">Boyut: otomatik düşürebilir</string>
+    <string name="lock_size_forced" formatted="false">Boyut: piksel olarak verildiği için ayarlandığı gibi kalır. Otomatiğin değiştirmesi için % seç</string>
+    <string name="lock_fps_kept">Kare hızı: ayarlandığı gibi kalır</string>
+    <string name="lock_fps_free">Kare hızı: otomatik düşürebilir</string>
+    <string name="lock_fps_forced">Kare hızı: H.264 yayın sırasında değiştiremediği için ayarlandığı gibi kalır</string>
+    <string name="auto_all_locked">Her şey kilitli: otomatiğin değiştireceği bir şey yok.</string>
+    <string name="auto_now_size">ekranın %1$s kadarı</string>
+    <string name="auto_now_quality">kalite %1$s</string>
+    <string name="auto_now_full">her şey ayarlandığı gibi</string>
 </resources>

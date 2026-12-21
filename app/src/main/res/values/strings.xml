@@ -159,7 +159,7 @@
     <string name="video_codec_hint_h264">Much lighter on Wi-Fi. Needs a recent browser; /stream is off in this mode</string>
     <string name="bitrate_label">Bitrate</string>
     <string name="auto_quality_label">Adjust to the viewers</string>
-    <string name="auto_quality_hint">Lowers the quality when a viewer or this phone can\'t keep up, and raises it again. Never above the slider.</string>
+    <string name="auto_quality_hint">Lowers the quality, size or frame rate when a viewer or this phone can\'t keep up, and raises them again. Never above your settings. Lock any of them to keep it as set.</string>
     <string name="highest_quality_label">Highest quality</string>
     <string name="highest_bitrate_label">Highest bitrate</string>
     <!-- While streaming, with the quality adjusting by itself: the quality or bitrate it uses right now -->
@@ -469,4 +469,16 @@
     <string name="permissions">Permissions</string>
     <string name="perm_accessibility_hint">Touch, typing and the phone\'s buttons</string>
     <string name="perm_wireless_hint">Adds copy, shortcuts, rotate and screen off</string>
+    <string name="lock_quality_kept">Image quality: kept as set</string>
+    <string name="lock_quality_free">Image quality: auto may lower it</string>
+    <string name="lock_size_kept">Size: kept as set</string>
+    <string name="lock_size_free">Size: auto may lower it</string>
+    <string name="lock_size_forced" formatted="false">Size: kept as set, as it\'s in pixels. Pick % to let auto change it</string>
+    <string name="lock_fps_kept">Frame rate: kept as set</string>
+    <string name="lock_fps_free">Frame rate: auto may lower it</string>
+    <string name="lock_fps_forced">Frame rate: kept as set, as H.264 can\'t change it while streaming</string>
+    <string name="auto_all_locked">Everything is locked: auto has nothing to change.</string>
+    <string name="auto_now_size">%1$s of the screen</string>
+    <string name="auto_now_quality">quality %1$s</string>
+    <string name="auto_now_full">everything as set</string>
 </resources>

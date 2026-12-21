@@ -9,7 +9,7 @@ FUNCTIES
 • Profielen: Presentatie, Gamen, Dashboard en Zuinig, ook als snelkoppelingen
 • Ook een camera: in plaats van het scherm of als klein beeld in een hoek, met elke lens van de telefoon; het blijft rechtop als de telefoon draait, of houdt een vaste draai op een standaard of houder
 • Een IP-camera van een oude telefoon: houd een kamer in de gaten zoals met CCTV, of je 3D-printer vanuit OctoPrint, Mainsail of Fluidd
-• Automatische kwaliteit (optioneel): gaat omlaag als een kijker het niet bijhoudt, en weer omhoog
+• Automatische kwaliteit (optioneel): verlaagt kwaliteit, formaat of framerate als een kijker of de telefoon het niet bijhoudt, en verhoogt ze weer; elk ervan kun je vastzetten
 • Tegel in Snelle instellingen om te starten en te stoppen
 • Starten, stoppen, pauzeren, de QR-code tonen, de camera wisselen of een voorinstelling kiezen via snelkoppelingen in de launcher of ADB
 • Pauzeren vanuit de app of de melding: kijkers zien een pauzescherm, nooit jouw scherm

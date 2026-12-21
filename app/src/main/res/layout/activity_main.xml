@@ -583,6 +583,8 @@
                                         android:inputType="number"
                                         android:maxLength="4"
                                         tools:ignore="LabelFor"/>
+                                    <ImageButton android:id="@+id/btn_lock_size" style="@style/IconButton" android:layout_marginStart="4dp"
+                                        android:src="@drawable/ic_lock_open" android:visibility="gone"/>
                                 </LinearLayout>
                                 <!-- A share of the screen, which follows it as it turns or unfolds, or pixels -->
                                 <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
@@ -632,6 +634,8 @@
                                         android:text="@string/viewer_fps_unit"
                                         android:textColor="?attr/appTextMuted"
                                         android:textSize="14sp"/>
+                                    <ImageButton android:id="@+id/btn_lock_fps" style="@style/IconButton" android:layout_marginStart="4dp"
+                                        android:src="@drawable/ic_lock_open" android:visibility="gone"/>
                                 </LinearLayout>
                                 <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
                                     <Button android:id="@+id/btn_fps_5" style="@style/FlatButton.Choice" android:layout_height="48dp" android:layout_marginEnd="6dp" android:text="@string/fps_5"/>
@@ -673,6 +677,8 @@
                                         android:textSize="15sp"
                                         android:textStyle="bold"
                                         tools:text="70%"/>
+                                    <ImageButton android:id="@+id/btn_lock_quality" style="@style/IconButton" android:layout_marginStart="4dp"
+                                        android:src="@drawable/ic_lock_open" android:visibility="gone"/>
                                 </LinearLayout>
                                 <SeekBar
                                     android:id="@+id/seekbar_quality"

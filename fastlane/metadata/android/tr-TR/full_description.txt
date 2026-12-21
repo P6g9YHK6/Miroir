@@ -9,7 +9,7 @@ Android ekranını yerel Wi-Fi ağındaki her tarayıcıya yayınla. Hesap yok, 
 • Profiller: Sunum, Oyun, Pano ve Tasarruf, kısayol olarak da
 • Kamera da: ekranın yerine veya köşede küçük bir görüntü olarak, telefonun her lensiyle; telefon dönünce dik kalır ya da bir stant veya tutucu için sabit bir dönüşte durur
 • Eski bir telefondan IP kamera: bir odayı güvenlik kamerası gibi izleyin ya da 3D yazıcınızı OctoPrint, Mainsail veya Fluidd'den
-• İsteğe bağlı otomatik kalite: izleyen yetişemeyince düşer, sonra yeniden yükselir
+• İsteğe bağlı otomatik kalite: izleyen veya telefon yetişemeyince kaliteyi, boyutu veya kare hızını düşürür, sonra yeniden yükseltir; istediğin kilitlenebilir
 • Başlatıp durdurmak için Hızlı Ayarlar kutucuğu
 • Başlatma, durdurma, duraklatma, QR kodu gösterme, kamerayı değiştirme veya ön ayar seçme, başlatıcı kısayollarından ya da ADB ile
 • Uygulamadan ya da bildirimden duraklat: izleyenler ekranını değil, bir duraklatma kartını görür

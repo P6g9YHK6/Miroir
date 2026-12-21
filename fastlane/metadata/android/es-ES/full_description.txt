@@ -9,7 +9,7 @@ FUNCIONES
 • Perfiles: Presentación, Juegos, Panel y Ahorro, también como accesos directos
 • También una cámara: en lugar de la pantalla o como imagen pequeña en una esquina, con cualquier lente del teléfono; se mantiene derecha al girar el teléfono, o con un giro fijo en un soporte
 • Una cámara IP con un teléfono viejo: vigila una habitación como un CCTV, o tu impresora 3D desde OctoPrint, Mainsail o Fluidd
-• Calidad automática opcional: baja cuando alguien no da abasto y vuelve a subir
+• Calidad automática opcional: baja la calidad, el tamaño o los fotogramas cuando alguien o el teléfono no da abasto, y los vuelve a subir; puedes bloquear cualquiera
 • Icono de ajustes rápidos para empezar y detener
 • Empezar, detener, pausar, mostrar el código QR, cambiar la cámara o elegir un ajuste predefinido desde accesos directos del lanzador o ADB
 • Pausa desde la app o la notificación: quien mira ve un aviso de pausa, nunca tu pantalla

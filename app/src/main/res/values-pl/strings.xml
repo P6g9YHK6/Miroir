@@ -416,7 +416,7 @@
     <string name="camera_denied">Bez uprawnienia do aparatu Miroir może udostępnić tylko ekran.</string>
     <string name="no_camera">Ten telefon nie ma aparatu, którego Miroir może użyć.</string>
     <string name="auto_quality_label">Dopasuj do widzów</string>
-    <string name="auto_quality_hint">Obniża jakość, gdy widz lub ten telefon nie nadąża, i znów ją podnosi. Nigdy powyżej suwaka.</string>
+    <string name="auto_quality_hint">Obniża jakość, rozmiar lub liczbę klatek, gdy widz albo ten telefon nie nadąża, i potem je podnosi. Nigdy ponad ustawienia. Zablokuj dowolną wartość, by została bez zmian.</string>
     <string name="highest_quality_label">Najwyższa jakość</string>
     <string name="highest_bitrate_label">Najwyższy bitrate</string>
     <string name="auto_quality_now">Teraz: %1$s</string>
@@ -434,4 +434,16 @@
     <string name="unit_percent_name">Część ekranu</string>
     <string name="unit_px_name">Piksele</string>
     <string name="size_follows">Teraz %1$s. Podąża za ekranem przy obracaniu i rozkładaniu.</string>
+    <string name="lock_quality_kept">Jakość obrazu: zostaje bez zmian</string>
+    <string name="lock_quality_free">Jakość obrazu: auto może ją obniżyć</string>
+    <string name="lock_size_kept">Rozmiar: zostaje bez zmian</string>
+    <string name="lock_size_free">Rozmiar: auto może go obniżyć</string>
+    <string name="lock_size_forced" formatted="false">Rozmiar: zostaje bez zmian, bo jest w pikselach. Wybierz %, by auto mogło go zmieniać</string>
+    <string name="lock_fps_kept">Liczba klatek: zostaje bez zmian</string>
+    <string name="lock_fps_free">Liczba klatek: auto może ją obniżyć</string>
+    <string name="lock_fps_forced">Liczba klatek: zostaje bez zmian, bo H.264 nie może jej zmienić w trakcie transmisji</string>
+    <string name="auto_all_locked">Wszystko zablokowane: auto nie ma czego zmieniać.</string>
+    <string name="auto_now_size">%1$s ekranu</string>
+    <string name="auto_now_quality">jakość %1$s</string>
+    <string name="auto_now_full">wszystko jak ustawiono</string>
 </resources>

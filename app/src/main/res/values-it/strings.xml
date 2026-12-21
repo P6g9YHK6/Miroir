@@ -415,7 +415,7 @@
     <string name="camera_denied">Senza il permesso della fotocamera, Miroir può condividere solo lo schermo.</string>
     <string name="no_camera">Questo telefono non ha fotocamere che Miroir possa usare.</string>
     <string name="auto_quality_label">Adatta a chi guarda</string>
-    <string name="auto_quality_hint">Abbassa la qualità quando chi guarda o questo telefono non tiene il passo, poi la rialza. Mai sopra il cursore.</string>
+    <string name="auto_quality_hint">Abbassa qualità, dimensione o fotogrammi quando uno spettatore o questo telefono non tiene il passo, e poi li rialza. Mai sopra le tue impostazioni. Blocca un valore per tenerlo com\'è.</string>
     <string name="highest_quality_label">Qualità massima</string>
     <string name="highest_bitrate_label">Bitrate massimo</string>
     <string name="auto_quality_now">Ora: %1$s</string>
@@ -433,4 +433,16 @@
     <string name="unit_percent_name">Parte dello schermo</string>
     <string name="unit_px_name">Pixel</string>
     <string name="size_follows">Ora %1$s. Segue lo schermo quando ruota o si apre.</string>
+    <string name="lock_quality_kept">Qualità immagine: resta com\'è</string>
+    <string name="lock_quality_free">Qualità immagine: l\'automatico può abbassarla</string>
+    <string name="lock_size_kept">Dimensione: resta com\'è</string>
+    <string name="lock_size_free">Dimensione: l\'automatico può abbassarla</string>
+    <string name="lock_size_forced" formatted="false">Dimensione: resta com\'è, perché è in pixel. Scegli % per lasciarla cambiare all\'automatico</string>
+    <string name="lock_fps_kept">Fotogrammi: restano come sono</string>
+    <string name="lock_fps_free">Fotogrammi: l\'automatico può abbassarli</string>
+    <string name="lock_fps_forced">Fotogrammi: restano come sono, perché H.264 non può cambiarli durante la trasmissione</string>
+    <string name="auto_all_locked">Tutto è bloccato: l\'automatico non ha niente da cambiare.</string>
+    <string name="auto_now_size">%1$s dello schermo</string>
+    <string name="auto_now_quality">qualità %1$s</string>
+    <string name="auto_now_full">tutto come impostato</string>
 </resources>
