@@ -2,6 +2,20 @@ plugins {
     id 'com.android.application'
 }
 
+// A debug build says which commit it was built from, rather than the last release's number
+def gitCommit = providers.exec {
+    commandLine 'git', 'rev-parse', '--short', 'HEAD'
+    ignoreExitValue true
+}.standardOutput.asText.map { it.trim() }
+
+androidComponents {
+    onVariants(selector().withBuildType('debug')) { variant ->
+        variant.outputs.each { output ->
+            output.versionName.set(gitCommit.map { it ?: 'debug' }.orElse('debug'))
+        }
+    }
+}
+
 android {
     namespace 'com.miroir'
     compileSdk 36
@@ -29,7 +43,6 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
-            versionNameSuffix   "-debug"
         }
         release {
             minifyEnabled true
