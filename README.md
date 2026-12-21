@@ -235,6 +235,11 @@ node scripts/media/compose.mjs                    # writes build/media/repo and 
 
 - Web terminal: a shell on the phone from the viewer page, when wireless debugging is set up
 - ONVIF: let NVRs and camera apps find the phone and add it as a camera on their own
+- Snapshot address (`/snapshot.jpg`): one still picture, for OctoPrint timelapses and Home Assistant
+- RTSP output, which Frigate, Scrypted and most NVRs prefer to MJPEG
+- Camera controls on the viewer page: torch, zoom and focus
+- Settings over ADB: codec, resolution and frame rate, beyond the presets
+- Keep the camera streaming with the phone's screen off
 
 ## Contributing
 
