@@ -1484,11 +1484,10 @@ public class MiroirService extends Service {
 
     /** Runs on imageHandler. Keeps only the newest image and hands off to the encoder. */
     private void onImageAvailable(ImageReader reader, int w, int h) {
-        if (!running) return;
-        if (paused.get() || rebuilding.get() || blank()) {
-            // Keep the reader drained, but nothing from the screen goes out while paused,
+        if (!running || paused.get() || rebuilding.get() || blank()) {
+            // Keep the reader drained, but nothing from the screen goes out while stopping, paused,
             // changing size, or with the screen off. The camera's compositor waits for a free slot to draw, and would
-            // otherwise hang until the old reader closes
+            // otherwise hang until the old reader closes: stopping with the camera on froze the app for 3 seconds
             dropPendingImage();
             try (Image ignored = reader.acquireLatestImage()) {
                 // closed right away
