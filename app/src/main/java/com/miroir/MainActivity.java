@@ -80,6 +80,7 @@ import java.util.Map;
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG          = "Miroir";
+    private boolean qrWhenUp;
     static final String ACTION_START_STREAM  = "com.miroir.START_STREAM";
     private static final int    DEFAULT_PORT = 8080;
 
@@ -320,35 +321,82 @@ public class MainActivity extends AppCompatActivity {
         handleShortcutIntent(intent);
     }
 
+    // What shortcuts and adb can start, as "com.miroir." + the name. Nothing here can weaken the
+    // stream's protection (PIN, HTTPS, who may control): this activity is open to every app.
+    static final String[] ACTIONS = {"START_STREAM", "STOP_STREAM", "PAUSE_STREAM", "RESUME_STREAM", "TOGGLE_PAUSE",
+        "SHOW_QR", "CAMERA_INSTEAD", "CAMERA_OVER", "CAMERA_OFF", "AUTO_QUALITY", "CONTROL_OFF",
+        "PRESET_PRESENTATION", "PRESET_GAMING", "PRESET_DASHBOARD", "PRESET_LOW_BANDWIDTH"};
+
     private void handleShortcutIntent(Intent intent) {
         if (intent == null) return;
         String action = intent.getAction();
-        if (action == null) return;
+        if (action == null || !action.startsWith("com.miroir.")) return;
 
-        switch (action) {
-            case ACTION_START_STREAM:
-                if (!isStreaming) requestCapturePermission();
+        switch (action.substring("com.miroir.".length())) {
+            case "START_STREAM":
+                startIfStopped();
                 break;
-            case "com.miroir.STOP_STREAM":
+            case "STOP_STREAM":
                 if (isStreaming) stopStreaming();
                 break;
-            case "com.miroir.PRESET_PRESENTATION":
+            case "PAUSE_STREAM":
+                pause(true);
+                break;
+            case "RESUME_STREAM":
+                pause(false);
+                break;
+            case "TOGGLE_PAUSE":
+                pause(!MiroirService.isPaused());
+                break;
+            case "SHOW_QR":
+                if (isStreaming && currentUrl != null && !currentUrl.isEmpty()) showQrCode();
+                else { qrWhenUp = true; startIfStopped(); }
+                break;
+            case "CAMERA_INSTEAD":
+                cameraPage.fromIntent(Compositor.INSTEAD, intent, this::startIfStopped);
+                break;
+            case "CAMERA_OVER":
+                cameraPage.fromIntent(Compositor.OVER, intent, this::startIfStopped);
+                break;
+            case "CAMERA_OFF":
+                cameraPage.fromIntent(0, intent, null);
+                break;
+            case "AUTO_QUALITY":
+                switchAutoQuality.setChecked(intent.getBooleanExtra("on", true));
+                break;
+            case "CONTROL_OFF":
+                setControlRights(ControlSession.Rights.NONE);
+                break;
+            case "PRESET_PRESENTATION":
                 applyPreset(Preset.PRESENTATION);
-                if (!isStreaming) requestCapturePermission();
+                startIfStopped();
                 break;
-            case "com.miroir.PRESET_GAMING":
+            case "PRESET_GAMING":
                 applyPreset(Preset.GAMING);
-                if (!isStreaming) requestCapturePermission();
+                startIfStopped();
                 break;
-            case "com.miroir.PRESET_DASHBOARD":
+            case "PRESET_DASHBOARD":
                 applyPreset(Preset.DASHBOARD);
-                if (!isStreaming) requestCapturePermission();
+                startIfStopped();
                 break;
-            case "com.miroir.PRESET_LOW_BANDWIDTH":
+            case "PRESET_LOW_BANDWIDTH":
                 applyPreset(Preset.LOW_BANDWIDTH);
-                if (!isStreaming) requestCapturePermission();
+                startIfStopped();
                 break;
         }
+    }
+
+    private void startIfStopped() {
+        if (!isStreaming) requestCapturePermission();
+    }
+
+    private void pause(boolean on) {
+        if (!isStreaming) {
+            Toast.makeText(this, R.string.not_streaming, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (on == MiroirService.isPaused()) return;
+        startService(new Intent(this, MiroirService.class).setAction(on ? MiroirService.ACTION_PAUSE : MiroirService.ACTION_RESUME));
     }
 
     private void applyPreset(Preset preset) {
@@ -1103,6 +1151,8 @@ public class MainActivity extends AppCompatActivity {
     private void updateUrlDisplay(String ip) {
         currentHost = ip;
         currentUrl = buildUrl(ip);
+        // Asked for by the QR code shortcut before the stream was up
+        if (qrWhenUp && isStreaming) { qrWhenUp = false; tvUrl.post(this::showQrCode); }
         // What people type: the PIN goes in on its own page, and browsers add http:// themselves
         tvUrl.setText((httpsEnabled ? "https://" : "") + ip + ":" + selectedPort);
         // With a VPN up, Android only accepts this app's traffic through the tunnel,

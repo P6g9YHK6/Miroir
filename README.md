@@ -132,12 +132,24 @@ Skip the screen capture prompt for good (undo with `default`):
 adb shell appops set com.miroir PROJECT_MEDIA allow
 ```
 
-Start or stop, or use a preset (`com.miroir.PRESET_GAMING`, etc.):
+Everything below is `adb shell am start -n com.miroir/.MainActivity -a com.miroir.<ACTION>`, for example:
 
 ```bash
 adb shell am start -n com.miroir/.MainActivity -a com.miroir.START_STREAM
-adb shell am start -n com.miroir/.MainActivity -a com.miroir.STOP_STREAM
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.CAMERA_OVER --es lens front --es corner top_right --es size small
 ```
+
+| Action | Does | Shortcut |
+| --- | --- | --- |
+| `START_STREAM` / `STOP_STREAM` | Start or stop the stream | yes |
+| `PAUSE_STREAM` / `RESUME_STREAM` / `TOGGLE_PAUSE` | Pause viewers on the pause card, and back | `TOGGLE_PAUSE` |
+| `SHOW_QR` | Show the QR code, starting the stream first if needed | yes |
+| `CAMERA_INSTEAD` / `CAMERA_OVER` / `CAMERA_OFF` | Stream a camera instead of the screen, on top of it, or not. Optional `--es lens back\|front`, `--es corner top_left\|top_right\|bottom_left\|bottom_right`, `--es size small\|medium\|large` | `CAMERA_INSTEAD` |
+| `AUTO_QUALITY` | Adjust the quality to the viewers; `--ez on false` turns it off | |
+| `CONTROL_OFF` | Take remote control away | |
+| `PRESET_PRESENTATION` / `PRESET_GAMING` / `PRESET_DASHBOARD` / `PRESET_LOW_BANDWIDTH` | Apply a preset and start | yes |
+
+Any app can send these, so none of them turns protection down: the PIN, HTTPS and turning remote control on stay in the app.
 
 ---
 

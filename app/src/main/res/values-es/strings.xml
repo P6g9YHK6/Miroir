@@ -419,4 +419,11 @@
     <string name="highest_quality_label">Calidad máxima</string>
     <string name="highest_bitrate_label">Tasa de bits máxima</string>
     <string name="auto_quality_now">Ahora: %1$s</string>
+    <string name="shortcut_show_qr">Código QR</string>
+    <string name="shortcut_show_qr_long">Mostrar el código QR para abrir la transmisión</string>
+    <string name="shortcut_pause">Pausa</string>
+    <string name="shortcut_pause_long">Pausar o reanudar la transmisión</string>
+    <string name="shortcut_camera">Cámara</string>
+    <string name="shortcut_camera_long">Transmitir la cámara en lugar de la pantalla</string>
+    <string name="not_streaming">No se está transmitiendo</string>
 </resources>

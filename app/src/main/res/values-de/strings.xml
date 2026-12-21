@@ -418,4 +418,11 @@
     <string name="highest_quality_label">Höchste Qualität</string>
     <string name="highest_bitrate_label">Höchste Bitrate</string>
     <string name="auto_quality_now">Gerade: %1$s</string>
+    <string name="shortcut_show_qr">QR-Code</string>
+    <string name="shortcut_show_qr_long">QR-Code zum Öffnen des Streams zeigen</string>
+    <string name="shortcut_pause">Pause</string>
+    <string name="shortcut_pause_long">Stream pausieren oder fortsetzen</string>
+    <string name="shortcut_camera">Kamera</string>
+    <string name="shortcut_camera_long">Kamera statt des Bildschirms streamen</string>
+    <string name="not_streaming">Kein Stream aktiv</string>
 </resources>

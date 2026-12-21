@@ -417,4 +417,11 @@
     <string name="highest_quality_label">最高画質</string>
     <string name="highest_bitrate_label">最大ビットレート</string>
     <string name="auto_quality_now">現在: %1$s</string>
+    <string name="shortcut_show_qr">QRコード</string>
+    <string name="shortcut_show_qr_long">ストリームを開くQRコードを表示</string>
+    <string name="shortcut_pause">一時停止</string>
+    <string name="shortcut_pause_long">ストリームを一時停止または再開</string>
+    <string name="shortcut_camera">カメラ</string>
+    <string name="shortcut_camera_long">画面の代わりにカメラを配信</string>
+    <string name="not_streaming">配信していません</string>
 </resources>

@@ -420,4 +420,11 @@
     <string name="highest_quality_label">Найвища якість</string>
     <string name="highest_bitrate_label">Найбільший бітрейт</string>
     <string name="auto_quality_now">Зараз: %1$s</string>
+    <string name="shortcut_show_qr">QR-код</string>
+    <string name="shortcut_show_qr_long">Показати QR-код для відкриття трансляції</string>
+    <string name="shortcut_pause">Пауза</string>
+    <string name="shortcut_pause_long">Призупинити або продовжити трансляцію</string>
+    <string name="shortcut_camera">Камера</string>
+    <string name="shortcut_camera_long">Транслювати камеру замість екрана</string>
+    <string name="not_streaming">Трансляція не йде</string>
 </resources>

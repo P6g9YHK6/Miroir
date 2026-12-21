@@ -31,6 +31,13 @@
     <string name="shortcut_dashboard_long">Start streaming (Dashboard mode)</string>
     <string name="shortcut_low_bandwidth">Low Bandwidth</string>
     <string name="shortcut_low_bandwidth_long">Start streaming (Low Bandwidth mode)</string>
+    <string name="shortcut_show_qr">QR code</string>
+    <string name="shortcut_show_qr_long">Show the QR code to open the stream</string>
+    <string name="shortcut_pause">Pause</string>
+    <string name="shortcut_pause_long">Pause or resume the stream</string>
+    <string name="shortcut_camera">Camera</string>
+    <string name="shortcut_camera_long">Stream the camera instead of the screen</string>
+    <string name="not_streaming">Not streaming</string>
 
     <!-- Main screen -->
     <string name="theme">Theme</string>

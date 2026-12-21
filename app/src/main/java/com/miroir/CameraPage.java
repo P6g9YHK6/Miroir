@@ -122,6 +122,45 @@ final class CameraPage {
 
     int mode() { return settings.getInt(KEY_MODE, 0); }
 
+    /**
+     * From a shortcut or adb: the mode, and optionally "lens" (back, front or a lens key from the
+     * list), "corner" (top_left, top_right, bottom_left, bottom_right) and "size" (small, medium,
+     * large). Asks for the camera permission like the page does; runs {@code then} once it's on.
+     */
+    void fromIntent(int mode, Intent intent, Runnable then) {
+        String lens = intent.getStringExtra("lens");
+        if ("front".equals(lens) || "back".equals(lens)) settings.putBoolean(KEY_FRONT, "front".equals(lens));
+        else if (lens != null) {
+            for (CameraFeed.Lens l : lenses()) {
+                if (!l.key().equals(lens)) continue;
+                settings.putBoolean(KEY_FRONT, l.front);
+                settings.putString(l.front ? KEY_FRONT_LENS : KEY_BACK_LENS, lens);
+            }
+        }
+        int corner = indexOf(intent.getStringExtra("corner"), "top_left", "top_right", "bottom_left", "bottom_right");
+        if (corner >= 0) settings.putInt(KEY_CORNER, corner);
+        int size = indexOf(intent.getStringExtra("size"), "small", "medium", "large");
+        if (size >= 0) settings.putInt(KEY_SIZE, size);
+        if (mode == 0) { setMode(0); return; }
+        if (lenses().isEmpty()) {
+            android.widget.Toast.makeText(activity, R.string.no_camera, android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        host.askCamera(granted -> {
+            if (!granted) {
+                android.widget.Toast.makeText(activity, R.string.camera_denied, android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            setMode(mode);
+            if (then != null) then.run();
+        });
+    }
+
+    private static int indexOf(String value, String... names) {
+        for (int i = 0; i < names.length; i++) if (names[i].equals(value)) return i;
+        return -1;
+    }
+
     private CameraFeed.Lens lens(boolean isFront) {
         return CameraFeed.find(lenses(), settings.getString(isFront ? KEY_FRONT_LENS : KEY_BACK_LENS, ""), isFront);
     }

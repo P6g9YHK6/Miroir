@@ -7,5 +7,5 @@
     android:tint="?attr/colorOnSurface">
     <path
         android:fillColor="@android:color/white"
-        android:pathData="M6,19h4V5H6v14zm8,-14v14h4V5h-4z" />
+        android:pathData="M6,6h12v12H6z" />
 </vector>

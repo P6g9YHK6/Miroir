@@ -29,6 +29,42 @@
 
     <shortcut
         android:enabled="true"
+        android:icon="@drawable/ic_shortcut_qr"
+        android:shortcutId="show_qr"
+        android:shortcutShortLabel="@string/shortcut_show_qr"
+        android:shortcutLongLabel="@string/shortcut_show_qr_long">
+        <intent
+            android:action="com.miroir.SHOW_QR"
+            android:targetClass="com.miroir.MainActivity"
+            android:targetPackage="com.miroir" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_pause"
+        android:shortcutId="pause_stream"
+        android:shortcutShortLabel="@string/shortcut_pause"
+        android:shortcutLongLabel="@string/shortcut_pause_long">
+        <intent
+            android:action="com.miroir.TOGGLE_PAUSE"
+            android:targetClass="com.miroir.MainActivity"
+            android:targetPackage="com.miroir" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_camera"
+        android:shortcutId="camera_instead"
+        android:shortcutShortLabel="@string/shortcut_camera"
+        android:shortcutLongLabel="@string/shortcut_camera_long">
+        <intent
+            android:action="com.miroir.CAMERA_INSTEAD"
+            android:targetClass="com.miroir.MainActivity"
+            android:targetPackage="com.miroir" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
         android:icon="@drawable/ic_shortcut_presentation"
         android:shortcutId="preset_presentation"
         android:shortcutShortLabel="@string/shortcut_presentation"

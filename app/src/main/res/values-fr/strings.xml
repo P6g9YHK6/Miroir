@@ -419,4 +419,11 @@
     <string name="highest_quality_label">Qualité maximale</string>
     <string name="highest_bitrate_label">Débit maximal</string>
     <string name="auto_quality_now">En ce moment : %1$s</string>
+    <string name="shortcut_show_qr">Code QR</string>
+    <string name="shortcut_show_qr_long">Afficher le code QR pour ouvrir le flux</string>
+    <string name="shortcut_pause">Pause</string>
+    <string name="shortcut_pause_long">Mettre en pause ou reprendre le flux</string>
+    <string name="shortcut_camera">Caméra</string>
+    <string name="shortcut_camera_long">Diffuser la caméra à la place de l\'écran</string>
+    <string name="not_streaming">Pas de diffusion en cours</string>
 </resources>

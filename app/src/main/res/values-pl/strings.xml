@@ -420,4 +420,11 @@
     <string name="highest_quality_label">Najwyższa jakość</string>
     <string name="highest_bitrate_label">Najwyższy bitrate</string>
     <string name="auto_quality_now">Teraz: %1$s</string>
+    <string name="shortcut_show_qr">Kod QR</string>
+    <string name="shortcut_show_qr_long">Pokaż kod QR do otwarcia transmisji</string>
+    <string name="shortcut_pause">Pauza</string>
+    <string name="shortcut_pause_long">Wstrzymaj lub wznów transmisję</string>
+    <string name="shortcut_camera">Aparat</string>
+    <string name="shortcut_camera_long">Transmituj aparat zamiast ekranu</string>
+    <string name="not_streaming">Brak transmisji</string>
 </resources>

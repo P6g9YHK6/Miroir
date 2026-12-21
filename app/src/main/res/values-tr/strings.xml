@@ -418,4 +418,11 @@
     <string name="highest_quality_label">En yüksek kalite</string>
     <string name="highest_bitrate_label">En yüksek bit hızı</string>
     <string name="auto_quality_now">Şu an: %1$s</string>
+    <string name="shortcut_show_qr">QR kodu</string>
+    <string name="shortcut_show_qr_long">Yayını açmak için QR kodunu göster</string>
+    <string name="shortcut_pause">Duraklat</string>
+    <string name="shortcut_pause_long">Yayını duraklat veya sürdür</string>
+    <string name="shortcut_camera">Kamera</string>
+    <string name="shortcut_camera_long">Ekran yerine kamerayı yayınla</string>
+    <string name="not_streaming">Yayın yapılmıyor</string>
 </resources>

@@ -417,4 +417,11 @@
     <string name="highest_quality_label">最高画质</string>
     <string name="highest_bitrate_label">最高码率</string>
     <string name="auto_quality_now">当前：%1$s</string>
+    <string name="shortcut_show_qr">二维码</string>
+    <string name="shortcut_show_qr_long">显示打开直播的二维码</string>
+    <string name="shortcut_pause">暂停</string>
+    <string name="shortcut_pause_long">暂停或继续直播</string>
+    <string name="shortcut_camera">相机</string>
+    <string name="shortcut_camera_long">用相机代替屏幕直播</string>
+    <string name="not_streaming">未在直播</string>
 </resources>

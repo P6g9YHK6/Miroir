@@ -417,4 +417,11 @@
     <string name="highest_quality_label">최고 화질</string>
     <string name="highest_bitrate_label">최대 비트레이트</string>
     <string name="auto_quality_now">지금: %1$s</string>
+    <string name="shortcut_show_qr">QR 코드</string>
+    <string name="shortcut_show_qr_long">스트림을 여는 QR 코드 보기</string>
+    <string name="shortcut_pause">일시정지</string>
+    <string name="shortcut_pause_long">스트림 일시정지 또는 재개</string>
+    <string name="shortcut_camera">카메라</string>
+    <string name="shortcut_camera_long">화면 대신 카메라 스트리밍</string>
+    <string name="not_streaming">스트리밍 중이 아닙니다</string>
 </resources>
