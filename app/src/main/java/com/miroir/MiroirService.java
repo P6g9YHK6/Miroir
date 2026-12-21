@@ -2077,8 +2077,21 @@ public class MiroirService extends Service {
                     ks.load(null);
                     ks.deleteEntry(HTTPS_KEY_ALIAS);
                 } catch (Exception ignored) {}
-                ensureHttpsKeyExists();
-                socket = buildSslServerSocket(port);
+                try {
+                    ensureHttpsKeyExists();
+                    socket = buildSslServerSocket(port);
+                } catch (BindException again) {
+                    throw again;
+                } catch (Exception again) {
+                    // Some phones' keystores can't make or use the key: stream anyway, and say so,
+                    // rather than not at all. The app turns its switch off to match
+                    ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
+                        "This phone can't serve HTTPS with the built-in certificate (" + again.getMessage()
+                            + "), so the stream is on HTTP. Import your own certificate under Network to use HTTPS", again);
+                    httpsEnabled.set(false);
+                    socket = new ServerSocket(port);
+                    sendBroadcast(new Intent(ACTION_ADDRESS_KEPT).setPackage(getPackageName()));
+                }
             }
         } else {
             socket = new ServerSocket(port);

@@ -318,11 +318,12 @@ public class MainActivityBindingTest {
         controller.pause().stop().destroy();
     }
 
-    /** The built-in certificate doesn't work on every phone, so only the user's own keeps HTTPS on. */
+    /** HTTPS stays as it was set, with the built-in certificate or the user's own. */
     @Test
-    public void httpsStaysOnWithTheUsersCertificate() throws Exception {
+    public void httpsStaysOnBetweenLaunches() throws Exception {
         android.content.Context ctx = org.robolectric.RuntimeEnvironment.getApplication();
-        assertEquals(false, httpsAfterReopening(true));
+        assertEquals(true, httpsAfterReopening(true));
+        assertEquals(false, httpsAfterReopening(false));
         UserCertificate.install(ctx, getClass().getClassLoader().getResourceAsStream("certs/modern.p12"), "test-pass");
         try {
             assertEquals(true, httpsAfterReopening(true));

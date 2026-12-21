@@ -1054,9 +1054,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupHttps() {
-        // Kept only with the user's own certificate: the built-in one depends on AndroidKeyStore,
-        // whose TLS support varies too much between devices to carry it over silently
-        httpsEnabled = settings.getBoolean(Settings.KEY_HTTPS_ENABLED, false) && UserCertificate.isInstalled(this);
+        // Kept between launches. A phone whose keystore can't serve the built-in certificate
+        // streams over HTTP instead, and the switch turns off to match
+        httpsEnabled = settings.getBoolean(Settings.KEY_HTTPS_ENABLED, false);
         switchHttps.setChecked(httpsEnabled);
         layoutCert.setVisibility(httpsEnabled ? View.VISIBLE : View.GONE);
         switchHttps.setOnCheckedChangeListener((btn, checked) -> {
