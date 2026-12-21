@@ -428,4 +428,7 @@
     <string name="turn_auto">端末に合わせる</string>
     <string name="turn_fixed">常に時計回りに%1$d°回転</string>
     <string name="turn_hint">「端末に合わせる」は向きを変えても映像をまっすぐに保ちます。固定するとスタンドやマウントに置いたスマートフォンでも向きが変わりません。</string>
+    <string name="unit_percent_name">画面に対する割合</string>
+    <string name="unit_px_name">ピクセル</string>
+    <string name="size_follows">現在 %1$s。画面の回転や展開に合わせて変わります。</string>
 </resources>

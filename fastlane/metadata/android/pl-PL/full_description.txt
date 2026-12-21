@@ -14,7 +14,7 @@ FUNKCJE
 • Włączanie, wyłączanie, pauza, kod QR, zmiana kamery lub wybór ustawienia ze skrótów launchera albo przez ADB
 • Pauza z aplikacji lub powiadomienia: widzowie widzą planszę pauzy, nigdy twój ekran
 • Transmisja dostępna jako miroir.local, bez wpisywania adresu IP
-• Regulacja w trakcie transmisji: do 120 kl./s, od 480p do 1080p lub dowolny rozmiar, jakość lub przepływność, format dźwięku, port
+• Regulacja w trakcie transmisji: do 120 kl./s, od 50% do 100% ekranu, co podąża za nim przy obracaniu i rozkładaniu, albo od 480p do 1080p i dowolny rozmiar, jakość lub przepływność, format dźwięku, port
 • Opcjonalny PIN lub Basic Auth oraz HTTPS z certyfikatem samopodpisanym lub własnym
 • Reaguje na obrót i składane ekrany, sam się restartuje i łączy ponownie
 • Strona do oglądania, która nie przeszkadza: zrzuty, pełny ekran i skróty klawiszowe

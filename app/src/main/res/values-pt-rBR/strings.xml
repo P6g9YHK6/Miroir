@@ -430,4 +430,7 @@
     <string name="turn_auto">Com o celular</string>
     <string name="turn_fixed">Sempre girada %1$d° no sentido horário</string>
     <string name="turn_hint">“Com o celular” mantém a imagem em pé quando você o gira. Um giro fixo não muda, para um celular num suporte.</string>
+    <string name="unit_percent_name">Parte da tela</string>
+    <string name="unit_px_name">Pixels</string>
+    <string name="size_follows">Agora %1$s. Acompanha a tela quando ela gira ou abre.</string>
 </resources>

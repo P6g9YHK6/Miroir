@@ -14,7 +14,7 @@ Android ekranını yerel Wi-Fi ağındaki her tarayıcıya yayınla. Hesap yok, 
 • Başlatma, durdurma, duraklatma, QR kodu gösterme, kamerayı değiştirme veya ön ayar seçme, başlatıcı kısayollarından ya da ADB ile
 • Uygulamadan ya da bildirimden duraklat: izleyenler ekranını değil, bir duraklatma kartını görür
 • Yayını miroir.local adıyla bul, IP yazmaya gerek yok
-• Yayın sırasında ayarlanabilir: en çok 120 fps, 480p ila 1080p ya da istediğin boyut, kalite ya da bit hızı, ses biçimi, bağlantı noktası
+• Yayın sırasında ayarlanabilir: en çok 120 fps, ekranın %50 ila %100'ü, döndükçe veya açıldıkça ona uyar, ya da 480p ila 1080p ve istediğin boyut, kalite ya da bit hızı, ses biçimi, bağlantı noktası
 • İsteğe bağlı PIN ya da Basic Auth, kendinden imzalı ya da kendi sertifikanla HTTPS
 • Döndürmeyi ve katlanabilir ekranları izler, kendi kendine yeniden başlar ve bağlanır
 • Araya girmeyen bir izleme sayfası: anlık görüntü, tam ekran ve klavye kısayolları

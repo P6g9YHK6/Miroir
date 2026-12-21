@@ -14,7 +14,7 @@ FUNZIONI
 • Avviare, interrompere, mettere in pausa, mostrare il codice QR, cambiare fotocamera o scegliere un preset dalle scorciatoie del launcher o da ADB
 • Pausa dall'app o dalla notifica: chi guarda vede un avviso di pausa, mai il tuo schermo
 • Trova la trasmissione come miroir.local, senza digitare indirizzi IP
-• Regolabile durante la trasmissione: fino a 120 fps, da 480p a 1080p o qualsiasi dimensione esatta, qualità o bitrate, formato audio, porta
+• Regolabile durante la trasmissione: fino a 120 fps, dal 50% al 100% dello schermo, che lo segue quando ruota o si apre, o da 480p a 1080p e qualsiasi dimensione esatta, qualità o bitrate, formato audio, porta
 • PIN o Basic Auth opzionali, e HTTPS con certificato autofirmato o tuo
 • Segue rotazione e pieghevoli, si riavvia e si riconnette da solo
 • Una pagina di visione discreta, con istantanee, schermo intero e scorciatoie da tastiera

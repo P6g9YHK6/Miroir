@@ -430,4 +430,7 @@
     <string name="turn_auto">Con el teléfono</string>
     <string name="turn_fixed">Girada %1$d° a la derecha, siempre</string>
     <string name="turn_hint">«Con el teléfono» mantiene la imagen derecha al girarlo. Un giro fijo no cambia, para un teléfono en un soporte.</string>
+    <string name="unit_percent_name">Parte de la pantalla</string>
+    <string name="unit_px_name">Píxeles</string>
+    <string name="size_follows">Ahora %1$s. Sigue a la pantalla al girarla o desplegarla.</string>
 </resources>

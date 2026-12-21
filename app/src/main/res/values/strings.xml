@@ -434,6 +434,13 @@
     <string name="pin_then">then this PIN</string>
     <string name="login_then">then sign in as</string>
     <string name="other_addresses">Not opening? Other addresses</string>
+    <!-- The two ways to give the stream's size: a share of the screen, or pixels -->
+    <string name="unit_percent" translatable="false">%</string>
+    <string name="unit_px" translatable="false">px</string>
+    <string name="unit_percent_name">Share of the screen</string>
+    <string name="unit_px_name">Pixels</string>
+    <!-- Under the sizes given as a share of the screen. %1$s is a size such as 1080 × 2364 -->
+    <string name="size_follows">%1$s now. Follows the screen as it turns or unfolds.</string>
     <string name="size_light">Light</string>
     <string name="size_balanced">Balanced</string>
     <string name="size_sharp">Sharp</string>

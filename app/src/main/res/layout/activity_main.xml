@@ -565,6 +565,7 @@
                                         android:maxLength="4"
                                         tools:ignore="LabelFor"/>
                                     <TextView
+                                        android:id="@+id/tv_times"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="6dp"
@@ -582,6 +583,13 @@
                                         android:inputType="number"
                                         android:maxLength="4"
                                         tools:ignore="LabelFor"/>
+                                </LinearLayout>
+                                <!-- A share of the screen, which follows it as it turns or unfolds, or pixels -->
+                                <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                    <Button android:id="@+id/btn_unit_percent" style="@style/FlatButton.Choice" android:layout_height="48dp"
+                                        android:layout_marginEnd="6dp" android:text="@string/unit_percent" android:contentDescription="@string/unit_percent_name"/>
+                                    <Button android:id="@+id/btn_unit_px" style="@style/FlatButton.Choice" android:layout_height="48dp"
+                                        android:text="@string/unit_px" android:contentDescription="@string/unit_px_name"/>
                                 </LinearLayout>
                                 <LinearLayout android:id="@+id/row_sizes" style="@style/Row" android:layout_marginTop="8dp">
                                     <Button

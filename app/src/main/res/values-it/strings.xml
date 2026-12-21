@@ -430,4 +430,7 @@
     <string name="turn_auto">Con il telefono</string>
     <string name="turn_fixed">Ruotata di %1$d° in senso orario, sempre</string>
     <string name="turn_hint">«Con il telefono» tiene l\'immagine dritta quando lo giri. Una rotazione fissa resta, per un telefono su un supporto.</string>
+    <string name="unit_percent_name">Parte dello schermo</string>
+    <string name="unit_px_name">Pixel</string>
+    <string name="size_follows">Ora %1$s. Segue lo schermo quando ruota o si apre.</string>
 </resources>

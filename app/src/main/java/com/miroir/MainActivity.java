@@ -88,28 +88,32 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int[] SAMPLE_RATES = {16000, 22050, 44100, 48000};
     private static final int[][] RESOLUTIONS = {{854, 480}, {1280, 720}, {1920, 1080}};
-    static final int MIN_SIZE = 144, MAX_SIZE = 3840, MAX_FPS = 120;
+    /** The shares of the screen offered, in percent: Light, Balanced, Sharp. */
+    private static final int[] PERCENTS = {50, 75, 100};
+    static final int MIN_SIZE = MiroirService.MIN_SIZE, MAX_SIZE = MiroirService.MAX_SIZE, MAX_FPS = 120;
 
     /** Video/audio profiles. Auth and port are left alone on purpose. */
     private enum Preset {
-        PRESENTATION (15, 70, false, true,  1280, 720,  44100),
-        GAMING       (60, 85, true,  true,  1920, 1080, 48000),
-        DASHBOARD    (5,  50, false, true,  1280, 720,  44100),
-        LOW_BANDWIDTH(10, 40, false, false, 854,  480,  44100);
+        PRESENTATION (15, 70, false, true,  75,  44100),
+        GAMING       (60, 85, true,  true,  100, 48000),
+        DASHBOARD    (5,  50, false, true,  75,  44100),
+        LOW_BANDWIDTH(10, 40, false, false, 50,  44100);
 
-        final int fps, quality, maxW, maxH, sampleRate;
+        /** {@code percent}: the share of the screen streamed. */
+        final int fps, quality, percent, sampleRate;
         final boolean audio, keepAwake;
 
-        Preset(int fps, int quality, boolean audio, boolean keepAwake, int maxW, int maxH, int sampleRate) {
+        Preset(int fps, int quality, boolean audio, boolean keepAwake, int percent, int sampleRate) {
             this.fps = fps; this.quality = quality; this.audio = audio; this.keepAwake = keepAwake;
-            this.maxW = maxW; this.maxH = maxH; this.sampleRate = sampleRate;
+            this.percent = percent; this.sampleRate = sampleRate;
         }
     }
 
     private TextView tvStatus, tvUrl, tvUrlLabel, tvUrlHint, tvQuality, tvPin, tvViewers;
     private EditText editFps, editWidth, editHeight;
-    private View     tvSizeHint;
+    private TextView tvSizeHint;
     private Button[] btnSizes;
+    private Button   btnUnitPercent, btnUnitPx;
     private Button   btnToggle, btnPause, btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60;
     private Button   btnPinRegen, btnBasicRegen, btnShare;
     private SeekBar      seekBarQuality;
@@ -171,6 +175,9 @@ public class MainActivity extends AppCompatActivity {
     private int     maxWidthPref     = 1280;
     private int     maxHeightPref    = 720;
     private boolean exactSize        = false;
+    /** The size is in pixels (maxWidthPref, maxHeightPref, exactSize) rather than a share of the screen. */
+    private boolean sizePx           = false;
+    private int     sizePercent      = 100;
     private String  currentUrl         = "";
     private String  currentHost        = "";
     private boolean isResumed          = false;
@@ -407,15 +414,13 @@ public class MainActivity extends AppCompatActivity {
 
         // Set directly: the spinners can be in a folded section, and a Spinner that isn't
         // laid out never fires onItemSelected
-        maxWidthPref       = preset.maxW;
-        maxHeightPref      = preset.maxH;
+        sizePx             = false;
+        sizePercent        = preset.percent;
         selectedSampleRate = preset.sampleRate;
         selectedChannels   = 2;
         selectedEncoding   = AudioFormat.ENCODING_PCM_16BIT;
-        settings.putInt(Settings.KEY_MAX_WIDTH, maxWidthPref);
-        settings.putInt(Settings.KEY_MAX_HEIGHT, maxHeightPref);
-        exactSize = false;
-        settings.putBoolean(Settings.KEY_EXACT_SIZE, false);
+        settings.putBoolean(Settings.KEY_SIZE_PX, false);
+        settings.putInt(Settings.KEY_SIZE_PERCENT, sizePercent);
         settings.putInt(Settings.KEY_AUDIO_SAMPLE_RATE, selectedSampleRate);
         settings.putInt(Settings.KEY_AUDIO_CHANNELS, selectedChannels);
         settings.putInt(Settings.KEY_AUDIO_ENCODING, selectedEncoding);
@@ -432,7 +437,7 @@ public class MainActivity extends AppCompatActivity {
     private Preset currentPreset() {
         for (Preset p : Preset.values()) {
             if (p.fps == selectedFps && p.quality == seekBarQuality.getProgress() && p.audio == audioEnabled
-                && !exactSize && p.maxW == maxWidthPref && p.maxH == maxHeightPref) return p;
+                && !sizePx && p.percent == sizePercent) return p;
         }
         return null;
     }
@@ -455,10 +460,9 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Such as "720p, 15 fps, muted". */
-    private String spec(int height, int fps, boolean audio, String size) {
-        String s = getString(R.string.summary_pair, size != null ? size : getString(R.string.height_p, height),
-            getString(R.string.fps_value, fps));
+    /** Such as "75%, 15 fps, muted". */
+    private String spec(String size, int fps, boolean audio) {
+        String s = getString(R.string.summary_pair, size, getString(R.string.fps_value, fps));
         return audio ? s : getString(R.string.summary_pair, s, getString(R.string.muted));
     }
 
@@ -476,7 +480,7 @@ public class MainActivity extends AppCompatActivity {
             View card = presetCard(p);
             ((TextView) card.findViewById(R.id.preset_name)).setText(presetName(p));
             ((TextView) card.findViewById(R.id.preset_hint)).setText(presetHint(p));
-            ((TextView) card.findViewById(R.id.preset_spec)).setText(spec(p.maxH, p.fps, p.audio, null));
+            ((TextView) card.findViewById(R.id.preset_spec)).setText(spec(getString(R.string.percent, p.percent), p.fps, p.audio));
             card.setOnClickListener(v -> applyPreset(p));
         }
     }
@@ -498,8 +502,7 @@ public class MainActivity extends AppCompatActivity {
         cardLivePreset.setVisibility(isStreaming && !tablet ? View.VISIBLE : View.GONE);
         cardHome.setVisibility(!isStreaming && !tablet ? View.VISIBLE : View.GONE);
         tvLivePreset.setText(now != null ? getString(presetName(now)) : getString(R.string.own_settings));
-        tvLivePresetSummary.setText(spec(maxHeightPref, selectedFps, audioEnabled,
-            exactSize ? getString(R.string.size_value, maxWidthPref, maxHeightPref) : null));
+        tvLivePresetSummary.setText(spec(sizeName(), selectedFps, audioEnabled));
 
         boolean open = authMode == MiroirService.AuthMode.NONE;
         TextView title = findViewById(R.id.tv_home_access), summary = findViewById(R.id.tv_home_access_summary);
@@ -549,6 +552,8 @@ public class MainActivity extends AppCompatActivity {
         editHeight       = findViewById(R.id.edit_height);
         tvSizeHint       = findViewById(R.id.tv_size_hint);
         btnSizes         = new Button[]{findViewById(R.id.btn_size_480), findViewById(R.id.btn_size_720), findViewById(R.id.btn_size_1080)};
+        btnUnitPercent   = findViewById(R.id.btn_unit_percent);
+        btnUnitPx        = findViewById(R.id.btn_unit_px);
         btnToggle         = findViewById(R.id.btn_toggle);
         btnShare          = findViewById(R.id.btn_share);
         tvViewers         = findViewById(R.id.tv_viewers);
@@ -916,7 +921,7 @@ public class MainActivity extends AppCompatActivity {
         int now = isStreaming ? MiroirService.autoQualityNow() : -1;
         if (now < 0) { tvAutoNow.setVisibility(View.GONE); return; }
         String value = MiroirService.CODEC_H264.equals(videoCodec)
-            ? getString(R.string.mbps, H264Streamer.bitrateFor(maxWidthPref, maxHeightPref, selectedFps, now) / 1_000_000f)
+            ? getString(R.string.mbps, H264Streamer.bitrateFor(streamSize()[0], streamSize()[1], selectedFps, now) / 1_000_000f)
             : getString(R.string.percent, now);
         String text = getString(R.string.auto_quality_now, value);
         if (!text.contentEquals(tvAutoNow.getText())) tvAutoNow.setText(text);
@@ -1357,13 +1362,17 @@ public class MainActivity extends AppCompatActivity {
         maxWidthPref  = settings.getInt(Settings.KEY_MAX_WIDTH, 1280);
         maxHeightPref = settings.getInt(Settings.KEY_MAX_HEIGHT, 720);
         exactSize     = settings.getBoolean(Settings.KEY_EXACT_SIZE, false);
-        for (int i = 0; i < RESOLUTIONS.length; i++) {
+        sizePx        = settings.getBoolean(Settings.KEY_SIZE_PX, false);
+        sizePercent   = settings.getInt(Settings.KEY_SIZE_PERCENT, 100);
+        for (int i = 0; i < btnSizes.length; i++) {
             int[] size = RESOLUTIONS[i];
-            int[] names = {R.string.size_light, R.string.size_balanced, R.string.size_sharp};
-            // Side by side in two lines, or one under the other in one with big text
-            btnSizes[i].setText(getString(names[i]) + (bigText() ? "  " : "\n") + getString(R.string.height_p, size[1]));
-            btnSizes[i].setOnClickListener(v -> setSize(size[0], size[1], false));
+            int percent = PERCENTS[i];
+            btnSizes[i].setOnClickListener(v -> {
+                if (sizePx) setSize(size[0], size[1], false); else setPercent(percent);
+            });
         }
+        btnUnitPercent.setOnClickListener(v -> setUnit(false));
+        btnUnitPx.setOnClickListener(v -> setUnit(true));
         for (EditText field : new EditText[]{editWidth, editHeight}) {
             // Going from one to the other isn't done yet
             field.setOnFocusChangeListener((v, hasFocus) -> v.post(() -> {
@@ -1383,16 +1392,73 @@ public class MainActivity extends AppCompatActivity {
         settings.putInt(Settings.KEY_MAX_WIDTH, maxWidthPref);
         settings.putInt(Settings.KEY_MAX_HEIGHT, maxHeightPref);
         settings.putBoolean(Settings.KEY_EXACT_SIZE, exactSize);
+        sizeChanged();
+    }
+
+    private void setPercent(int percent) {
+        sizePercent = percent;
+        settings.putInt(Settings.KEY_SIZE_PERCENT, percent);
+        sizeChanged();
+    }
+
+    /** Pixels, or a share of the screen. Each keeps its own choice. */
+    private void setUnit(boolean px) {
+        if (px == sizePx) return;
+        sizePx = px;
+        settings.putBoolean(Settings.KEY_SIZE_PX, px);
+        sizeChanged();
+    }
+
+    private void sizeChanged() {
         refreshSizeViews();
         applyToStream();
         updateQualityLabel(seekBarQuality.getProgress());
         refreshSummaries();
     }
 
+    /** The phone's screen as it is now, turned and folded the way it is. */
+    private int[] screenSize() {
+        android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(m);
+        return new int[]{m.widthPixels, m.heightPixels};
+    }
+
+    /** What the stream would be right now, in pixels. */
+    private int[] streamSize() {
+        int[] screen = screenSize();
+        if (!sizePx) return MiroirService.scaled(screen[0], screen[1], sizePercent);
+        if (exactSize) return new int[]{maxWidthPref, maxHeightPref};
+        return MiroirService.computeCapSize(screen[0], screen[1], maxWidthPref, maxHeightPref);
+    }
+
+    /** Such as "75%", "720p" or "1000 × 800". */
+    private String sizeName() {
+        if (!sizePx) return getString(R.string.percent, sizePercent);
+        return exactSize ? getString(R.string.size_value, maxWidthPref, maxHeightPref) : getString(R.string.height_p, maxHeightPref);
+    }
+
     private void refreshSizeViews() {
-        tvSizeHint.setVisibility(exactSize ? View.VISIBLE : View.GONE);
-        int picked = exactSize ? -1 : indexOfResolution(maxWidthPref, maxHeightPref, -1);
+        if (btnSizes == null) return;
+        highlight(btnUnitPercent, !sizePx);
+        highlight(btnUnitPx, sizePx);
+        int[] names = {R.string.size_light, R.string.size_balanced, R.string.size_sharp};
+        for (int i = 0; i < btnSizes.length; i++) {
+            String second = sizePx ? getString(R.string.height_p, RESOLUTIONS[i][1]) : getString(R.string.percent, PERCENTS[i]);
+            // Side by side in two lines, or one under the other in one with big text
+            btnSizes[i].setText(getString(names[i]) + (bigText() ? "  " : "\n") + second);
+        }
+        int picked = sizePx ? (exactSize ? -1 : indexOfResolution(maxWidthPref, maxHeightPref, -1))
+            : indexOf(PERCENTS, sizePercent, -1);
         for (int i = 0; i < btnSizes.length; i++) highlight(btnSizes[i], i == picked);
+        // An exact size is typed in pixels only
+        for (View v : new View[]{editWidth, editHeight, findViewById(R.id.tv_times)}) v.setVisibility(sizePx ? View.VISIBLE : View.GONE);
+        if (!sizePx) {
+            int[] now = streamSize();
+            tvSizeHint.setText(getString(R.string.size_follows, getString(R.string.size_value, now[0], now[1])));
+        } else {
+            tvSizeHint.setText(R.string.resolution_custom_hint);
+        }
+        tvSizeHint.setVisibility(!sizePx || exactSize ? View.VISIBLE : View.GONE);
         setIfChanged(editWidth, String.valueOf(maxWidthPref));
         setIfChanged(editHeight, String.valueOf(maxHeightPref));
     }
@@ -1471,7 +1537,8 @@ public class MainActivity extends AppCompatActivity {
         quality = Math.max(10, quality);
         if (MiroirService.CODEC_H264.equals(videoCodec)) {
             tvQualityLabel.setText(autoQuality ? R.string.highest_bitrate_label : R.string.bitrate_label);
-            int bps = H264Streamer.bitrateFor(maxWidthPref, maxHeightPref, selectedFps, quality);
+            int[] size = streamSize();
+            int bps = H264Streamer.bitrateFor(size[0], size[1], selectedFps, quality);
             tvQuality.setText(getString(R.string.mbps, bps / 1_000_000f));
         } else {
             tvQualityLabel.setText(autoQuality ? R.string.highest_quality_label : R.string.quality_label);
@@ -1756,9 +1823,8 @@ public class MainActivity extends AppCompatActivity {
     /** The current choices, shown under each setting's name in the list. */
     private void refreshSummaries() {
         refreshHome();
-        layout.setSummary(AdaptiveLayout.PICTURE, getString(R.string.summary_pair,
-            exactSize ? getString(R.string.size_value, maxWidthPref, maxHeightPref)
-                : getString(R.string.height_p, maxHeightPref), getString(R.string.fps_value, selectedFps)));
+        layout.setSummary(AdaptiveLayout.PICTURE, getString(R.string.summary_pair, sizeName(),
+            getString(R.string.fps_value, selectedFps)));
         layout.setSummary(AdaptiveLayout.SOUND, getString(!audioEnabled ? R.string.sound_off
             : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm));
         layout.setSummary(AdaptiveLayout.ACCESS, getString(authMode == MiroirService.AuthMode.PIN ? R.string.who_pin
@@ -1911,6 +1977,8 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_MAX_WIDTH, maxWidthPref);
         svc.putExtra(MiroirService.EXTRA_MAX_HEIGHT, maxHeightPref);
         svc.putExtra(MiroirService.EXTRA_EXACT_SIZE, exactSize);
+        svc.putExtra(MiroirService.EXTRA_SIZE_PX, sizePx);
+        svc.putExtra(MiroirService.EXTRA_SIZE_PERCENT, sizePercent);
         svc.putExtra(MiroirService.EXTRA_AUTH_MODE, authMode.name());
         svc.putExtra(MiroirService.EXTRA_PIN, currentPin);
         svc.putExtra(MiroirService.EXTRA_BASIC_USER, basicUser);
@@ -2064,7 +2132,9 @@ public class MainActivity extends AppCompatActivity {
         super.onConfigurationChanged(newConfig);
         // Handled here (see configChanges) so rotating doesn't recreate the activity
         layout.apply(newConfig);
-        refreshHome();
+        // Turned or unfolded: a share of the screen is another number of pixels now
+        refreshSizeViews();
+        refreshSummaries();
     }
 
     @Override

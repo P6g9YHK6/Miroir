@@ -429,4 +429,7 @@
     <string name="turn_auto">Met de telefoon</string>
     <string name="turn_fixed">Altijd %1$d° met de klok mee gedraaid</string>
     <string name="turn_hint">„Met de telefoon” houdt het beeld rechtop als je hem draait. Een vaste draai blijft staan, voor een telefoon op een standaard of houder.</string>
+    <string name="unit_percent_name">Deel van het scherm</string>
+    <string name="unit_px_name">Pixels</string>
+    <string name="size_follows">Nu %1$s. Volgt het scherm als het draait of openvouwt.</string>
 </resources>

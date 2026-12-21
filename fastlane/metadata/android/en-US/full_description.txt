@@ -14,7 +14,7 @@ FEATURES
 • Start, stop, pause, show the QR code, switch the camera or pick a preset from launcher shortcuts or ADB
 • Pause from the app or the notification: viewers see a "Paused" card, never your screen
 • Find the stream as miroir.local, no IP address to type
-• Adjustable while streaming: up to 120 fps, 480p to 1080p or any exact size, quality or bitrate, audio format, port
+• Adjustable while streaming: up to 120 fps, 50% to 100% of the screen, which follows it as it turns or unfolds, or 480p to 1080p and any exact size, quality or bitrate, audio format, port
 • Optional PIN or Basic Auth, and HTTPS with a self-signed or your own certificate
 • Follows rotation and foldables, restarts and reconnects on its own
 • A viewer page that stays out of the way, with snapshots, fullscreen and keyboard shortcuts

@@ -429,4 +429,7 @@
     <string name="turn_auto">Mit dem Telefon</string>
     <string name="turn_fixed">Immer %1$d° im Uhrzeigersinn gedreht</string>
     <string name="turn_hint">„Mit dem Telefon“ hält das Bild aufrecht, wenn du es drehst. Eine feste Drehung bleibt, für ein Telefon auf einem Ständer oder einer Halterung.</string>
+    <string name="unit_percent_name">Anteil am Bildschirm</string>
+    <string name="unit_px_name">Pixel</string>
+    <string name="size_follows">Jetzt %1$s. Folgt dem Bildschirm beim Drehen und Aufklappen.</string>
 </resources>

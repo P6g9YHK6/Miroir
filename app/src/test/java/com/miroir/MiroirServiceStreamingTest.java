@@ -51,6 +51,21 @@ public class MiroirServiceStreamingTest {
     }
 
     @Test
+    public void aShareOfTheScreenKeepsItsShapeAndFollowsIt() {
+        assertArrayEquals(new int[]{1080, 2364}, MiroirService.scaled(1080, 2364, 100));
+        assertArrayEquals(new int[]{2364, 1080}, MiroirService.scaled(2364, 1080, 100));
+        assertArrayEquals(new int[]{810, 1772}, MiroirService.scaled(1080, 2364, 75));
+        assertArrayEquals("unfolded", new int[]{1076, 1038}, MiroirService.scaled(2152, 2076, 50));
+    }
+
+    @Test
+    public void aShareOfTheScreenStaysEvenAndWithinWhatEncodersTake() {
+        assertArrayEquals(new int[]{400, 240}, MiroirService.scaled(801, 481, 50));
+        assertArrayEquals(new int[]{MiroirService.MIN_SIZE, MiroirService.MIN_SIZE}, MiroirService.scaled(200, 100, 10));
+        assertArrayEquals(new int[]{MiroirService.MAX_SIZE, 2160}, MiroirService.scaled(7680, 2160, 100));
+    }
+
+    @Test
     public void capSizeLeavesSmallDisplaysAloneButEven() {
         assertArrayEquals(new int[]{800, 480}, MiroirService.computeCapSize(801, 481, 1920, 1080));
     }

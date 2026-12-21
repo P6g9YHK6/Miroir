@@ -14,7 +14,7 @@ FONCTIONS
 • Lancer, arrêter, mettre en pause, afficher le QR code, changer de caméra ou choisir un préréglage depuis les raccourcis du lanceur ou ADB
 • Pause depuis l'appli ou la notification : les spectateurs voient un écran « En pause », jamais le vôtre
 • La diffusion se trouve sous le nom miroir.local, sans adresse IP à taper
-• Réglable pendant la diffusion : jusqu'à 120 i/s, 480p à 1080p ou toute taille exacte, qualité ou débit, format audio, port
+• Réglable pendant la diffusion : jusqu'à 120 i/s, 50 % à 100 % de l'écran, qui le suit quand il tourne ou se déplie, ou 480p à 1080p et toute taille exacte, qualité ou débit, format audio, port
 • Code PIN ou Basic Auth en option, et HTTPS avec un certificat auto-signé ou le vôtre
 • Suit la rotation et les écrans pliables, redémarre et se reconnecte tout seul
 • Une page de visionnage discrète, avec captures, plein écran et raccourcis clavier

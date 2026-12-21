@@ -14,7 +14,7 @@ RECURSOS
 • Começar, parar, pausar, mostrar o código QR, trocar a câmera ou escolher uma predefinição pelos atalhos do launcher ou por ADB
 • Pausa pelo app ou pela notificação: quem assiste vê um aviso de pausa, nunca a sua tela
 • Encontre a transmissão como miroir.local, sem digitar IP
-• Ajustável durante a transmissão: até 120 fps, de 480p a 1080p ou qualquer tamanho exato, qualidade ou taxa de bits, formato de áudio, porta
+• Ajustável durante a transmissão: até 120 fps, de 50% a 100% da tela, que acompanha quando ela gira ou abre, ou de 480p a 1080p e qualquer tamanho exato, qualidade ou taxa de bits, formato de áudio, porta
 • PIN ou Basic Auth opcionais, e HTTPS com certificado autoassinado ou o seu
 • Acompanha a rotação e os dobráveis, reinicia e reconecta sozinho
 • Uma página de exibição discreta, com capturas, tela cheia e atalhos de teclado

@@ -137,6 +137,10 @@ public class MiroirService extends Service {
     public static final String EXTRA_CAMERA_SIZE   = "EXTRA_CAMERA_SIZE";
     /** Below 0: the picture turns with the phone. 0, 90, 180 or 270: it stays turned that far clockwise. */
     public static final String EXTRA_CAMERA_TURN   = "EXTRA_CAMERA_TURN";
+    /** True: the size is in pixels (EXTRA_MAX_WIDTH/HEIGHT, EXTRA_EXACT_SIZE). False: a share of the screen. */
+    public static final String EXTRA_SIZE_PX       = "EXTRA_SIZE_PX";
+    /** The share of the screen's own resolution, 10 to 100. */
+    public static final String EXTRA_SIZE_PERCENT  = "EXTRA_SIZE_PERCENT";
 
     public static final String CODEC_MJPEG = "mjpeg", CODEC_H264 = "h264";
     public static final String CODEC_PCM   = "pcm",   CODEC_OPUS = "opus";
@@ -168,7 +172,8 @@ public class MiroirService extends Service {
     private final AtomicLong encodeNanos = new AtomicLong();
     private long encodeNanosSeen, lookedAt;
     private int  framesSeen;
-    private static volatile boolean     exactSize;
+    private static volatile boolean     exactSize, sizePx;
+    private static volatile int         sizePercent = 100;
     private static final AtomicBoolean  audioEnabled    = new AtomicBoolean(true);
     private static final AtomicBoolean  httpsEnabled    = new AtomicBoolean(false);
     private static final AtomicBoolean  httpsUserCert   = new AtomicBoolean(false);
@@ -473,7 +478,9 @@ public class MiroirService extends Service {
         targetFps.set(i.getIntExtra(EXTRA_FPS, 24));
         maxWidth.set(i.getIntExtra(EXTRA_MAX_WIDTH, 1280));
         maxHeight.set(i.getIntExtra(EXTRA_MAX_HEIGHT, 720));
-        exactSize = i.getBooleanExtra(EXTRA_EXACT_SIZE, false);
+        sizePx = i.getBooleanExtra(EXTRA_SIZE_PX, false);
+        sizePercent = Math.max(10, Math.min(100, i.getIntExtra(EXTRA_SIZE_PERCENT, 100)));
+        exactSize = sizePx && i.getBooleanExtra(EXTRA_EXACT_SIZE, false);
         videoCodec.set(CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC)) ? CODEC_H264 : CODEC_MJPEG);
     }
 
@@ -485,7 +492,9 @@ public class MiroirService extends Service {
         audioEncoding.set(i.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
     }
 
-    private static String pictureShape() { return maxWidth + "x" + maxHeight + (exactSize ? " exact " : " ") + videoCodec; }
+    private static String pictureShape() {
+        return (sizePx ? maxWidth + "x" + maxHeight : sizePercent + "%") + (exactSize ? " exact " : " ") + videoCodec;
+    }
 
     private static String sound() {
         return !audioEnabled.get() ? "off" : CODEC_OPUS.equals(audioCodec.get()) ? "opus " + audioChannels
@@ -1231,7 +1240,17 @@ public class MiroirService extends Service {
         return new int[]{ (landscape ? longEdge : shortEdge) & ~1, (landscape ? shortEdge : longEdge) & ~1 };
     }
 
-    private static int[] computeCapSize(int rawW, int rawH) {
+    static final int MIN_SIZE = 144, MAX_SIZE = 3840;
+
+    /** {@code percent} of the screen's own size, even, within what encoders take. Follows rotation and folding. */
+    static int[] scaled(int rawW, int rawH, int percent) {
+        return new int[]{
+            Math.max(MIN_SIZE, Math.min(MAX_SIZE, Math.round(rawW * percent / 100f))) & ~1,
+            Math.max(MIN_SIZE, Math.min(MAX_SIZE, Math.round(rawH * percent / 100f))) & ~1};
+    }
+
+    static int[] computeCapSize(int rawW, int rawH) {
+        if (!sizePx) return scaled(rawW, rawH, sizePercent);
         // Android fits the screen into any size itself, centered between black bars
         if (exactSize) return new int[]{maxWidth.get() & ~1, maxHeight.get() & ~1};
         return computeCapSize(rawW, rawH, maxWidth.get(), maxHeight.get());

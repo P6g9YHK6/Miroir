@@ -170,9 +170,13 @@ public class AdaptiveLayoutTest {
     public void summariesFollowTheSettings() {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class);
         MainActivity a = controller.setup().get();
-        assertEquals("720p, 24 fps", text(a, R.id.summary_picture));
+        assertEquals("100%, 24 fps", text(a, R.id.summary_picture));
+        a.findViewById(R.id.btn_preset_presentation).performClick();
+        assertEquals("75%, 15 fps", text(a, R.id.summary_picture));
+        a.findViewById(R.id.btn_unit_px).performClick();
+        assertEquals("in pixels, the size kept from before", "720p, 15 fps", text(a, R.id.summary_picture));
         a.findViewById(R.id.btn_preset_gaming).performClick();
-        assertEquals("1080p, 60 fps", text(a, R.id.summary_picture));
+        assertEquals("100%, 60 fps", text(a, R.id.summary_picture));
         assertEquals("PCM", text(a, R.id.summary_sound));
         a.findViewById(R.id.switch_audio).performClick();
         assertNotEquals("PCM", text(a, R.id.summary_sound));
@@ -193,8 +197,8 @@ public class AdaptiveLayoutTest {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class);
         MainActivity a = controller.setup().get();
         View gaming = a.findViewById(R.id.btn_preset_gaming), saveData = a.findViewById(R.id.btn_preset_low_bandwidth);
-        assertEquals("1080p, 60 fps", ((TextView) gaming.findViewById(R.id.preset_spec)).getText().toString());
-        assertEquals("480p, 10 fps, muted", ((TextView) saveData.findViewById(R.id.preset_spec)).getText().toString());
+        assertEquals("100%, 60 fps", ((TextView) gaming.findViewById(R.id.preset_spec)).getText().toString());
+        assertEquals("50%, 10 fps, muted", ((TextView) saveData.findViewById(R.id.preset_spec)).getText().toString());
         assertEquals("Save data", ((TextView) saveData.findViewById(R.id.preset_name)).getText().toString());
 
         gaming.performClick();
@@ -202,6 +206,10 @@ public class AdaptiveLayoutTest {
         assertFalse(saveData.isSelected());
         a.findViewById(R.id.btn_fps_5).performClick();
         assertFalse("changed by hand, it's no preset any more", gaming.isSelected());
+        a.findViewById(R.id.btn_fps_60).performClick();
+        assertTrue(gaming.isSelected());
+        a.findViewById(R.id.btn_unit_px).performClick();
+        assertFalse("a size in pixels is no preset either", gaming.isSelected());
         controller.destroy();
     }
 

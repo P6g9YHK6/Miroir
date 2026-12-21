@@ -431,4 +431,7 @@
     <string name="turn_auto">Razem z telefonem</string>
     <string name="turn_fixed">Zawsze obrócony o %1$d° w prawo</string>
     <string name="turn_hint">„Razem z telefonem” utrzymuje obraz prosto, gdy go obracasz. Stały obrót się nie zmienia, dla telefonu na statywie lub uchwycie.</string>
+    <string name="unit_percent_name">Część ekranu</string>
+    <string name="unit_px_name">Piksele</string>
+    <string name="size_follows">Teraz %1$s. Podąża za ekranem przy obracaniu i rozkładaniu.</string>
 </resources>

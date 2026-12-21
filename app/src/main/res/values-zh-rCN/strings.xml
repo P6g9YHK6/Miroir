@@ -428,4 +428,7 @@
     <string name="turn_auto">跟随手机</string>
     <string name="turn_fixed">始终顺时针旋转 %1$d°</string>
     <string name="turn_hint">“跟随手机”会在转动手机时保持画面正立。固定角度则保持不变，适合放在支架上的手机。</string>
+    <string name="unit_percent_name">占屏幕的比例</string>
+    <string name="unit_px_name">像素</string>
+    <string name="size_follows">当前 %1$s。随屏幕旋转或展开而变化。</string>
 </resources>

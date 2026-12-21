@@ -49,7 +49,7 @@ Requires Android 6.0+. Choose who can watch under **Who can watch**: anyone on t
 - **Private by design**: no ads, no tracking, and the stream never leaves your network
 - **Easy to join**: scan a QR code or open `miroir.local`, no IP address to type
 - **Remote control** from the browser: touch, typing and the phone's buttons. Off by default
-- **Any size, any speed**: 480p to 1080p or an exact resolution, up to 120 fps
+- **Any size, any speed**: 50% to 100% of the phone's resolution, which follows it as it turns or unfolds, or 480p to 1080p and any exact size in pixels, up to 120 fps
 - **H.264 and Opus** when Wi-Fi is tight, MJPEG and PCM by default because they play everywhere
 - **Presets**: Presentation, Gaming, Dashboard and Save data
 - **PIN or Basic Auth**, blocked for 5 minutes after 10 wrong tries, and **HTTPS** with a self-signed certificate or your own

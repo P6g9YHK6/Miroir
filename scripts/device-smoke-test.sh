@@ -383,7 +383,7 @@ wait_event() {
     done
     return 1
 }
-change --ei EXTRA_MAX_WIDTH 640 --ei EXTRA_MAX_HEIGHT 360
+change --ez EXTRA_SIZE_PX true --ei EXTRA_MAX_WIDTH 640 --ei EXTRA_MAX_HEIGHT 360
 wait_event '"w":360,"h":640\|"w":[0-9]*,"h":640' || fail "the resolution didn't change during the stream"
 change --es EXTRA_VIDEO_CODEC h264
 if wait_event '"video":"h264"'; then
@@ -422,13 +422,22 @@ code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' -H 'X-Miroir-Probe: 1' "$BASE
 pass "settings change during the stream"
 
 # A size of its own: exactly that many pixels, whatever the phone's shape
-change --ez EXTRA_EXACT_SIZE true --ei EXTRA_MAX_WIDTH 640 --ei EXTRA_MAX_HEIGHT 360
+change --ez EXTRA_SIZE_PX true --ez EXTRA_EXACT_SIZE true --ei EXTRA_MAX_WIDTH 640 --ei EXTRA_MAX_HEIGHT 360
 wait_event '"w":640,"h":360,"sw":[0-9]*,"sh":[0-9]' || fail "an exact size isn't used"
 sleep 1
 curl -s -m 3 "$BASE/stream" -o "$TMP/exact.bin" || true
 first_jpeg "$TMP/exact.bin" "$TMP/exact.jpg" || fail "no frame at an exact size"
 [ "$(jpeg_dims "$TMP/exact.jpg")" = "640 360" ] || fail "an exact size of 640x360 sends $(jpeg_dims "$TMP/exact.jpg")"
 pass "an exact size is streamed as is"
+
+# A share of the screen: half of it here, whatever the screen's size. The phone's own size is the default
+change --ei EXTRA_SIZE_PERCENT 50
+half_w=$(( (phys_w * 50 + 50) / 100 / 2 * 2 )); half_h=$(( (phys_h * 50 + 50) / 100 / 2 * 2 ))
+[ "$half_w" -lt 144 ] && half_w=144; [ "$half_h" -lt 144 ] && half_h=144
+wait_event "\"w\":$half_w,\"h\":$half_h" || fail "50% of a ${phys_w}x$phys_h screen isn't ${half_w}x$half_h"
+change
+wait_event "\"w\":$phys_w,\"h\":$phys_h" || fail "the phone's own size isn't the default"
+pass "a share of the screen (${half_w}x$half_h at 50%)"
 
 # HTTPS and back on the same port, which Android can keep busy for a moment, then to another port
 answers() {
@@ -490,7 +499,7 @@ action AUTO_QUALITY
 tap_id btn_settings
 # The app sends its own settings as well: let those land first
 sleep 3
-change --ez EXTRA_AUTO_QUALITY true --ei EXTRA_QUALITY 90 --ei EXTRA_FPS 60 --ei EXTRA_MAX_WIDTH 1920 --ei EXTRA_MAX_HEIGHT 1080
+change --ez EXTRA_SIZE_PX true --ez EXTRA_AUTO_QUALITY true --ei EXTRA_QUALITY 90 --ei EXTRA_FPS 60 --ei EXTRA_MAX_WIDTH 1920 --ei EXTRA_MAX_HEIGHT 1080
 sleep 2
 curl -s -N --limit-rate 30k -m 30 "$BASE/stream" -o /dev/null &
 SLOW=$!
@@ -595,7 +604,7 @@ sleep 1
 pass "Pause and Resume work from the notification"
 
 # Viewers whose connection is stuck must not hold up Stop, nor take the app down with it
-change --ei EXTRA_MAX_WIDTH 1920 --ei EXTRA_MAX_HEIGHT 1080 --ei EXTRA_QUALITY 100 --ei EXTRA_FPS 60
+change --ez EXTRA_SIZE_PX true --ei EXTRA_MAX_WIDTH 1920 --ei EXTRA_MAX_HEIGHT 1080 --ei EXTRA_QUALITY 100 --ei EXTRA_FPS 60
 python3 - "$LOCAL" <<'PY' &
 import socket, sys, time
 stuck = []

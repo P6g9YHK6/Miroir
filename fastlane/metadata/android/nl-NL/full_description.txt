@@ -14,7 +14,7 @@ FUNCTIES
 • Starten, stoppen, pauzeren, de QR-code tonen, de camera wisselen of een voorinstelling kiezen via snelkoppelingen in de launcher of ADB
 • Pauzeren vanuit de app of de melding: kijkers zien een pauzescherm, nooit jouw scherm
 • Vind de uitzending als miroir.local, geen IP-adres typen
-• Instelbaar tijdens het uitzenden: tot 120 fps, 480p tot 1080p of elk exact formaat, kwaliteit of bitrate, geluidsformaat, poort
+• Instelbaar tijdens het uitzenden: tot 120 fps, 50% tot 100% van het scherm, dat meegaat als het draait of openvouwt, of 480p tot 1080p en elk exact formaat, kwaliteit of bitrate, geluidsformaat, poort
 • Optioneel pincode of Basic Auth, en HTTPS met een zelfondertekend of je eigen certificaat
 • Volgt draaien en vouwtoestellen, herstart en verbindt vanzelf opnieuw
 • Een kijkpagina die niet in de weg zit, met momentopnamen, volledig scherm en sneltoetsen

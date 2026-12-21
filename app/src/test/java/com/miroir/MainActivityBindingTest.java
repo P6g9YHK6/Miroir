@@ -136,8 +136,26 @@ public class MainActivityBindingTest {
         android.widget.EditText w = a.findViewById(R.id.edit_width), h = a.findViewById(R.id.edit_height),
             fps = a.findViewById(R.id.edit_fps);
 
+        assertEquals("a share of the screen by default", 100, saved.getInt(Settings.KEY_SIZE_PERCENT, 100));
+        assertEquals("no pixel fields for a share of the screen", android.view.View.GONE, w.getVisibility());
+        a.findViewById(R.id.btn_size_480).performClick();
+        assertEquals(50, saved.getInt(Settings.KEY_SIZE_PERCENT, 0));
+        assertTrue(a.findViewById(R.id.btn_size_480).isSelected());
+        assertTrue(((android.widget.TextView) a.findViewById(R.id.btn_size_480)).getText().toString().contains("50%"));
+        android.widget.TextView hint = a.findViewById(R.id.tv_size_hint);
+        android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+        a.getWindowManager().getDefaultDisplay().getRealMetrics(m);
+        int[] half = MiroirService.scaled(m.widthPixels, m.heightPixels, 50);
+        assertTrue("says how many pixels that is now: " + hint.getText(),
+            hint.getText().toString().contains(half[0] + " × " + half[1]));
+
+        a.findViewById(R.id.btn_unit_px).performClick();
+        assertEquals(true, saved.getBoolean(Settings.KEY_SIZE_PX, false));
+        assertEquals(android.view.View.VISIBLE, w.getVisibility());
+        assertTrue(((android.widget.TextView) a.findViewById(R.id.btn_size_480)).getText().toString().contains("480p"));
         a.findViewById(R.id.btn_size_1080).performClick();
         assertEquals("1920", w.getText().toString());
+        assertEquals("the share is kept for later", 50, saved.getInt(Settings.KEY_SIZE_PERCENT, 0));
         assertEquals(false, saved.getBoolean(Settings.KEY_EXACT_SIZE, true));
 
         type(w, "1000");
