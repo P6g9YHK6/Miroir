@@ -231,7 +231,6 @@ node scripts/media/compose.mjs                    # writes build/media/repo and 
 - Snapshot address (`/snapshot.jpg`): one still picture, for OctoPrint timelapses and Home Assistant
 - RTSP output, which Frigate, Scrypted and most NVRs prefer to MJPEG
 - Camera controls on the viewer page: torch, zoom and focus
-- Keep the camera streaming with the phone's screen off
 - Code optimisation: as light as possible on the APK size, memory, battery and the phone's CPU
 
 ## Contributing
