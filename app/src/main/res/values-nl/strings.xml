@@ -319,6 +319,7 @@
     <string name="viewer_why_unsupported">Afstandsbediening heeft Android 7 of nieuwer nodig op de telefoon.</string>
     <string name="viewer_why_framed">Open deze pagina in een eigen tabblad om de telefoon te bedienen.</string>
     <string name="viewer_why_paused">De stream is gepauzeerd. Je kunt de telefoon bedienen zodra hij verdergaat.</string>
+    <string name="viewer_why_camera">De camera vervangt het scherm, dus er is geen scherm om te bedienen. Zet de camera in Miroir op uit of boven het scherm om het te bedienen.</string>
     <string name="licenses">Licenties</string>
     <!-- Redesigned screens -->
     <string name="settings">Instellingen</string>

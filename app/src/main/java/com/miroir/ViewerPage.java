@@ -59,7 +59,7 @@ final class ViewerPage {
         R.string.viewer_why_disabled, R.string.viewer_why_permission, R.string.viewer_why_partial,
         R.string.viewer_why_debugging_off, R.string.viewer_why_connecting, R.string.viewer_why_not_found,
         R.string.viewer_why_unpaired, R.string.viewer_why_unsupported, R.string.viewer_why_framed,
-        R.string.viewer_why_paused,
+        R.string.viewer_why_paused, R.string.viewer_why_camera,
         R.string.viewer_last_minute,
         R.string.viewer_graph_fps,
         R.string.viewer_graph_latency,

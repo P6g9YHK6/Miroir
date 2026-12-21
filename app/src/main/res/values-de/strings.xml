@@ -319,6 +319,7 @@
     <string name="viewer_why_unsupported">Die Fernsteuerung braucht Android 7 oder neuer auf dem Handy.</string>
     <string name="viewer_why_framed">Öffne diese Seite in einem eigenen Tab, um das Handy zu steuern.</string>
     <string name="viewer_why_paused">Die Übertragung ist pausiert. Du kannst das Handy steuern, sobald sie weiterläuft.</string>
+    <string name="viewer_why_camera">Die Kamera ersetzt den Bildschirm, es gibt also keinen Bildschirm zu steuern. Stelle die Kamera in Miroir auf Aus oder über den Bildschirm, um ihn zu steuern.</string>
     <string name="licenses">Lizenzen</string>
     <!-- Redesigned screens -->
     <string name="settings">Einstellungen</string>

@@ -320,6 +320,7 @@
     <string name="viewer_why_unsupported">El control remoto necesita Android 7 o posterior en el teléfono.</string>
     <string name="viewer_why_framed">Abre esta página en su propia pestaña para controlar el teléfono.</string>
     <string name="viewer_why_paused">La transmisión está en pausa. Podrás controlar el teléfono cuando se reanude.</string>
+    <string name="viewer_why_camera">La cámara sustituye a la pantalla, así que no hay pantalla que controlar. Para controlarla, pon la cámara en desactivada o sobre la pantalla en Miroir.</string>
     <string name="licenses">Licencias</string>
     <!-- Redesigned screens -->
     <string name="settings">Ajustes</string>

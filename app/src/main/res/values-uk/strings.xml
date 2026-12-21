@@ -321,6 +321,7 @@
     <string name="viewer_why_unsupported">Для віддаленого керування на телефоні потрібен Android 7 або новіший.</string>
     <string name="viewer_why_framed">Відкрийте цю сторінку в окремій вкладці, щоб керувати телефоном.</string>
     <string name="viewer_why_paused">Трансляцію призупинено. Керувати телефоном можна буде, коли вона продовжиться.</string>
+    <string name="viewer_why_camera">Камера замінює екран, тому керувати немає чим. Щоб керувати, вимкніть камеру в Miroir або поставте її поверх екрана.</string>
     <string name="licenses">Ліцензії</string>
     <!-- Redesigned screens -->
     <string name="settings">Налаштування</string>

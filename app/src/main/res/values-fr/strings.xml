@@ -320,6 +320,7 @@
     <string name="viewer_why_unsupported">Le contrôle à distance demande Android 7 ou plus récent sur le téléphone.</string>
     <string name="viewer_why_framed">Ouvrez cette page dans son propre onglet pour contrôler le téléphone.</string>
     <string name="viewer_why_paused">La diffusion est en pause. Vous pourrez contrôler le téléphone à la reprise.</string>
+    <string name="viewer_why_camera">La caméra remplace l\'écran, il n\'y a donc pas d\'écran à contrôler. Pour le contrôler, mettez la caméra sur désactivée ou par-dessus l\'écran dans Miroir.</string>
     <string name="licenses">Licences</string>
     <!-- Redesigned screens -->
     <string name="settings">Réglages</string>

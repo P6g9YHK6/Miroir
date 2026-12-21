@@ -393,6 +393,7 @@
     <string name="viewer_why_unsupported">Remote control needs Android 7 or newer on the phone.</string>
     <string name="viewer_why_framed">Open this page in its own tab to control the phone.</string>
     <string name="viewer_why_paused">The stream is paused. You can control the phone once it resumes.</string>
+    <string name="viewer_why_camera">The camera replaces the screen, so there is no screen to control. To control it, set the camera back to off or on top of the screen in Miroir.</string>
     <string name="licenses">Licences</string>
     <!-- Redesigned screens -->
     <string name="settings">Settings</string>

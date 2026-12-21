@@ -321,6 +321,7 @@
     <string name="viewer_why_unsupported">Zdalne sterowanie wymaga Androida 7 lub nowszego w telefonie.</string>
     <string name="viewer_why_framed">Otwórz tę stronę w osobnej karcie, aby sterować telefonem.</string>
     <string name="viewer_why_paused">Transmisja jest wstrzymana. Telefonem można będzie sterować po jej wznowieniu.</string>
+    <string name="viewer_why_camera">Kamera zastępuje ekran, więc nie ma ekranu do sterowania. Aby sterować, ustaw w Miroir kamerę na wyłączoną lub nad ekranem.</string>
     <string name="licenses">Licencje</string>
     <!-- Redesigned screens -->
     <string name="settings">Ustawienia</string>

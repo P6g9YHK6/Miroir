@@ -319,6 +319,7 @@
     <string name="viewer_why_unsupported">Uzaktan kontrol için telefonda Android 7 veya üstü gerekir.</string>
     <string name="viewer_why_framed">Telefonu kontrol etmek için bu sayfayı kendi sekmesinde açın.</string>
     <string name="viewer_why_paused">Yayın duraklatıldı. Devam ettiğinde telefonu kontrol edebilirsiniz.</string>
+    <string name="viewer_why_camera">Kamera ekranın yerini alıyor, bu yüzden kontrol edilecek bir ekran yok. Kontrol etmek için Miroir\'da kamerayı kapalı veya ekranın üstünde olarak ayarlayın.</string>
     <string name="licenses">Lisanslar</string>
     <!-- Redesigned screens -->
     <string name="settings">Ayarlar</string>

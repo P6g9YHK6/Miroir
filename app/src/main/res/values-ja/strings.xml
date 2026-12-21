@@ -318,6 +318,7 @@
     <string name="viewer_why_unsupported">リモート操作にはスマホの Android 7 以降が必要です。</string>
     <string name="viewer_why_framed">スマホを操作するには、このページを単独のタブで開いてください。</string>
     <string name="viewer_why_paused">配信は一時停止中です。再開するとスマホを操作できます。</string>
+    <string name="viewer_why_camera">カメラが画面の代わりに表示されているため、操作できる画面がありません。操作するには、Miroir でカメラをオフまたは画面の上に戻してください。</string>
     <string name="licenses">ライセンス</string>
     <!-- Redesigned screens -->
     <string name="settings">設定</string>

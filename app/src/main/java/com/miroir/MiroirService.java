@@ -2840,6 +2840,8 @@ public class MiroirService extends Service {
     /** What stands in the way of control, for the page to explain; "partial" if it only lacks some features. */
     private String controlWhy() {
         if (!getResources().getBoolean(R.bool.control_supported)) return "unsupported";
+        // The setting may be on: the camera alone leaves no screen to control
+        if (cameraMode == Compositor.INSTEAD && controlRights != ControlSession.Rights.NONE) return "camera";
         if (control.rights() == ControlSession.Rights.NONE) return "disabled";
         WirelessDebugging.State wireless = WirelessDebugging.state(this);
         if (InputSources.active() != null) {
