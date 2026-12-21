@@ -121,7 +121,8 @@
         <li><b>Camera</b> instead of the screen, or in a corner of it, from any lens, upright or at a fixed turn</li>
         <li><b>IP camera</b> an old phone keeps an eye on a room, or on the 3D printer from OctoPrint, Mainsail or Fluidd</li>
         <li><b>Auto quality</b> lowers quality, size or frame rate when a viewer or the phone can’t keep up, and brings them back; lock any of them to keep it as set</li>
-        <li><b>Your tools</b> VLC, Home Assistant and anything else that reads MJPEG</li>
+        <li><b>Your tools</b> VLC, Home Assistant and anything else that reads MJPEG, RTSP or a still picture</li>
+        <li><b>Security camera</b> RTSP and ONVIF for NVRs, motion detection and a date stamp in the picture</li>
       </ul>
     </div>
   </section>
@@ -150,8 +151,9 @@
       <dl>
         <div><dt>OctoPrint</dt><dd>Paste it as the Stream URL of the Classic Webcam</dd></div>
         <div><dt>Mainsail and Fluidd</dt><dd>Add a webcam of the MJPEG stream kind</dd></div>
-        <div><dt>Home Assistant</dt><dd>Add the MJPEG IP Camera integration</dd></div>
-        <div><dt>Blue Iris, Agent DVR, ZoneMinder</dt><dd>Add it as an MJPEG camera, and let them do the recording</dd></div>
+        <div><dt>Home Assistant</dt><dd>Add it with the ONVIF integration, for a motion sensor, the flashlight and zoom too</dd></div>
+        <div><dt>Frigate, go2rtc, Scrypted</dt><dd>Turn on RTSP and give them <code>rtsp://miroir.local:8080/live</code></dd></div>
+        <div><dt>Blue Iris, Agent DVR, ZoneMinder</dt><dd>Find it with ONVIF, or add it as an RTSP or MJPEG camera, and let them do the recording</dd></div>
         <div><dt>VLC</dt><dd>Open it as a network stream</dd></div>
         <div><dt>Any browser</dt><dd>Open it as it is, or the page without <code>/stream</code> for sound and controls</dd></div>
       </dl>
@@ -173,7 +175,7 @@
       <details><summary>The page doesn’t open. What now?</summary><p>Check that both devices are on the same network. Guest Wi-Fi often keeps devices apart. If <code>miroir.local</code> isn’t found, tap “Not opening? Other addresses” in the app and use an IP address from there. A VPN on the phone can also block viewers: exclude Miroir in the VPN app.</p></details>
       <details><summary>Why does my browser warn me about HTTPS?</summary><p>Browsers don’t know the certificate Miroir makes for itself. The stream is encrypted anyway. To lose the warning, import your own certificate as a .p12 or .pfx file. Miroir can also follow a file that something else renews.</p></details>
       <details><summary>There’s no sound.</summary><p>Sound needs Android 10 or newer on the phone, and some apps don’t let theirs be captured. Many browsers also wait for a click on the page before they play anything.</p></details>
-      <details><summary>Can it record the camera?</summary><p>Miroir only streams, it keeps nothing. Home Assistant, Blue Iris, Agent DVR and ZoneMinder can record what it sends, and OctoPrint and Mainsail show it next to your prints.</p></details>
+      <details><summary>Can it record the camera?</summary><p>Miroir only streams, it keeps nothing. Frigate, Home Assistant, Blue Iris, Agent DVR and ZoneMinder can record what it sends, and tell you when it sees motion, and OctoPrint and Mainsail show it next to your prints.</p></details>
       <details><summary>Does the camera keep going on its own?</summary><p>Yes. Like the screen, the stream restarts and reconnects by itself, and the address stays the same with <code>miroir.local</code>. Keep the phone plugged in, as a camera never sleeps.</p></details>
       <details><summary>Does it work in a Tesla?</summary><p>The car’s browser refuses private addresses such as 192.168.x, 10.x and 172.16 to 172.31.x, so the phone needs an address outside those ranges.</p></details>
     </div>

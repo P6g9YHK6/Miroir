@@ -58,8 +58,9 @@ Requires Android 6.0+. Choose who can watch under **Who can watch**: anyone on t
 - **Every setting over ADB**: start, stop and change anything from a computer or a script, see **[ADB_Shortcuts.md](ADB_Shortcuts.md)**
 - **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers. It stays upright as the phone turns, or keeps a fixed turn on a stand or a mount
 - **An IP camera from an old phone**: watch a room like CCTV, or a 3D printer from OctoPrint, Mainsail or Fluidd, all from the `/stream` address
+- **A security camera for NVRs**: RTSP for Frigate, Scrypted and Blue Iris, ONVIF so NVRs and Home Assistant can find it and add it, motion detection, and a date and time stamp in the picture
 - **Adjusts to the viewers**: optional auto quality lowers the quality, size or frame rate when a viewer or the phone can't keep up, and brings them back when they can. Lock any of them to keep it as set
-- **Works with your tools**: VLC, Home Assistant and anything else that reads MJPEG
+- **Works with your tools**: VLC, Home Assistant and anything else that reads MJPEG, RTSP or a still picture at `/snapshot.jpg`
 
 Why a browser? Miracast needs Wi-Fi Direct, which many networks block, and Chromecast needs a Google account and a network that doesn't isolate clients. Miroir is a small web server on the phone: if a device can open a web page, it can watch.
 
@@ -124,6 +125,26 @@ http://miroir.local:8080/stream
 
 Some tools can't find `.local` names: use the phone's IP address from the app.
 
+For a single picture, such as OctoPrint timelapses or a Home Assistant notification, use `/snapshot.jpg`.
+
+### Security camera
+
+**Settings → Security camera** turns the phone into a camera that NVRs understand:
+
+- **RTSP for NVRs**: `rtsp://miroir.local:8080/live`, on the same port as the web page, even with HTTPS on. The stream is in H.264 while it's on, with the sound when sound is on.
+- **Found by NVRs (ONVIF)**: NVRs and Home Assistant find the phone and add it as a camera. The screen shows the address, port and login to type in when they don't.
+- **Motion detection**: tells NVRs and Home Assistant when something moves in what is streamed, camera or screen. **Sensitivity** and **Stays on for** are sliders; while streaming, the screen shows how much moves and which sensitivity would catch it.
+- **Let the NVR control the camera** (on by default): flashlight, zoom, focus, the date stamp and restart, from the NVR. Behind the same PIN or password as the stream.
+- **Date and time in the picture**: in the phone's time zone, in every stream and in `/snapshot.jpg`.
+
+| Tool | How to add it |
+| --- | --- |
+| Frigate, go2rtc, Scrypted | The RTSP address as the camera's input |
+| Blue Iris, Agent DVR, other NVRs | Find it with ONVIF, or add the RTSP address |
+| Home Assistant | The **ONVIF** integration: the stream, a snapshot, a motion sensor, a flashlight (IR lamp) and autofocus switches, zoom through `onvif.ptz`, and the Reboot and Set System Date and Time buttons, which restart the stream and turn the date stamp on and off |
+
+With a PIN, the user name can be anything and the PIN is the password. After a change on this screen, reload the camera in the NVR or Home Assistant, as they only ask what it can do when it is added. Finding it on its own needs a Wi-Fi that passes multicast; many routers and mesh systems don't, so add it by address there.
+
 ---
 
 ## Codecs
@@ -137,6 +158,8 @@ Some tools can't find `.local` names: use the phone's IP address from the app.
 | H.264, low latency | `/video.h264` (raw frames for the viewer page) | Browsers with WebCodecs, over HTTPS only; picked automatically |
 | PCM (default) | `/audio` (raw, format in `X-Audio-*` headers) | Any browser with Web Audio |
 | Opus | `/audio.webm`, plus `/audio` as a fallback | Chrome, Edge, Firefox |
+| Still picture | `/snapshot.jpg` | Anything that reads a JPEG, in either mode |
+| RTSP | `rtsp://<phone>:<web port>/live` (H.264, with Opus or PCM sound) | NVRs, VLC, ffmpeg; on when **RTSP for NVRs** is |
 
 In H.264 mode `/stream` answers 503, since the screen goes straight into the hardware encoder. A phone without an H.264 or Opus encoder falls back to MJPEG or PCM and says so in the diagnostics.
 
@@ -189,7 +212,7 @@ Apps on the phone can send the same commands. The PIN, password, HTTPS and remot
 | `RECORD_AUDIO` | Audio capture (Android 10+, optional) |
 | `CAMERA` / `FOREGROUND_SERVICE_CAMERA` | Stream a camera instead of the screen or on top of it (optional, asked when you turn it on) |
 | `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` | Find the address for the stream |
-| `CHANGE_WIFI_MULTICAST_STATE` | Answer `miroir.local` lookups (can be turned off under Network) |
+| `CHANGE_WIFI_MULTICAST_STATE` | Answer `miroir.local` lookups (can be turned off under Network), and NVRs looking for ONVIF cameras when that is on |
 | `POST_NOTIFICATIONS` | The stream's controls, control requests and errors (Android 13+) |
 | `WAKE_LOCK` | Keep the screen awake while streaming (**Keep the screen on** in Settings) |
 | Accessibility service (`BIND_ACCESSIBILITY_SERVICE`) | Remote control, only once you turn it on in Android's settings. It sends touches and types into the focused text field; it asks for no events and sends nothing anywhere ([more](ACCESSIBILITY.md#the-accessibility-permission)) |
@@ -227,9 +250,6 @@ node scripts/media/compose.mjs                    # writes build/media/repo and 
 ## To do
 
 - Web terminal: a shell on the phone from the viewer page, when wireless debugging is set up
-- ONVIF: let NVRs and camera apps find the phone and add it as a camera on their own
-- Snapshot address (`/snapshot.jpg`): one still picture, for OctoPrint timelapses and Home Assistant
-- RTSP output, which Frigate, Scrypted and most NVRs prefer to MJPEG
 - Camera controls on the viewer page: torch, zoom and focus
 - Code optimisation: as light as possible on the APK size, memory, battery and the phone's CPU
 
