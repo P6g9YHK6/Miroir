@@ -1055,6 +1055,14 @@
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_share_diagnostics" style="@style/Toggle"/>
                             </LinearLayout>
+                            <View style="@style/Divider"/>
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_adb_protection" android:text="@string/adb_protection_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/adb_protection_hint"/>
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_adb_protection" style="@style/Toggle"/>
+                            </LinearLayout>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>
                 </LinearLayout>

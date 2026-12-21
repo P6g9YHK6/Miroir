@@ -477,6 +477,8 @@
     <string name="viewer_via">%1$s（%2$s 経由）</string>
     <string name="viewer_watching">視聴中</string>
     <string name="viewer_you">あなた</string>
-    <string name="adb_only">%1$s はパソコンから ADB でのみ変更できます</string>
+    <string name="adb_only">%1$s はロックされています。変更するには「ネットワーク」で「ADB からの保護設定」をオンにしてください</string>
     <string name="adb_refused">変更されませんでした: %1$s</string>
+    <string name="adb_protection_label">ADB からの保護設定</string>
+    <string name="adb_protection_hint">ADB や他のアプリが PIN、パスワード、HTTPS、リモート操作、共有データを変更できるようにします。オフのときはこの画面からのみ変更できます。</string>
 </resources>

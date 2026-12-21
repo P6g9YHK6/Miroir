@@ -479,6 +479,8 @@
     <string name="viewer_via">%1$s via %2$s</string>
     <string name="viewer_watching">Spectateurs</string>
     <string name="viewer_you">vous</string>
-    <string name="adb_only">%1$s ne peut être modifié que depuis un ordinateur via ADB</string>
+    <string name="adb_only">%1$s est verrouillé : activez Protection par ADB dans Réseau pour le changer</string>
     <string name="adb_refused">Non modifié : %1$s</string>
+    <string name="adb_protection_label">Protection par ADB</string>
+    <string name="adb_protection_hint">Permet à ADB et aux autres applis de changer le PIN, le mot de passe, HTTPS, le contrôle à distance et les données partagées. Désactivé, seul cet écran le peut.</string>
 </resources>

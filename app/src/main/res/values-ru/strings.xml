@@ -480,6 +480,8 @@
     <string name="viewer_via">%1$s через %2$s</string>
     <string name="viewer_watching">Смотрят</string>
     <string name="viewer_you">вы</string>
-    <string name="adb_only">%1$s можно изменить только с компьютера через ADB</string>
+    <string name="adb_only">%1$s заблокировано: включите «Защита через ADB» в разделе «Сеть», чтобы изменить</string>
     <string name="adb_refused">Не изменено: %1$s</string>
+    <string name="adb_protection_label">Защита через ADB</string>
+    <string name="adb_protection_hint">Позволяет ADB и другим приложениям менять PIN, пароль, HTTPS, удалённое управление и передаваемые данные. Если выключено, только на этом экране.</string>
 </resources>

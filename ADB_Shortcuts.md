@@ -2,22 +2,23 @@
 
 Everything Miroir can do, and every setting it keeps, can be done from a computer with `adb`. This page lists all of it, with ready-made combinations at the end.
 
-## Two ways in
+## How
 
-| Component | Who can open it | What it takes |
-| --- | --- | --- |
-| `com.miroir/.MainActivity` | Any app on the phone (Tasker, launcher shortcuts, Home Assistant's companion app) and adb | Every action, and every `SET` key below except the protection ones |
-| `com.miroir/.Adb` | adb only (it needs `android.permission.DUMP`, which the shell has and apps can't be given) | Everything, protection included |
+Every command is `adb shell am start -n com.miroir/.MainActivity -a com.miroir.<ACTION>`. Apps on the phone (Tasker, Automate, launcher shortcuts) can send the same actions.
 
-From a computer, use `.Adb` for everything. A protection key sent to `.MainActivity` is left alone, and the phone says it can only be changed over ADB.
-
-For a debug build, the package is `com.miroir.debug` and the class names stay the same:
+For a debug build, the package is `com.miroir.debug` and the class keeps its full name:
 
 ```bash
-adb shell am start -n com.miroir.debug/com.miroir.Adb -a com.miroir.SET --es fps 30
+adb shell am start -n com.miroir.debug/com.miroir.MainActivity -a com.miroir.SET --es fps 30
 ```
 
-Both open Miroir's screen, as a tap on its icon would.
+It opens Miroir's screen, as a tap on its icon would.
+
+## Protection is locked until you allow it
+
+Any app on the phone can send these commands, so the settings that decide who can watch and control the phone are locked by default: `auth`, `pin`, `user`, `password`, `https`, `control` and `share_diagnostics`. Sent while locked, they are left alone and the phone says so.
+
+To change them over ADB, turn on **Settings → Network → Protection over ADB** in the app. That switch has no ADB key on purpose: otherwise any app could turn it on. `control off` and `CONTROL_OFF` always work, since they only take control away.
 
 ## Skip the screen capture prompt
 
@@ -28,8 +29,6 @@ adb shell appops set com.miroir PROJECT_MEDIA allow
 ```
 
 ## Actions
-
-`adb shell am start -n com.miroir/.Adb -a com.miroir.<ACTION>`
 
 | Action | Does | Launcher shortcut |
 | --- | --- | --- |
@@ -49,7 +48,7 @@ Give any number of settings in one go. Each is checked, saved, shown in the app,
 Values can be sent as `--es` (text), `--ei` (number) or `--ez` (true or false): `--ei fps 30` and `--es fps 30` do the same. For on and off, `true`, `false`, `on`, `off`, `1` and `0` all work.
 
 ```bash
-adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec h264 --ei fps 30 --es percent 75
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264 --ei fps 30 --es percent 75
 ```
 
 ### Picture
@@ -95,7 +94,7 @@ adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec h264 --ei fps
 | `auto_restart` | `true`, `false` | Start again when the system ends the stream |
 | `theme` | `system`, `light`, `dark`, `black`, `contrast`, `you` | `you` needs Android 12 |
 
-### Protection: `.Adb` only
+### Protection: locked until allowed in the app
 
 | Key | Values | Note |
 | --- | --- | --- |
@@ -111,68 +110,68 @@ Not over ADB: importing a certificate (it needs Android's file picker) and pairi
 
 ## Combinations
 
-**Home Assistant or OctoPrint camera:** MJPEG, steady and light, PIN off as it stays on your network.
+**Home Assistant or OctoPrint camera:** MJPEG, steady and light, PIN off as it stays on your network (needs Protection over ADB).
 
 ```bash
-adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec mjpeg --ei fps 10 --ei quality 60 --es percent 50 --ez audio false --es auth none
-adb shell am start -n com.miroir/.Adb -a com.miroir.START_STREAM
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec mjpeg --ei fps 10 --ei quality 60 --es percent 50 --ez audio false --es auth none
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.START_STREAM
 ```
 
 **NVR (Frigate, Scrypted, Blue Iris):** an exact 1280x720 in H.264 from the back camera.
 
 ```bash
-adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec h264 --ei fps 15 --es size 1280x720 --ez exact true --ez audio false --es camera instead --es camera_lens back --es camera_turn 0 --ez auto_restart true
-adb shell am start -n com.miroir/.Adb -a com.miroir.START_STREAM
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264 --ei fps 15 --es size 1280x720 --ez exact true --ez audio false --es camera instead --es camera_lens back --es camera_turn 0 --ez auto_restart true
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.START_STREAM
 ```
 
 **Smooth game over the network:** H.264 at 60, auto quality free to lower the size but not the frame rate.
 
 ```bash
-adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec h264 --ei fps 60 --es percent 100 --ez auto_quality true --es auto_locks fps --es audio_codec opus
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264 --ei fps 60 --es percent 100 --ez auto_quality true --es auto_locks fps --es audio_codec opus
 ```
 
 **Presentation with your face in the corner:**
 
 ```bash
-adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec mjpeg --ei fps 15 --ei quality 90 --es camera over --es camera_lens front --es camera_corner bottom_right --es camera_size small
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec mjpeg --ei fps 15 --ei quality 90 --es camera over --es camera_lens front --es camera_corner bottom_right --es camera_size small
 ```
 
 **Slow connection:**
 
 ```bash
-adb shell am start -n com.miroir/.Adb -a com.miroir.SET --ei fps 8 --ei quality 40 --es percent 40 --ez auto_quality true --es auto_locks none --es audio_codec opus --ei sample_rate 16000 --ei channels 1
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --ei fps 8 --ei quality 40 --es percent 40 --ez auto_quality true --es auto_locks none --es audio_codec opus --ei sample_rate 16000 --ei channels 1
 ```
 
-**Locked down:** password, HTTPS, no remote control, nothing shared.
+**Locked down:** password, HTTPS, no remote control, nothing shared (needs Protection over ADB).
 
 ```bash
-adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es auth password --es user viewer --es password new --ez https true --es control off --ez share_diagnostics false --ez mdns false
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es auth password --es user viewer --es password new --ez https true --es control off --ez share_diagnostics false --ez mdns false
 ```
 
-**Help someone from afar:** a fresh PIN, remote control on request, diagnostics shared.
+**Help someone from afar:** a fresh PIN, remote control on request, diagnostics shared (needs Protection over ADB).
 
 ```bash
-adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es auth pin --es pin new --es control ask --ez share_diagnostics true
-adb shell am start -n com.miroir/.Adb -a com.miroir.SHOW_QR
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es auth pin --es pin new --es control ask --ez share_diagnostics true
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SHOW_QR
 ```
 
 **Wall display that runs for days:** the capture prompt skipped once, then a stream that comes back on its own.
 
 ```bash
 adb shell appops set com.miroir PROJECT_MEDIA allow
-adb shell am start -n com.miroir/.Adb -a com.miroir.SET --ez auto_restart true --ez keep_awake true --es theme black
-adb shell am start -n com.miroir/.Adb -a com.miroir.START_STREAM
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --ez auto_restart true --ez keep_awake true --es theme black
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.START_STREAM
 ```
 
 **Another port, after something else took 8080:**
 
 ```bash
-adb shell am start -n com.miroir/.Adb -a com.miroir.SET --ei port 8443
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --ei port 8443
 ```
 
 **Pause for a moment, then back:**
 
 ```bash
-adb shell am start -n com.miroir/.Adb -a com.miroir.PAUSE_STREAM
-adb shell am start -n com.miroir/.Adb -a com.miroir.RESUME_STREAM
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.PAUSE_STREAM
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.RESUME_STREAM
 ```

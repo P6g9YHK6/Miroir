@@ -511,6 +511,8 @@
     <string name="viewer_via">%1$s via %2$s</string>
     <string name="viewer_watching">Watching</string>
     <string name="viewer_you">you</string>
-    <string name="adb_only">%1$s can only be changed from a computer over ADB</string>
+    <string name="adb_only">%1$s is locked: turn on Protection over ADB in Network to change it</string>
     <string name="adb_refused">Not changed: %1$s</string>
+    <string name="adb_protection_label">Protection over ADB</string>
+    <string name="adb_protection_hint">Lets ADB and other apps change the PIN, password, HTTPS, remote control and shared data. Off, only this screen can.</string>
 </resources>

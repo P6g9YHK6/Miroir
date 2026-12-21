@@ -480,6 +480,8 @@
     <string name="viewer_via">%1$s przez %2$s</string>
     <string name="viewer_watching">Oglądający</string>
     <string name="viewer_you">ty</string>
-    <string name="adb_only">%1$s można zmienić tylko z komputera przez ADB</string>
+    <string name="adb_only">%1$s jest zablokowane: włącz Zabezpieczenia przez ADB w sekcji Sieć, aby to zmienić</string>
     <string name="adb_refused">Nie zmieniono: %1$s</string>
+    <string name="adb_protection_label">Zabezpieczenia przez ADB</string>
+    <string name="adb_protection_hint">Pozwala ADB i innym aplikacjom zmieniać PIN, hasło, HTTPS, zdalne sterowanie i udostępniane dane. Wyłączone: tylko z tego ekranu.</string>
 </resources>

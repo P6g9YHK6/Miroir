@@ -478,6 +478,8 @@
     <string name="viewer_via">%1$s, %2$s üzerinden</string>
     <string name="viewer_watching">İzleyenler</string>
     <string name="viewer_you">sen</string>
-    <string name="adb_only">%1$s yalnızca bilgisayardan ADB ile değiştirilebilir</string>
+    <string name="adb_only">%1$s kilitli: değiştirmek için Ağ bölümünde ADB ile koruma\'yı açın</string>
     <string name="adb_refused">Değiştirilmedi: %1$s</string>
+    <string name="adb_protection_label">ADB ile koruma</string>
+    <string name="adb_protection_hint">ADB ve diğer uygulamaların PIN, parola, HTTPS, uzaktan kontrol ve paylaşılan verileri değiştirmesine izin verir. Kapalıyken yalnızca bu ekrandan.</string>
 </resources>

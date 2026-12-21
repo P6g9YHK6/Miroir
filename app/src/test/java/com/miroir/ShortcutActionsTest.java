@@ -77,16 +77,13 @@ public class ShortcutActionsTest {
         String text = doc("ADB_Shortcuts.md");
         for (String a : MainActivity.ACTIONS) assertTrue("ADB_Shortcuts.md doesn't mention com.miroir." + a, text.contains(a));
         for (String k : MainActivity.SET_KEYS) assertTrue("ADB_Shortcuts.md doesn't list " + k, text.contains("`" + k + "`"));
-        for (String k : MainActivity.ADB_ONLY_KEYS) assertTrue("ADB_Shortcuts.md doesn't list " + k, text.contains("`" + k + "`"));
+        for (String k : MainActivity.PROTECTION_KEYS) assertTrue("ADB_Shortcuts.md doesn't list " + k, text.contains("`" + k + "`"));
         assertTrue("the README points to it", doc("README.md").contains("ADB_Shortcuts.md"));
     }
 
     private static Intent set() { return new Intent("com.miroir.SET"); }
 
-    /** Through the alias only the shell may open, as adb sends it. */
-    private static Intent fromAdb(Intent i) {
-        return i.setClassName(RuntimeEnvironment.getApplication(), MainActivity.ADB_ALIAS);
-    }
+    private static Intent toApp(Intent i) { return i.setClass(RuntimeEnvironment.getApplication(), MainActivity.class); }
 
     @Test
     public void setChangesThePicture() {
@@ -121,7 +118,7 @@ public class ShortcutActionsTest {
     }
 
     @Test
-    public void protectionOnlyFromAdb() {
+    public void protectionOnlyOnceTheAppAllowsIt() {
         Settings s = settings();
         s.putString(Settings.KEY_AUTH_MODE, MiroirService.AuthMode.PIN.name());
         s.putString(Settings.KEY_PIN, "111111");
@@ -132,7 +129,8 @@ public class ShortcutActionsTest {
         assertEquals(ControlSession.Rights.NONE.name(), s.getString(Settings.KEY_CONTROL, ControlSession.Rights.NONE.name()));
         // What anyone may change still is
         assertEquals(15, s.getInt(Settings.KEY_FPS, 0));
-        c.newIntent(fromAdb(set().putExtra("auth", "password").putExtra("pin", "222222")
+        s.putBoolean(Settings.KEY_ADB_PROTECTION, true);
+        c.newIntent(toApp(set().putExtra("auth", "password").putExtra("pin", "222222")
             .putExtra("user", "Sam").putExtra("password", "S3cret").putExtra("control", "ask")));
         assertEquals(MiroirService.AuthMode.BASIC.name(), s.getString(Settings.KEY_AUTH_MODE, ""));
         assertEquals("222222", s.getString(Settings.KEY_PIN, ""));
@@ -140,18 +138,6 @@ public class ShortcutActionsTest {
         assertEquals("S3cret", s.getString(Settings.KEY_BASIC_PASS, ""));
         assertEquals(ControlSession.Rights.REQUEST.name(), s.getString(Settings.KEY_CONTROL, ""));
         c.destroy();
-    }
-
-    @Test
-    public void theAliasNeedsWhatOnlyTheShellHas() {
-        android.content.pm.ActivityInfo alias = null;
-        try {
-            alias = RuntimeEnvironment.getApplication().getPackageManager().getActivityInfo(
-                new android.content.ComponentName(RuntimeEnvironment.getApplication(), MainActivity.ADB_ALIAS), 0);
-        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-            throw new AssertionError("no " + MainActivity.ADB_ALIAS + " in the manifest");
-        }
-        assertEquals(Manifest.permission.DUMP, alias.permission);
     }
 
     /** Every setting the app keeps can be changed over adb: a new one without a key fails here. */
@@ -169,9 +155,12 @@ public class ShortcutActionsTest {
         kept.removeAll(Arrays.asList(Settings.KEY_HTTPS_CERT_PASS, Settings.KEY_HTTPS_CERT_LINK, Settings.KEY_HTTPS_CERT_LINK_NAME,
             Settings.KEY_WIRELESS_ACCEPTED, Settings.KEY_WIRELESS_AUTO, CameraPage.KEY_MODE, CameraPage.KEY_BACK_LENS, CameraPage.KEY_FRONT_LENS));
         android.content.SharedPreferences prefs = RuntimeEnvironment.getApplication().getSharedPreferences("miroir_settings", 0);
+        // The switch itself is only in the app, or any app could turn it on
+        kept.remove(Settings.KEY_ADB_PROTECTION);
+        new Settings(RuntimeEnvironment.getApplication()).putBoolean(Settings.KEY_ADB_PROTECTION, true);
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
         java.util.Map<String, ?> before = new java.util.HashMap<>(prefs.getAll());
-        c.newIntent(fromAdb(set()
+        c.newIntent(toApp(set()
             .putExtra("codec", "h264").putExtra("fps", "30").putExtra("quality", "55").putExtra("percent", "60")
             .putExtra("size", "1000x600").putExtra("exact", "true").putExtra("auto_quality", "true").putExtra("auto_locks", "size,fps")
             .putExtra("audio", "false").putExtra("audio_codec", "opus").putExtra("sample_rate", "48000").putExtra("channels", "1")

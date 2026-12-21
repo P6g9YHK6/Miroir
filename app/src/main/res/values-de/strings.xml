@@ -478,6 +478,8 @@
     <string name="viewer_via">%1$s über %2$s</string>
     <string name="viewer_watching">Zuschauer</string>
     <string name="viewer_you">du</string>
-    <string name="adb_only">%1$s lässt sich nur vom Computer über ADB ändern</string>
+    <string name="adb_only">%1$s ist gesperrt: Schutz über ADB unter Netzwerk einschalten, um es zu ändern</string>
     <string name="adb_refused">Nicht geändert: %1$s</string>
+    <string name="adb_protection_label">Schutz über ADB</string>
+    <string name="adb_protection_hint">Erlaubt ADB und anderen Apps, PIN, Passwort, HTTPS, Fernsteuerung und geteilte Daten zu ändern. Aus geht das nur hier.</string>
 </resources>

@@ -163,11 +163,11 @@ adb shell appops set com.miroir PROJECT_MEDIA allow
 Every action and every setting (codec, size, frame rate, sound, camera, port, theme, PIN, HTTPS, remote control) can be changed from a computer:
 
 ```bash
-adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec h264 --ei fps 30 --es percent 75
-adb shell am start -n com.miroir/.Adb -a com.miroir.START_STREAM
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264 --ei fps 30 --es percent 75
+adb shell am start -n com.miroir/.MainActivity -a com.miroir.START_STREAM
 ```
 
-Other apps can send the same actions to `.MainActivity`, but only adb can turn protection down.
+Apps on the phone can send the same commands. The PIN, password, HTTPS and remote control stay locked until you turn on **Protection over ADB** under Network.
 
 ---
 

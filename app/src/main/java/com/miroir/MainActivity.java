@@ -130,7 +130,7 @@ public class MainActivity extends AppCompatActivity {
     /** Auto quality's locks: quality, size and frame rate. */
     private ImageButton  lockQuality, lockSize, lockFps;
     private int          autoLocks;
-    private SwitchCompat switchMdns, switchShareDiagnostics;
+    private SwitchCompat switchMdns, switchShareDiagnostics, switchAdbProtection;
     private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding;
     private RadioGroup groupAuth, groupControl;
@@ -336,7 +336,7 @@ public class MainActivity extends AppCompatActivity {
 
     // What shortcuts and adb can start, as "com.miroir." + the name. Nothing here can weaken the
     // stream's protection (PIN, HTTPS, who may control): this activity is open to every app.
-    // That's for SET's ADB_ONLY keys, which only come through the Adb alias.
+    // SET's PROTECTION_KEYS wait for a switch only the app has.
     static final String[] ACTIONS = {"SET", "START_STREAM", "STOP_STREAM", "PAUSE_STREAM", "RESUME_STREAM", "TOGGLE_PAUSE",
         "SHOW_QR", "CAMERA_INSTEAD", "CAMERA_OVER", "CAMERA_OFF", "AUTO_QUALITY", "CONTROL_OFF",
         "PRESET_PRESENTATION", "PRESET_GAMING", "PRESET_DASHBOARD", "PRESET_LOW_BANDWIDTH"};
@@ -348,7 +348,7 @@ public class MainActivity extends AppCompatActivity {
 
         switch (action.substring("com.miroir.".length())) {
             case "SET":
-                set(intent.getExtras(), cameFromAdb(intent));
+                set(intent.getExtras(), settings.getBoolean(Settings.KEY_ADB_PROTECTION, false));
                 break;
             case "START_STREAM":
                 startIfStopped();
@@ -407,20 +407,15 @@ public class MainActivity extends AppCompatActivity {
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "theme",
         "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
-    /** Only from adb itself, through the Adb alias that needs a permission the shell has and apps can't get. */
-    static final String[] ADB_ONLY_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics"};
-    static final String ADB_ALIAS = "com.miroir.Adb";
-
-    private static boolean cameFromAdb(Intent intent) {
-        return intent.getComponent() != null && ADB_ALIAS.equals(intent.getComponent().getClassName());
-    }
+    /** Only once the app's own switch allows it: any app can send SET. */
+    static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics"};
 
     /**
      * Changes settings the way their controls do: checked, saved, shown and sent to a running
      * stream. Says what it couldn't take, and goes on with the rest.
      */
     @SuppressWarnings("deprecation")
-    private void set(Bundle extras, boolean adb) {
+    private void set(Bundle extras, boolean protectionAllowed) {
         if (extras == null) return;
         List<String> refused = new ArrayList<>();
         String theme = null;
@@ -430,9 +425,9 @@ public class MainActivity extends AppCompatActivity {
         for (String key : new java.util.TreeSet<>(extras.keySet())) {
             Object raw = extras.get(key);
             String v = raw == null ? "" : String.valueOf(raw).trim().toLowerCase(Locale.ROOT);
-            if (Arrays.asList(ADB_ONLY_KEYS).contains(key) && !adb) {
+            if (Arrays.asList(PROTECTION_KEYS).contains(key) && !protectionAllowed) {
                 Toast.makeText(this, getString(R.string.adb_only, key), Toast.LENGTH_LONG).show();
-                ErrorReporter.get().warn(ErrorReporter.Source.SYSTEM, key + " can only be changed through " + ADB_ALIAS);
+                ErrorReporter.get().warn(ErrorReporter.Source.SYSTEM, key + " not changed: protection settings are locked in the app");
                 continue;
             }
             boolean ok = true;
@@ -855,6 +850,7 @@ public class MainActivity extends AppCompatActivity {
         lockFps            = findViewById(R.id.btn_lock_fps);
         switchMdns         = findViewById(R.id.switch_mdns);
         switchShareDiagnostics = findViewById(R.id.switch_share_diagnostics);
+        switchAdbProtection    = findViewById(R.id.switch_adb_protection);
         btnPresetPres      = findViewById(R.id.btn_preset_presentation);
         btnPresetGaming    = findViewById(R.id.btn_preset_gaming);
         btnPresetDashboard = findViewById(R.id.btn_preset_dashboard);
@@ -1302,6 +1298,9 @@ public class MainActivity extends AppCompatActivity {
             settings.putBoolean(Settings.KEY_SHARE_DIAGNOSTICS, checked);
             applyToStream();
         });
+        // Off unless asked: any app can send com.miroir.SET
+        switchAdbProtection.setChecked(settings.getBoolean(Settings.KEY_ADB_PROTECTION, false));
+        switchAdbProtection.setOnCheckedChangeListener((btn, checked) -> settings.putBoolean(Settings.KEY_ADB_PROTECTION, checked));
     }
 
     private void setupIps() {

@@ -477,6 +477,8 @@
     <string name="viewer_via">%1$s（经由 %2$s）</string>
     <string name="viewer_watching">观看者</string>
     <string name="viewer_you">你</string>
-    <string name="adb_only">%1$s 只能在电脑上通过 ADB 更改</string>
+    <string name="adb_only">%1$s 已锁定：在“网络”中打开“通过 ADB 更改保护设置”后才能更改</string>
     <string name="adb_refused">未更改：%1$s</string>
+    <string name="adb_protection_label">通过 ADB 更改保护设置</string>
+    <string name="adb_protection_hint">允许 ADB 和其他应用更改 PIN、密码、HTTPS、远程控制和共享数据。关闭时只能在此界面更改。</string>
 </resources>

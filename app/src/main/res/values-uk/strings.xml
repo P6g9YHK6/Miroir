@@ -480,6 +480,8 @@
     <string name="viewer_via">%1$s через %2$s</string>
     <string name="viewer_watching">Дивляться</string>
     <string name="viewer_you">ви</string>
-    <string name="adb_only">%1$s можна змінити лише з комп’ютера через ADB</string>
+    <string name="adb_only">%1$s заблоковано: увімкніть «Захист через ADB» у розділі «Мережа», щоб змінити</string>
     <string name="adb_refused">Не змінено: %1$s</string>
+    <string name="adb_protection_label">Захист через ADB</string>
+    <string name="adb_protection_hint">Дозволяє ADB та іншим застосункам змінювати PIN, пароль, HTTPS, віддалене керування й передані дані. Якщо вимкнено, лише на цьому екрані.</string>
 </resources>

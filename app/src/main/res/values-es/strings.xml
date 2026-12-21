@@ -479,6 +479,8 @@
     <string name="viewer_via">%1$s a través de %2$s</string>
     <string name="viewer_watching">Viendo</string>
     <string name="viewer_you">tú</string>
-    <string name="adb_only">%1$s solo se puede cambiar desde un ordenador por ADB</string>
+    <string name="adb_only">%1$s está bloqueado: activa Protección por ADB en Red para cambiarlo</string>
     <string name="adb_refused">No cambiado: %1$s</string>
+    <string name="adb_protection_label">Protección por ADB</string>
+    <string name="adb_protection_hint">Permite que ADB y otras apps cambien el PIN, la contraseña, HTTPS, el control remoto y los datos compartidos. Desactivado, solo desde aquí.</string>
 </resources>
