@@ -2907,7 +2907,13 @@ public class MiroirService extends Service {
                 Handler h = imageHandler;
                 if (h != null) h.post(this::requestH264Frame);
             }
-            byte[] key = s.awaitKeyframe(1000, 3000);
+            byte[] key = s.awaitKeyframe(1000, 1000);
+            if (key == null) {
+                // A still screen may send the encoder nothing, and a keyframe needs a frame to be
+                Handler h = imageHandler;
+                if (h != null) h.post(this::requestH264Frame);
+                key = s.awaitKeyframe(1000, 2500);
+            }
             if (key == null || s.sps() == null) return null;
             try {
                 byte[] jpeg = SnapshotDecoder.toJpeg(s.sps(), s.pps(), key, s.width(), s.height(), quality());
