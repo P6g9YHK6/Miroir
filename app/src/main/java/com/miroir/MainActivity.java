@@ -132,8 +132,6 @@ public class MainActivity extends AppCompatActivity {
     private int          autoLocks;
     private SwitchCompat switchMdns, switchShareDiagnostics, switchAdbProtection;
     private SwitchCompat switchRtsp, switchOnvif;
-    private EditText editRtspPort;
-    private View layoutRtspPort;
     private TextView tvRtspAddress;
     private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding;
@@ -176,7 +174,6 @@ public class MainActivity extends AppCompatActivity {
     private boolean autoQuality;
     private boolean mdnsEnabled        = true;
     private boolean rtspEnabled, onvifEnabled;
-    private int     rtspPort           = MiroirService.DEFAULT_RTSP_PORT;
     private boolean shareDiagnostics   = false;
     private String  videoCodec         = MiroirService.CODEC_MJPEG;
     private String  audioCodec         = MiroirService.CODEC_PCM;
@@ -412,7 +409,7 @@ public class MainActivity extends AppCompatActivity {
     /** What com.miroir.SET takes, open to any app: nothing here turns protection down. */
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "theme",
-        "rtsp", "rtsp_port", "onvif",
+        "rtsp", "onvif",
         "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics"};
@@ -555,12 +552,6 @@ public class MainActivity extends AppCompatActivity {
                     int n = parseInt(v);
                     ok = n >= 1 && n <= 65535;
                     if (ok) { editPort.setText(String.valueOf(n)); validateAndApplyPort(); }
-                    break;
-                }
-                case "rtsp_port": {
-                    int n = parseInt(v);
-                    ok = rtspPortOk(n);
-                    if (ok) { editRtspPort.setText(String.valueOf(n)); validateAndApplyRtspPort(); }
                     break;
                 }
                 case "rtsp": case "onvif": {
@@ -870,8 +861,6 @@ public class MainActivity extends AppCompatActivity {
         switchMdns         = findViewById(R.id.switch_mdns);
         switchRtsp         = findViewById(R.id.switch_rtsp);
         switchOnvif        = findViewById(R.id.switch_onvif);
-        editRtspPort       = findViewById(R.id.edit_rtsp_port);
-        layoutRtspPort     = findViewById(R.id.layout_rtsp_port);
         tvRtspAddress      = findViewById(R.id.tv_rtsp_address);
         switchShareDiagnostics = findViewById(R.id.switch_share_diagnostics);
         switchAdbProtection    = findViewById(R.id.switch_adb_protection);
@@ -1312,15 +1301,13 @@ public class MainActivity extends AppCompatActivity {
     /** RTSP and ONVIF for NVRs and camera apps, both off until asked for. */
     private void setupNvr() {
         onvifEnabled = settings.getBoolean(Settings.KEY_ONVIF, false);
-        rtspPort = settings.getInt(Settings.KEY_RTSP_PORT, MiroirService.DEFAULT_RTSP_PORT);
         switchRtsp.setChecked(rtspEnabled);
         switchOnvif.setChecked(onvifEnabled);
-        editRtspPort.setText(String.valueOf(rtspPort));
-        layoutRtspPort.setVisibility(rtspEnabled ? View.VISIBLE : View.GONE);
+        tvRtspAddress.setVisibility(rtspEnabled ? View.VISIBLE : View.GONE);
         switchRtsp.setOnCheckedChangeListener((btn, checked) -> {
             rtspEnabled = checked;
             settings.putBoolean(Settings.KEY_RTSP, checked);
-            layoutRtspPort.setVisibility(checked ? View.VISIBLE : View.GONE);
+            tvRtspAddress.setVisibility(checked ? View.VISIBLE : View.GONE);
             refreshLocks();
             refreshCodecViews();
             applyToStream();
@@ -1331,36 +1318,14 @@ public class MainActivity extends AppCompatActivity {
             refreshSummaries();
             applyToStream();
         });
-        editRtspPort.setOnFocusChangeListener((v, hasFocus) -> {
-            if (!hasFocus) validateAndApplyRtspPort();
-        });
-        applyOnDone(editRtspPort);
         refreshRtspAddress();
     }
 
-    /** Apps can't use ports under 1024, and the web page has its own. */
-    private boolean rtspPortOk(int port) { return port >= 1024 && port <= 65535 && port != selectedPort; }
-
-    private void validateAndApplyRtspPort() {
-        int port = parseInt(editRtspPort.getText().toString().trim());
-        if (!rtspPortOk(port)) {
-            if (port != rtspPort) Toast.makeText(this, R.string.rtsp_port_invalid, Toast.LENGTH_SHORT).show();
-            editRtspPort.setText(String.valueOf(rtspPort));
-            return;
-        }
-        if (port == rtspPort) return;
-        rtspPort = port;
-        settings.putInt(Settings.KEY_RTSP_PORT, port);
-        refreshRtspAddress();
-        refreshSummaries();
-        applyToStream();
-    }
-
-    /** What to give an NVR, with the address viewers use. */
+    /** What to give an NVR: the web port's address, as rtsp://. Plain RTSP even with HTTPS on. */
     private void refreshRtspAddress() {
         if (tvRtspAddress == null) return;
         String host = currentHost != null && !currentHost.isEmpty() ? currentHost : "miroir.local";
-        tvRtspAddress.setText(getString(R.string.rtsp_address, "rtsp://" + host + ":" + rtspPort + "/live"));
+        tvRtspAddress.setText(getString(R.string.rtsp_address, "rtsp://" + host + ":" + selectedPort + "/live"));
     }
 
     /** RTSP only sends H.264, so the stream is in H.264 while it's on, whatever the choice. */
@@ -2369,7 +2334,7 @@ public class MainActivity extends AppCompatActivity {
         if (httpsEnabled) network = getString(R.string.summary_pair, network, getString(R.string.https_label));
         if (mdnsEnabled) network = getString(R.string.summary_pair, network, MdnsResponder.claimedHost() != null
             ? MdnsResponder.claimedHost() : "miroir.local");
-        if (rtspEnabled) network = getString(R.string.summary_pair, network, getString(R.string.rtsp_summary, rtspPort));
+        if (rtspEnabled) network = getString(R.string.summary_pair, network, "RTSP");
         if (onvifEnabled) network = getString(R.string.summary_pair, network, "ONVIF");
         layout.setSummary(AdaptiveLayout.NETWORK, network);
         layout.setSummary(AdaptiveLayout.CONTROL, controlLabel());
@@ -2425,12 +2390,10 @@ public class MainActivity extends AppCompatActivity {
             if (port < 1 || port > 65535) {
                 Toast.makeText(this, R.string.port_invalid, Toast.LENGTH_SHORT).show();
                 editPort.setText(String.valueOf(selectedPort));
-            } else if (rtspEnabled && port == rtspPort) {
-                Toast.makeText(this, R.string.rtsp_port_invalid, Toast.LENGTH_SHORT).show();
-                editPort.setText(String.valueOf(selectedPort));
             } else {
                 selectedPort = port;
                 settings.putInt(Settings.KEY_PORT, selectedPort);
+                refreshRtspAddress();
                 applyToStream();
                 refreshSummaries();
             }
@@ -2512,7 +2475,6 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_KEEP_AWAKE, keepAwake);
         svc.putExtra(MiroirService.EXTRA_MDNS, mdnsEnabled);
         svc.putExtra(MiroirService.EXTRA_RTSP, rtspEnabled);
-        svc.putExtra(MiroirService.EXTRA_RTSP_PORT, rtspPort);
         svc.putExtra(MiroirService.EXTRA_ONVIF, onvifEnabled);
         svc.putExtra(MiroirService.EXTRA_SHARE_DIAGNOSTICS, shareDiagnostics);
         svc.putExtra(MiroirService.EXTRA_VIDEO_CODEC, videoCodec);

@@ -18,14 +18,14 @@ import static org.junit.Assert.assertTrue;
 public class OnvifTest {
 
     private RtspServer.Login login;
-    private int rtspPort = 8554;
+    private boolean rtsp = true;
     private boolean h264 = true;
     private final AuthLimiter limiter = new AuthLimiter(System::currentTimeMillis);
 
     private final Onvif.Device device = new Onvif.Device() {
         @Override public String scheme() { return "http"; }
         @Override public int httpPort() { return 8080; }
-        @Override public int rtspPort() { return rtspPort; }
+        @Override public boolean rtsp() { return rtsp; }
         @Override public boolean h264() { return h264; }
         @Override public int width() { return 1280; }
         @Override public int height() { return 720; }
@@ -78,8 +78,8 @@ public class OnvifTest {
     public void streamUriIsRtspWhenItsOn() {
         Onvif.Response r = ask(request(null, media("GetStreamUri")));
         assertEquals(200, r.status);
-        assertTrue(r.body, r.body.contains("<tt:Uri>rtsp://192.168.1.30:8554/live</tt:Uri>"));
-        rtspPort = -1;
+        assertTrue(r.body, r.body.contains("<tt:Uri>rtsp://192.168.1.30:8080/live</tt:Uri>"));
+        rtsp = false;
         h264 = false;
         assertTrue(ask(request(null, media("GetStreamUri"))).body.contains("<tt:Uri>http://192.168.1.30:8080/stream</tt:Uri>"));
         assertTrue(ask(request(null, media("GetSnapshotUri"))).body.contains("<tt:Uri>http://192.168.1.30:8080/snapshot.jpg</tt:Uri>"));

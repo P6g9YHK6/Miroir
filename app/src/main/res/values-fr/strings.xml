@@ -489,10 +489,7 @@
     <string name="viewer_screen_off_body">L\'image revient quand il se rallume</string>
     <string name="rtsp_label">RTSP pour les NVR</string>
     <string name="rtsp_hint">Frigate, Scrypted, Blue Iris, VLC. Passe la diffusion en H.264</string>
-    <string name="rtsp_port_label">Port RTSP</string>
     <string name="rtsp_address">Pour votre NVR : %1$s</string>
-    <string name="rtsp_port_invalid">Le port RTSP doit être entre 1024 et 65535 et différent du port web</string>
-    <string name="rtsp_summary">RTSP %1$d</string>
     <string name="onvif_label">Visible des NVR (ONVIF)</string>
     <string name="onvif_hint">Les NVR et applis de caméra trouvent le téléphone et l\'ajoutent d\'eux-mêmes</string>
     <string name="video_codec_hint_rtsp">H.264 tant que RTSP est actif, le seul format qu\'il envoie. /stream est coupé</string>

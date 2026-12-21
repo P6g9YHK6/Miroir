@@ -33,8 +33,8 @@ final class Onvif {
         /** "http" or "https". */
         String scheme();
         int httpPort();
-        /** -1 while RTSP is off. */
-        int rtspPort();
+        /** RTSP is on, on the web port. */
+        boolean rtsp();
         /** True while the stream is in H.264 (always with RTSP on). */
         boolean h264();
         int width();
@@ -330,7 +330,7 @@ final class Onvif {
 
     /** RTSP when it's on; otherwise the HTTP stream the session makes. Never with the login in it. */
     static String streamUri(String base, String host, Device d) {
-        if (d.rtspPort() > 0) return "rtsp://" + hostPart(host) + ":" + d.rtspPort() + "/live";
+        if (d.rtsp()) return "rtsp://" + hostPart(host) + ":" + d.httpPort() + "/live";
         return base + (d.h264() ? "/video.mp4" : "/stream");
     }
 

@@ -70,7 +70,7 @@ import javax.net.ssl.KeyManager;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
-import javax.net.ssl.SSLServerSocketFactory;
+import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.X509ExtendedKeyManager;
 import javax.security.auth.x500.X500Principal;
 
@@ -125,10 +125,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_HTTPS_USER_CERT = "EXTRA_HTTPS_USER_CERT";
     public static final String EXTRA_KEEP_AWAKE  = "EXTRA_KEEP_AWAKE";
     public static final String EXTRA_MDNS        = "EXTRA_MDNS";
-    /** RTSP for NVRs, on its own port. Forces H.264, the one format RTSP is sent in. */
+    /** RTSP for NVRs, on the web port. Forces H.264, the one format RTSP is sent in. */
     public static final String EXTRA_RTSP        = "EXTRA_RTSP";
-    public static final String EXTRA_RTSP_PORT   = "EXTRA_RTSP_PORT";
-    public static final int    DEFAULT_RTSP_PORT = 8554;
     /** ONVIF: NVRs find the phone on the network and learn its stream by themselves. */
     public static final String EXTRA_ONVIF       = "EXTRA_ONVIF";
     public static final String EXTRA_VIDEO_CODEC = "EXTRA_VIDEO_CODEC";
@@ -199,7 +197,6 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  httpsUserCert   = new AtomicBoolean(false);
     private static final AtomicBoolean  mdnsEnabled     = new AtomicBoolean(true);
     private static final AtomicBoolean  rtspEnabled     = new AtomicBoolean(false);
-    private static final AtomicInteger  rtspPort        = new AtomicInteger(DEFAULT_RTSP_PORT);
     private static final AtomicBoolean  onvifEnabled    = new AtomicBoolean(false);
     // Privacy pause: viewers get a "Paused" card and no audio until resumed
     private static final AtomicBoolean  paused          = new AtomicBoolean(false);
@@ -264,7 +261,7 @@ public class MiroirService extends Service {
     private final Onvif.Device onvifDevice = new Onvif.Device() {
         @Override public String scheme() { return httpsEnabled.get() ? "https" : "http"; }
         @Override public int httpPort() { return savedPort; }
-        @Override public int rtspPort() { return rtsp != null ? rtspPort.get() : -1; }
+        @Override public boolean rtsp() { return rtsp != null; }
         @Override public boolean h264() { return sessionH264; }
         @Override public int width() { return streamWidth.get(); }
         @Override public int height() { return streamHeight.get(); }
@@ -595,7 +592,6 @@ public class MiroirService extends Service {
         sizePercent = Math.max(10, Math.min(100, i.getIntExtra(EXTRA_SIZE_PERCENT, 100)));
         exactSize = sizePx && i.getBooleanExtra(EXTRA_EXACT_SIZE, false);
         rtspEnabled.set(i.getBooleanExtra(EXTRA_RTSP, false));
-        rtspPort.set(i.getIntExtra(EXTRA_RTSP_PORT, DEFAULT_RTSP_PORT));
         // RTSP only carries H.264, so it takes the whole stream there
         videoCodec.set(CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC)) || rtspEnabled.get() ? CODEC_H264 : CODEC_MJPEG);
     }
@@ -2063,7 +2059,61 @@ public class MiroirService extends Service {
 
         SSLContext ctx = SSLContext.getInstance("TLS");
         ctx.init(managers, null, null);
-        return ((SSLServerSocketFactory) ctx.getServerSocketFactory()).createServerSocket(port);
+        return new TlsListener(port, ctx.getSocketFactory());
+    }
+
+    /**
+     * The HTTPS port. It takes plain connections and starts TLS on those that ask for it, so the
+     * same port also takes RTSP, which NVRs speak without TLS.
+     */
+    static final class TlsListener extends ServerSocket {
+        final SSLSocketFactory tls;
+        TlsListener(int port, SSLSocketFactory tls) throws IOException {
+            super(port);
+            this.tls = tls;
+        }
+    }
+
+    /** Runs on the connection's own thread: a slow client can't hold up the next one. */
+    private void route(Socket client, ServerSocket listener) {
+        try {
+            PortSniffer.Result r = PortSniffer.sniff(client, 5000);
+            SSLSocketFactory tls = listener instanceof TlsListener ? ((TlsListener) listener).tls : null;
+            switch (r.kind) {
+                case RTSP: {
+                    RtspServer server = rtsp;
+                    if (server != null) {
+                        server.serve(r.socket);
+                    } else {
+                        ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
+                            "RTSP from " + client.getInetAddress().getHostAddress() + ", but RTSP is off");
+                        r.socket.close();
+                    }
+                    return;
+                }
+                case TLS:
+                    // Without HTTPS, HTTP answers it as the bad request it is
+                    handleClient(tls != null ? startTls(tls, r) : r.socket);
+                    return;
+                default:
+                    // Plain HTTP on the HTTPS port gets nothing, as before
+                    if (tls != null) r.socket.close(); else handleClient(r.socket);
+            }
+        } catch (IOException e) {
+            try { client.close(); } catch (IOException ignored) {}
+        }
+    }
+
+    /**
+     * TLS as the server on a connection that asked for it. Peeked at, it's the connection itself.
+     * Read from (unit tests on a computer), TLS goes on top of the replaying connection, which
+     * gives it back the handshake's start.
+     */
+    private static Socket startTls(SSLSocketFactory tls, PortSniffer.Result r) throws IOException {
+        javax.net.ssl.SSLSocket s = (javax.net.ssl.SSLSocket) tls.createSocket(r.socket,
+            r.socket.getInetAddress().getHostAddress(), r.socket.getPort(), true);
+        s.setUseClientMode(false);
+        return s;
     }
 
     /** Always serves the given alias. */
@@ -2203,7 +2253,7 @@ public class MiroirService extends Service {
             while (!Thread.currentThread().isInterrupted()) {
                 try {
                     Socket client = socket.accept();
-                    new Thread(() -> handleClient(client), "HttpClient").start();
+                    new Thread(() -> route(client, socket), "HttpClient").start();
                 } catch (IOException e) {
                     if (socket.isClosed()) break;
                     ErrorReporter.get().warn(ErrorReporter.Source.HTTP_SERVER, "Accept error: " + e.getMessage());
@@ -2679,24 +2729,16 @@ public class MiroirService extends Service {
 
     private static final byte[] CRLF = {'\r', '\n'};
 
-    /** Starts, moves or stops the RTSP server to match the settings. */
+    /** Starts or stops taking RTSP on the web port, to match the settings. */
     private synchronized void syncRtsp() {
         boolean on = running && rtspEnabled.get();
         RtspServer r = rtsp;
-        if (r != null && (!on || r.port() != rtspPort.get())) {
-            r.stop();
+        if (r != null && !on) {
             rtsp = null;
-            r = null;
-        }
-        if (on && r == null) {
-            r = new RtspServer(rtspHost);
-            try {
-                r.start(rtspPort.get());
-                rtsp = r;
-                ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "RTSP on port " + rtspPort.get());
-            } catch (IOException e) {
-                ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER, "RTSP: " + bindFailureMessage(rtspPort.get(), e.getMessage()));
-            }
+            r.stop();
+        } else if (r == null && on) {
+            rtsp = new RtspServer(rtspHost);
+            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "RTSP on the web port");
         }
     }
 
@@ -2750,9 +2792,6 @@ public class MiroirService extends Service {
         os.flush();
         socket.close();
     }
-
-    /** The RTSP port, or -1 while RTSP is off. */
-    static int rtspPortInUse() { return rtspEnabled.get() ? rtspPort.get() : -1; }
 
     /** The same PIN or login as the web page. A PIN goes as the password, with any name. */
     static RtspServer.Login rtspLogin() {

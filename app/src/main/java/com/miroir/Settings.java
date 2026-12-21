@@ -33,9 +33,8 @@ public class Settings {
     public static final String KEY_KEEP_AWAKE           = "keep_awake";
     public static final String KEY_THEME                = "theme";
     public static final String KEY_MDNS                 = "mdns";
-    // RTSP for NVRs, on its own port, and ONVIF so they find the phone by themselves
+    // RTSP for NVRs, on the web port, and ONVIF so they find the phone by themselves
     public static final String KEY_RTSP                 = "rtsp";
-    public static final String KEY_RTSP_PORT            = "rtsp_port";
     public static final String KEY_ONVIF                = "onvif";
     // Made once: how NVRs know the phone again after a restart or a new address
     static final String KEY_DEVICE_ID                   = "device_id";

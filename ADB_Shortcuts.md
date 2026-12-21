@@ -90,8 +90,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | --- | --- | --- |
 | `port` | `1` to `65535` | |
 | `mdns` | `true`, `false` | Answer `miroir.local` |
-| `rtsp` | `true`, `false` | RTSP for NVRs at `rtsp://<phone>:<rtsp_port>/live`. Puts the stream in H.264 |
-| `rtsp_port` | `1024` to `65535` | `8554` by default; not the web port |
+| `rtsp` | `true`, `false` | RTSP for NVRs at `rtsp://<phone>:<port>/live`, on the web port. Puts the stream in H.264 |
 | `onvif` | `true`, `false` | NVRs and camera apps find the phone by themselves (ONVIF) |
 | `keep_awake` | `true`, `false` | Keep the phone awake while streaming |
 | `auto_restart` | `true`, `false` | Start again when the system ends the stream |

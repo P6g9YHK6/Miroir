@@ -1056,28 +1056,13 @@
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_rtsp" style="@style/Toggle"/>
                             </LinearLayout>
                             <!-- Shown while RTSP is on -->
-                            <LinearLayout
-                                android:id="@+id/layout_rtsp_port"
-                                style="@style/Row"
-                                android:layout_marginTop="8dp"
-                                android:visibility="gone">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/edit_rtsp_port" android:text="@string/rtsp_port_label"/>
-                                    <TextView
-                                        android:id="@+id/tv_rtsp_address"
-                                        style="@style/Hint"
-                                        tools:text="Give your NVR rtsp://miroir.local:8554/live"/>
-                                </LinearLayout>
-                                <EditText
-                                    android:id="@+id/edit_rtsp_port"
-                                    style="@style/Field"
-                                    android:layout_width="90dp"
-                                    android:autofillHints=""
-                                    android:hint="@string/rtsp_port_default"
-                                    android:inputType="number"
-                                    android:maxLength="5"
-                                    tools:text="8554"/>
-                            </LinearLayout>
+                            <TextView
+                                android:id="@+id/tv_rtsp_address"
+                                style="@style/Hint"
+                                android:layout_width="match_parent"
+                                android:layout_marginTop="4dp"
+                                android:visibility="gone"
+                                tools:text="For your NVR: rtsp://miroir.local:8080/live"/>
                             <View style="@style/Divider"/>
                             <LinearLayout style="@style/Row">
                                 <LinearLayout style="@style/RowText">

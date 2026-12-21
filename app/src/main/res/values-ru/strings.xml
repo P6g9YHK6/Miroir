@@ -490,10 +490,7 @@
     <string name="viewer_screen_off_body">Изображение вернётся, когда он включится</string>
     <string name="rtsp_label">RTSP для видеорегистраторов</string>
     <string name="rtsp_hint">Frigate, Scrypted, Blue Iris, VLC. Переводит трансляцию в H.264</string>
-    <string name="rtsp_port_label">Порт RTSP</string>
     <string name="rtsp_address">Для вашего регистратора: %1$s</string>
-    <string name="rtsp_port_invalid">Порт RTSP должен быть от 1024 до 65535 и отличаться от веб-порта</string>
-    <string name="rtsp_summary">RTSP %1$d</string>
     <string name="onvif_label">Виден регистраторам (ONVIF)</string>
     <string name="onvif_hint">Регистраторы и приложения для камер сами находят телефон и добавляют его</string>
     <string name="video_codec_hint_rtsp">H.264, пока включён RTSP: это единственный формат, который он передаёт. /stream выключен</string>

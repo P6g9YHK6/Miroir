@@ -30,14 +30,16 @@ public class RtspServerTest {
     private static final byte[] PPS = {0x68, (byte) 0xce, 0x3c, (byte) 0x80};
 
     private RtspServer server;
+    private java.net.ServerSocket listener;
     private RtspServer.Login login;
     private final AuthLimiter limiter = new AuthLimiter(System::currentTimeMillis);
     private final FanOut video = new FanOut(90, null);
     private final FanOut audio = new FanOut(90, null);
 
     @After
-    public void tearDown() {
+    public void tearDown() throws IOException {
         if (server != null) server.stop();
+        if (listener != null) listener.close();
     }
 
     private H264Streamer encoder() throws Exception {
@@ -65,8 +67,22 @@ public class RtspServerTest {
             @Override public AuthLimiter limiter() { return limiter; }
             @Override public void viewersChanged() {}
         });
-        server.start(0);
-        return server.port();
+        // Stands in for the web port, which hands RTSP connections over
+        listener = new java.net.ServerSocket(0);
+        java.net.ServerSocket l = listener;
+        Thread accept = new Thread(() -> {
+            while (!l.isClosed()) {
+                try {
+                    Socket c = l.accept();
+                    new Thread(() -> server.serve(c)).start();
+                } catch (IOException e) {
+                    return;
+                }
+            }
+        });
+        accept.setDaemon(true);
+        accept.start();
+        return l.getLocalPort();
     }
 
     /** Sends a request and reads the answer's head and body. */

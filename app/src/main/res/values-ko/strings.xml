@@ -487,10 +487,7 @@
     <string name="viewer_screen_off_body">화면이 켜지면 다시 나옵니다</string>
     <string name="rtsp_label">NVR용 RTSP</string>
     <string name="rtsp_hint">Frigate, Scrypted, Blue Iris, VLC. 방송을 H.264로 바꿉니다</string>
-    <string name="rtsp_port_label">RTSP 포트</string>
     <string name="rtsp_address">NVR에 입력: %1$s</string>
-    <string name="rtsp_port_invalid">RTSP 포트는 1024~65535 사이여야 하며 웹 포트와 달라야 합니다</string>
-    <string name="rtsp_summary">RTSP %1$d</string>
     <string name="onvif_label">NVR에서 찾기 (ONVIF)</string>
     <string name="onvif_hint">NVR과 카메라 앱이 휴대폰을 찾아 직접 추가합니다</string>
     <string name="video_codec_hint_rtsp">RTSP가 켜져 있는 동안 H.264, RTSP가 보내는 유일한 형식입니다. /stream은 꺼집니다</string>

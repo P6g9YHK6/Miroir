@@ -12,7 +12,6 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
@@ -30,8 +29,9 @@ import java.util.regex.Pattern;
 
 /**
  * RTSP (RFC 2326) for NVRs and players: the H.264 stream and the sound, over RTP in the RTSP
- * connection itself (what Frigate and go2rtc use) or over UDP. One session per connection: it
- * ends when the connection does, which every NVR keeps open while it watches.
+ * connection itself (what Frigate and go2rtc use) or over UDP. It shares the web port, which
+ * hands it the connections that speak RTSP. One session per connection: it ends when the
+ * connection does, which every NVR keeps open while it watches.
  */
 final class RtspServer {
 
@@ -71,7 +71,7 @@ final class RtspServer {
     private final SecureRandom random = new SecureRandom();
     private final String nonce;
     private final CopyOnWriteArrayList<Socket> clients = new CopyOnWriteArrayList<>();
-    private volatile ServerSocket server;
+    private volatile boolean stopped;
 
     RtspServer(Host host) {
         this.host = host;
@@ -80,44 +80,14 @@ final class RtspServer {
         nonce = hex(n);
     }
 
-    /** Binds on the calling thread, so a port in use is reported to the caller. */
-    void start(int port) throws IOException {
-        ServerSocket s = new ServerSocket();
-        s.setReuseAddress(true);
-        s.bind(new InetSocketAddress(port));
-        server = s;
-        Thread t = new Thread(() -> {
-            while (!s.isClosed()) {
-                try {
-                    Socket c = s.accept();
-                    clients.add(c);
-                    Thread ct = new Thread(() -> serve(c), "RtspClient");
-                    ct.setDaemon(true);
-                    ct.start();
-                } catch (IOException e) {
-                    if (!s.isClosed()) ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "RTSP accept error: " + e.getMessage());
-                }
-            }
-        }, "RtspAccept");
-        t.setDaemon(true);
-        t.start();
-    }
-
-    int port() {
-        ServerSocket s = server;
-        return s != null ? s.getLocalPort() : -1;
-    }
-
     /** Hangs up on everyone, who come back if they still may. */
     void closeClients() {
         for (Socket c : clients) try { c.close(); } catch (IOException ignored) {}
     }
 
     void stop() {
-        ServerSocket s = server;
-        server = null;
-        if (s != null) try { s.close(); } catch (IOException ignored) {}
-        for (Socket c : clients) try { c.close(); } catch (IOException ignored) {}
+        stopped = true;
+        closeClients();
         clients.clear();
     }
 
@@ -181,7 +151,16 @@ final class RtspServer {
         }
     }
 
-    private void serve(Socket socket) {
+    /**
+     * Serves one RTSP connection on the calling thread until it ends. The web port hands them
+     * over once it sees they speak RTSP, so RTSP needs no port of its own.
+     */
+    void serve(Socket socket) {
+        if (stopped) {
+            try { socket.close(); } catch (IOException ignored) {}
+            return;
+        }
+        clients.add(socket);
         Connection c = null;
         try {
             socket.setTcpNoDelay(true);

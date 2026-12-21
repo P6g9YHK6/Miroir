@@ -237,6 +237,47 @@ public class MiroirServiceStreamingTest {
         assertTrue(get(port, "/snapshot.jpg").startsWith("HTTP/1.1 503"));
     }
 
+    /** RTSP shares the web port: the server tells it from HTTP by its first line. */
+    @Test
+    public void rtspComesInOnTheWebPort() throws Exception {
+        MiroirService.setHttpsEnabled(false);
+        service = org.robolectric.Robolectric.buildService(MiroirService.class).create().get();
+        setField("running", true);
+        invoke("startHttpServer", new Class<?>[]{int.class}, 0);
+        int port = awaitPort();
+        Field on = MiroirService.class.getDeclaredField("rtspEnabled");
+        on.setAccessible(true);
+        java.util.concurrent.atomic.AtomicBoolean rtsp = (java.util.concurrent.atomic.AtomicBoolean) on.get(null);
+        String options = "OPTIONS rtsp://127.0.0.1:" + port + "/live RTSP/1.0\r\nCSeq: 7\r\n\r\n";
+        try {
+            rtsp.set(true);
+            invoke("syncRtsp", new Class<?>[0]);
+            String answer = rawExchange(port, options, "\r\n\r\n");
+            assertTrue(answer, answer.startsWith("RTSP/1.0 200") && answer.contains("CSeq: 7") && answer.contains("DESCRIBE"));
+            invoke("publishFrame", new Class<?>[]{byte[].class}, (Object) new byte[]{(byte) 0xff, (byte) 0xd8});
+            assertTrue("HTTP still works on the same port", get(port, "/snapshot.jpg").startsWith("HTTP/1.1 200"));
+
+            rtsp.set(false);
+            invoke("syncRtsp", new Class<?>[0]);
+            assertEquals("turned away while off", "", rawExchange(port, options, "\r\n\r\n"));
+        } finally {
+            rtsp.set(false);
+        }
+    }
+
+    /** Sends {@code request} and reads until {@code end} or the end of the connection. */
+    private static String rawExchange(int port, String request, String end) throws IOException {
+        try (Socket client = new Socket("127.0.0.1", port)) {
+            client.setSoTimeout(5000);
+            client.getOutputStream().write(request.getBytes(StandardCharsets.UTF_8));
+            StringBuilder got = new StringBuilder();
+            InputStream in = client.getInputStream();
+            int b;
+            while (got.indexOf(end) < 0 && (b = in.read()) != -1) got.append((char) b);
+            return got.toString();
+        }
+    }
+
     /** ONVIF's SOAP comes in on the web port, past the page's PIN, and only while ONVIF is on. */
     @Test
     public void onvifAnswersOnTheWebPort() throws Exception {
