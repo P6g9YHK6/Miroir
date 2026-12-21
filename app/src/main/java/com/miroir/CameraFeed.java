@@ -308,14 +308,22 @@ final class CameraFeed {
             if (range != null) {
                 // From 1x, not from the widest: zoom 0 is the lens as chosen in the app
                 float low = Math.max(1f, range.getLower()), high = Math.max(low, range.getUpper());
-                b.set(CaptureRequest.CONTROL_ZOOM_RATIO, low + (high - low) * z);
+                b.set(CaptureRequest.CONTROL_ZOOM_RATIO, zoomRatio(low, high, z));
                 return;
             }
         }
         Float max = c.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
         Rect active = c.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
         if (max == null || active == null || max <= 1) return;
-        b.set(CaptureRequest.SCALER_CROP_REGION, cropFor(active.width(), active.height(), 1 + (max - 1) * z));
+        b.set(CaptureRequest.SCALER_CROP_REGION, cropFor(active.width(), active.height(), zoomRatio(1, max, z)));
+    }
+
+    /**
+     * The ratio for a zoom of {@code z} (0 to 1): each step multiplies, so 0.1 zooms as much at
+     * the wide end as at the long one (on a 30x phone, 0.1 is 1.4x and 0.5 is 5.5x).
+     */
+    static float zoomRatio(float low, float high, float z) {
+        return (float) (low * Math.pow(high / low, Math.max(0, Math.min(1, z))));
     }
 
     /** The middle of the sensor that a zoom of {@code ratio} shows. */
