@@ -128,6 +128,13 @@ public class MiroirService extends Service {
     public static final String EXTRA_AUDIO_CODEC = "EXTRA_AUDIO_CODEC";
     /** The quality follows the viewers and the phone, up to EXTRA_QUALITY. */
     public static final String EXTRA_AUTO_QUALITY = "EXTRA_AUTO_QUALITY";
+    /** 0: no camera, {@link Compositor#INSTEAD} or {@link Compositor#OVER} the screen. */
+    public static final String EXTRA_CAMERA        = "EXTRA_CAMERA";
+    /** The lens, as {@link CameraFeed.Lens#key} gives it. */
+    public static final String EXTRA_CAMERA_LENS   = "EXTRA_CAMERA_LENS";
+    public static final String EXTRA_CAMERA_FRONT  = "EXTRA_CAMERA_FRONT";
+    public static final String EXTRA_CAMERA_CORNER = "EXTRA_CAMERA_CORNER";
+    public static final String EXTRA_CAMERA_SIZE   = "EXTRA_CAMERA_SIZE";
 
     public static final String CODEC_MJPEG = "mjpeg", CODEC_H264 = "h264";
     public static final String CODEC_PCM   = "pcm",   CODEC_OPUS = "opus";
@@ -149,6 +156,12 @@ public class MiroirService extends Service {
     private static final AtomicInteger  liveQuality     = new AtomicInteger(70);
     private static final long           AUTO_LOOK_S     = 2;
     private final AutoQuality           auto            = new AutoQuality(70);
+    private static volatile int         cameraMode, cameraCorner = Compositor.BOTTOM_RIGHT, cameraSize = Compositor.MEDIUM;
+    private static volatile String      cameraLens = "";
+    private static volatile boolean     cameraFront;
+    // While a camera is on, the screen and the camera are mixed here before the stream gets them
+    private volatile Compositor         compositor;
+    private volatile CameraFeed         camera;
     // Time spent turning frames into JPEGs, and the frame count, as of the last look
     private final AtomicLong encodeNanos = new AtomicLong();
     private long encodeNanosSeen, lookedAt;
@@ -393,7 +406,7 @@ public class MiroirService extends Service {
             return START_NOT_STICKY;
         }
 
-        startForeground(NOTIFICATION_ID, buildNotification(savedPort > 0 ? savedPort : 8080));
+        goForeground(savedPort > 0 ? savedPort : 8080);
 
         if (intent == null) {
             ErrorReporter.get().warn(ErrorReporter.Source.SYSTEM, "onStartCommand received null intent");
@@ -427,7 +440,7 @@ public class MiroirService extends Service {
             final Intent  data       = savedData;
             final int     port       = savedPort;
 
-            startForeground(NOTIFICATION_ID, buildNotification(savedPort));
+            goForeground(savedPort);
 
             // One start at a time, each with its own token: overlapping starts make the
             // system kill the older projection
@@ -445,6 +458,11 @@ public class MiroirService extends Service {
     private static void readPicture(Intent i) {
         jpegQuality.set(i.getIntExtra(EXTRA_QUALITY, 70));
         autoQuality.set(i.getBooleanExtra(EXTRA_AUTO_QUALITY, false));
+        cameraMode   = i.getIntExtra(EXTRA_CAMERA, 0);
+        cameraLens   = String.valueOf(i.getStringExtra(EXTRA_CAMERA_LENS));
+        cameraFront  = i.getBooleanExtra(EXTRA_CAMERA_FRONT, false);
+        cameraCorner = i.getIntExtra(EXTRA_CAMERA_CORNER, Compositor.BOTTOM_RIGHT);
+        cameraSize   = i.getIntExtra(EXTRA_CAMERA_SIZE, Compositor.MEDIUM);
         targetFps.set(i.getIntExtra(EXTRA_FPS, 24));
         maxWidth.set(i.getIntExtra(EXTRA_MAX_WIDTH, 1280));
         maxHeight.set(i.getIntExtra(EXTRA_MAX_HEIGHT, 720));
@@ -498,6 +516,8 @@ public class MiroirService extends Service {
 
         String oldShape = pictureShape();
         int oldFps = targetFps.get(), oldQuality = quality();
+        int oldCamera = cameraMode;
+        String oldLens = cameraLens + cameraFront;
         readPicture(i);
         synchronized (auto) {
             auto.setCeiling(jpegQuality.get());
@@ -514,6 +534,21 @@ public class MiroirService extends Service {
             }
         } else if (quality() != oldQuality) {
             setBitrate();
+        }
+        if ((oldCamera == 0) != (cameraMode == 0)) {
+            if (cameraMode != 0) startCamera(); else stopCamera();
+        } else if (cameraMode != 0 && !oldLens.equals(cameraLens + cameraFront)) {
+            openCamera();
+        }
+        Compositor c = compositor;
+        if (c != null) {
+            c.setLayout(cameraMode, cameraCorner, cameraSize);
+            c.setFps(targetFps.get());
+        }
+        if (oldCamera != cameraMode) {
+            control.setRights(rightsNow());
+            if (oldCamera != 0 && cameraMode != 0) ErrorReporter.get().info(ErrorReporter.Source.CAMERA,
+                cameraMode == Compositor.INSTEAD ? "Camera instead of the screen" : "Camera on top of the screen");
         }
 
         String oldSound = sound();
@@ -652,7 +687,7 @@ public class MiroirService extends Service {
         if (keepAwake) acquireWakeLock();
         running = true;
         streamActive = true;
-        control.open(controlRights);
+        control.open(rightsNow());
         holdWireless(controlRights);
         // The tile class can't even load before Android 7, so check here rather than inside it
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) MiroirTileService.requestUpdate(this);
@@ -720,6 +755,7 @@ public class MiroirService extends Service {
                 "Failed to create VirtualDisplay: " + e.getMessage(), e);
             stopCapture(); stopSelf(); return;
         }
+        if (cameraMode != 0) startCamera();
 
         try {
             if (serverSocket == null || serverSocket.isClosed()) startHttpServer(port);
@@ -863,14 +899,134 @@ public class MiroirService extends Service {
         if (vd == null || s == null || rebuilding.get()) return;
         try {
             vd.setSurface(null);
-            vd.setSurface(s.surface());
+            vd.setSurface(displaySurface());
         } catch (Exception e) {
             ErrorReporter.get().warn(ErrorReporter.Source.VIRTUAL_DISPLAY,
                 "Couldn't request a first H.264 frame: " + e.getMessage());
         }
     }
 
-    /** The surface the virtual display draws into for this session. */
+    /** Where the virtual display draws: the compositor while a camera is on, else the stream itself. */
+    private android.view.Surface displaySurface() {
+        Compositor c = compositor;
+        return c != null ? c.screenInput() : captureSurface();
+    }
+
+    /** The control rights in force: none while viewers see a camera instead of the screen. */
+    private ControlSession.Rights rightsNow() {
+        return cameraMode == Compositor.INSTEAD ? ControlSession.Rights.NONE : controlRights;
+    }
+
+    private boolean mayUseCamera() {
+        return androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA)
+            == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** The service types it runs as: the screen, and the camera while one is on. */
+    private void goForeground(int port) {
+        android.app.Notification n = buildNotification(port);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            int types = android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+            if (cameraMode != 0 && mayUseCamera()) types |= android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
+            startForeground(NOTIFICATION_ID, n, types);
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        } else {
+            startForeground(NOTIFICATION_ID, n);
+        }
+    }
+
+    /**
+     * Puts the compositor between the screen and the stream and opens the camera. Without the
+     * camera permission or a camera, the stream goes on with the screen alone.
+     */
+    private void startCamera() {
+        if (compositor != null || !running) return;
+        if (!mayUseCamera()) {
+            ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "No camera permission, streaming the screen alone");
+            return;
+        }
+        android.view.Surface output = captureSurface();
+        if (output == null) return;
+        VirtualDisplay vd = virtualDisplay;
+        try {
+            goForeground(savedPort);
+            // A surface takes pictures from one source at a time: the display lets go first
+            if (vd != null) vd.setSurface(null);
+            Compositor c = new Compositor(output, capWidth, capHeight, targetFps.get());
+            c.setLayout(cameraMode, cameraCorner, cameraSize);
+            compositor = c;
+            if (vd != null) vd.setSurface(c.screenInput());
+            openCamera();
+        } catch (Exception e) {
+            ErrorReporter.get().error(ErrorReporter.Source.CAMERA, "Couldn't show the camera: " + e.getMessage(), e);
+            stopCamera();
+        }
+    }
+
+    /** Opens the chosen lens, closing the one before. */
+    private void openCamera() {
+        Compositor c = compositor;
+        if (c == null) return;
+        CameraFeed old = camera;
+        camera = null;
+        if (old != null) old.close();
+        CameraFeed.Lens lens = CameraFeed.find(CameraFeed.lenses(this), cameraLens, cameraFront);
+        if (lens == null) {
+            ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "This phone has no camera an app can use");
+            return;
+        }
+        android.util.Size size = new CameraFeed(this, lens, null, c.handler()).size(1280);
+        CameraFeed feed = new CameraFeed(this, lens, c.cameraInput(size.getWidth(), size.getHeight()), c.handler());
+        camera = feed;
+        cameraW = size.getWidth();
+        cameraH = size.getHeight();
+        turnCamera();
+        try {
+            feed.open();
+            ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera " + lens.key() + " at " + size);
+        } catch (Exception e) {
+            ErrorReporter.get().error(ErrorReporter.Source.CAMERA, "Couldn't open the camera: " + e.getMessage(), e);
+        }
+    }
+
+    private int cameraW = 1280, cameraH = 720;
+
+    /** Tells the compositor how the camera's picture stands, for how the phone is held now. */
+    private void turnCamera() {
+        Compositor c = compositor;
+        CameraFeed f = camera;
+        if (c == null || f == null) return;
+        Display d = displayManager != null ? displayManager.getDisplay(Display.DEFAULT_DISPLAY) : null;
+        int degrees = d == null ? 0 : d.getRotation() * 90;
+        c.setCamera(f.rotation(degrees), cameraW, cameraH);
+    }
+
+    /** Back to the screen going straight into the stream. */
+    private void stopCamera() {
+        CameraFeed f = camera;
+        camera = null;
+        if (f != null) {
+            f.close();
+            ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera off");
+        }
+        Compositor c = compositor;
+        compositor = null;
+        VirtualDisplay vd = virtualDisplay;
+        if (vd != null && running) {
+            try { vd.setSurface(null); } catch (Exception ignored) {}
+        }
+        if (c != null) {
+            c.clearOutput();
+            c.release();
+        }
+        if (vd != null && running) {
+            try { vd.setSurface(captureSurface()); } catch (Exception ignored) {}
+        }
+        if (running) goForeground(savedPort);
+    }
+
+    /** The surface the stream itself takes its pictures from: the encoder's, or the JPEG reader's. */
     private android.view.Surface captureSurface() {
         H264Streamer s = h264;
         if (s != null) return s.surface();
@@ -913,6 +1069,8 @@ public class MiroirService extends Service {
                 try { virtualDisplay.setSurface(null); }
                 catch (Exception ignored) {}
             }
+            Compositor mixing = compositor;
+            if (mixing != null) mixing.clearOutput();
             if (imageReader != null) {
                 try {
                     imageReader.setOnImageAvailableListener(null, null);
@@ -957,7 +1115,12 @@ public class MiroirService extends Service {
             if (virtualDisplay != null) {
                 try {
                     virtualDisplay.resize(lW, lH, lDpi);
-                    virtualDisplay.setSurface(captureSurface());
+                    Compositor c = compositor;
+                    if (c != null) {
+                        c.setOutput(captureSurface(), lW, lH);
+                        turnCamera();
+                    }
+                    virtualDisplay.setSurface(displaySurface());
                     if (sessionH264 != wasH264) pushSseEvent(sessionJson(sessionId.get()));
                     else pushSize();
                     ErrorReporter.get().info(ErrorReporter.Source.DISPLAY_CHANGE, "Rebuild done: " + lW + "x" + lH);
@@ -1189,7 +1352,7 @@ public class MiroirService extends Service {
         if (vd == null || reader == null) return;
         try {
             vd.setSurface(null);
-            vd.setSurface(reader.getSurface());
+            vd.setSurface(displaySurface());
         } catch (Exception e) {
             ErrorReporter.get().warn(ErrorReporter.Source.VIRTUAL_DISPLAY,
                 "Couldn't request a first frame: " + e.getMessage());
@@ -1213,7 +1376,7 @@ public class MiroirService extends Service {
 
     private void buildVirtualDisplay() {
         if (mediaProjection == null) throw new IllegalStateException("MediaProjection is null");
-        android.view.Surface surface = captureSurface();
+        android.view.Surface surface = displaySurface();
         if (surface == null)         throw new IllegalStateException("No capture surface");
         virtualDisplay = mediaProjection.createVirtualDisplay(
             "Miroir", capWidth, capHeight, capDpi,
@@ -1301,6 +1464,8 @@ public class MiroirService extends Service {
 
         stopAudioCapture();
         closeClients();
+        // Before the display and the stream's surfaces go away underneath it
+        stopCamera();
 
         if (virtualDisplay != null) {
             try { virtualDisplay.setSurface(null); virtualDisplay.release(); }
@@ -2029,7 +2194,8 @@ public class MiroirService extends Service {
         switch (action) {
             case ACTION_CONTROL_RIGHTS:
                 ControlSession.Rights rights = ControlSession.Rights.parse(intent.getStringExtra(EXTRA_CONTROL));
-                control.setRights(rights);
+                controlRights = rights;
+                control.setRights(rightsNow());
                 holdWireless(running ? rights : ControlSession.Rights.NONE);
                 break;
             case ACTION_CONTROL_ALLOW:

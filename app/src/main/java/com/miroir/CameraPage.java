@@ -1,0 +1,246 @@
+package com.miroir;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.TextView;
+
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+
+import java.util.List;
+
+/**
+ * The Camera settings page: whether a camera shows, instead of the screen or on top of it, which
+ * lens, and where. A tap on Back or Front picks that side; a long press lists all its lenses.
+ */
+final class CameraPage {
+
+    interface Host {
+        /** Asks for the camera permission, then runs {@code then} with the answer. */
+        void askCamera(androidx.core.util.Consumer<Boolean> then);
+        /** Something changed: send it to a running stream and refresh the summaries. */
+        void changed();
+        int color(int attr);
+    }
+
+    static final String KEY_MODE = "camera_mode", KEY_FRONT = "camera_front", KEY_BACK_LENS = "camera_lens_back",
+        KEY_FRONT_LENS = "camera_lens_front", KEY_CORNER = "camera_corner", KEY_SIZE = "camera_size";
+
+    private final Activity activity;
+    private final Settings settings;
+    private final Host host;
+    private final RadioGroup modes;
+    private final Button back, front;
+    private final ImageButton[] corners = new ImageButton[4];
+    private final Button[] sizes = new Button[3];
+    private List<CameraFeed.Lens> lenses;
+    private boolean setting;
+
+    CameraPage(Activity a, Settings settings, Host host) {
+        this.activity = a;
+        this.settings = settings;
+        this.host = host;
+        modes = a.findViewById(R.id.group_camera_mode);
+        back = a.findViewById(R.id.btn_lens_back);
+        front = a.findViewById(R.id.btn_lens_front);
+        int[] cornerIds = {R.id.btn_corner_tl, R.id.btn_corner_tr, R.id.btn_corner_bl, R.id.btn_corner_br};
+        int[] sizeIds = {R.id.btn_camera_small, R.id.btn_camera_medium, R.id.btn_camera_large};
+        for (int i = 0; i < 4; i++) {
+            int corner = i;
+            corners[i] = a.findViewById(cornerIds[i]);
+            corners[i].setOnClickListener(v -> { settings.putInt(KEY_CORNER, corner); refresh(); host.changed(); });
+        }
+        for (int i = 0; i < 3; i++) {
+            int size = i;
+            sizes[i] = a.findViewById(sizeIds[i]);
+            sizes[i].setOnClickListener(v -> { settings.putInt(KEY_SIZE, size); refresh(); host.changed(); });
+        }
+        // With big text, three words side by side would break inside a word
+        if (a.getResources().getConfiguration().fontScale >= 1.3f) {
+            LinearLayout row = (LinearLayout) sizes[0].getParent();
+            row.setOrientation(LinearLayout.VERTICAL);
+            for (Button b : sizes) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.bottomMargin = dp(6);
+                b.setLayoutParams(lp);
+                b.setMinHeight(dp(48));
+            }
+        }
+        setUpSide(back, false);
+        setUpSide(front, true);
+        modes.setOnCheckedChangeListener((g, id) -> {
+            if (setting) return;
+            int mode = id == R.id.radio_camera_instead ? Compositor.INSTEAD : id == R.id.radio_camera_over ? Compositor.OVER : 0;
+            if (mode == 0) { setMode(0); return; }
+            if (lenses().isEmpty()) {
+                android.widget.Toast.makeText(a, R.string.no_camera, android.widget.Toast.LENGTH_LONG).show();
+                refresh();
+                return;
+            }
+            host.askCamera(granted -> {
+                if (granted) setMode(mode);
+                else android.widget.Toast.makeText(a, R.string.camera_denied, android.widget.Toast.LENGTH_LONG).show();
+                refresh();
+            });
+        });
+        refresh();
+    }
+
+    private void setUpSide(Button b, boolean isFront) {
+        b.setOnClickListener(v -> {
+            settings.putBoolean(KEY_FRONT, isFront);
+            refresh();
+            host.changed();
+        });
+        b.setOnLongClickListener(v -> { showLenses(isFront); return true; });
+        // A long press is hard to find with a screen reader: offer it as an action of its own
+        ViewCompat.replaceAccessibilityAction(b, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
+            activity.getString(R.string.lens_choose), (view, args) -> { showLenses(isFront); return true; });
+    }
+
+    private List<CameraFeed.Lens> lenses() {
+        if (lenses == null) lenses = CameraFeed.lenses(activity);
+        return lenses;
+    }
+
+    private void setMode(int mode) {
+        settings.putInt(KEY_MODE, mode);
+        refresh();
+        host.changed();
+    }
+
+    int mode() { return settings.getInt(KEY_MODE, 0); }
+
+    private CameraFeed.Lens lens(boolean isFront) {
+        return CameraFeed.find(lenses(), settings.getString(isFront ? KEY_FRONT_LENS : KEY_BACK_LENS, ""), isFront);
+    }
+
+    private String lensName(CameraFeed.Lens l) {
+        return l == null ? "" : activity.getString(l.nameRes()) + " " + l.zoomLabel();
+    }
+
+    /** Settings list summary. */
+    String summary() {
+        int mode = mode();
+        if (mode == 0) return activity.getString(R.string.camera_off);
+        boolean isFront = settings.getBoolean(KEY_FRONT, false);
+        return activity.getString(R.string.camera_summary,
+            activity.getString(mode == Compositor.INSTEAD ? R.string.camera_instead : R.string.camera_over),
+            activity.getString(isFront ? R.string.lens_front : R.string.lens_back) + " " + lensName(lens(isFront)));
+    }
+
+    void putExtras(Intent svc) {
+        int mode = mode();
+        // The permission can be taken away in Android's settings meanwhile
+        if (mode != 0 && androidx.core.content.ContextCompat.checkSelfPermission(activity, android.Manifest.permission.CAMERA)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) mode = 0;
+        boolean isFront = settings.getBoolean(KEY_FRONT, false);
+        CameraFeed.Lens l = mode != 0 ? lens(isFront) : null;
+        svc.putExtra(MiroirService.EXTRA_CAMERA, mode);
+        svc.putExtra(MiroirService.EXTRA_CAMERA_LENS, l != null ? l.key() : "");
+        svc.putExtra(MiroirService.EXTRA_CAMERA_FRONT, isFront);
+        svc.putExtra(MiroirService.EXTRA_CAMERA_CORNER, settings.getInt(KEY_CORNER, Compositor.BOTTOM_RIGHT));
+        svc.putExtra(MiroirService.EXTRA_CAMERA_SIZE, settings.getInt(KEY_SIZE, Compositor.MEDIUM));
+    }
+
+    void refresh() {
+        int mode = mode();
+        setting = true;
+        ((RadioButton) activity.findViewById(mode == Compositor.INSTEAD ? R.id.radio_camera_instead
+            : mode == Compositor.OVER ? R.id.radio_camera_over : R.id.radio_camera_off)).setChecked(true);
+        setting = false;
+        ((TextView) activity.findViewById(R.id.tv_camera_hint)).setText(mode == Compositor.INSTEAD ? R.string.camera_instead_hint
+            : mode == Compositor.OVER ? R.string.camera_over_hint : R.string.camera_off_hint);
+        activity.findViewById(R.id.block_camera_options).setVisibility(mode != 0 ? View.VISIBLE : View.GONE);
+        activity.findViewById(R.id.block_camera_place).setVisibility(mode == Compositor.OVER ? View.VISIBLE : View.GONE);
+        boolean isFront = settings.getBoolean(KEY_FRONT, false);
+        side(back, R.string.lens_back, lens(false), !isFront);
+        side(front, R.string.lens_front, lens(true), isFront);
+        int corner = settings.getInt(KEY_CORNER, Compositor.BOTTOM_RIGHT), size = settings.getInt(KEY_SIZE, Compositor.MEDIUM);
+        for (int i = 0; i < 4; i++) {
+            pick(corners[i], i == corner);
+            corners[i].setImageTintList(ColorStateList.valueOf(host.color(i == corner ? R.attr.appOnPrimary : R.attr.appText)));
+        }
+        for (int i = 0; i < 3; i++) {
+            pick(sizes[i], i == size);
+            sizes[i].setTextColor(host.color(i == size ? R.attr.appOnPrimary : R.attr.appText));
+        }
+    }
+
+    private void side(Button b, int name, CameraFeed.Lens l, boolean picked) {
+        String lensName = lensName(l);
+        b.setText(lensName.isEmpty() ? activity.getString(name) : activity.getString(R.string.lens_button, activity.getString(name), lensName));
+        // "Back" alone would sound like the button that leaves the page
+        String side = activity.getString(name == R.string.lens_front ? R.string.lenses_front : R.string.lenses_back);
+        b.setContentDescription(lensName.isEmpty() ? side : side + ", " + lensName);
+        // A side the phone has no camera on isn't offered
+        b.setVisibility(l == null || l.front == (name == R.string.lens_front) ? View.VISIBLE : View.INVISIBLE);
+        pick(b, picked);
+        b.setTextColor(host.color(picked ? R.attr.appOnPrimary : R.attr.appText));
+    }
+
+    private void pick(View v, boolean picked) {
+        v.setBackgroundColor(host.color(picked ? R.attr.appPrimary : R.attr.appSurfaceAlt));
+        v.setSelected(picked);
+    }
+
+    /** Every lens on one side, in a sheet from the bottom. */
+    private void showLenses(boolean isFront) {
+        BottomSheetDialog sheet = new BottomSheetDialog(activity);
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(20);
+        list.setPadding(pad, dp(8), pad, pad);
+        list.setBackgroundColor(host.color(R.attr.appSurface));
+        TextView title = new TextView(activity);
+        title.setText(isFront ? R.string.lenses_front : R.string.lenses_back);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        title.setTextColor(host.color(R.attr.appText));
+        title.setPadding(0, dp(8), 0, dp(12));
+        ViewCompat.setAccessibilityHeading(title, true);
+        list.addView(title);
+        CameraFeed.Lens chosen = lens(isFront);
+        for (CameraFeed.Lens l : lenses()) {
+            if (l.front != isFront) continue;
+            RadioButton row = new RadioButton(activity);
+            String detail = l.aperture > 0 ? activity.getString(R.string.lens_detail, l.megapixels, l.aperture)
+                : activity.getString(R.string.lens_mp, l.megapixels);
+            row.setText(activity.getString(R.string.lens_button, lensName(l), detail));
+            row.setTextColor(host.color(R.attr.appText));
+            row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            row.setMinHeight(dp(64));
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setChecked(chosen != null && chosen.key().equals(l.key()));
+            row.setButtonTintList(ColorStateList.valueOf(host.color(R.attr.appPrimary)));
+            row.setOnClickListener(v -> {
+                settings.putString(isFront ? KEY_FRONT_LENS : KEY_BACK_LENS, l.key());
+                settings.putBoolean(KEY_FRONT, isFront);
+                sheet.dismiss();
+                refresh();
+                host.changed();
+            });
+            list.addView(row);
+        }
+        TextView note = new TextView(activity);
+        note.setText(R.string.lenses_note);
+        note.setTextColor(host.color(R.attr.appTextMuted));
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        note.setPadding(0, dp(12), 0, 0);
+        list.addView(note);
+        sheet.setContentView(list);
+        sheet.show();
+    }
+
+    private int dp(int v) { return Math.round(v * activity.getResources().getDisplayMetrics().density); }
+}

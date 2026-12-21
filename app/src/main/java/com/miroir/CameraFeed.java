@@ -1,0 +1,257 @@
+package com.miroir;
+
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.graphics.SurfaceTexture;
+import android.hardware.camera2.CameraAccessException;
+import android.hardware.camera2.CameraCaptureSession;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraDevice;
+import android.hardware.camera2.CameraManager;
+import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.params.OutputConfiguration;
+import android.hardware.camera2.params.StreamConfigurationMap;
+import android.os.Build;
+import android.os.Handler;
+import android.util.Size;
+import android.util.SizeF;
+import android.view.Surface;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * One of the phone's cameras, sending its picture into a surface. Also lists the lenses an app
+ * may use: the cameras Android lists, and on Android 9 and newer the separate lenses behind a
+ * camera that switches between them by itself.
+ */
+final class CameraFeed {
+
+    /** A lens, as the camera page shows it and the settings keep it. */
+    static final class Lens {
+        final String cameraId;
+        /** The lens behind a switching camera, or null to let the camera choose. */
+        final String physicalId;
+        final boolean front;
+        /** Field of view compared with the side's main lens: .5 for an ultra wide, 3 for a telephoto. */
+        float zoom = 1;
+        final int megapixels;
+        final float aperture;
+        final float equivalent;
+
+        Lens(String cameraId, String physicalId, boolean front, int megapixels, float aperture, float equivalent) {
+            this.cameraId = cameraId;
+            this.physicalId = physicalId;
+            this.front = front;
+            this.megapixels = megapixels;
+            this.aperture = aperture;
+            this.equivalent = equivalent;
+        }
+
+        /** How the settings keep it. */
+        String key() { return physicalId == null ? cameraId : cameraId + "/" + physicalId; }
+
+        String zoomLabel() {
+            float z = Math.round(zoom * 10) / 10f;
+            return (z == Math.round(z) ? String.valueOf(Math.round(z)) : String.format(Locale.ROOT, "%.1f", z).replaceFirst("^0", "")) + "×";
+        }
+
+        int nameRes() {
+            if (zoom < .8f) return front ? R.string.lens_wide : R.string.lens_ultra_wide;
+            if (zoom > 1.4f) return R.string.lens_tele;
+            return R.string.lens_main;
+        }
+    }
+
+    private final CameraManager manager;
+    private final Lens lens;
+    private final Surface target;
+    private final Handler handler;
+    private CameraDevice device;
+    private CameraCaptureSession session;
+    private volatile boolean closed;
+
+    CameraFeed(Context context, Lens lens, Surface target, Handler handler) {
+        this.manager = context.getSystemService(CameraManager.class);
+        this.lens = lens;
+        this.target = target;
+        this.handler = handler;
+    }
+
+    /** Every lens on this phone, back ones first, each side's main lens first, then by zoom. */
+    static List<Lens> lenses(Context context) {
+        List<Lens> out = new ArrayList<>();
+        CameraManager m = context.getSystemService(CameraManager.class);
+        if (m == null) return out;
+        String[] ids;
+        try { ids = m.getCameraIdList(); } catch (Exception e) { return out; }
+        Lens mainBack = null, mainFront = null;
+        for (String id : ids) {
+            CameraCharacteristics c;
+            try { c = m.getCameraCharacteristics(id); } catch (Exception e) { continue; }
+            Integer facing = c.get(CameraCharacteristics.LENS_FACING);
+            if (facing == null || facing == CameraCharacteristics.LENS_FACING_EXTERNAL || !canShow(c)) continue;
+            boolean front = facing == CameraCharacteristics.LENS_FACING_FRONT;
+            Lens own = describe(id, null, front, c);
+            if (own == null) continue;
+            addUnlessSame(out, own);
+            if (front && mainFront == null) mainFront = own;
+            if (!front && mainBack == null) mainBack = own;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                for (String physical : c.getPhysicalCameraIds()) {
+                    try {
+                        Lens l = describe(id, physical, front, m.getCameraCharacteristics(physical));
+                        if (l != null) addUnlessSame(out, l);
+                    } catch (Exception ignored) {
+                        // a lens this phone lists but won't describe: leave it out
+                    }
+                }
+            }
+        }
+        for (Lens l : out) {
+            Lens main = l.front ? mainFront : mainBack;
+            if (main != null && main.equivalent > 0 && l.equivalent > 0) l.zoom = l.equivalent / main.equivalent;
+        }
+        final Lens mb = mainBack, mf = mainFront;
+        Collections.sort(out, (a, b) -> {
+            if (a.front != b.front) return a.front ? 1 : -1;
+            if (a == mb || a == mf) return -1;
+            if (b == mb || b == mf) return 1;
+            return Float.compare(a.zoom, b.zoom);
+        });
+        return out;
+    }
+
+    /** The lens kept as {@code key}, else the side's main lens, else any. */
+    static Lens find(List<Lens> lenses, String key, boolean front) {
+        Lens side = null;
+        for (Lens l : lenses) {
+            if (l.key().equals(key)) return l;
+            if (l.front == front && side == null) side = l;
+        }
+        return side != null ? side : lenses.isEmpty() ? null : lenses.get(0);
+    }
+
+    private static boolean canShow(CameraCharacteristics c) {
+        int[] caps = c.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES);
+        if (caps == null) return false;
+        for (int cap : caps) if (cap == CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_BACKWARD_COMPATIBLE) return true;
+        return false;
+    }
+
+    private static Lens describe(String id, String physical, boolean front, CameraCharacteristics c) {
+        Size pixels = c.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE);
+        SizeF sensor = c.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE);
+        float[] focals = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS);
+        float[] apertures = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES);
+        int mp = pixels == null ? 0 : Math.round(pixels.getWidth() * (float) pixels.getHeight() / 1_000_000f);
+        float equivalent = 0;
+        // Focal length over the sensor's diagonal: the same number for the same field of view
+        if (sensor != null && focals != null && focals.length > 0) {
+            double diagonal = Math.hypot(sensor.getWidth(), sensor.getHeight());
+            if (diagonal > 0) equivalent = (float) (focals[0] / diagonal);
+        }
+        return new Lens(id, physical, front, mp, apertures != null && apertures.length > 0 ? apertures[0] : 0, equivalent);
+    }
+
+    /** Two names for the same lens (a camera both alone and behind a switching one) show once. */
+    private static void addUnlessSame(List<Lens> out, Lens l) {
+        for (Lens o : out) {
+            if (o.front == l.front && o.megapixels == l.megapixels && Math.abs(o.equivalent - l.equivalent) < .005f
+                && (o.physicalId == null) == (l.physicalId == null)) return;
+        }
+        out.add(l);
+    }
+
+    /** Which way the camera's picture has to turn to stand up on a phone turned by {@code displayDegrees}. */
+    int rotation(int displayDegrees) {
+        int sensor = 0;
+        try {
+            Integer s = manager.getCameraCharacteristics(lens.cameraId).get(CameraCharacteristics.SENSOR_ORIENTATION);
+            if (s != null) sensor = s;
+        } catch (Exception ignored) {}
+        return lens.front ? (sensor + displayDegrees) % 360 : (sensor - displayDegrees + 360) % 360;
+    }
+
+    /** The output size closest to {@code longEdge} on its long side, in the sensor's shape. */
+    Size size(int longEdge) {
+        try {
+            String id = lens.physicalId != null ? lens.physicalId : lens.cameraId;
+            StreamConfigurationMap map = manager.getCameraCharacteristics(id).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            Size[] sizes = map != null ? map.getOutputSizes(SurfaceTexture.class) : null;
+            if (sizes == null || sizes.length == 0) return new Size(1280, 720);
+            Size best = sizes[0];
+            for (Size s : sizes) {
+                int d = Math.abs(Math.max(s.getWidth(), s.getHeight()) - longEdge);
+                int bd = Math.abs(Math.max(best.getWidth(), best.getHeight()) - longEdge);
+                // Same distance: the wider shape, which is what most cameras record in
+                if (d < bd || (d == bd && s.getWidth() * best.getHeight() > best.getWidth() * s.getHeight())) best = s;
+            }
+            return best;
+        } catch (Exception e) {
+            return new Size(1280, 720);
+        }
+    }
+
+    Lens lens() { return lens; }
+
+    @SuppressLint("MissingPermission") // checked by the caller, which knows what to say
+    void open() throws CameraAccessException {
+        manager.openCamera(lens.cameraId, new CameraDevice.StateCallback() {
+            @Override public void onOpened(CameraDevice d) {
+                if (closed) { d.close(); return; }
+                device = d;
+                startSession(d);
+            }
+            @Override public void onDisconnected(CameraDevice d) {
+                ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera taken by another app");
+                d.close();
+            }
+            @Override public void onError(CameraDevice d, int error) {
+                ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera error " + error);
+                d.close();
+            }
+        }, handler);
+    }
+
+    @SuppressWarnings("deprecation") // the list form is the only one before Android 9
+    private void startSession(CameraDevice d) {
+        CameraCaptureSession.StateCallback cb = new CameraCaptureSession.StateCallback() {
+            @Override public void onConfigured(CameraCaptureSession s) {
+                if (closed) { s.close(); return; }
+                session = s;
+                try {
+                    CaptureRequest.Builder b = d.createCaptureRequest(CameraDevice.TEMPLATE_RECORD);
+                    b.addTarget(target);
+                    s.setRepeatingRequest(b.build(), null, handler);
+                } catch (Exception e) {
+                    ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera wouldn't start: " + e.getMessage());
+                }
+            }
+            @Override public void onConfigureFailed(CameraCaptureSession s) {
+                ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera refused its output");
+            }
+        };
+        try {
+            if (lens.physicalId != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                OutputConfiguration o = new OutputConfiguration(target);
+                o.setPhysicalCameraId(lens.physicalId);
+                d.createCaptureSessionByOutputConfigurations(Collections.singletonList(o), cb, handler);
+            } else {
+                d.createCaptureSession(Collections.singletonList(target), cb, handler);
+            }
+        } catch (Exception e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera session failed: " + e.getMessage());
+        }
+    }
+
+    void close() {
+        closed = true;
+        handler.post(() -> {
+            if (session != null) { try { session.close(); } catch (Exception ignored) {} session = null; }
+            if (device != null) { try { device.close(); } catch (Exception ignored) {} device = null; }
+        });
+    }
+}

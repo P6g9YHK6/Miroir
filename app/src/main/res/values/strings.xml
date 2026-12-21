@@ -48,6 +48,45 @@
     <string name="section_access">Who can watch</string>
     <string name="section_control">Remote control</string>
     <string name="section_network">Network</string>
+    <string name="section_camera">Camera</string>
+    <string name="camera_show">Show a camera</string>
+    <string name="camera_off">Off</string>
+    <string name="camera_instead">Instead of the screen</string>
+    <string name="camera_over">On top of the screen</string>
+    <string name="camera_off_hint">Viewers see the screen alone.</string>
+    <string name="camera_instead_hint">Viewers see the camera alone. Remote control is off meanwhile.</string>
+    <string name="camera_over_hint">A small picture in a corner of the screen.</string>
+    <string name="camera_lens">Lens</string>
+    <string name="lens_back">Back</string>
+    <string name="lens_front">Front</string>
+    <!-- On the lens buttons: the side, then the lens it uses, on two lines -->
+    <string name="lens_button" translatable="false">%1$s\n%2$s</string>
+    <string name="lens_long_press">Long press for every lens on that side.</string>
+    <string name="lens_choose">Choose lens</string>
+    <string name="lenses_back">Back lenses</string>
+    <string name="lenses_front">Front lenses</string>
+    <string name="lens_main">Main</string>
+    <string name="lens_wide">Wide</string>
+    <string name="lens_ultra_wide">Ultra wide</string>
+    <string name="lens_tele">Telephoto</string>
+    <!-- A lens's resolution in megapixels and its aperture -->
+    <string name="lens_detail" translatable="false">%1$d MP, f/%2$.1f</string>
+    <string name="lens_mp" translatable="false">%1$d MP</string>
+    <string name="lenses_note">Only the lenses this phone lets apps use. Some phones show one lens per side and switch by themselves.</string>
+    <string name="camera_corner">Corner</string>
+    <string name="corner_tl">Top left</string>
+    <string name="corner_tr">Top right</string>
+    <string name="corner_bl">Bottom left</string>
+    <string name="corner_br">Bottom right</string>
+    <string name="camera_size">Size</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_large">Large</string>
+    <string name="camera_live_hint">Changes show up for viewers right away.</string>
+    <string name="camera_denied">Without the camera permission, Miroir can only share the screen.</string>
+    <string name="no_camera">This phone has no camera Miroir can use.</string>
+    <!-- Settings list summary: where the camera goes, and which lens -->
+    <string name="camera_summary" translatable="false">%1$s, %2$s</string>
     <string name="sound_off">Off</string>
     <string name="start_streaming">Start streaming</string>
     <string name="stop_streaming">Stop streaming</string>

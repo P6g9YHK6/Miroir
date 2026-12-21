@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A screen with the camera's picture in its top left corner; mirrored for the others -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:pathData="M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z" android:strokeColor="#FF000000" android:strokeWidth="1.6"/>
+    <path android:pathData="M8.4 5h3.6a.8 .8 0 0 1 .8.8v4.4a.8 .8 0 0 1-.8.8H8.4a.8 .8 0 0 1-.8-.8V5.8a.8 .8 0 0 1 .8-.8z" android:fillColor="#FF000000"/>
+</vector>

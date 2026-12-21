@@ -294,6 +294,16 @@
         <item name="cornerRadius">14dp</item>
     </style>
     <!-- A choice in a list: its name, and a line on what it means below -->
+    <!-- One of the four corners for the camera's picture -->
+    <style name="CornerButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">6dp</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:src">@drawable/ic_corner</item>
+    </style>
     <style name="Choice" parent="Widget.AppCompat.CompoundButton.RadioButton">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

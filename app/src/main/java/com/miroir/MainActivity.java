@@ -239,6 +239,15 @@ public class MainActivity extends AppCompatActivity {
             if (uri != null) askCertPassword(uri, true);
         });
 
+    private androidx.core.util.Consumer<Boolean> cameraAnswer;
+    private final ActivityResultLauncher<String> cameraPermissionLauncher =
+        registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+            androidx.core.util.Consumer<Boolean> then = cameraAnswer;
+            cameraAnswer = null;
+            if (then != null) then.accept(granted);
+        });
+    private CameraPage cameraPage;
+
     private final ActivityResultLauncher<String> audioPermissionLauncher =
         registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
             if (!granted) {
@@ -574,6 +583,16 @@ public class MainActivity extends AppCompatActivity {
         setupControl();
         setupKeepAwake();
         setupAutoQuality();
+        cameraPage = new CameraPage(this, settings, new CameraPage.Host() {
+            @Override public void askCamera(androidx.core.util.Consumer<Boolean> then) {
+                if (ActivityCompat.checkSelfPermission(MainActivity.this, android.Manifest.permission.CAMERA)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED) { then.accept(true); return; }
+                cameraAnswer = then;
+                cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA);
+            }
+            @Override public void changed() { refreshSummaries(); applyToStream(); }
+            @Override public int color(int attr) { return themeColor(attr); }
+        });
         setupMdns();
         setupIps();
         setupThemePicker();
@@ -1700,6 +1719,7 @@ public class MainActivity extends AppCompatActivity {
             ? MdnsResponder.claimedHost() : "miroir.local");
         layout.setSummary(AdaptiveLayout.NETWORK, network);
         layout.setSummary(AdaptiveLayout.CONTROL, controlLabel());
+        if (cameraPage != null) layout.setSummary(AdaptiveLayout.CAMERA, cameraPage.summary());
         String theme = settings.getString(Settings.KEY_THEME, "system");
         for (int i = 0; i < THEME_KEYS.length; i++)
             if (THEME_KEYS[i].equals(theme)) ((TextView) findViewById(R.id.summary_theme)).setText(THEME_LABELS[i]);
@@ -1826,6 +1846,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_PORT, selectedPort);
         svc.putExtra(MiroirService.EXTRA_QUALITY, seekBarQuality.getProgress());
         svc.putExtra(MiroirService.EXTRA_AUTO_QUALITY, autoQuality);
+        if (cameraPage != null) cameraPage.putExtras(svc);
         svc.putExtra(MiroirService.EXTRA_FPS, selectedFps);
         svc.putExtra(MiroirService.EXTRA_AUDIO, audioEnabled);
         svc.putExtra(MiroirService.EXTRA_HTTPS, httpsEnabled);

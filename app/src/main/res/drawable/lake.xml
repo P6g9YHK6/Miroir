@@ -2,6 +2,8 @@
 <!-- The lake from the site (site/lake.svg), for the mist hidden behind the version number -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster"
     android:width="240dp" android:height="240dp" android:viewportWidth="2400" android:viewportHeight="2400">
     <path android:pathData="M0 0H2400V1200H0z">
         <aapt:attr name="android:fillColor">

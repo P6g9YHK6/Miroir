@@ -33,6 +33,7 @@ public class ErrorReporter {
         VIRTUAL_DISPLAY("Virtual Display"),
         IMAGE_ENCODE("Image Encoder"),
         AUDIO_CAPTURE("Audio Capture"),
+        CAMERA("Camera"),
         HTTP_SERVER("HTTP Server"),
         NETWORK("Network"),
         DISPLAY_CHANGE("Display Change"),

@@ -1,0 +1,368 @@
+package com.miroir;
+
+import android.graphics.SurfaceTexture;
+import android.opengl.EGL14;
+import android.opengl.EGLConfig;
+import android.opengl.EGLContext;
+import android.opengl.EGLDisplay;
+import android.opengl.EGLExt;
+import android.opengl.EGLSurface;
+import android.opengl.GLES11Ext;
+import android.opengl.GLES20;
+import android.opengl.Matrix;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.SystemClock;
+import android.view.Surface;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Mixes the screen and a camera into the stream's surface, the H.264 encoder's or the JPEG
+ * reader's, with OpenGL. The virtual display draws into {@link #screenInput}, the camera into
+ * {@link #cameraInput}. Only used while a camera is on: without one, the screen goes straight
+ * into the stream as before.
+ */
+final class Compositor {
+
+    static final int INSTEAD = 1, OVER = 2;
+    static final int TOP_LEFT = 0, TOP_RIGHT = 1, BOTTOM_LEFT = 2, BOTTOM_RIGHT = 3;
+    static final int SMALL = 0, MEDIUM = 1, LARGE = 2;
+    /** The bubble's width as a share of the stream's short side, for each size. */
+    private static final float[] SIZES = {.22f, .3f, .4f};
+
+    private static final int EGL_RECORDABLE_ANDROID = 0x3142;
+
+    private static final String VERTEX =
+        "attribute vec2 aPos;\n"
+        + "uniform vec4 uRect;\n"     // x, y, width, height in pixels, from the top left
+        + "uniform vec2 uOut;\n"
+        + "uniform mat4 uTex;\n"
+        + "varying vec2 vUv;\n"
+        + "varying vec2 vLocal;\n"
+        + "void main() {\n"
+        + "  vec2 p = uRect.xy + aPos * uRect.zw;\n"
+        + "  gl_Position = vec4(p.x / uOut.x * 2.0 - 1.0, 1.0 - p.y / uOut.y * 2.0, 0.0, 1.0);\n"
+        + "  vUv = (uTex * vec4(aPos.x, 1.0 - aPos.y, 0.0, 1.0)).xy;\n"
+        + "  vLocal = aPos;\n"
+        + "}\n";
+
+    private static final String FRAGMENT =
+        "#extension GL_OES_EGL_image_external : require\n"
+        + "precision mediump float;\n"
+        + "uniform samplerExternalOES uImage;\n"
+        + "uniform vec2 uSize;\n"
+        + "uniform float uRadius;\n"
+        + "varying vec2 vUv;\n"
+        + "varying vec2 vLocal;\n"
+        + "void main() {\n"
+        + "  vec4 c = texture2D(uImage, vUv);\n"
+        + "  if (uRadius > 0.0) {\n"
+        + "    vec2 q = abs(vLocal * uSize - uSize * 0.5) - (uSize * 0.5 - uRadius);\n"
+        + "    float d = length(max(q, 0.0)) - uRadius;\n"
+        + "    c.a *= clamp(0.5 - d, 0.0, 1.0);\n"
+        + "  }\n"
+        + "  gl_FragColor = c;\n"
+        + "}\n";
+
+    private final HandlerThread thread = new HandlerThread("Compositor");
+    private final Handler handler;
+    private final Runnable draw = this::draw;
+
+    private EGLDisplay display = EGL14.EGL_NO_DISPLAY;
+    private EGLContext context = EGL14.EGL_NO_CONTEXT;
+    private EGLConfig config;
+    private EGLSurface out = EGL14.EGL_NO_SURFACE, spare = EGL14.EGL_NO_SURFACE;
+    private int outW, outH;
+
+    private int program, aPos, uRect, uOut, uTex, uSize, uRadius;
+    private FloatBuffer quad;
+
+    private int screenTex, cameraTex;
+    private SurfaceTexture screenTexture, cameraTexture;
+    private Surface screenSurface, cameraSurface;
+    private final float[] screenMatrix = new float[16], cameraMatrix = new float[16];
+    private final float[] turn = new float[16], mixed = new float[16];
+    private boolean screenNew, cameraNew, haveScreen, haveCamera, drawPending;
+    private long lastDraw;
+
+    private volatile int mode = OVER, corner = BOTTOM_RIGHT, size = MEDIUM, fps;
+    private volatile int cameraRotation, cameraW = 1280, cameraH = 720;
+
+    Compositor(Surface output, int w, int h, int fps) throws Exception {
+        this.fps = fps;
+        thread.start();
+        handler = new Handler(thread.getLooper());
+        try {
+            onThread(() -> {
+                setUp();
+                screenTex = texture();
+                screenTexture = new SurfaceTexture(screenTex);
+                screenTexture.setDefaultBufferSize(w, h);
+                screenTexture.setOnFrameAvailableListener(t -> { screenNew = true; schedule(); }, handler);
+                screenSurface = new Surface(screenTexture);
+                cameraTex = texture();
+                cameraTexture = new SurfaceTexture(cameraTex);
+                cameraTexture.setOnFrameAvailableListener(t -> { cameraNew = true; schedule(); }, handler);
+                cameraSurface = new Surface(cameraTexture);
+                attach(output, w, h);
+                return null;
+            });
+        } catch (Exception e) {
+            release();
+            throw e;
+        }
+    }
+
+    /** Where the virtual display draws the screen. */
+    Surface screenInput() { return screenSurface; }
+
+    /** Where the camera draws, at the size it was asked for. */
+    Surface cameraInput(int w, int h) {
+        cameraTexture.setDefaultBufferSize(w, h);
+        return cameraSurface;
+    }
+
+    Handler handler() { return handler; }
+
+    /** A new stream surface after a rotation or a new setting; the screen comes at its new size. */
+    void setOutput(Surface output, int w, int h) throws Exception {
+        onThread(() -> {
+            screenTexture.setDefaultBufferSize(w, h);
+            attach(output, w, h);
+            return null;
+        });
+    }
+
+    /** Lets go of the stream surface before it closes; draws nothing until {@link #setOutput}. */
+    void clearOutput() {
+        try {
+            onThread(() -> { detach(); return null; });
+        } catch (Exception e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Compositor busy while letting go: " + e.getMessage());
+        }
+    }
+
+    void setFps(int fps) { this.fps = fps; }
+
+    void setLayout(int mode, int corner, int size) {
+        this.mode = mode;
+        this.corner = corner;
+        this.size = Math.max(SMALL, Math.min(LARGE, size));
+        handler.post(draw);
+    }
+
+    /** How the camera's picture turns to stand up, and its size as it comes from the camera. */
+    void setCamera(int rotation, int w, int h) {
+        cameraRotation = rotation;
+        cameraW = w;
+        cameraH = h;
+        handler.post(() -> { haveCamera = false; draw(); });
+    }
+
+    void release() {
+        handler.post(() -> {
+            handler.removeCallbacks(draw);
+            if (screenSurface != null) screenSurface.release();
+            if (cameraSurface != null) cameraSurface.release();
+            if (screenTexture != null) screenTexture.release();
+            if (cameraTexture != null) cameraTexture.release();
+            detach();
+            if (display != EGL14.EGL_NO_DISPLAY) {
+                EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+                if (spare != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, spare);
+                EGL14.eglDestroyContext(display, context);
+                EGL14.eglReleaseThread();
+                EGL14.eglTerminate(display);
+            }
+            display = EGL14.EGL_NO_DISPLAY;
+            thread.quitSafely();
+        });
+    }
+
+    private <T> T onThread(Callable<T> work) throws Exception {
+        FutureTask<T> task = new FutureTask<>(work);
+        handler.post(task);
+        return task.get(3, TimeUnit.SECONDS);
+    }
+
+    private void setUp() {
+        display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
+        int[] version = new int[2];
+        if (!EGL14.eglInitialize(display, version, 0, version, 1)) throw new IllegalStateException("No EGL");
+        int[] attrs = {
+            EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
+            EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL_RECORDABLE_ANDROID, 1, EGL14.EGL_NONE
+        };
+        EGLConfig[] configs = new EGLConfig[1];
+        int[] count = new int[1];
+        if (!EGL14.eglChooseConfig(display, attrs, 0, configs, 0, 1, count, 0) || count[0] == 0) {
+            throw new IllegalStateException("No EGL config for the stream");
+        }
+        config = configs[0];
+        context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT,
+            new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
+        if (context == EGL14.EGL_NO_CONTEXT) throw new IllegalStateException("No EGL context");
+        // A small surface of its own, so there is a context to build the textures in
+        spare = EGL14.eglCreatePbufferSurface(display, config, new int[]{EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE}, 0);
+        EGL14.eglMakeCurrent(display, spare, spare, context);
+
+        program = GLES20.glCreateProgram();
+        GLES20.glAttachShader(program, shader(GLES20.GL_VERTEX_SHADER, VERTEX));
+        GLES20.glAttachShader(program, shader(GLES20.GL_FRAGMENT_SHADER, FRAGMENT));
+        GLES20.glLinkProgram(program);
+        int[] ok = new int[1];
+        GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, ok, 0);
+        if (ok[0] == 0) throw new IllegalStateException("Shaders: " + GLES20.glGetProgramInfoLog(program));
+        aPos = GLES20.glGetAttribLocation(program, "aPos");
+        uRect = GLES20.glGetUniformLocation(program, "uRect");
+        uOut = GLES20.glGetUniformLocation(program, "uOut");
+        uTex = GLES20.glGetUniformLocation(program, "uTex");
+        uSize = GLES20.glGetUniformLocation(program, "uSize");
+        uRadius = GLES20.glGetUniformLocation(program, "uRadius");
+        quad = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        quad.put(new float[]{0, 0, 1, 0, 0, 1, 1, 1}).position(0);
+        Matrix.setIdentityM(screenMatrix, 0);
+        Matrix.setIdentityM(cameraMatrix, 0);
+    }
+
+    private static int shader(int type, String source) {
+        int s = GLES20.glCreateShader(type);
+        GLES20.glShaderSource(s, source);
+        GLES20.glCompileShader(s);
+        int[] ok = new int[1];
+        GLES20.glGetShaderiv(s, GLES20.GL_COMPILE_STATUS, ok, 0);
+        if (ok[0] == 0) throw new IllegalStateException("Shader: " + GLES20.glGetShaderInfoLog(s));
+        return s;
+    }
+
+    private static int texture() {
+        int[] t = new int[1];
+        GLES20.glGenTextures(1, t, 0);
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, t[0]);
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        return t[0];
+    }
+
+    private void attach(Surface output, int w, int h) {
+        detach();
+        // The display that drew here a moment ago lets go of it in the system's own time
+        int error = EGL14.EGL_SUCCESS;
+        for (int i = 0; i < 40; i++) {
+            out = EGL14.eglCreateWindowSurface(display, config, output, new int[]{EGL14.EGL_NONE}, 0);
+            if (out != EGL14.EGL_NO_SURFACE) break;
+            error = EGL14.eglGetError();
+            if (error != EGL14.EGL_BAD_ALLOC) break;
+            SystemClock.sleep(25);
+        }
+        if (out == EGL14.EGL_NO_SURFACE) throw new IllegalStateException("Can't draw into the stream, EGL error 0x" + Integer.toHexString(error));
+        outW = w;
+        outH = h;
+        haveScreen = false;
+    }
+
+    private void detach() {
+        if (out != EGL14.EGL_NO_SURFACE) {
+            EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+            EGL14.eglDestroySurface(display, out);
+            out = EGL14.EGL_NO_SURFACE;
+        }
+    }
+
+    /** Draws when a new picture came, but no more often than the frame rate. */
+    private void schedule() {
+        if (drawPending) return;
+        long wait = lastDraw + 1000L / Math.max(1, fps) - SystemClock.uptimeMillis();
+        drawPending = true;
+        if (wait > 0) handler.postDelayed(draw, wait); else handler.post(draw);
+    }
+
+    private void draw() {
+        drawPending = false;
+        if (out == EGL14.EGL_NO_SURFACE) return;
+        try {
+            EGL14.eglMakeCurrent(display, out, out, context);
+            // Always taken, even when not shown, so the screen never waits for a free buffer
+            if (screenNew) {
+                screenNew = false;
+                screenTexture.updateTexImage();
+                screenTexture.getTransformMatrix(screenMatrix);
+                haveScreen = true;
+            }
+            if (cameraNew) {
+                cameraNew = false;
+                cameraTexture.updateTexImage();
+                cameraTexture.getTransformMatrix(cameraMatrix);
+                // Once per camera: the line the device test waits for
+                if (!haveCamera) ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera picture in the stream");
+                haveCamera = true;
+            }
+            lastDraw = SystemClock.uptimeMillis();
+            GLES20.glViewport(0, 0, outW, outH);
+            GLES20.glClearColor(0, 0, 0, 1);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+            GLES20.glUseProgram(program);
+            GLES20.glUniform2f(uOut, outW, outH);
+            GLES20.glEnableVertexAttribArray(aPos);
+            GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad);
+            GLES20.glEnable(GLES20.GL_BLEND);
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+
+            int m = mode;
+            if (m != INSTEAD && haveScreen) quad(screenTex, screenMatrix, 0, 0, outW, outH, 0);
+            if (haveCamera) {
+                float[] r = m == INSTEAD ? new float[]{0, 0, outW, outH} : bubble(outW, outH, corner, size);
+                fit(r[2] / r[3]);
+                quad(cameraTex, mixed, r[0], r[1], r[2], r[3], m == INSTEAD ? 0 : r[2] * .12f);
+            }
+            EGLExt.eglPresentationTimeANDROID(display, out, System.nanoTime());
+            EGL14.eglSwapBuffers(display, out);
+        } catch (RuntimeException e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Couldn't mix the camera in: " + e.getMessage());
+        }
+    }
+
+    private void quad(int tex, float[] matrix, float x, float y, float w, float h, float radius) {
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, tex);
+        GLES20.glUniform4f(uRect, x, y, w, h);
+        GLES20.glUniformMatrix4fv(uTex, 1, false, matrix, 0);
+        GLES20.glUniform2f(uSize, w, h);
+        GLES20.glUniform1f(uRadius, radius);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+    }
+
+    /** The bubble's place in a {@code w} by {@code h} stream: left, top, width, height in pixels. */
+    static float[] bubble(int w, int h, int corner, int size) {
+        float shortSide = Math.min(w, h);
+        float bw = shortSide * SIZES[size];
+        // Upright in an upright stream, lying down in a wide one
+        float bh = h > w ? bw * 4 / 3 : bw * 3 / 4;
+        float margin = shortSide * .04f;
+        boolean left = corner == TOP_LEFT || corner == BOTTOM_LEFT, top = corner == TOP_LEFT || corner == TOP_RIGHT;
+        return new float[]{left ? margin : w - bw - margin, top ? margin : h - bh - margin, bw, bh};
+    }
+
+    /** Turns the camera upright and crops it to fill a box of shape {@code boxAspect}, into {@link #mixed}. */
+    private void fit(float boxAspect) {
+        int r = cameraRotation;
+        float aspect = r % 180 == 0 ? cameraW / (float) cameraH : cameraH / (float) cameraW;
+        float sx = 1, sy = 1;
+        if (aspect > boxAspect) sx = boxAspect / aspect; else sy = aspect / boxAspect;
+        Matrix.setIdentityM(turn, 0);
+        Matrix.translateM(turn, 0, .5f, .5f, 0);
+        Matrix.rotateM(turn, 0, r, 0, 0, 1);
+        // Cropped in the upright picture, before turning back to how the camera sees it
+        Matrix.scaleM(turn, 0, sx, sy, 1);
+        Matrix.translateM(turn, 0, -.5f, -.5f, 0);
+        Matrix.multiplyMM(mixed, 0, cameraMatrix, 0, turn, 0);
+    }
+}
