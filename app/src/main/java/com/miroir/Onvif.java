@@ -62,6 +62,8 @@ final class Onvif {
         default void restart() {}
         default boolean timestamp() { return false; }
         default void setTimestamp(boolean on) {}
+        /** Home Assistant's Wiper switch: a privacy pause of the stream and of motion detection. */
+        default void setPaused(boolean on) {}
         /** A camera is in the stream, so torch, focus and zoom mean something. */
         default boolean cameraOn() { return false; }
         default boolean torch() { return false; }
@@ -590,8 +592,18 @@ final class Onvif {
             case "GotoHomePosition":
                 d.setZoom(0);
                 return "<tptz:GotoHomePositionResponse/>";
+            case "SendAuxiliaryCommand": {
+                // Home Assistant gives every PTZ camera a Wiper switch, and PTZ is its only way to zoom:
+                // on a phone the wiper pauses the stream, for privacy
+                String aux = r.value("AuxiliaryData");
+                if ("tt:Wiper|On".equals(aux)) d.setPaused(true);
+                else if ("tt:Wiper|Off".equals(aux)) d.setPaused(false);
+                else return null;
+                return "<tptz:SendAuxiliaryCommandResponse><tptz:AuxiliaryResponse>" + xml(aux)
+                    + "</tptz:AuxiliaryResponse></tptz:SendAuxiliaryCommandResponse>";
+            }
             default:
-                // SendAuxiliaryCommand (a wiper) and presets: nothing on a phone for them
+                // Presets: nothing on a phone for them
                 return null;
         }
     }

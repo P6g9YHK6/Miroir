@@ -513,7 +513,7 @@
     <string name="motion_still">Durgun: görüntünün %1$s kadarı değişti, %2$s itibarıyla sayılır</string>
     <string name="motion_waiting">Yayın sırasında ne kadar hareket olduğu burada görünür. Çubuktaki işaret, bunu yakalayacak hassasiyettir.</string>
     <string name="nvr_control_label">NVR kamerayı kontrol edebilsin</string>
-    <string name="nvr_control_hint">El feneri, yakınlaştırma, odak, tarih damgası ve yeniden başlatma, Home Assistant veya bir NVR\'dan. Değişiklikten sonra kamerayı orada yeniden yükleyin.</string>
+    <string name="nvr_control_hint">El feneri, yakınlaştırma, odak, tarih damgası, duraklatma ve yeniden başlatma, Home Assistant veya bir NVR\'dan. Değişiklikten sonra kamerayı orada yeniden yükleyin.</string>
     <string name="timestamp_label">Görüntüde tarih ve saat</string>
     <string name="timestamp_hint">Bir NVR\'ın \"Tarih ve saati ayarla\" düğmesi de açıp kapatır</string>
     <string name="video_codec_hint_rtsp">RTSP açıkken H.264, gönderdiği tek biçim. /stream kapalı</string>

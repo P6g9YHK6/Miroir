@@ -26,6 +26,7 @@ public class OnvifControlTest {
     private float zoom, zoomSpeed;
     private long zoomFor;
     private int restarts, stops;
+    private Boolean paused;
 
     private final Onvif.Device device = new Onvif.Device() {
         @Override public String scheme() { return "http"; }
@@ -47,6 +48,7 @@ public class OnvifControlTest {
         @Override public boolean motionDetection() { return motion; }
         @Override public OnvifEvents events() { return events; }
         @Override public void restart() { restarts++; }
+        @Override public void setPaused(boolean on) { paused = on; }
         @Override public boolean timestamp() { return stamp; }
         @Override public void setTimestamp(boolean on) { stamp = on; }
         @Override public boolean cameraOn() { return camera; }
@@ -169,9 +171,18 @@ public class OnvifControlTest {
     }
 
     @Test
-    public void theWiperIsNotSupported() {
+    public void theWiperPausesTheStream() {
         Onvif.Response r = ptz("<SendAuxiliaryCommand xmlns=\"" + PTZ + "\"><ProfileToken>main</ProfileToken>"
-            + "<AuxiliaryData>tt:Wiper|On</AuxiliaryData></SendAuxiliaryCommand>");
+            + "<AuxiliaryData>tt:Wiper|Off</AuxiliaryData></SendAuxiliaryCommand>");
+        assertEquals(200, r.status);
+        assertTrue(r.body.contains("<tptz:AuxiliaryResponse>tt:Wiper|Off</tptz:AuxiliaryResponse>"));
+        assertEquals(Boolean.FALSE, paused);
+        assertEquals(200, ptz("<SendAuxiliaryCommand xmlns=\"" + PTZ + "\"><ProfileToken>main</ProfileToken>"
+            + "<AuxiliaryData>tt:Wiper|On</AuxiliaryData></SendAuxiliaryCommand>").status);
+        assertEquals(Boolean.TRUE, paused);
+        // Other commands still aren't
+        r = ptz("<SendAuxiliaryCommand xmlns=\"" + PTZ + "\"><ProfileToken>main</ProfileToken>"
+            + "<AuxiliaryData>tt:IRLamp|On</AuxiliaryData></SendAuxiliaryCommand>");
         assertEquals(500, r.status);
         assertTrue(r.body.contains("ActionNotSupported"));
     }

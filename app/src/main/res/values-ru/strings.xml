@@ -515,7 +515,7 @@
     <string name="motion_still">Покой: изменилось %1$s кадра, считается от %2$s</string>
     <string name="motion_waiting">Во время трансляции здесь видно, сколько движется. Отметка на шкале показывает чувствительность, которая это заметит.</string>
     <string name="nvr_control_label">Разрешить NVR управлять камерой</string>
-    <string name="nvr_control_hint">Фонарик, зум, фокус, дата на изображении и перезапуск из Home Assistant или NVR. После изменения перезагрузите там камеру.</string>
+    <string name="nvr_control_hint">Фонарик, зум, фокус, дата на изображении, пауза и перезапуск из Home Assistant или NVR. После изменения перезагрузите там камеру.</string>
     <string name="timestamp_label">Дата и время на изображении</string>
     <string name="timestamp_hint">Кнопка «Установить дату и время» в NVR тоже включает и выключает это</string>
     <string name="video_codec_hint_rtsp">H.264, пока включён RTSP: это единственный формат, который он передаёт. /stream выключен</string>

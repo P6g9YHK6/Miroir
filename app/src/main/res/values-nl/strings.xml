@@ -513,7 +513,7 @@
     <string name="motion_still">Stil: %1$s van het beeld veranderd, telt vanaf %2$s</string>
     <string name="motion_waiting">Hier zie je tijdens het streamen hoeveel er beweegt. Het streepje op de balk is de gevoeligheid die het zou opmerken.</string>
     <string name="nvr_control_label">Laat de NVR de camera bedienen</string>
-    <string name="nvr_control_hint">Zaklamp, zoom, scherpstelling, datumstempel en herstart, vanuit Home Assistant of een NVR. Laad de camera daar opnieuw na een wijziging.</string>
+    <string name="nvr_control_hint">Zaklamp, zoom, scherpstelling, datumstempel, pauze en herstart, vanuit Home Assistant of een NVR. Laad de camera daar opnieuw na een wijziging.</string>
     <string name="timestamp_label">Datum en tijd in het beeld</string>
     <string name="timestamp_hint">De knop \"Datum en tijd instellen\" van een NVR zet het ook aan en uit</string>
     <string name="video_codec_hint_rtsp">H.264 zolang RTSP aan staat, het enige formaat dat het verstuurt. /stream staat uit</string>

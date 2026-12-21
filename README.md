@@ -141,7 +141,7 @@ For a single picture, such as OctoPrint timelapses or a Home Assistant notificat
 | --- | --- |
 | Frigate, go2rtc, Scrypted | The RTSP address as the camera's input |
 | Blue Iris, Agent DVR, other NVRs | Find it with ONVIF, or add the RTSP address |
-| Home Assistant | The **ONVIF** integration: the stream, a snapshot, a motion sensor, a flashlight (IR lamp) and autofocus switches, zoom through `onvif.ptz`, and the Reboot and Set System Date and Time buttons, which restart the stream and turn the date stamp on and off |
+| Home Assistant | The **ONVIF** integration: the stream, a snapshot, a motion sensor, a flashlight (IR lamp) and autofocus switches, zoom through `onvif.ptz`, and the Reboot and Set System Date and Time buttons, which restart the stream and turn the date stamp on and off. Its **Wiper** switch pauses the stream for privacy: viewers see the pause card and motion detection stops until it is turned off |
 
 With a PIN, the user name can be anything and the PIN is the password. After a change on this screen, reload the camera in the NVR or Home Assistant, as they only ask what it can do when it is added. Finding it on its own needs a Wi-Fi that passes multicast; many routers and mesh systems don't, so add it by address there.
 

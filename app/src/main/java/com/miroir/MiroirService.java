@@ -315,6 +315,13 @@ public class MiroirService extends Service {
         @Override public void restart() { restartFromNvr(); }
         @Override public boolean timestamp() { return timestampOn.get(); }
         @Override public void setTimestamp(boolean on) { timestampFromNvr(on); }
+        @Override public void setPaused(boolean on) {
+            mainHandler.post(() -> {
+                if (!running || paused.get() == on) return;
+                ErrorReporter.get().info(ErrorReporter.Source.NETWORK, on ? "Pause asked over ONVIF" : "Resume asked over ONVIF");
+                MiroirService.this.setPaused(on);
+            });
+        }
         @Override public boolean cameraOn() { return camera != null; }
         @Override public boolean torch() { return torchOn; }
         @Override public boolean setTorch(boolean on) {
@@ -1271,8 +1278,10 @@ public class MiroirService extends Service {
         }
         if (!cameraWanted) warnedNoCamera = false;
         boolean camera = cameraWanted && mayUseCamera();
-        boolean motion = motionActive();
-        if (!camera && !timestampOn.get() && !motion) {
+        boolean motionWanted = motionActive();
+        // Paused for privacy: nothing is watched either
+        boolean motion = motionWanted && !paused.get();
+        if (!camera && !timestampOn.get() && !motionWanted) {
             if (compositor != null) stopCamera();
             onvifEvents.motion(false, System.currentTimeMillis());
             return;
@@ -1683,6 +1692,8 @@ public class MiroirService extends Service {
         updateNotification();
         sendBroadcast(new Intent(ACTION_PAUSE_CHANGED).setPackage(getPackageName()));
         ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE, on ? "Stream paused" : "Stream resumed");
+        ExecutorService rebuilds = rebuildExecutor;
+        if (motionActive() && rebuilds != null && !rebuilds.isShutdown()) rebuilds.execute(this::syncCompositor);
     }
 
     /** Runs on imageHandler. Publishes the card MJPEG viewers see while paused, at the capture size. */

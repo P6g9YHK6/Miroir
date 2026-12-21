@@ -512,7 +512,7 @@
     <string name="motion_still">静止：画面变化 %1$s，达到 %2$s 才计入</string>
     <string name="motion_waiting">直播时这里显示移动量。条上的标记表示能捕捉到它的灵敏度。</string>
     <string name="nvr_control_label">允许 NVR 控制摄像头</string>
-    <string name="nvr_control_hint">通过 Home Assistant 或 NVR 控制手电筒、变焦、对焦、日期水印和重启。更改后请在那里重新加载摄像头。</string>
+    <string name="nvr_control_hint">通过 Home Assistant 或 NVR 控制手电筒、变焦、对焦、日期水印、暂停和重启。更改后请在那里重新加载摄像头。</string>
     <string name="timestamp_label">画面中显示日期和时间</string>
     <string name="timestamp_hint">NVR 的“设置日期和时间”按钮也能开关它</string>
     <string name="video_codec_hint_rtsp">RTSP 开启时使用 H.264，这是它唯一发送的格式。/stream 已关闭</string>

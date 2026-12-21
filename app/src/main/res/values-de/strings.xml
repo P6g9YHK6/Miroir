@@ -513,7 +513,7 @@
     <string name="motion_still">Ruhig: %1$s des Bildes geändert, ab %2$s zählt es</string>
     <string name="motion_waiting">Hier erscheint beim Streamen, wie viel sich bewegt. Die Markierung auf dem Balken ist die Empfindlichkeit, die es erfassen würde.</string>
     <string name="nvr_control_label">NVR darf die Kamera steuern</string>
-    <string name="nvr_control_hint">Taschenlampe, Zoom, Fokus, Datumsstempel und Neustart, aus Home Assistant oder einem NVR. Lade die Kamera dort nach einer Änderung neu.</string>
+    <string name="nvr_control_hint">Taschenlampe, Zoom, Fokus, Datumsstempel, Pause und Neustart, aus Home Assistant oder einem NVR. Lade die Kamera dort nach einer Änderung neu.</string>
     <string name="timestamp_label">Datum und Uhrzeit im Bild</string>
     <string name="timestamp_hint">Auch die Taste \"Datum und Uhrzeit setzen\" eines NVR schaltet es ein und aus</string>
     <string name="video_codec_hint_rtsp">H.264, solange RTSP an ist, das einzige Format, das es sendet. /stream ist aus</string>

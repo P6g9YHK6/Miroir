@@ -546,7 +546,7 @@
     <string name="motion_still">Still: %1$s of the picture changed, %2$s counts</string>
     <string name="motion_waiting">How much moves shows here while streaming. The mark on the bar is the sensitivity that would catch it.</string>
     <string name="nvr_control_label">Let the NVR control the camera</string>
-    <string name="nvr_control_hint">Flashlight, zoom, focus, the date stamp and restart, from Home Assistant or an NVR. Reload the camera there after a change.</string>
+    <string name="nvr_control_hint">Flashlight, zoom, focus, the date stamp, pause and restart, from Home Assistant or an NVR. Reload the camera there after a change.</string>
     <string name="timestamp_label">Date and time in the picture</string>
     <string name="timestamp_hint">An NVR\'s \"Set date and time\" button turns it on and off too</string>
     <string name="video_codec_hint_rtsp">H.264 while RTSP is on, the one format it sends. /stream is off</string>

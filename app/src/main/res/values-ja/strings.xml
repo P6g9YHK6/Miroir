@@ -512,7 +512,7 @@
     <string name="motion_still">静止: 映像の %1$s が変化、%2$s から検知</string>
     <string name="motion_waiting">配信中はここに動きの量が表示されます。バーの印はそれを検知できる感度です。</string>
     <string name="nvr_control_label">NVR からのカメラ操作を許可</string>
-    <string name="nvr_control_hint">ライト、ズーム、フォーカス、日時表示、再起動を Home Assistant や NVR から。変更後はそちらでカメラを再読み込みしてください。</string>
+    <string name="nvr_control_hint">ライト、ズーム、フォーカス、日時表示、一時停止、再起動を Home Assistant や NVR から。変更後はそちらでカメラを再読み込みしてください。</string>
     <string name="timestamp_label">映像に日時を表示</string>
     <string name="timestamp_hint">NVR の「日時を設定」ボタンでもオン・オフできます</string>
     <string name="video_codec_hint_rtsp">RTSP がオンの間は H.264（RTSP が送る唯一の形式）。/stream はオフです</string>

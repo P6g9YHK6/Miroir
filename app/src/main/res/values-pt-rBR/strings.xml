@@ -514,7 +514,7 @@
     <string name="motion_still">Parado: %1$s da imagem mudou, conta a partir de %2$s</string>
     <string name="motion_waiting">Aqui aparece quanto se move durante a transmissão. A marca na barra é a sensibilidade que detectaria isso.</string>
     <string name="nvr_control_label">Deixar o NVR controlar a câmera</string>
-    <string name="nvr_control_hint">Lanterna, zoom, foco, data na imagem e reinício, pelo Home Assistant ou um NVR. Recarregue a câmera lá depois de uma mudança.</string>
+    <string name="nvr_control_hint">Lanterna, zoom, foco, data na imagem, pausa e reinício, pelo Home Assistant ou um NVR. Recarregue a câmera lá depois de uma mudança.</string>
     <string name="timestamp_label">Data e hora na imagem</string>
     <string name="timestamp_hint">O botão \"Definir data e hora\" de um NVR também liga e desliga</string>
     <string name="video_codec_hint_rtsp">H.264 enquanto o RTSP estiver ligado, o único formato que ele envia. /stream fica desligado</string>
