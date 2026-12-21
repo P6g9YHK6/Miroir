@@ -7,10 +7,11 @@ FUNZIONI
 • Il controllo remoto usa il servizio di accessibilità di Android o il debug wireless, configurato una volta nell'app; basta uno dei due, e nessuno viene attivato al posto tuo
 • H.264 e Opus opzionali per molto meno traffico Wi-Fi; MJPEG e PCM restano predefiniti e funzionano ovunque
 • Profili: Presentazione, Giochi, Dashboard e Risparmio, anche come scorciatoie
-• Anche una fotocamera: al posto dello schermo o come piccola immagine in un angolo, con qualsiasi obiettivo del telefono
+• Anche una fotocamera: al posto dello schermo o come piccola immagine in un angolo, con qualsiasi obiettivo del telefono; resta dritta quando il telefono gira, o tiene una rotazione fissa su un supporto
 • Una telecamera IP da un vecchio telefono: tieni d'occhio una stanza come una videosorveglianza, o la stampante 3D da OctoPrint, Mainsail o Fluidd
 • Qualità automatica opzionale: scende quando chi guarda non tiene il passo, poi risale
 • Riquadro delle impostazioni rapide per avviare e interrompere
+• Avviare, interrompere, mettere in pausa, mostrare il codice QR, cambiare fotocamera o scegliere un preset dalle scorciatoie del launcher o da ADB
 • Pausa dall'app o dalla notifica: chi guarda vede un avviso di pausa, mai il tuo schermo
 • Trova la trasmissione come miroir.local, senza digitare indirizzi IP
 • Regolabile durante la trasmissione: fino a 120 fps, da 480p a 1080p o qualsiasi dimensione esatta, qualità o bitrate, formato audio, porta

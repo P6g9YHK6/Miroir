@@ -7,10 +7,11 @@ Android ekranını yerel Wi-Fi ağındaki her tarayıcıya yayınla. Hesap yok, 
 • Uzaktan kontrol, Android'in erişilebilirlik hizmeti ya da uygulamada bir kez kurulan kablosuz hata ayıklama ile çalışır; biri yeterlidir ve hiçbiri sizin yerinize açılmaz
 • Çok daha az Wi-Fi trafiği için isteğe bağlı H.264 ve Opus; MJPEG ve PCM varsayılan kalır ve her yerde çalışır
 • Profiller: Sunum, Oyun, Pano ve Tasarruf, kısayol olarak da
-• Kamera da: ekranın yerine veya köşede küçük bir görüntü olarak, telefonun her lensiyle
+• Kamera da: ekranın yerine veya köşede küçük bir görüntü olarak, telefonun her lensiyle; telefon dönünce dik kalır ya da bir stant veya tutucu için sabit bir dönüşte durur
 • Eski bir telefondan IP kamera: bir odayı güvenlik kamerası gibi izleyin ya da 3D yazıcınızı OctoPrint, Mainsail veya Fluidd'den
 • İsteğe bağlı otomatik kalite: izleyen yetişemeyince düşer, sonra yeniden yükselir
 • Başlatıp durdurmak için Hızlı Ayarlar kutucuğu
+• Başlatma, durdurma, duraklatma, QR kodu gösterme, kamerayı değiştirme veya ön ayar seçme, başlatıcı kısayollarından ya da ADB ile
 • Uygulamadan ya da bildirimden duraklat: izleyenler ekranını değil, bir duraklatma kartını görür
 • Yayını miroir.local adıyla bul, IP yazmaya gerek yok
 • Yayın sırasında ayarlanabilir: en çok 120 fps, 480p ila 1080p ya da istediğin boyut, kalite ya da bit hızı, ses biçimi, bağlantı noktası

@@ -7,10 +7,11 @@ FUNKTIONEN
 • Die Fernsteuerung nutzt den Bedienungshilfen-Dienst von Android oder kabelloses Debugging, einmal in der App eingerichtet; eins von beiden reicht, und keins wird ohne dich eingeschaltet
 • Optional H.264 und Opus für viel weniger WLAN-Verkehr; MJPEG und PCM bleiben Standard und laufen überall
 • Profile: Präsentation, Spielen, Dashboard und Sparsam, auch als Verknüpfungen
-• Auch eine Kamera: statt des Bildschirms oder als kleines Bild in einer Ecke, mit jedem Objektiv des Telefons
+• Auch eine Kamera: statt des Bildschirms oder als kleines Bild in einer Ecke, mit jedem Objektiv des Telefons; es bleibt aufrecht, wenn sich das Telefon dreht, oder behält eine feste Drehung auf einem Ständer oder einer Halterung
 • Eine IP-Kamera aus einem alten Telefon: einen Raum überwachen wie mit CCTV oder den 3D-Drucker in OctoPrint, Mainsail oder Fluidd
 • Automatische Qualität (optional): sinkt, wenn ein Zuschauer nicht mitkommt, und steigt wieder
 • Schnelleinstellungs-Kachel zum Starten und Beenden
+• Starten, beenden, pausieren, den QR-Code zeigen, die Kamera wechseln oder ein Preset wählen, über Verknüpfungen im Launcher oder ADB
 • Pause in der App oder der Benachrichtigung: Zuschauer sehen eine Pausenanzeige, nie deinen Bildschirm
 • Unter miroir.local auffindbar, keine IP-Adresse eintippen
 • Während der Übertragung einstellbar: bis 120 fps, 480p bis 1080p oder jede genaue Größe, Qualität oder Bitrate, Tonformat, Port

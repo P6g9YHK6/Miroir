@@ -54,8 +54,8 @@ Requires Android 6.0+. Choose who can watch under **Who can watch**: anyone on t
 - **Presets**: Presentation, Gaming, Dashboard and Save data
 - **PIN or Basic Auth**, blocked for 5 minutes after 10 wrong tries, and **HTTPS** with a self-signed certificate or your own
 - **Follows rotation and foldables**, restarts and reconnects on its own
-- **Quick Settings tile, launcher shortcuts and ADB** to start, stop or pick a preset
-- **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers
+- **Quick Settings tile, launcher shortcuts and ADB** to start, stop, pause, show the QR code, switch the camera or pick a preset
+- **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers. It stays upright as the phone turns, or keeps a fixed turn on a stand or a mount
 - **An IP camera from an old phone**: watch a room like CCTV, or a 3D printer from OctoPrint, Mainsail or Fluidd, all from the `/stream` address
 - **Adjusts to the viewers**: optional auto quality that steps down when a viewer can't keep up, and back up when they can
 - **Works with your tools**: VLC, Home Assistant and anything else that reads MJPEG

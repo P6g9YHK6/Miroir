@@ -7,10 +7,11 @@ FUNCIONES
 • El control remoto funciona con el servicio de accesibilidad de Android o con la depuración inalámbrica, configurada una vez en la app; basta con uno, y ninguno se activa sin ti
 • H.264 y Opus opcionales para mucho menos tráfico Wi-Fi; MJPEG y PCM siguen por defecto y funcionan en todas partes
 • Perfiles: Presentación, Juegos, Panel y Ahorro, también como accesos directos
-• También una cámara: en lugar de la pantalla o como imagen pequeña en una esquina, con cualquier lente del teléfono
+• También una cámara: en lugar de la pantalla o como imagen pequeña en una esquina, con cualquier lente del teléfono; se mantiene derecha al girar el teléfono, o con un giro fijo en un soporte
 • Una cámara IP con un teléfono viejo: vigila una habitación como un CCTV, o tu impresora 3D desde OctoPrint, Mainsail o Fluidd
 • Calidad automática opcional: baja cuando alguien no da abasto y vuelve a subir
 • Icono de ajustes rápidos para empezar y detener
+• Empezar, detener, pausar, mostrar el código QR, cambiar la cámara o elegir un ajuste predefinido desde accesos directos del lanzador o ADB
 • Pausa desde la app o la notificación: quien mira ve un aviso de pausa, nunca tu pantalla
 • Encuentra la transmisión como miroir.local, sin escribir direcciones IP
 • Ajustable durante la transmisión: hasta 120 fps, de 480p a 1080p o cualquier tamaño exacto, calidad o tasa de bits, formato de audio, puerto
