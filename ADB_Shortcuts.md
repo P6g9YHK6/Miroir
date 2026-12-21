@@ -1,0 +1,178 @@
+# Miroir over ADB
+
+Everything Miroir can do, and every setting it keeps, can be done from a computer with `adb`. This page lists all of it, with ready-made combinations at the end.
+
+## Two ways in
+
+| Component | Who can open it | What it takes |
+| --- | --- | --- |
+| `com.miroir/.MainActivity` | Any app on the phone (Tasker, launcher shortcuts, Home Assistant's companion app) and adb | Every action, and every `SET` key below except the protection ones |
+| `com.miroir/.Adb` | adb only (it needs `android.permission.DUMP`, which the shell has and apps can't be given) | Everything, protection included |
+
+From a computer, use `.Adb` for everything. A protection key sent to `.MainActivity` is left alone, and the phone says it can only be changed over ADB.
+
+For a debug build, the package is `com.miroir.debug` and the class names stay the same:
+
+```bash
+adb shell am start -n com.miroir.debug/com.miroir.Adb -a com.miroir.SET --es fps 30
+```
+
+Both open Miroir's screen, as a tap on its icon would.
+
+## Skip the screen capture prompt
+
+Once, and Miroir starts without asking (undo with `default`):
+
+```bash
+adb shell appops set com.miroir PROJECT_MEDIA allow
+```
+
+## Actions
+
+`adb shell am start -n com.miroir/.Adb -a com.miroir.<ACTION>`
+
+| Action | Does | Launcher shortcut |
+| --- | --- | --- |
+| `SET` | Change settings, see below | |
+| `START_STREAM` / `STOP_STREAM` | Start or stop the stream | yes |
+| `PAUSE_STREAM` / `RESUME_STREAM` / `TOGGLE_PAUSE` | Pause viewers on the pause card, and back | `TOGGLE_PAUSE` |
+| `SHOW_QR` | Show the QR code, starting the stream first if needed | yes |
+| `CAMERA_INSTEAD` / `CAMERA_OVER` / `CAMERA_OFF` | Stream a camera instead of the screen, on top of it, or not, and start. Optional `--es lens`, `--es corner`, `--es size`, `--es turn`, with the values of `camera_lens` and the others below | `CAMERA_INSTEAD` |
+| `AUTO_QUALITY` | Adjust the quality to the viewers; `--ez on false` turns it off | |
+| `CONTROL_OFF` | Take remote control away | |
+| `PRESET_PRESENTATION` / `PRESET_GAMING` / `PRESET_DASHBOARD` / `PRESET_LOW_BANDWIDTH` | Apply a preset and start | yes |
+
+## Settings: `com.miroir.SET`
+
+Give any number of settings in one go. Each is checked, saved, shown in the app, and applied right away to a running stream (or to the next one). A value that doesn't fit is skipped, the others still go through, and the phone says which were not changed.
+
+Values can be sent as `--es` (text), `--ei` (number) or `--ez` (true or false): `--ei fps 30` and `--es fps 30` do the same. For on and off, `true`, `false`, `on`, `off`, `1` and `0` all work.
+
+```bash
+adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec h264 --ei fps 30 --es percent 75
+```
+
+### Picture
+
+| Key | Values | Note |
+| --- | --- | --- |
+| `codec` | `mjpeg`, `h264` | The video format |
+| `fps` | `1` to `120` | Frames a second |
+| `quality` | `10` to `100` | MJPEG's sharpness; for H.264, its bitrate |
+| `percent` | `10` to `100` | Size as a share of the screen (also switches to %) |
+| `size` | `WIDTHxHEIGHT`, from 144 to 3840 | Size in pixels (also switches to pixels). Odd numbers go down by one |
+| `exact` | `true`, `false` | With `size`: stream that very size, rather than fit the phone's shape inside it |
+| `auto_quality` | `true`, `false` | Adjust to the viewers |
+| `auto_locks` | `none`, or a list of `quality`, `size`, `fps` such as `size,fps` | What auto quality leaves as set |
+
+### Sound
+
+| Key | Values |
+| --- | --- |
+| `audio` | `true`, `false` |
+| `audio_codec` | `pcm`, `opus` |
+| `sample_rate` | `16000`, `22050`, `44100`, `48000` |
+| `channels` | `1`, `2` |
+| `encoding` | `16bit`, `8bit`, `float` |
+
+### Camera
+
+| Key | Values |
+| --- | --- |
+| `camera` | `off`, `instead`, `over` (doesn't start the stream, unlike the `CAMERA_*` actions) |
+| `camera_lens` | `front`, `back`, or a lens's name as the app lists them |
+| `camera_corner` | `top_left`, `top_right`, `bottom_left`, `bottom_right` |
+| `camera_size` | `small`, `medium`, `large` |
+| `camera_turn` | `auto`, `0`, `90`, `180`, `270` |
+
+### Network and app
+
+| Key | Values | Note |
+| --- | --- | --- |
+| `port` | `1` to `65535` | |
+| `mdns` | `true`, `false` | Answer `miroir.local` |
+| `keep_awake` | `true`, `false` | Keep the phone awake while streaming |
+| `auto_restart` | `true`, `false` | Start again when the system ends the stream |
+| `theme` | `system`, `light`, `dark`, `black`, `contrast`, `you` | `you` needs Android 12 |
+
+### Protection: `.Adb` only
+
+| Key | Values | Note |
+| --- | --- | --- |
+| `auth` | `none`, `pin`, `password` | Who can watch |
+| `pin` | six digits, or `new` for a random one | |
+| `user` | a name, without `:` | For `password` |
+| `password` | a password without `:`, or `new` for a random one | For `password`; as typed, capitals kept |
+| `https` | `true`, `false` | |
+| `control` | `off`, `ask`, `anyone` | Remote control. `off` also works from any app, as `CONTROL_OFF` |
+| `share_diagnostics` | `true`, `false` | Send the phone's battery, heat, Wi-Fi and who is watching to viewers |
+
+Not over ADB: importing a certificate (it needs Android's file picker) and pairing wireless debugging (it needs the code on screen).
+
+## Combinations
+
+**Home Assistant or OctoPrint camera:** MJPEG, steady and light, PIN off as it stays on your network.
+
+```bash
+adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec mjpeg --ei fps 10 --ei quality 60 --es percent 50 --ez audio false --es auth none
+adb shell am start -n com.miroir/.Adb -a com.miroir.START_STREAM
+```
+
+**NVR (Frigate, Scrypted, Blue Iris):** an exact 1280x720 in H.264 from the back camera.
+
+```bash
+adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec h264 --ei fps 15 --es size 1280x720 --ez exact true --ez audio false --es camera instead --es camera_lens back --es camera_turn 0 --ez auto_restart true
+adb shell am start -n com.miroir/.Adb -a com.miroir.START_STREAM
+```
+
+**Smooth game over the network:** H.264 at 60, auto quality free to lower the size but not the frame rate.
+
+```bash
+adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec h264 --ei fps 60 --es percent 100 --ez auto_quality true --es auto_locks fps --es audio_codec opus
+```
+
+**Presentation with your face in the corner:**
+
+```bash
+adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec mjpeg --ei fps 15 --ei quality 90 --es camera over --es camera_lens front --es camera_corner bottom_right --es camera_size small
+```
+
+**Slow connection:**
+
+```bash
+adb shell am start -n com.miroir/.Adb -a com.miroir.SET --ei fps 8 --ei quality 40 --es percent 40 --ez auto_quality true --es auto_locks none --es audio_codec opus --ei sample_rate 16000 --ei channels 1
+```
+
+**Locked down:** password, HTTPS, no remote control, nothing shared.
+
+```bash
+adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es auth password --es user viewer --es password new --ez https true --es control off --ez share_diagnostics false --ez mdns false
+```
+
+**Help someone from afar:** a fresh PIN, remote control on request, diagnostics shared.
+
+```bash
+adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es auth pin --es pin new --es control ask --ez share_diagnostics true
+adb shell am start -n com.miroir/.Adb -a com.miroir.SHOW_QR
+```
+
+**Wall display that runs for days:** the capture prompt skipped once, then a stream that comes back on its own.
+
+```bash
+adb shell appops set com.miroir PROJECT_MEDIA allow
+adb shell am start -n com.miroir/.Adb -a com.miroir.SET --ez auto_restart true --ez keep_awake true --es theme black
+adb shell am start -n com.miroir/.Adb -a com.miroir.START_STREAM
+```
+
+**Another port, after something else took 8080:**
+
+```bash
+adb shell am start -n com.miroir/.Adb -a com.miroir.SET --ei port 8443
+```
+
+**Pause for a moment, then back:**
+
+```bash
+adb shell am start -n com.miroir/.Adb -a com.miroir.PAUSE_STREAM
+adb shell am start -n com.miroir/.Adb -a com.miroir.RESUME_STREAM
+```

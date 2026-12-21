@@ -265,8 +265,6 @@
     <string name="viewer_unsupported_title">This browser can\'t play H.264</string>
     <string name="viewer_unsupported_h264">In Miroir on the phone, set Video codec to MJPEG, which plays in any browser.</string>
     <string name="viewer_fps_unit">fps</string>
-    <string name="viewer_fps_hint">Frames per second</string>
-    <string name="viewer_latency_hint">Round trip to the phone</string>
     <string name="viewer_viewers_hint">People watching</string>
     <string name="viewer_mute">Mute</string>
     <string name="viewer_unmute">Unmute</string>
@@ -513,4 +511,6 @@
     <string name="viewer_via">%1$s via %2$s</string>
     <string name="viewer_watching">Watching</string>
     <string name="viewer_you">you</string>
+    <string name="adb_only">%1$s can only be changed from a computer over ADB</string>
+    <string name="adb_refused">Not changed: %1$s</string>
 </resources>

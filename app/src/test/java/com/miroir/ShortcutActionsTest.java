@@ -66,12 +66,125 @@ public class ShortcutActionsTest {
         }
     }
 
+    private static String doc(String name) throws Exception {
+        File f = new File("../" + name);
+        if (!f.exists()) f = new File(name);
+        return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+    }
+
     @Test
-    public void theReadmeListsEveryAction() throws Exception {
-        File readme = new File("../README.md");
-        if (!readme.exists()) readme = new File("README.md");
-        String text = new String(Files.readAllBytes(readme.toPath()), StandardCharsets.UTF_8);
-        for (String a : MainActivity.ACTIONS) assertTrue("README doesn't mention com.miroir." + a, text.contains(a));
+    public void theAdbPageListsEveryActionAndSetting() throws Exception {
+        String text = doc("ADB_Shortcuts.md");
+        for (String a : MainActivity.ACTIONS) assertTrue("ADB_Shortcuts.md doesn't mention com.miroir." + a, text.contains(a));
+        for (String k : MainActivity.SET_KEYS) assertTrue("ADB_Shortcuts.md doesn't list " + k, text.contains("`" + k + "`"));
+        for (String k : MainActivity.ADB_ONLY_KEYS) assertTrue("ADB_Shortcuts.md doesn't list " + k, text.contains("`" + k + "`"));
+        assertTrue("the README points to it", doc("README.md").contains("ADB_Shortcuts.md"));
+    }
+
+    private static Intent set() { return new Intent("com.miroir.SET"); }
+
+    /** Through the alias only the shell may open, as adb sends it. */
+    private static Intent fromAdb(Intent i) {
+        return i.setClassName(RuntimeEnvironment.getApplication(), MainActivity.ADB_ALIAS);
+    }
+
+    @Test
+    public void setChangesThePicture() {
+        ActivityController<MainActivity> c = launch(set().putExtra("codec", "h264").putExtra("fps", 30)
+            .putExtra("quality", "80").putExtra("percent", "75%"));
+        Settings s = settings();
+        assertEquals(MiroirService.CODEC_H264, s.getString(Settings.KEY_VIDEO_CODEC, ""));
+        assertEquals(30, s.getInt(Settings.KEY_FPS, 0));
+        assertEquals(80, s.getInt(Settings.KEY_QUALITY, 0));
+        assertEquals(75, s.getInt(Settings.KEY_SIZE_PERCENT, 0));
+        assertFalse(s.getBoolean(Settings.KEY_SIZE_PX, false));
+        c.destroy();
+        c = launch(set().putExtra("size", "1000x801").putExtra("exact", true));
+        assertTrue(s.getBoolean(Settings.KEY_SIZE_PX, false));
+        assertTrue(s.getBoolean(Settings.KEY_EXACT_SIZE, false));
+        // Encoders only take even sizes
+        assertEquals(1000, s.getInt(Settings.KEY_MAX_WIDTH, 0));
+        assertEquals(800, s.getInt(Settings.KEY_MAX_HEIGHT, 0));
+        c.destroy();
+    }
+
+    @Test
+    public void wrongValuesAreRefusedAndTheRestIsSet() {
+        ActivityController<MainActivity> c = launch(set().putExtra("fps", 500).putExtra("codec", "vp9")
+            .putExtra("colour", "red").putExtra("quality", 60));
+        Settings s = settings();
+        assertEquals(60, s.getInt(Settings.KEY_QUALITY, 0));
+        assertEquals(24, s.getInt(Settings.KEY_FPS, 24));
+        String said = String.valueOf(org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        assertTrue(said, said.contains("fps=500") && said.contains("codec=vp9") && said.contains("colour=red"));
+        c.destroy();
+    }
+
+    @Test
+    public void protectionOnlyFromAdb() {
+        Settings s = settings();
+        s.putString(Settings.KEY_AUTH_MODE, MiroirService.AuthMode.PIN.name());
+        s.putString(Settings.KEY_PIN, "111111");
+        ActivityController<MainActivity> c = launch(set().putExtra("auth", "none").putExtra("pin", "222222")
+            .putExtra("control", "anyone").putExtra("https", false).putExtra("fps", 15));
+        assertEquals(MiroirService.AuthMode.PIN.name(), s.getString(Settings.KEY_AUTH_MODE, ""));
+        assertEquals("111111", s.getString(Settings.KEY_PIN, ""));
+        assertEquals(ControlSession.Rights.NONE.name(), s.getString(Settings.KEY_CONTROL, ControlSession.Rights.NONE.name()));
+        // What anyone may change still is
+        assertEquals(15, s.getInt(Settings.KEY_FPS, 0));
+        c.newIntent(fromAdb(set().putExtra("auth", "password").putExtra("pin", "222222")
+            .putExtra("user", "Sam").putExtra("password", "S3cret").putExtra("control", "ask")));
+        assertEquals(MiroirService.AuthMode.BASIC.name(), s.getString(Settings.KEY_AUTH_MODE, ""));
+        assertEquals("222222", s.getString(Settings.KEY_PIN, ""));
+        assertEquals("Sam", s.getString(Settings.KEY_BASIC_USER, ""));
+        assertEquals("S3cret", s.getString(Settings.KEY_BASIC_PASS, ""));
+        assertEquals(ControlSession.Rights.REQUEST.name(), s.getString(Settings.KEY_CONTROL, ""));
+        c.destroy();
+    }
+
+    @Test
+    public void theAliasNeedsWhatOnlyTheShellHas() {
+        android.content.pm.ActivityInfo alias = null;
+        try {
+            alias = RuntimeEnvironment.getApplication().getPackageManager().getActivityInfo(
+                new android.content.ComponentName(RuntimeEnvironment.getApplication(), MainActivity.ADB_ALIAS), 0);
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            throw new AssertionError("no " + MainActivity.ADB_ALIAS + " in the manifest");
+        }
+        assertEquals(Manifest.permission.DUMP, alias.permission);
+    }
+
+    /** Every setting the app keeps can be changed over adb: a new one without a key fails here. */
+    @Test
+    public void everySettingHasAnAdbKey() throws Exception {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO);
+        java.util.Set<String> kept = new java.util.TreeSet<>();
+        for (Class<?> owner : new Class<?>[]{Settings.class, CameraPage.class})
+            for (java.lang.reflect.Field f : owner.getDeclaredFields())
+                if (f.getName().startsWith("KEY_") && f.getType() == String.class) {
+                    f.setAccessible(true);
+                    kept.add((String) f.get(null));
+                }
+        // Set by picking a file, by pairing, or a camera Robolectric doesn't have
+        kept.removeAll(Arrays.asList(Settings.KEY_HTTPS_CERT_PASS, Settings.KEY_HTTPS_CERT_LINK, Settings.KEY_HTTPS_CERT_LINK_NAME,
+            Settings.KEY_WIRELESS_ACCEPTED, Settings.KEY_WIRELESS_AUTO, CameraPage.KEY_MODE, CameraPage.KEY_BACK_LENS, CameraPage.KEY_FRONT_LENS));
+        android.content.SharedPreferences prefs = RuntimeEnvironment.getApplication().getSharedPreferences("miroir_settings", 0);
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
+        java.util.Map<String, ?> before = new java.util.HashMap<>(prefs.getAll());
+        c.newIntent(fromAdb(set()
+            .putExtra("codec", "h264").putExtra("fps", "30").putExtra("quality", "55").putExtra("percent", "60")
+            .putExtra("size", "1000x600").putExtra("exact", "true").putExtra("auto_quality", "true").putExtra("auto_locks", "size,fps")
+            .putExtra("audio", "false").putExtra("audio_codec", "opus").putExtra("sample_rate", "48000").putExtra("channels", "1")
+            .putExtra("encoding", "float").putExtra("port", "8099").putExtra("mdns", "false").putExtra("keep_awake", "false")
+            .putExtra("auto_restart", "true").putExtra("camera", "off").putExtra("camera_lens", "front")
+            .putExtra("camera_corner", "bottom_left").putExtra("camera_size", "large").putExtra("camera_turn", "90")
+            .putExtra("auth", "password").putExtra("pin", "new").putExtra("user", "someone").putExtra("password", "new")
+            .putExtra("https", "true").putExtra("control", "ask").putExtra("share_diagnostics", "true").putExtra("theme", "black")));
+        java.util.Map<String, ?> after = prefs.getAll();
+        java.util.Set<String> untouched = new java.util.TreeSet<>();
+        for (String k : kept) if (java.util.Objects.equals(before.get(k), after.get(k))) untouched.add(k);
+        assertTrue("no adb key changes " + untouched, untouched.isEmpty());
+        c.destroy();
     }
 
     @Test

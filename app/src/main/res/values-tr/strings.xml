@@ -195,8 +195,6 @@
     <string name="viewer_unsupported_title">Bu tarayıcı H.264 oynatamıyor</string>
     <string name="viewer_unsupported_h264">Telefondaki Miroir\'de görüntü kodekini MJPEG yap; her tarayıcıda çalışır.</string>
     <string name="viewer_fps_unit">fps</string>
-    <string name="viewer_fps_hint">Saniyedeki kare sayısı</string>
-    <string name="viewer_latency_hint">Telefona gidiş dönüş süresi</string>
     <string name="viewer_viewers_hint">İzleyenler</string>
     <string name="viewer_mute">Sesi kapat</string>
     <string name="viewer_unmute">Sesi aç</string>
@@ -480,4 +478,6 @@
     <string name="viewer_via">%1$s, %2$s üzerinden</string>
     <string name="viewer_watching">İzleyenler</string>
     <string name="viewer_you">sen</string>
+    <string name="adb_only">%1$s yalnızca bilgisayardan ADB ile değiştirilebilir</string>
+    <string name="adb_refused">Değiştirilmedi: %1$s</string>
 </resources>

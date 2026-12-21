@@ -194,8 +194,6 @@
     <string name="viewer_unsupported_title">此浏览器无法播放 H.264</string>
     <string name="viewer_unsupported_h264">请在手机上的 Miroir 中把视频编码设为 MJPEG，它可在任何浏览器中播放。</string>
     <string name="viewer_fps_unit">帧/秒</string>
-    <string name="viewer_fps_hint">每秒帧数</string>
-    <string name="viewer_latency_hint">与手机之间的往返时间</string>
     <string name="viewer_viewers_hint">观看人数</string>
     <string name="viewer_mute">静音</string>
     <string name="viewer_unmute">取消静音</string>
@@ -479,4 +477,6 @@
     <string name="viewer_via">%1$s（经由 %2$s）</string>
     <string name="viewer_watching">观看者</string>
     <string name="viewer_you">你</string>
+    <string name="adb_only">%1$s 只能在电脑上通过 ADB 更改</string>
+    <string name="adb_refused">未更改：%1$s</string>
 </resources>

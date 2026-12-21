@@ -70,6 +70,7 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -335,7 +336,8 @@ public class MainActivity extends AppCompatActivity {
 
     // What shortcuts and adb can start, as "com.miroir." + the name. Nothing here can weaken the
     // stream's protection (PIN, HTTPS, who may control): this activity is open to every app.
-    static final String[] ACTIONS = {"START_STREAM", "STOP_STREAM", "PAUSE_STREAM", "RESUME_STREAM", "TOGGLE_PAUSE",
+    // That's for SET's ADB_ONLY keys, which only come through the Adb alias.
+    static final String[] ACTIONS = {"SET", "START_STREAM", "STOP_STREAM", "PAUSE_STREAM", "RESUME_STREAM", "TOGGLE_PAUSE",
         "SHOW_QR", "CAMERA_INSTEAD", "CAMERA_OVER", "CAMERA_OFF", "AUTO_QUALITY", "CONTROL_OFF",
         "PRESET_PRESENTATION", "PRESET_GAMING", "PRESET_DASHBOARD", "PRESET_LOW_BANDWIDTH"};
 
@@ -345,6 +347,9 @@ public class MainActivity extends AppCompatActivity {
         if (action == null || !action.startsWith("com.miroir.")) return;
 
         switch (action.substring("com.miroir.".length())) {
+            case "SET":
+                set(intent.getExtras(), cameFromAdb(intent));
+                break;
             case "START_STREAM":
                 startIfStopped();
                 break;
@@ -395,6 +400,251 @@ public class MainActivity extends AppCompatActivity {
                 applyPreset(Preset.LOW_BANDWIDTH);
                 startIfStopped();
                 break;
+        }
+    }
+
+    /** What com.miroir.SET takes, open to any app: nothing here turns protection down. */
+    static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
+        "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "theme",
+        "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
+    /** Only from adb itself, through the Adb alias that needs a permission the shell has and apps can't get. */
+    static final String[] ADB_ONLY_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics"};
+    static final String ADB_ALIAS = "com.miroir.Adb";
+
+    private static boolean cameFromAdb(Intent intent) {
+        return intent.getComponent() != null && ADB_ALIAS.equals(intent.getComponent().getClassName());
+    }
+
+    /**
+     * Changes settings the way their controls do: checked, saved, shown and sent to a running
+     * stream. Says what it couldn't take, and goes on with the rest.
+     */
+    @SuppressWarnings("deprecation")
+    private void set(Bundle extras, boolean adb) {
+        if (extras == null) return;
+        List<String> refused = new ArrayList<>();
+        String theme = null;
+        Intent camera = new Intent();
+        int cameraMode = -1;
+        boolean cameraChanged = false;
+        for (String key : new java.util.TreeSet<>(extras.keySet())) {
+            Object raw = extras.get(key);
+            String v = raw == null ? "" : String.valueOf(raw).trim().toLowerCase(Locale.ROOT);
+            if (Arrays.asList(ADB_ONLY_KEYS).contains(key) && !adb) {
+                Toast.makeText(this, getString(R.string.adb_only, key), Toast.LENGTH_LONG).show();
+                ErrorReporter.get().warn(ErrorReporter.Source.SYSTEM, key + " can only be changed through " + ADB_ALIAS);
+                continue;
+            }
+            boolean ok = true;
+            switch (key) {
+                case "codec": {
+                    ok = v.equals(MiroirService.CODEC_MJPEG) || v.equals(MiroirService.CODEC_H264);
+                    if (ok && !v.equals(videoCodec)) (v.equals(MiroirService.CODEC_H264) ? btnCodecH264 : btnCodecMjpeg).performClick();
+                    break;
+                }
+                case "fps": {
+                    int n = parseInt(v);
+                    ok = n >= 1 && n <= MAX_FPS;
+                    if (ok) setFps(n);
+                    break;
+                }
+                case "quality": {
+                    int n = parseInt(v);
+                    ok = n >= 10 && n <= 100;
+                    if (ok) setQuality(n);
+                    break;
+                }
+                case "percent": {
+                    int n = parseInt(v.replace("%", ""));
+                    ok = n >= 10 && n <= 100;
+                    if (ok) { setPercent(n); setUnit(false); }
+                    break;
+                }
+                case "size": {
+                    String[] wh = v.split("x");
+                    int w = wh.length == 2 ? parseInt(wh[0]) : -1, h = wh.length == 2 ? parseInt(wh[1]) : -1;
+                    ok = w >= MIN_SIZE && w <= MAX_SIZE && h >= MIN_SIZE && h <= MAX_SIZE;
+                    if (ok) { setSize(w, h, parseBool(String.valueOf(extras.get("exact"))) == Boolean.TRUE); setUnit(true); }
+                    break;
+                }
+                case "exact": {
+                    Boolean b = parseBool(v);
+                    ok = b != null;
+                    // With size, it's taken there; alone, it changes how the size already set is used
+                    if (ok && !extras.containsKey("size")) setSize(maxWidthPref, maxHeightPref, b);
+                    break;
+                }
+                case "auto_quality": {
+                    Boolean b = parseBool(v);
+                    ok = b != null;
+                    if (ok) switchAutoQuality.setChecked(b);
+                    break;
+                }
+                case "auto_locks": {
+                    int locks = 0;
+                    if (!v.equals("none")) for (String part : v.split(",")) {
+                        switch (part.trim()) {
+                            case "quality": locks |= AutoQuality.QUALITY; break;
+                            case "size":    locks |= AutoQuality.SIZE; break;
+                            case "fps":     locks |= AutoQuality.FPS; break;
+                            default:        ok = false;
+                        }
+                    }
+                    if (ok) {
+                        autoLocks = locks;
+                        settings.putInt(Settings.KEY_AUTO_LOCKS, autoLocks);
+                        refreshLocks();
+                        applyToStream();
+                    }
+                    break;
+                }
+                case "audio": {
+                    Boolean b = parseBool(v);
+                    ok = b != null;
+                    if (ok) switchAudio.setChecked(b);
+                    break;
+                }
+                case "audio_codec": {
+                    int i = Arrays.asList(AUDIO_CODECS).indexOf(v);
+                    ok = i >= 0;
+                    if (ok) {
+                        audioCodec = AUDIO_CODECS[i];
+                        settings.putString(Settings.KEY_AUDIO_CODEC, audioCodec);
+                        spinnerAudioCodec.setSelection(i);
+                        refreshCodecViews();
+                        applyToStream();
+                    }
+                    break;
+                }
+                case "sample_rate": {
+                    int i = indexOf(SAMPLE_RATES, parseInt(v), -1);
+                    ok = i >= 0;
+                    if (ok) {
+                        selectedSampleRate = SAMPLE_RATES[i];
+                        settings.putInt(Settings.KEY_AUDIO_SAMPLE_RATE, selectedSampleRate);
+                        spinnerSampleRate.setSelection(i);
+                        applyToStream();
+                    }
+                    break;
+                }
+                case "channels": {
+                    int n = parseInt(v);
+                    ok = n == 1 || n == 2;
+                    if (ok) {
+                        selectedChannels = n;
+                        settings.putInt(Settings.KEY_AUDIO_CHANNELS, n);
+                        spinnerChannels.setSelection(n - 1);
+                        applyToStream();
+                    }
+                    break;
+                }
+                case "encoding": {
+                    int i = Arrays.asList("16bit", "8bit", "float").indexOf(v);
+                    ok = i >= 0;
+                    if (ok) {
+                        selectedEncoding = new int[]{AudioFormat.ENCODING_PCM_16BIT, AudioFormat.ENCODING_PCM_8BIT, AudioFormat.ENCODING_PCM_FLOAT}[i];
+                        settings.putInt(Settings.KEY_AUDIO_ENCODING, selectedEncoding);
+                        spinnerEncoding.setSelection(i);
+                        applyToStream();
+                    }
+                    break;
+                }
+                case "port": {
+                    int n = parseInt(v);
+                    ok = n >= 1 && n <= 65535;
+                    if (ok) { editPort.setText(String.valueOf(n)); validateAndApplyPort(); }
+                    break;
+                }
+                case "mdns": case "keep_awake": case "auto_restart": case "https": case "share_diagnostics": {
+                    Boolean b = parseBool(v);
+                    ok = b != null;
+                    if (ok) (key.equals("mdns") ? switchMdns : key.equals("keep_awake") ? switchKeepAwake
+                        : key.equals("auto_restart") ? switchAutoRestart : key.equals("https") ? switchHttps : switchShareDiagnostics).setChecked(b);
+                    break;
+                }
+                case "theme": {
+                    int count = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? THEME_KEYS.length : THEME_KEYS.length - 1;
+                    ok = Arrays.asList(THEME_KEYS).subList(0, count).contains(v);
+                    if (ok) theme = v;
+                    break;
+                }
+                case "camera": {
+                    cameraMode = Arrays.asList("off", "instead", "over").indexOf(v);
+                    ok = cameraMode >= 0;
+                    if (ok) cameraMode = new int[]{0, Compositor.INSTEAD, Compositor.OVER}[cameraMode];
+                    break;
+                }
+                case "camera_lens": case "camera_corner": case "camera_size": case "camera_turn": {
+                    camera.putExtra(key.substring("camera_".length()), v);
+                    cameraChanged = true;
+                    break;
+                }
+                case "auth": {
+                    int i = Arrays.asList("none", "pin", "password").indexOf(v);
+                    ok = i >= 0;
+                    if (ok) setAuthMode(indexToAuthMode(i));
+                    break;
+                }
+                case "pin": {
+                    ok = v.equals("new") || v.matches("\\d{6}");
+                    if (ok) {
+                        currentPin = v.equals("new") ? generatePin() : v;
+                        settings.putString(Settings.KEY_PIN, currentPin);
+                        refreshAuthViews();
+                        applyToStream();
+                    }
+                    break;
+                }
+                case "user": case "password": {
+                    // As typed: a name or a password keeps its capitals
+                    String typed = raw == null ? "" : String.valueOf(raw);
+                    ok = !typed.isEmpty() && !typed.contains(":");
+                    if (!ok) break;
+                    if (key.equals("user")) {
+                        basicUser = typed;
+                        settings.putString(Settings.KEY_BASIC_USER, basicUser);
+                    } else {
+                        basicPass = typed.equals("new") ? generatePassword() : typed;
+                        settings.putString(Settings.KEY_BASIC_PASS, basicPass);
+                    }
+                    refreshAuthViews();
+                    applyToStream();
+                    break;
+                }
+                case "control": {
+                    int i = Arrays.asList("off", "ask", "anyone").indexOf(v);
+                    ok = i == 0 || (i > 0 && getResources().getBoolean(R.bool.control_supported));
+                    if (ok) setControlRights(ControlSession.Rights.values()[i]);
+                    break;
+                }
+                default:
+                    ok = false;
+            }
+            if (!ok) refused.add(key + "=" + (raw == null ? "" : raw));
+        }
+        if (cameraChanged || cameraMode >= 0) cameraPage.fromIntent(cameraMode >= 0 ? cameraMode : cameraPage.mode(), camera, null);
+        if (!refused.isEmpty()) {
+            String what = android.text.TextUtils.join(", ", refused);
+            Toast.makeText(this, getString(R.string.adb_refused, what), Toast.LENGTH_LONG).show();
+            ErrorReporter.get().warn(ErrorReporter.Source.SYSTEM, "Not set over adb: " + what);
+        }
+        refreshSummaries();
+        // Last, as it starts this screen again
+        if (theme != null && !theme.equals(settings.getString(Settings.KEY_THEME, "system"))) {
+            settings.putString(Settings.KEY_THEME, theme);
+            recreate();
+        }
+    }
+
+    private static int parseInt(String v) {
+        try { return Integer.parseInt(v.trim()); } catch (NumberFormatException e) { return -1; }
+    }
+
+    private static Boolean parseBool(String v) {
+        switch (v.trim().toLowerCase(Locale.ROOT)) {
+            case "true": case "on": case "1": case "yes":  return Boolean.TRUE;
+            case "false": case "off": case "0": case "no": return Boolean.FALSE;
+            default: return null;
         }
     }
 

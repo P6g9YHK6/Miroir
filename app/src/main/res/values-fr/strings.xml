@@ -196,8 +196,6 @@
     <string name="viewer_unsupported_title">Ce navigateur ne lit pas le H.264</string>
     <string name="viewer_unsupported_h264">Dans Miroir sur le téléphone, réglez le codec vidéo sur MJPEG, lisible dans tous les navigateurs.</string>
     <string name="viewer_fps_unit">i/s</string>
-    <string name="viewer_fps_hint">Images par seconde</string>
-    <string name="viewer_latency_hint">Aller-retour avec le téléphone</string>
     <string name="viewer_viewers_hint">Spectateurs</string>
     <string name="viewer_mute">Couper le son</string>
     <string name="viewer_unmute">Rétablir le son</string>
@@ -481,4 +479,6 @@
     <string name="viewer_via">%1$s via %2$s</string>
     <string name="viewer_watching">Spectateurs</string>
     <string name="viewer_you">vous</string>
+    <string name="adb_only">%1$s ne peut être modifié que depuis un ordinateur via ADB</string>
+    <string name="adb_refused">Non modifié : %1$s</string>
 </resources>

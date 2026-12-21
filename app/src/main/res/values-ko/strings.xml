@@ -194,8 +194,6 @@
     <string name="viewer_unsupported_title">이 브라우저는 H.264를 재생할 수 없습니다</string>
     <string name="viewer_unsupported_h264">휴대전화의 Miroir에서 영상 코덱을 MJPEG로 바꾸세요. 모든 브라우저에서 재생됩니다.</string>
     <string name="viewer_fps_unit">fps</string>
-    <string name="viewer_fps_hint">초당 프레임 수</string>
-    <string name="viewer_latency_hint">휴대전화와의 왕복 시간</string>
     <string name="viewer_viewers_hint">시청자 수</string>
     <string name="viewer_mute">음소거</string>
     <string name="viewer_unmute">음소거 해제</string>
@@ -479,4 +477,6 @@
     <string name="viewer_via">%1$s(%2$s 경유)</string>
     <string name="viewer_watching">시청 중</string>
     <string name="viewer_you">나</string>
+    <string name="adb_only">%1$s 항목은 컴퓨터에서 ADB로만 바꿀 수 있습니다</string>
+    <string name="adb_refused">바뀌지 않음: %1$s</string>
 </resources>

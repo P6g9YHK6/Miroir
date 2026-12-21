@@ -197,8 +197,6 @@
     <string name="viewer_unsupported_title">Ta przeglądarka nie odtwarza H.264</string>
     <string name="viewer_unsupported_h264">W Miroir na telefonie ustaw kodek obrazu na MJPEG, który działa w każdej przeglądarce.</string>
     <string name="viewer_fps_unit">kl./s</string>
-    <string name="viewer_fps_hint">Klatki na sekundę</string>
-    <string name="viewer_latency_hint">Czas odpowiedzi telefonu</string>
     <string name="viewer_viewers_hint">Oglądający</string>
     <string name="viewer_mute">Wycisz</string>
     <string name="viewer_unmute">Włącz dźwięk</string>
@@ -482,4 +480,6 @@
     <string name="viewer_via">%1$s przez %2$s</string>
     <string name="viewer_watching">Oglądający</string>
     <string name="viewer_you">ty</string>
+    <string name="adb_only">%1$s można zmienić tylko z komputera przez ADB</string>
+    <string name="adb_refused">Nie zmieniono: %1$s</string>
 </resources>

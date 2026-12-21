@@ -843,6 +843,19 @@ pass "ten wrong PINs block further tries"
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
 sleep 2
 
+# Settings over adb: anyone may change the picture, only the shell the PIN
+pref() { adb shell "run-as $PKG cat shared_prefs/miroir_settings.xml" | grep -o "name=\"$1\"[^/]*" | head -1; }
+adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET --ei fps 12 --es pin 654321 >/dev/null
+sleep 1
+pref fps | grep -q '"12"' || fail "SET didn't change the frame rate: $(pref fps)"
+pref pin | grep -q 654321 && fail "the open entry changed the PIN"
+pass "SET changes settings, but not the PIN, from the open entry"
+adb shell am start -W -n "$PKG/com.miroir.Adb" -a com.miroir.SET --es pin 654321 --es codec h264 >/dev/null
+sleep 1
+pref pin | grep -q 654321 || fail "adb couldn't change the PIN: $(pref pin)"
+pref video_codec | grep -q h264 || fail "adb couldn't change the codec: $(pref video_codec)"
+pass "through the adb entry, the PIN changes too"
+
 if adb logcat -d -b crash | grep -q "$PKG"; then fail "app crashed during the run"; fi
 pass "no crashes"
 echo "All device checks passed"

@@ -197,8 +197,6 @@
     <string name="viewer_unsupported_title">Этот браузер не воспроизводит H.264</string>
     <string name="viewer_unsupported_h264">В Miroir на телефоне выберите видеокодек MJPEG: он работает в любом браузере.</string>
     <string name="viewer_fps_unit">к/с</string>
-    <string name="viewer_fps_hint">Кадров в секунду</string>
-    <string name="viewer_latency_hint">Время отклика телефона</string>
     <string name="viewer_viewers_hint">Зрители</string>
     <string name="viewer_mute">Выключить звук</string>
     <string name="viewer_unmute">Включить звук</string>
@@ -482,4 +480,6 @@
     <string name="viewer_via">%1$s через %2$s</string>
     <string name="viewer_watching">Смотрят</string>
     <string name="viewer_you">вы</string>
+    <string name="adb_only">%1$s можно изменить только с компьютера через ADB</string>
+    <string name="adb_refused">Не изменено: %1$s</string>
 </resources>

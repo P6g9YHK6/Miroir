@@ -194,8 +194,6 @@
     <string name="viewer_unsupported_title">このブラウザは H.264 を再生できません</string>
     <string name="viewer_unsupported_h264">スマホの Miroir で映像コーデックを MJPEG にしてください。どのブラウザでも再生できます。</string>
     <string name="viewer_fps_unit">fps</string>
-    <string name="viewer_fps_hint">1 秒あたりのフレーム数</string>
-    <string name="viewer_latency_hint">スマホとの往復時間</string>
     <string name="viewer_viewers_hint">視聴者数</string>
     <string name="viewer_mute">ミュート</string>
     <string name="viewer_unmute">ミュート解除</string>
@@ -479,4 +477,6 @@
     <string name="viewer_via">%1$s（%2$s 経由）</string>
     <string name="viewer_watching">視聴中</string>
     <string name="viewer_you">あなた</string>
+    <string name="adb_only">%1$s はパソコンから ADB でのみ変更できます</string>
+    <string name="adb_refused">変更されませんでした: %1$s</string>
 </resources>

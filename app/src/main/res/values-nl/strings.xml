@@ -195,8 +195,6 @@
     <string name="viewer_unsupported_title">Deze browser kan geen H.264 afspelen</string>
     <string name="viewer_unsupported_h264">Zet in Miroir op de telefoon de videocodec op MJPEG, dat in elke browser werkt.</string>
     <string name="viewer_fps_unit">fps</string>
-    <string name="viewer_fps_hint">Beelden per seconde</string>
-    <string name="viewer_latency_hint">Heen en terug naar de telefoon</string>
     <string name="viewer_viewers_hint">Kijkers</string>
     <string name="viewer_mute">Dempen</string>
     <string name="viewer_unmute">Geluid aan</string>
@@ -480,4 +478,6 @@
     <string name="viewer_via">%1$s via %2$s</string>
     <string name="viewer_watching">Kijkers</string>
     <string name="viewer_you">jij</string>
+    <string name="adb_only">%1$s kan alleen vanaf een computer via ADB worden gewijzigd</string>
+    <string name="adb_refused">Niet gewijzigd: %1$s</string>
 </resources>

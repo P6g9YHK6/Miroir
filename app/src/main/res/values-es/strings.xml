@@ -196,8 +196,6 @@
     <string name="viewer_unsupported_title">Este navegador no reproduce H.264</string>
     <string name="viewer_unsupported_h264">En Miroir, en el móvil, cambia el códec de vídeo a MJPEG, que funciona en cualquier navegador.</string>
     <string name="viewer_fps_unit">fps</string>
-    <string name="viewer_fps_hint">Fotogramas por segundo</string>
-    <string name="viewer_latency_hint">Ida y vuelta hasta el móvil</string>
     <string name="viewer_viewers_hint">Personas mirando</string>
     <string name="viewer_mute">Silenciar</string>
     <string name="viewer_unmute">Activar sonido</string>
@@ -481,4 +479,6 @@
     <string name="viewer_via">%1$s a través de %2$s</string>
     <string name="viewer_watching">Viendo</string>
     <string name="viewer_you">tú</string>
+    <string name="adb_only">%1$s solo se puede cambiar desde un ordenador por ADB</string>
+    <string name="adb_refused">No cambiado: %1$s</string>
 </resources>

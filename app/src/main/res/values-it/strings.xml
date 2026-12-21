@@ -196,8 +196,6 @@
     <string name="viewer_unsupported_title">Questo browser non riproduce H.264</string>
     <string name="viewer_unsupported_h264">In Miroir sul telefono imposta il codec video su MJPEG, che funziona in qualsiasi browser.</string>
     <string name="viewer_fps_unit">fps</string>
-    <string name="viewer_fps_hint">Fotogrammi al secondo</string>
-    <string name="viewer_latency_hint">Andata e ritorno verso il telefono</string>
     <string name="viewer_viewers_hint">Persone che guardano</string>
     <string name="viewer_mute">Disattiva audio</string>
     <string name="viewer_unmute">Attiva audio</string>
@@ -481,4 +479,6 @@
     <string name="viewer_via">%1$s tramite %2$s</string>
     <string name="viewer_watching">Spettatori</string>
     <string name="viewer_you">tu</string>
+    <string name="adb_only">%1$s si può cambiare solo da un computer tramite ADB</string>
+    <string name="adb_refused">Non cambiato: %1$s</string>
 </resources>
