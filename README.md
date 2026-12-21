@@ -55,6 +55,9 @@ Requires Android 6.0+. Choose who can watch under **Who can watch**: anyone on t
 - **PIN or Basic Auth**, blocked for 5 minutes after 10 wrong tries, and **HTTPS** with a self-signed certificate or your own
 - **Follows rotation and foldables**, restarts and reconnects on its own
 - **Quick Settings tile, launcher shortcuts and ADB** to start, stop or pick a preset
+- **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers
+- **An IP camera from an old phone**: watch a room like CCTV, or a 3D printer from OctoPrint, Mainsail or Fluidd, all from the `/stream` address
+- **Adjusts to the viewers**: optional auto quality that steps down when a viewer can't keep up, and back up when they can
 - **Works with your tools**: VLC, Home Assistant and anything else that reads MJPEG
 
 Why a browser? Miracast needs Wi-Fi Direct, which many networks block, and Chromecast needs a Google account and a network that doesn't isolate clients. Miroir is a small web server on the phone: if a device can open a web page, it can watch.
@@ -97,6 +100,28 @@ Then click **Control** on the stream page. If control isn't available, the butto
 | D | Diagnostics | K | Keyboard |
 
 The keys on the left also take Alt+Shift while controlling, since plain letters are typed on the phone. To always use Alt+Shift, so stray key presses do nothing, turn off **Single-letter shortcuts** in the page's settings. The less used phone buttons are under **More**.
+
+---
+
+## Camera
+
+**Camera** in the settings: **Instead of the screen**, or **On top of the screen** in a corner and size of your choice. Tap **Back** or **Front** to pick a side, and long press it for every lens on that side (ultra wide, main, telephoto) where the phone lets apps use them. Changes reach viewers right away. Remote control is off while the camera replaces the screen.
+
+An old phone makes a good IP camera, for a room or a 3D printer. Give your tool the MJPEG address, with `?pin=` and the PIN if you set one:
+
+```
+http://miroir.local:8080/stream
+```
+
+| Tool | Where it goes |
+| --- | --- |
+| OctoPrint | **Stream URL** of the Classic Webcam (Webcam & Timelapse in older versions) |
+| Mainsail, Fluidd | A webcam of the MJPEG stream kind |
+| Home Assistant | The **MJPEG IP Camera** integration |
+| Blue Iris, Agent DVR, ZoneMinder | An MJPEG camera; they do the recording, Miroir only streams |
+| VLC | **Open Network Stream** |
+
+Some tools can't find `.local` names: use the phone's IP address from the app.
 
 ---
 
@@ -169,6 +194,7 @@ Any app can send these, so none of them turns protection down: the PIN, HTTPS an
 | `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PROJECTION` | Capture the screen in the background |
 | `INTERNET` | Serve the stream on the local network |
 | `RECORD_AUDIO` | Audio capture (Android 10+, optional) |
+| `CAMERA` / `FOREGROUND_SERVICE_CAMERA` | Stream a camera instead of the screen or on top of it (optional, asked when you turn it on) |
 | `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` | Find the address for the stream |
 | `CHANGE_WIFI_MULTICAST_STATE` | Answer `miroir.local` lookups (can be turned off under Network) |
 | `POST_NOTIFICATIONS` | The stream's controls, control requests and errors (Android 13+) |
@@ -207,7 +233,8 @@ node scripts/media/compose.mjs                    # writes build/media/repo and 
 
 ## To do
 
-- Camera streaming: share a phone camera, either as a small picture on top of the screen or as a stream on its own
+- Web terminal: a shell on the phone from the viewer page, when wireless debugging is set up
+- ONVIF: let NVRs and camera apps find the phone and add it as a camera on their own
 
 ## Contributing
 

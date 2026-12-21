@@ -7,6 +7,9 @@ FUNCTIES
 • Bediening op afstand werkt via de toegankelijkheidsdienst van Android of via draadloze foutopsporing, één keer ingesteld in de app; één van beide is genoeg, en geen van beide wordt voor je aangezet
 • Optioneel H.264 en Opus voor veel minder wifiverkeer; MJPEG en PCM blijven standaard en werken overal
 • Profielen: Presentatie, Gamen, Dashboard en Zuinig, ook als snelkoppelingen
+• Ook een camera: in plaats van het scherm of als klein beeld in een hoek, met elke lens van de telefoon
+• Een IP-camera van een oude telefoon: houd een kamer in de gaten zoals met CCTV, of je 3D-printer vanuit OctoPrint, Mainsail of Fluidd
+• Automatische kwaliteit (optioneel): gaat omlaag als een kijker het niet bijhoudt, en weer omhoog
 • Tegel in Snelle instellingen om te starten en te stoppen
 • Pauzeren vanuit de app of de melding: kijkers zien een pauzescherm, nooit jouw scherm
 • Vind de uitzending als miroir.local, geen IP-adres typen

@@ -7,6 +7,9 @@ FEATURES
 • Remote control works through Android's accessibility service or through wireless debugging, set up once in the app; either one is enough, and neither is turned on for you
 • Optional H.264 and Opus for much less Wi-Fi traffic; MJPEG and PCM stay the default and play everywhere
 • Presets: Presentation, Gaming, Dashboard and Save data, also as launcher shortcuts
+• A camera too: instead of the screen, or as a small picture in a corner, from any lens the phone offers
+• An IP camera from an old phone: watch a room like CCTV, or your 3D printer from OctoPrint, Mainsail or Fluidd
+• Optional auto quality: steps down when a viewer can't keep up, and back up when they can
 • Quick Settings tile to start and stop
 • Pause from the app or the notification: viewers see a "Paused" card, never your screen
 • Find the stream as miroir.local, no IP address to type

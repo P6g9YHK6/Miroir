@@ -7,6 +7,9 @@ FUNKCJE
 • Zdalne sterowanie działa przez usługę ułatwień dostępu Androida albo przez debugowanie bezprzewodowe, skonfigurowane raz w aplikacji; wystarczy jedno z nich i żadne nie włącza się samo
 • Opcjonalnie H.264 i Opus, które mocno odciążają Wi-Fi; MJPEG i PCM zostają domyślne i działają wszędzie
 • Profile: Prezentacja, Gry, Pulpit i Oszczędny, także jako skróty
+• Także aparat: zamiast ekranu albo jako mały obraz w rogu, z dowolnym obiektywem telefonu
+• Kamera IP ze starego telefonu: podgląd pokoju jak monitoring CCTV albo drukarki 3D w OctoPrint, Mainsail lub Fluidd
+• Automatyczna jakość (opcjonalnie): spada, gdy widz nie nadąża, i znów rośnie
 • Kafelek szybkich ustawień do włączania i wyłączania
 • Pauza z aplikacji lub powiadomienia: widzowie widzą planszę pauzy, nigdy twój ekran
 • Transmisja dostępna jako miroir.local, bez wpisywania adresu IP

@@ -7,6 +7,9 @@ RECURSOS
 • O controle remoto usa o serviço de acessibilidade do Android ou a depuração por Wi-Fi, configurada uma vez no app; basta um dos dois, e nenhum é ativado sem você
 • H.264 e Opus opcionais para muito menos tráfego no Wi-Fi; MJPEG e PCM continuam como padrão e funcionam em tudo
 • Perfis: Apresentação, Jogos, Painel e Economia, também como atalhos
+• Uma câmera também: no lugar da tela ou como imagem pequena num canto, com qualquer lente do celular
+• Uma câmera IP com um celular antigo: vigie um cômodo como um CFTV, ou sua impressora 3D pelo OctoPrint, Mainsail ou Fluidd
+• Qualidade automática opcional: baixa quando alguém não acompanha e sobe de novo
 • Bloco de configurações rápidas para começar e parar
 • Pausa pelo app ou pela notificação: quem assiste vê um aviso de pausa, nunca a sua tela
 • Encontre a transmissão como miroir.local, sem digitar IP
