@@ -1,7 +1,8 @@
 // Turns the raw screenshots into everything that's published:
 //
 //   build/media/repo   banners and store screenshots, laid out like the repository: copy over it to refresh.
-//                      If nothing but live numbers changed, these are the pictures the repository already has
+//                      Each picture that hasn't really changed is the one the repository already has, so only
+//                      real changes get committed
 //   build/site         the website, with this version's number, changelog and pictures
 //
 //   node scripts/media/compose.mjs [raw screenshots, build/media/raw by default]
@@ -75,9 +76,10 @@ try {
     const d = await difference(path);
     console.log(`     ${(d * 100).toFixed(3)}% of ${path} changed`);
     if (d > (live.includes(path) ? .01 : .00002)) changed.push(path);
+    // Saved again, the same picture still comes out a little different
+    else copyFileSync(root + path, repo + '/' + path);
   }
-  if (!changed.length) for (const path of [...live, ...STORE.map(shotPath)]) copyFileSync(root + path, repo + '/' + path);
-  console.log(changed.length ? 'The repository needs the new pictures' : 'The repository has these pictures already');
+  console.log(changed.length ? 'The repository needs new pictures: ' + changed.join(', ') : 'The repository has these pictures already');
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed.length > 0}\n`);
 } finally { await browser.close(); }
 copyFileSync(repo + '/graphics/social-preview.png', site + '/media/social.png');
