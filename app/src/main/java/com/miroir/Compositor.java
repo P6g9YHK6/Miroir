@@ -152,6 +152,14 @@ final class Compositor {
 
     void setFps(int fps) { this.fps = fps; }
 
+    private volatile boolean screenOff;
+
+    /** With the phone's screen off, its last picture is stale and often caught mid-animation: the camera takes it all. */
+    void setScreenOff(boolean off) {
+        screenOff = off;
+        handler.post(draw);
+    }
+
     void setLayout(int mode, int corner, int size) {
         this.mode = mode;
         this.corner = corner;
@@ -326,7 +334,7 @@ final class Compositor {
             GLES20.glEnable(GLES20.GL_BLEND);
             GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
 
-            int m = mode;
+            int m = screenOff ? INSTEAD : mode;
             if (m != INSTEAD && haveScreen) quad(screenTex, screenMatrix, 0, 0, outW, outH, 0);
             if (haveCamera) {
                 float[] r = m == INSTEAD ? new float[]{0, 0, outW, outH} : bubble(outW, outH, corner, size);

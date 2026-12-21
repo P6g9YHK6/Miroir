@@ -542,18 +542,26 @@ function drawDiag(){
 window.addEventListener("resize",drawDiag);
 
 /* ---------- Session state ---------- */
-var session={id:0,video:"mjpeg",audio:"pcm"},live=false,paused=false;
+var session={id:0,video:"mjpeg",audio:"pcm"},live=false,paused=false,screenOff=false;
 function mediaEl(){return session.video==="h264"?(canvas.classList.contains("on")?canvas:video):img;}
 function goLive(){
   vRetry=0;clearTimeout(vTimer);vTimer=null;
-  if(paused)return;
+  if(paused||screenOff)return;
   hideVeil();
   if(!live){live=true;setStatus("",t("live"));wake();}
 }
 function lost(text){
   if(live)reconnects++;
   live=false;setStatus("dead",t("reconnecting"));
-  if(!paused)showVeil("connecting","Miroir",text);
+  if(!paused&&!screenOff)showVeil("connecting","Miroir",text);
+}
+// The phone's screen is off and no camera stands in: its last picture would be stale
+function setScreenOff(off){
+  if(screenOff===off)return;
+  screenOff=off;
+  if(paused)return;
+  if(off)showVeil("solid",t("screen_off"),t("screen_off_body"));
+  else if(live)hideVeil();
 }
 
 /* ---------- Latency ping ---------- */
@@ -792,6 +800,7 @@ function sse(){
     }
     if(d.type==="error"&&d.error){handleErr(d.error);return;}
     if(d.type==="pause"){setPaused(d.on);return;}
+    if(d.type==="screen"){setScreenOff(d.off);return;}
     if(d.type==="control"){ctlOffered(d.on,d.why);return;}
     if(d.type==="moved"){moved(d);return;}
     if(d.sw&&d.sh)phoneRatio=d.sw/d.sh;
@@ -836,7 +845,7 @@ function setPaused(on){
   paused=on;
   $("btn-snap").disabled=on;
   if(on){setStatus("paused",t("paused"));showVeil("paused",t("paused"),t("paused_body"));wake();}
-  else{hideVeil();setStatus(live?"":"dead",live?t("live"):t("connecting"));if(session.video==="h264"&&!h264Pipe)connectVideo();}
+  else{if(screenOff)showVeil("solid",t("screen_off"),t("screen_off_body"));else hideVeil();setStatus(live?"":"dead",live?t("live"):t("connecting"));if(session.video==="h264"&&!h264Pipe)connectVideo();}
 }
 
 /* ---------- Sound ---------- */

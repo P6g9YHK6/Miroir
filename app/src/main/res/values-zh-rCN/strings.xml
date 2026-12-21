@@ -481,4 +481,8 @@
     <string name="adb_refused">未更改：%1$s</string>
     <string name="adb_protection_label">通过 ADB 更改保护设置</string>
     <string name="adb_protection_hint">允许 ADB 和其他应用更改 PIN、密码、HTTPS、远程控制和共享数据。关闭时只能在此界面更改。</string>
+    <string name="screen_off_title">屏幕已关闭</string>
+    <string name="screen_off_subtitle">手机屏幕亮起后画面会恢复</string>
+    <string name="viewer_screen_off">手机屏幕已关闭</string>
+    <string name="viewer_screen_off_body">屏幕亮起后画面会恢复</string>
 </resources>

@@ -481,4 +481,8 @@
     <string name="adb_refused">変更されませんでした: %1$s</string>
     <string name="adb_protection_label">ADB からの保護設定</string>
     <string name="adb_protection_hint">ADB や他のアプリが PIN、パスワード、HTTPS、リモート操作、共有データを変更できるようにします。オフのときはこの画面からのみ変更できます。</string>
+    <string name="screen_off_title">画面オフ</string>
+    <string name="screen_off_subtitle">スマートフォンの画面がオンになると映像が戻ります</string>
+    <string name="viewer_screen_off">スマートフォンの画面がオフです</string>
+    <string name="viewer_screen_off_body">画面がオンになると映像が戻ります</string>
 </resources>

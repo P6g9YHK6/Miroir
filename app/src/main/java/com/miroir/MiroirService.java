@@ -601,6 +601,7 @@ public class MiroirService extends Service {
         }
         if ((oldCamera == 0) != (cameraMode == 0)) {
             if (cameraMode != 0) startCamera(); else stopCamera();
+            if (screenOff) screenChanged();
         } else if (cameraMode != 0 && !oldLens.equals(cameraLens + cameraFront)) {
             openCamera();
         }
@@ -752,6 +753,62 @@ public class MiroirService extends Service {
         return true;
     }
 
+    /** The phone's screen is off: nothing new comes from it, only its last, stale picture. */
+    private volatile boolean screenOff;
+    private boolean screenWatched;
+    private final android.content.BroadcastReceiver screenReceiver = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            setScreenOff(Intent.ACTION_SCREEN_OFF.equals(intent.getAction()));
+        }
+    };
+
+    private void watchScreen(boolean on) {
+        if (on == screenWatched) return;
+        screenWatched = on;
+        if (on) {
+            android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF);
+            f.addAction(Intent.ACTION_SCREEN_ON);
+            androidx.core.content.ContextCompat.registerReceiver(this, screenReceiver, f, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            screenOff = pm != null && !pm.isInteractive();
+        } else {
+            try { unregisterReceiver(screenReceiver); } catch (IllegalArgumentException ignored) {}
+            screenOff = false;
+        }
+    }
+
+    /** Nothing to show: the screen is off and no camera stands in for it. */
+    private boolean blank() { return screenOff && cameraMode == 0; }
+
+    private String screenJson() { return "{\"type\":\"screen\",\"off\":" + blank() + "}"; }
+
+    private void setScreenOff(boolean off) {
+        if (screenOff == off || !running) return;
+        screenOff = off;
+        ErrorReporter.get().info(ErrorReporter.Source.DISPLAY_CHANGE, off ? "Screen off" : "Screen on");
+        Compositor c = compositor;
+        if (c != null) c.setScreenOff(off);
+        screenChanged();
+    }
+
+    /** What viewers see as the screen or the camera comes and goes. */
+    private void screenChanged() {
+        pushSseEvent(screenJson());
+        Handler h = imageHandler;
+        if (h == null) return;
+        boolean blank = blank();
+        h.post(() -> {
+            if (paused.get()) return;
+            dropPendingImage();
+            if (blank) {
+                publishCard(R.string.screen_off_title, R.string.screen_off_subtitle, false);
+            } else {
+                latestFrame.set(null);
+                encodePendingOrRequestFrame();
+            }
+        });
+    }
+
     private void startCapture(int port, int resultCode, Intent data, boolean keepAwake) {
         if (running || mediaProjection != null) {
             ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE,
@@ -760,6 +817,7 @@ public class MiroirService extends Service {
         }
         if (keepAwake) acquireWakeLock();
         running = true;
+        watchScreen(true);
         streamActive = true;
         control.open(rightsNow());
         holdWireless(controlRights);
@@ -1374,18 +1432,28 @@ public class MiroirService extends Service {
     }
 
     /** Runs on imageHandler. Publishes the card MJPEG viewers see while paused, at the capture size. */
-    private void publishPauseCard() {
+    private void publishPauseCard() { publishCard(R.string.paused_title, R.string.paused_subtitle, true); }
+
+    /** Runs on imageHandler. A card MJPEG viewers see instead of the screen, at the capture size. */
+    private void publishCard(int title, int subtitle, boolean pauseSign) {
         if (capWidth <= 0 || capHeight <= 0) return;
         try {
-            byte[] jpeg = renderPauseCard(capWidth, capHeight,
-                getString(R.string.paused_title), getString(R.string.paused_subtitle));
+            byte[] jpeg = renderCard(capWidth, capHeight, getString(title), getString(subtitle), pauseSign);
             if (jpeg != null) publishFrame(jpeg);
         } catch (OutOfMemoryError | RuntimeException e) {
-            ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Couldn't draw the pause card: " + e.getMessage());
+            ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Couldn't draw a card: " + e.getMessage());
         }
     }
 
-    static byte[] renderPauseCard(int w, int h, String title, String subtitle) {
+    static byte[] renderPauseCard(int w, int h, String title, String subtitle) { return renderCard(w, h, title, subtitle, true); }
+
+    /** Smaller text for a narrow picture, such as a phone held upright. */
+    private static void fitWidth(android.graphics.Paint p, String text, float room) {
+        float wide = p.measureText(text);
+        if (wide > room) p.setTextSize(p.getTextSize() * room / wide);
+    }
+
+    static byte[] renderCard(int w, int h, String title, String subtitle, boolean pauseSign) {
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         android.graphics.Canvas c = new android.graphics.Canvas(bmp);
         c.drawColor(0xff0b0d12);
@@ -1394,15 +1462,19 @@ public class MiroirService extends Service {
         // Two rounded bars: the universal pause sign
         p.setColor(0xffe8eaf0);
         float cx = w / 2f, cy = h / 2f - 6 * unit, barW = 3.2f * unit, barH = 12 * unit, gap = 2.6f * unit;
-        c.drawRoundRect(cx - gap - barW, cy - barH / 2, cx - gap, cy + barH / 2, barW / 2, barW / 2, p);
-        c.drawRoundRect(cx + gap, cy - barH / 2, cx + gap + barW, cy + barH / 2, barW / 2, barW / 2, p);
+        if (pauseSign) {
+            c.drawRoundRect(cx - gap - barW, cy - barH / 2, cx - gap, cy + barH / 2, barW / 2, barW / 2, p);
+            c.drawRoundRect(cx + gap, cy - barH / 2, cx + gap + barW, cy + barH / 2, barW / 2, barW / 2, p);
+        }
         p.setTextAlign(android.graphics.Paint.Align.CENTER);
         p.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD));
         p.setTextSize(6 * unit);
+        fitWidth(p, title, w * .9f);
         c.drawText(title, cx, cy + barH / 2 + 10 * unit, p);
         p.setTypeface(android.graphics.Typeface.DEFAULT);
         p.setColor(0xff8a90a2);
         p.setTextSize(3.4f * unit);
+        fitWidth(p, subtitle, w * .9f);
         c.drawText(subtitle, cx, cy + barH / 2 + 16 * unit, p);
         ByteArrayOutputStream out = new ByteArrayOutputStream(32 * 1024);
         boolean ok = bmp.compress(Bitmap.CompressFormat.JPEG, 85, out);
@@ -1413,9 +1485,9 @@ public class MiroirService extends Service {
     /** Runs on imageHandler. Keeps only the newest image and hands off to the encoder. */
     private void onImageAvailable(ImageReader reader, int w, int h) {
         if (!running) return;
-        if (paused.get() || rebuilding.get()) {
-            // Keep the reader drained, but nothing from the screen goes out while paused or
-            // changing size. The camera's compositor waits for a free slot to draw, and would
+        if (paused.get() || rebuilding.get() || blank()) {
+            // Keep the reader drained, but nothing from the screen goes out while paused,
+            // changing size, or with the screen off. The camera's compositor waits for a free slot to draw, and would
             // otherwise hang until the old reader closes
             dropPendingImage();
             try (Image ignored = reader.acquireLatestImage()) {
@@ -1575,6 +1647,7 @@ public class MiroirService extends Service {
         final HandlerThread localImageThread = imageThread;
 
         running = false;
+        watchScreen(false);
         streamActive = false;
         shownViewers = 0;
         control.close();
@@ -2596,6 +2669,7 @@ public class MiroirService extends Service {
                 .append("Access-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
                 .append("data:").append(sessionJson(sessionId.get())).append("\n\n")
                 .append("data:{\"type\":\"pause\",\"on\":").append(paused.get()).append("}\n\n")
+                .append("data:").append(screenJson()).append("\n\n")
                 .append("data:").append(controlJson()).append("\n\n");
             for (ErrorReporter.AppError err : ErrorReporter.get().getRecentErrors()) {
                 head.append("data:{\"type\":\"error\",\"error\":").append(err.toJson()).append("}\n\n");

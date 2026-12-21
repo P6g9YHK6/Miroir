@@ -483,4 +483,8 @@
     <string name="adb_refused">Non cambiato: %1$s</string>
     <string name="adb_protection_label">Protezione tramite ADB</string>
     <string name="adb_protection_hint">Permette ad ADB e ad altre app di cambiare PIN, password, HTTPS, controllo remoto e dati condivisi. Se spento, solo da qui.</string>
+    <string name="screen_off_title">Schermo spento</string>
+    <string name="screen_off_subtitle">L\'immagine torna quando lo schermo del telefono si accende</string>
+    <string name="viewer_screen_off">Lo schermo del telefono è spento</string>
+    <string name="viewer_screen_off_body">L\'immagine torna quando si accende</string>
 </resources>

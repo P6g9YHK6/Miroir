@@ -482,4 +482,8 @@
     <string name="adb_refused">Değiştirilmedi: %1$s</string>
     <string name="adb_protection_label">ADB ile koruma</string>
     <string name="adb_protection_hint">ADB ve diğer uygulamaların PIN, parola, HTTPS, uzaktan kontrol ve paylaşılan verileri değiştirmesine izin verir. Kapalıyken yalnızca bu ekrandan.</string>
+    <string name="screen_off_title">Ekran kapalı</string>
+    <string name="screen_off_subtitle">Telefonun ekranı açılınca görüntü geri gelir</string>
+    <string name="viewer_screen_off">Telefonun ekranı kapalı</string>
+    <string name="viewer_screen_off_body">Ekran açılınca görüntü geri gelir</string>
 </resources>

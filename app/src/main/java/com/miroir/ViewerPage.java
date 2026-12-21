@@ -36,7 +36,7 @@ final class ViewerPage {
         R.string.viewer_bonjour, R.string.viewer_connecting, R.string.viewer_live, R.string.viewer_slow,
         R.string.viewer_timed_out, R.string.viewer_reconnecting, R.string.viewer_retry_in,
         R.string.viewer_connection_lost, R.string.viewer_restarted, R.string.viewer_paused,
-        R.string.viewer_paused_body, R.string.viewer_unsupported_short, R.string.viewer_unsupported_title,
+        R.string.viewer_paused_body, R.string.viewer_screen_off, R.string.viewer_screen_off_body, R.string.viewer_unsupported_short, R.string.viewer_unsupported_title,
         R.string.viewer_unsupported_h264, R.string.viewer_fps_unit,
         R.string.viewer_viewers_hint, R.string.viewer_mute,
         R.string.viewer_unmute, R.string.viewer_no_sound, R.string.viewer_sound_blocked,

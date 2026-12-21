@@ -281,6 +281,13 @@ try {
   same('control waits while paused', await toast(), 'why_paused');
   push({type: 'pause', on: false});
   check('and resuming shows the picture again', await until('!paused&&veil.hidden'));
+  push({type: 'screen', off: true});
+  check('the phone\'s screen going off says so', await until('screenOff&&!veil.hidden&&veilTitle.textContent==="screen_off"'));
+  push({type: 'pause', on: true});
+  push({type: 'pause', on: false});
+  check('and still says so after a pause', await until('!paused&&!veil.hidden&&veilTitle.textContent==="screen_off"'));
+  push({type: 'screen', off: false});
+  check('and the picture is back once it\'s on', await until('!screenOff&&veil.hidden'));
 
   // Controlling
   await letter('c');

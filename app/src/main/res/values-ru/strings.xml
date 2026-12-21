@@ -484,4 +484,8 @@
     <string name="adb_refused">Не изменено: %1$s</string>
     <string name="adb_protection_label">Защита через ADB</string>
     <string name="adb_protection_hint">Позволяет ADB и другим приложениям менять PIN, пароль, HTTPS, удалённое управление и передаваемые данные. Если выключено, только на этом экране.</string>
+    <string name="screen_off_title">Экран выключен</string>
+    <string name="screen_off_subtitle">Изображение вернётся, когда экран телефона включится</string>
+    <string name="viewer_screen_off">Экран телефона выключен</string>
+    <string name="viewer_screen_off_body">Изображение вернётся, когда он включится</string>
 </resources>

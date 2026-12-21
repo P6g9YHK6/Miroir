@@ -483,4 +483,8 @@
     <string name="adb_refused">Não alterado: %1$s</string>
     <string name="adb_protection_label">Proteção via ADB</string>
     <string name="adb_protection_hint">Deixa o ADB e outros apps mudarem o PIN, a senha, o HTTPS, o controle remoto e os dados compartilhados. Desligado, só por esta tela.</string>
+    <string name="screen_off_title">Tela apagada</string>
+    <string name="screen_off_subtitle">A imagem volta quando a tela do celular acender</string>
+    <string name="viewer_screen_off">A tela do celular está apagada</string>
+    <string name="viewer_screen_off_body">A imagem volta quando ela acender</string>
 </resources>

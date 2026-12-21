@@ -482,4 +482,8 @@
     <string name="adb_refused">Niet gewijzigd: %1$s</string>
     <string name="adb_protection_label">Beveiliging via ADB</string>
     <string name="adb_protection_hint">Laat ADB en andere apps de pincode, het wachtwoord, HTTPS, bediening op afstand en gedeelde gegevens wijzigen. Uit kan dat alleen hier.</string>
+    <string name="screen_off_title">Scherm uit</string>
+    <string name="screen_off_subtitle">Het beeld komt terug als het scherm van de telefoon aangaat</string>
+    <string name="viewer_screen_off">Het scherm van de telefoon is uit</string>
+    <string name="viewer_screen_off_body">Het beeld komt terug als het aangaat</string>
 </resources>
