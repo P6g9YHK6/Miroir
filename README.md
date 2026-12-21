@@ -54,7 +54,8 @@ Requires Android 6.0+. Choose who can watch under **Who can watch**: anyone on t
 - **Presets**: Presentation, Gaming, Dashboard and Save data
 - **PIN or Basic Auth**, blocked for 5 minutes after 10 wrong tries, and **HTTPS** with a self-signed certificate or your own
 - **Follows rotation and foldables**, restarts and reconnects on its own
-- **Quick Settings tile, launcher shortcuts and ADB** to start, stop, pause, show the QR code, switch the camera or pick a preset
+- **Quick Settings tile and launcher shortcuts** to start, stop, pause, show the QR code, switch the camera or pick a preset
+- **Every setting over ADB**: start, stop and change anything from a computer or a script, see **[ADB_Shortcuts.md](ADB_Shortcuts.md)**
 - **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers. It stays upright as the phone turns, or keeps a fixed turn on a stand or a mount
 - **An IP camera from an old phone**: watch a room like CCTV, or a 3D printer from OctoPrint, Mainsail or Fluidd, all from the `/stream` address
 - **Adjusts to the viewers**: optional auto quality lowers the quality, size or frame rate when a viewer or the phone can't keep up, and brings them back when they can. Lock any of them to keep it as set
@@ -151,6 +152,8 @@ If something else renews the certificate, use **Follow a file**: Miroir keeps re
 
 ## ADB
 
+**[ADB_Shortcuts.md](ADB_Shortcuts.md)** has every action and setting, with ready-made combinations to copy.
+
 Skip the screen capture prompt for good (undo with `default`):
 
 ```bash
@@ -164,7 +167,7 @@ adb shell am start -n com.miroir/.Adb -a com.miroir.SET --es codec h264 --ei fps
 adb shell am start -n com.miroir/.Adb -a com.miroir.START_STREAM
 ```
 
-[ADB_Shortcuts.md](ADB_Shortcuts.md) lists them all, with ready-made combinations. Other apps can send the same actions to `.MainActivity`, but only adb can turn protection down.
+Other apps can send the same actions to `.MainActivity`, but only adb can turn protection down.
 
 ---
 
