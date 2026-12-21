@@ -31,5 +31,16 @@ input:disabled,button:disabled{opacity:.45;cursor:default}
   <p class="error" id="error" role="alert">{{ERROR}}</p>
 </form>
 </main>
+<script>
+// The PIN can be turned off in the app meanwhile: the stream then opens without a reload by hand
+setInterval(function(){
+  if(!window.fetch||document.hidden)return;
+  fetch("/ping",{cache:"no-store",headers:{"X-Miroir-Probe":"1"}}).then(function(r){
+    if(!r.ok)return;
+    var u=new URL(location.href);u.searchParams.delete("pin");
+    location.replace("/"+u.search);
+  },function(){});
+},3000);
+</script>
 </body>
 </html>

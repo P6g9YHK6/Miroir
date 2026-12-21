@@ -2078,7 +2078,7 @@ public class MiroirService extends Service {
         } else if (blocked > 0) {
             sendHttpError(socket, 429, "Too Many Requests", "Retry-After: " + (blocked + 999) / 1000 + "\r\n");
         } else {
-            sendAuthChallenge(socket);
+            sendAuthChallenge(socket, headers.containsKey("x-miroir-probe"));
         }
         return false;
     }
@@ -2098,15 +2098,28 @@ public class MiroirService extends Service {
             blockedMs > 0 ? "Retry-After: " + (blockedMs + 999) / 1000 + "\r\n" : "", body);
     }
 
-    private void sendAuthChallenge(Socket socket) {
+    /**
+     * What a cancelled password prompt leaves on screen. It looks now and then whether the password
+     * was turned off, or typed in another tab, and opens the stream by itself.
+     */
+    static final String UNAUTHORIZED_PAGE = "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\">"
+        + "<meta name=color-scheme content=dark><title>Miroir</title>"
+        + "<body style=\"background:#000;color:#d7dbe3;font:15px system-ui,sans-serif;text-align:center;padding:20vh 24px\">"
+        + "<h1>401</h1><p>Reload the page to sign in.</p>"
+        + "<script>setInterval(function(){if(!window.fetch||document.hidden)return;"
+        + "fetch(\"/ping\",{cache:\"no-store\",headers:{\"X-Miroir-Probe\":\"1\"}})"
+        + ".then(function(r){if(r.ok)location.reload();},function(){});},3000);</script>";
+
+    /** A page's own check gets no challenge: the browser would ask for the password every time. */
+    private void sendAuthChallenge(Socket socket, boolean probe) {
         try {
             if (authMode.get() == AuthMode.BASIC) {
-                String body = "<h1>401 Unauthorized</h1>";
+                byte[] body = UNAUTHORIZED_PAGE.getBytes(StandardCharsets.UTF_8);
                 PrintStream ps = new PrintStream(socket.getOutputStream());
                 ps.print("HTTP/1.1 401 Unauthorized\r\n");
-                ps.print("WWW-Authenticate: Basic realm=\"Miroir\"\r\n");
-                ps.print("Content-Type: text/html\r\nContent-Length: " + body.length() + "\r\nConnection: close\r\n\r\n");
-                ps.print(body);
+                if (!probe) ps.print("WWW-Authenticate: Basic realm=\"Miroir\"\r\n");
+                ps.print("Content-Type: text/html; charset=utf-8\r\nContent-Length: " + body.length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
+                ps.write(body);
                 ps.flush();
                 socket.close();
             } else {

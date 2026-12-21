@@ -389,6 +389,23 @@ change
 sleep 2
 code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/ping") || true
 [ "$code" = 204 ] || fail "the PIN is still asked for after turning it off ($code)"
+# A password: browsers get the prompt, but a page that looks whether it can come back in doesn't,
+# or the prompt would pop up every few seconds. That page reloads once the password is off
+change --es EXTRA_AUTH_MODE BASIC --es EXTRA_BASIC_USER smoke --es EXTRA_BASIC_PASS test
+sleep 2
+curl -s -m 3 -D "$TMP/basic.txt" -o "$TMP/basic.html" "$BASE/" || true
+grep -q '^HTTP/1.1 401' "$TMP/basic.txt" || fail "a password turned on during the stream isn't asked for"
+grep -qi '^WWW-Authenticate: Basic' "$TMP/basic.txt" || fail "browsers aren't asked for the password"
+grep -q 'X-Miroir-Probe' "$TMP/basic.html" || fail "the page left by a cancelled prompt doesn't look for a way back"
+curl -s -m 3 -D "$TMP/probe.txt" -o /dev/null -H 'X-Miroir-Probe: 1' "$BASE/ping" || true
+grep -q '^HTTP/1.1 401' "$TMP/probe.txt" || fail "a page's check got in without the password"
+if grep -qi '^WWW-Authenticate' "$TMP/probe.txt"; then fail "a page's check would bring up the password prompt"; fi
+code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' -u smoke:test "$BASE/ping") || true
+[ "$code" = 204 ] || fail "the right password isn't let in ($code)"
+change
+sleep 2
+code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' -H 'X-Miroir-Probe: 1' "$BASE/ping") || true
+[ "$code" = 204 ] || fail "the password is still asked for after turning it off ($code)"
 pass "settings change during the stream"
 
 # A size of its own: exactly that many pixels, whatever the phone's shape

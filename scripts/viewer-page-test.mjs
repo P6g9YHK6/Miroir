@@ -34,7 +34,7 @@ const login = readFileSync(new URL('../app/src/main/assets/login.html', import.m
   .replace(/\{\{(\w+)\}\}/g, (m, name) => name.toLowerCase());
 
 const FEATURES = ['touch', 'text', 'keys', 'back', 'home', 'recents', 'notifications', 'volume_down', 'volume_up', 'rotate', 'screen', 'power'];
-let jpeg = null, got = [], control = null;
+let jpeg = null, got = [], control = null, locked = false, probed = false;
 const events = new Set();
 const session = {type: 'session', id: 1, w: 1280, h: 720, sw: 1080, sh: 1920, video: 'mjpeg', audio: 'none'};
 const push = event => { for (const r of events) r.write('data:' + JSON.stringify(event) + '\n\n'); };
@@ -47,7 +47,10 @@ function phone() {
     const path = req.url.split('?')[0];
     if (path === '/') { res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}); res.end(page); }
     else if (path === '/login') { res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}); res.end(login); }
-    else if (path === '/ping') { res.writeHead(204); res.end(); }
+    else if (path === '/ping') {
+      if (req.headers['x-miroir-probe']) probed = true;
+      res.writeHead(locked ? 403 : 204); res.end();
+    }
     else if (path === '/events') {
       res.writeHead(200, {'Content-Type': 'text/event-stream'});
       events.add(res); res.on('close', () => events.delete(res));
@@ -321,9 +324,15 @@ try {
   await js('btnCtl.classList.add("wait"),$("veil").hidden=false,0');
   await sleep(100);
   same('nothing moves for people who asked for that', await js(moving), 0);
-  await send('Page.navigate', {url: `http://phone.test:${server.address().port}/login`}, tab);
+  // A PIN turned on: the page asks for it, and opens the stream once the PIN is off again
+  locked = true;
+  await send('Page.navigate', {url: `http://phone.test:${server.address().port}/login?pin=1`}, tab);
   await until('document.readyState==="complete"&&!!document.getElementById("pin")');
   await accessible('on the PIN page');
+  await sleep(3500);
+  check('the PIN page keeps waiting while a PIN is needed', await js('location.pathname') === '/login' && probed);
+  locked = false;
+  check('and opens the stream by itself once it is not', await until('location.pathname==="/"&&!location.search.includes("pin")', 8000));
   same('no script errors', thrown, []);
 } catch (e) {
   check('the test ran to its end', false, String(e.stack || e));
