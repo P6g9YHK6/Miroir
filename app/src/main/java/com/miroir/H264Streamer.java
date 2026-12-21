@@ -37,6 +37,11 @@ final class H264Streamer {
     private volatile Fmp4Muxer muxer;
     private volatile byte[] initSegment;
     private volatile byte[] parameterSets;
+    private volatile byte[] sps, pps;
+    // The newest keyframe with its SPS and PPS in front, for a snapshot to decode
+    private final Object keyLock = new Object();
+    private byte[] lastKeyframe;
+    private long lastKeyAt;
 
     H264Streamer(int width, int height, int fps, int bitrate, FrameSink sink) {
         this.width = width;
@@ -79,6 +84,35 @@ final class H264Streamer {
     }
 
     Surface surface() { return surface; }
+
+    int width()  { return width; }
+    int height() { return height; }
+    int fps()    { return fps; }
+    int bitrate() { return bitrate; }
+    /** The parameter sets without start codes, or null before the encoder settled on its format. */
+    byte[] sps() { return sps; }
+    byte[] pps() { return pps; }
+
+    /**
+     * A keyframe (Annex B, SPS and PPS first) at most {@code maxAgeMs} old, asking the encoder for a
+     * new one if needed and waiting up to {@code timeoutMs}. Null if none came.
+     */
+    byte[] awaitKeyframe(long maxAgeMs, long timeoutMs) throws InterruptedException {
+        long now = android.os.SystemClock.uptimeMillis();
+        synchronized (keyLock) {
+            if (lastKeyframe != null && now - lastKeyAt <= maxAgeMs) return lastKeyframe;
+        }
+        requestKeyframe();
+        long deadline = now + timeoutMs;
+        synchronized (keyLock) {
+            while (running && (lastKeyframe == null || lastKeyAt < now)) {
+                long left = deadline - android.os.SystemClock.uptimeMillis();
+                if (left <= 0) return null;
+                keyLock.wait(left);
+            }
+            return lastKeyAt >= now ? lastKeyframe : null;
+        }
+    }
 
     /** The init segment, waiting up to {@code timeoutMs} for the encoder to produce it. */
     byte[] awaitInitSegment(long timeoutMs) throws InterruptedException {
@@ -143,6 +177,7 @@ final class H264Streamer {
                         buf.position(info.offset);
                         buf.get(frame);
                         boolean key = (info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
+                        if (key) keepKeyframe(frame);
                         sink.onRaw(rawRecord(key ? parameterSets : null, frame, info.presentationTimeUs, key), key);
                         delay.offer(frame, info.presentationTimeUs, key, (f, ptsUs, durationUs, k) ->
                             sink.onFragment(m.fragment(f, 0, f.length, ptsUs, durationUs, k), k));
@@ -152,6 +187,21 @@ final class H264Streamer {
             } catch (IllegalStateException e) {
                 break;
             }
+        }
+    }
+
+    private void keepKeyframe(byte[] frame) {
+        byte[] ps = parameterSets;
+        byte[] whole = frame;
+        if (ps != null && !startsWithSps(frame)) {
+            whole = new byte[ps.length + frame.length];
+            System.arraycopy(ps, 0, whole, 0, ps.length);
+            System.arraycopy(frame, 0, whole, ps.length, frame.length);
+        }
+        synchronized (keyLock) {
+            lastKeyframe = whole;
+            lastKeyAt = android.os.SystemClock.uptimeMillis();
+            keyLock.notifyAll();
         }
     }
 
@@ -206,6 +256,8 @@ final class H264Streamer {
             ErrorReporter.get().error(ErrorReporter.Source.IMAGE_ENCODE, "H.264 encoder gave no SPS/PPS");
             return;
         }
+        this.sps = sps;
+        this.pps = pps;
         parameterSets = withStartCodes(sps, pps);
         Fmp4Muxer m = new Fmp4Muxer(sps, pps, width, height);
         muxer = m;
@@ -226,6 +278,7 @@ final class H264Streamer {
     void stop() {
         running = false;
         synchronized (initLock) { initLock.notifyAll(); }
+        synchronized (keyLock) { keyLock.notifyAll(); }
         if (drainThread != null) {
             try { drainThread.join(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
             drainThread = null;

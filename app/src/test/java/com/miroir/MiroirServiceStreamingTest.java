@@ -200,6 +200,53 @@ public class MiroirServiceStreamingTest {
         }
     }
 
+    /** One still picture, the newest one, behind the same PIN as /stream. */
+    @Test
+    public void snapshotIsTheNewestFrame() throws Exception {
+        MiroirService.setHttpsEnabled(false);
+        service = new MiroirService();
+        setField("running", true);
+        invoke("startHttpServer", new Class<?>[]{int.class}, 0);
+        int port = awaitPort();
+        byte[] frame = {(byte) 0xff, (byte) 0xd8, 5, 6, (byte) 0xff, (byte) 0xd9};
+        invoke("publishFrame", new Class<?>[]{byte[].class}, (Object) frame);
+
+        String head = get(port, "/snapshot.jpg");
+        assertTrue(head, head.startsWith("HTTP/1.1 200"));
+        assertTrue(head.contains("Content-Type: image/jpeg"));
+        assertTrue(head.contains("Content-Length: " + frame.length));
+        assertTrue(head.endsWith(new String(frame, StandardCharsets.ISO_8859_1)));
+
+        MiroirService.setRequiredPin("4321");
+        MiroirService.setAuthMode(MiroirService.AuthMode.PIN);
+        assertTrue(get(port, "/snapshot.jpg").startsWith("HTTP/1.1 403"));
+        assertTrue(get(port, "/snapshot.jpg?pin=4321").startsWith("HTTP/1.1 200"));
+    }
+
+    @Test
+    public void noSnapshotWithoutAStream() throws Exception {
+        MiroirService.setHttpsEnabled(false);
+        service = new MiroirService();
+        setField("running", true);
+        invoke("startHttpServer", new Class<?>[]{int.class}, 0);
+        int port = awaitPort();
+        setField("running", false);
+        assertTrue(get(port, "/snapshot.jpg").startsWith("HTTP/1.1 503"));
+    }
+
+    /** The whole answer to a GET, read as bytes kept one to one in the string. */
+    private static String get(int port, String path) throws IOException {
+        try (Socket client = new Socket("127.0.0.1", port)) {
+            client.setSoTimeout(5000);
+            client.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: x\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            ByteArrayOutputStream all = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = client.getInputStream().read(buf)) != -1) all.write(buf, 0, n);
+            return new String(all.toByteArray(), StandardCharsets.ISO_8859_1);
+        }
+    }
+
     /** Stop comes in on the main thread, which must not wait for a viewer that takes no data. */
     @Test
     public void stoppingDoesNotWaitForAStuckViewer() throws Exception {

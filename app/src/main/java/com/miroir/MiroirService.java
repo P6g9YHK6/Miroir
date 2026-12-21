@@ -220,6 +220,12 @@ public class MiroirService extends Service {
     private final CopyOnWriteArrayList<OutputStream> sseClients   = new CopyOnWriteArrayList<>();
     private final CopyOnWriteArrayList<OutputStream> audioClients = new CopyOnWriteArrayList<>();
     private final AtomicBoolean                      rebuilding   = new AtomicBoolean(false);
+    // Snapshots waiting for a JPEG: the encoder works for them as it does for a viewer
+    private final AtomicInteger                      snapshotWaiters = new AtomicInteger();
+    // The last snapshot decoded from H.264, so a fast timelapse costs one decode
+    private final Object snapshotLock = new Object();
+    private byte[] snapshotJpeg;
+    private long   snapshotAt;
 
     private MediaProjection mediaProjection;
     private VirtualDisplay  virtualDisplay;
@@ -1510,7 +1516,7 @@ public class MiroirService extends Service {
             pendingW = w;
             pendingH = h;
             // No viewer yet: drop the cached JPEG so the next viewer doesn't start on a stale frame
-            if (videoClients.isEmpty()) latestFrame.set(null);
+            if (videoClients.isEmpty() && snapshotWaiters.get() == 0) latestFrame.set(null);
         } catch (IllegalStateException ise) {
             ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE, "ImageReader closed during frame");
             return;
@@ -1524,7 +1530,7 @@ public class MiroirService extends Service {
     /** Runs on imageHandler. Encodes the held image if a viewer is connected and the
      *  frame interval has passed, otherwise schedules itself for when it will be due. */
     private void encodePending() {
-        if (pendingImage == null || videoClients.isEmpty() || !running || paused.get()) return;
+        if (pendingImage == null || (videoClients.isEmpty() && snapshotWaiters.get() == 0) || !running || paused.get()) return;
         long now  = android.os.SystemClock.uptimeMillis();
         long wait = lastEncodeMs + 1000L / Math.max(1, fps()) - now;
         if (wait > 0) {
@@ -2157,7 +2163,8 @@ public class MiroirService extends Service {
 
     // Everything else gets the viewer page, or the PIN page in front of it
     private static final java.util.Set<String> STREAM_PATHS = new java.util.HashSet<>(java.util.Arrays.asList(
-        "/stream", "/audio", "/video.mp4", "/video.h264", "/audio.webm", "/events", "/ping", "/control"));
+        "/stream", "/audio", "/video.mp4", "/video.h264", "/audio.webm", "/events", "/ping", "/control",
+        "/snapshot.jpg"));
 
     private void handleClient(Socket socket) {
         try {
@@ -2188,6 +2195,7 @@ public class MiroirService extends Service {
                 case "/audio.webm": serveOpusStream(socket); break;
                 case "/events": serveSseStream(socket, headers); break;
                 case "/ping":   servePing(socket);        break;
+                case "/snapshot.jpg": serveSnapshot(socket); break;
                 case "/control": serveControl(socket, headers); break;
                 default:        serveHtml(socket, languageChoice(query, headers)); break;
             }
@@ -2566,6 +2574,76 @@ public class MiroirService extends Service {
     }
 
     private static final byte[] CRLF = {'\r', '\n'};
+
+    /** One still picture: what /stream shows right now, also in H.264 mode. */
+    private void serveSnapshot(Socket socket) {
+        try {
+            if (!running) { sendHttpError(socket, 503, "Stream not active"); return; }
+            byte[] jpeg = sessionH264 ? h264Snapshot() : mjpegSnapshot();
+            if (jpeg == null) { sendHttpError(socket, 503, "No picture yet"); return; }
+            OutputStream os = new BufferedOutputStream(socket.getOutputStream(), 16 * 1024);
+            os.write(("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: " + jpeg.length + "\r\n"
+                + "Cache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+            os.write(jpeg);
+            os.flush();
+            bytesSent.addAndGet(jpeg.length);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (IOException ignored) {
+            // went away
+        } finally {
+            try { socket.close(); } catch (IOException ignored) {}
+        }
+    }
+
+    /** The newest JPEG, or a new one made for this request: with nobody watching, none is kept. */
+    private byte[] mjpegSnapshot() throws InterruptedException {
+        byte[] frame = latestFrame.get();
+        if (frame != null) return frame;
+        snapshotWaiters.incrementAndGet();
+        try {
+            Handler h = imageHandler;
+            if (h != null) h.post(this::encodePendingOrRequestFrame);
+            return awaitFrame(null, 2000);
+        } finally {
+            snapshotWaiters.decrementAndGet();
+        }
+    }
+
+    /** A keyframe decoded into a JPEG. Paused or with the screen off, the card MJPEG viewers would see. */
+    private byte[] h264Snapshot() throws InterruptedException {
+        if (paused.get()) return renderCard(capWidth, capHeight, getString(R.string.paused_title), getString(R.string.paused_subtitle), true);
+        if (blank()) return renderCard(capWidth, capHeight, getString(R.string.screen_off_title), getString(R.string.screen_off_subtitle), false);
+        synchronized (snapshotLock) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (snapshotJpeg != null && now - snapshotAt < 500) return snapshotJpeg;
+            H264Streamer s = h264;
+            for (int i = 0; i < 40 && s == null && running && sessionH264; i++) {
+                Thread.sleep(50);
+                s = h264;
+            }
+            if (s == null) return null;
+            if (s.sps() == null) {
+                // A fully static screen never draws a frame, so the encoder has nothing to start from
+                Handler h = imageHandler;
+                if (h != null) h.post(this::requestH264Frame);
+            }
+            byte[] key = s.awaitKeyframe(1000, 3000);
+            if (key == null || s.sps() == null) return null;
+            try {
+                byte[] jpeg = SnapshotDecoder.toJpeg(s.sps(), s.pps(), key, s.width(), s.height(), quality());
+                if (jpeg != null) {
+                    snapshotJpeg = jpeg;
+                    snapshotAt = android.os.SystemClock.uptimeMillis();
+                }
+                return jpeg;
+            } catch (IOException e) {
+                ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Snapshot not decoded: " + e.getMessage());
+                return null;
+            }
+        }
+    }
 
     /** Blocks until a frame other than {@code lastSent} is available, or returns the
      *  current frame again after {@code timeoutMs} as a keepalive (null if none yet). */
