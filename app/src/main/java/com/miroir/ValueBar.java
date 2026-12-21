@@ -46,7 +46,7 @@ public final class ValueBar extends View {
         muted = color(R.attr.appTextMuted);
         ring = color(R.attr.appText);
         inside = color(R.attr.appSurface);
-        text.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12, getResources().getDisplayMetrics()));
+        text.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11, getResources().getDisplayMetrics()));
         text.setColor(muted);
         text.setTextAlign(Paint.Align.CENTER);
         setFocusable(true);
@@ -104,7 +104,7 @@ public final class ValueBar extends View {
         return 1;
     }
 
-    private float pad() { return 14 * dp; }
+    private float pad() { return 10 * dp; }
 
     private float x(int v) {
         float p = position(v);
@@ -139,12 +139,13 @@ public final class ValueBar extends View {
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         Paint.FontMetrics m = text.getFontMetrics();
-        int h = Math.round(44 * dp + (m.descent - m.ascent) + 4 * dp);
+        // At least a finger's height
+        int h = Math.round(Math.max(48 * dp, 30 * dp + (m.descent - m.ascent) + 2 * dp));
         setMeasuredDimension(MeasureSpec.getSize(widthSpec), resolveSize(h, heightSpec));
     }
 
     @Override protected void onDraw(Canvas c) {
-        float cy = 22 * dp, half = 4 * dp, left = pad(), right = getWidth() - pad();
+        float cy = 14 * dp, half = 3 * dp, left = pad(), right = getWidth() - pad();
         int shown = dragged >= 0 ? dragged : value;
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         float start = rtl ? right : left;
@@ -173,11 +174,11 @@ public final class ValueBar extends View {
         }
         paint.setColor(muted);
         for (int s : stops) {
-            rect.set(x(s) - dp, cy + 9 * dp, x(s) + dp, cy + 15 * dp);
+            rect.set(x(s) - dp, cy + 7 * dp, x(s) + dp, cy + 11 * dp);
             c.drawRoundRect(rect, dp, dp, paint);
         }
         if (floor >= 0 && now >= 0 && floor < shown) {
-            rect.set(x(floor) - dp, cy - 10 * dp, x(floor) + dp, cy + 10 * dp);
+            rect.set(x(floor) - dp, cy - 8 * dp, x(floor) + dp, cy + 8 * dp);
             c.drawRect(rect, paint);
         }
 
@@ -186,19 +187,19 @@ public final class ValueBar extends View {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(2 * dp);
             paint.setColor(primary);
-            c.drawCircle(tx, cy, 17 * dp, paint);
+            c.drawCircle(tx, cy, 13 * dp, paint);
         }
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(inside);
-        c.drawCircle(tx, cy, 12 * dp, paint);
+        c.drawCircle(tx, cy, 9 * dp, paint);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(4 * dp);
+        paint.setStrokeWidth(3 * dp);
         paint.setColor(ring);
-        c.drawCircle(tx, cy, 10 * dp, paint);
+        c.drawCircle(tx, cy, 7.5f * dp, paint);
         paint.setStyle(Paint.Style.FILL);
 
         // The labels that fit, from the ends in, so the first and last always show
-        float baseline = 44 * dp - text.getFontMetrics().ascent, room = 6 * dp;
+        float baseline = 28 * dp - text.getFontMetrics().ascent, room = 6 * dp;
         int n = stops.length;
         java.util.Arrays.fill(drawn, false);
         for (int i = 0; i < n; i++) {

@@ -2210,23 +2210,18 @@ public class MainActivity extends AppCompatActivity {
             row.getChildAt(0).setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        // The size's % and px go on their own line under it
-        View percent = findViewById(R.id.btn_unit_percent), px = findViewById(R.id.btn_unit_px);
-        ViewGroup sizeHeader = (ViewGroup) percent.getParent(), sizeCard = (ViewGroup) sizeHeader.getParent();
-        sizeHeader.removeView(percent);
-        sizeHeader.removeView(px);
-        LinearLayout units = new LinearLayout(this);
-        LinearLayout.LayoutParams unitParams = new LinearLayout.LayoutParams(0, Math.round(48 * dp), 1);
-        units.addView(percent, unitParams);
-        LinearLayout.LayoutParams pxParams = new LinearLayout.LayoutParams(0, Math.round(48 * dp), 1);
-        pxParams.setMarginStart(Math.round(6 * dp));
-        units.addView(px, pxParams);
-        LinearLayout.LayoutParams unitsParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        unitsParams.topMargin = Math.round(8 * dp);
-        sizeCard.addView(units, sizeCard.indexOfChild(sizeHeader) + 1, unitsParams);
+        // The bars' names get their own line, above the value and its lock
+        for (int id : new int[]{R.id.tv_size_label, R.id.tv_fps_label, R.id.tv_quality_label}) {
+            View name = findViewById(id);
+            ViewGroup header = (ViewGroup) name.getParent(), body = (ViewGroup) header.getParent();
+            header.removeView(name);
+            header.addView(new View(this), 0, new LinearLayout.LayoutParams(0, 0, 1));
+            body.addView(name, body.indexOfChild(header), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         // Already big: the values on the bars only grow a little
         for (int id : new int[]{R.id.value_quality, R.id.value_size, R.id.value_fps})
-            ((TextView) findViewById(id)).setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
+            ((TextView) findViewById(id)).setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
         LinearLayout cert = findViewById(R.id.row_cert);
         cert.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < cert.getChildCount(); i++)
