@@ -93,6 +93,8 @@ final class Compositor {
 
     private volatile int mode = OVER, corner = BOTTOM_RIGHT, size = MEDIUM, fps;
     private volatile int cameraRotation, cameraW = 1280, cameraH = 720;
+    /** The stream surface stopped taking pictures, already reported. */
+    private boolean lostOutput;
 
     Compositor(Surface output, int w, int h, int fps) throws Exception {
         this.fps = fps;
@@ -268,6 +270,7 @@ final class Compositor {
         outW = w;
         outH = h;
         haveScreen = false;
+        lostOutput = false;
     }
 
     private void detach() {
@@ -290,7 +293,13 @@ final class Compositor {
         drawPending = false;
         if (out == EGL14.EGL_NO_SURFACE) return;
         try {
-            EGL14.eglMakeCurrent(display, out, out, context);
+            if (!EGL14.eglMakeCurrent(display, out, out, context)) {
+                // Said once per stream surface: it fails the same way every frame
+                if (!lostOutput) ErrorReporter.get().warn(ErrorReporter.Source.CAMERA,
+                    "Can't draw into the stream, EGL error 0x" + Integer.toHexString(EGL14.eglGetError()));
+                lostOutput = true;
+                return;
+            }
             // Always taken, even when not shown, so the screen never waits for a free buffer
             if (screenNew) {
                 screenNew = false;

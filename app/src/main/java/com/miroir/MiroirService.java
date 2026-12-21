@@ -815,6 +815,10 @@ public class MiroirService extends Service {
             stopCapture(); stopSelf(); return;
         }
 
+        // The camera first, so the display is made drawing into the compositor. Made on the stream
+        // and moved after, it lets go of the stream in the system's own time, and cut the
+        // compositor off from it: a black stream
+        if (cameraMode != 0) startCamera();
         try {
             buildVirtualDisplay();
         } catch (Exception e) {
@@ -822,7 +826,6 @@ public class MiroirService extends Service {
                 "Failed to create VirtualDisplay: " + e.getMessage(), e);
             stopCapture(); stopSelf(); return;
         }
-        if (cameraMode != 0) startCamera();
 
         try {
             if (serverSocket == null || serverSocket.isClosed()) startHttpServer(port);
