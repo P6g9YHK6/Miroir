@@ -122,6 +122,7 @@ final class FanOut {
                 if (chunk == CLOSE) break;
                 os.write(chunk.data);
                 os.flush();
+                MiroirService.bytesSent.addAndGet(chunk.data.length);
                 c.sent++;
             }
         } catch (IOException ignored) {

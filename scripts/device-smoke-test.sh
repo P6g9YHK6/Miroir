@@ -300,6 +300,9 @@ keep "$TMP/events.txt" events.txt
 grep -q '"type":"session"' "$TMP/events.txt" || fail "no session event on /events"
 grep -q '"type":"ping"' "$TMP/events.txt" || fail "no heartbeat on /events"
 pass "SSE sends session and heartbeat"
+grep -q '"type":"ping".*"kbps":[0-9]' "$TMP/events.txt" || fail "the heartbeat has no data rate for the diagnostics"
+grep -q '"phone":' "$TMP/events.txt" && fail "the phone's battery and Wi-Fi went out without being shared"
+pass "the heartbeat carries the diagnostics, and keeps the phone's own state to itself"
 
 code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/audio") || true
 case "$code" in 200|000|501|503) pass "audio endpoint answers ($code)";; *) fail "audio returned $code";; esac

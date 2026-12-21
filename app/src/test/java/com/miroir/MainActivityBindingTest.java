@@ -103,7 +103,7 @@ public class MainActivityBindingTest {
         try {
             MainActivity activity = controller.get();
             for (int id : new int[]{R.id.btn_fps_60, R.id.switch_audio, R.id.switch_https, R.id.btn_cert_import,
-                    R.id.switch_keep_awake, R.id.switch_mdns, R.id.spinner_sample_rate, R.id.spinner_channels,
+                    R.id.switch_keep_awake, R.id.switch_mdns, R.id.switch_share_diagnostics, R.id.spinner_sample_rate, R.id.spinner_channels,
                     R.id.spinner_encoding, R.id.edit_port, R.id.switch_auto_restart, R.id.radio_auth_pin,
                     R.id.switch_control, R.id.btn_size_480, R.id.edit_width, R.id.edit_fps, R.id.spinner_video_codec, R.id.spinner_audio_codec, R.id.btn_pin_regen,
                     R.id.btn_basic_regen, R.id.edit_basic_user, R.id.edit_basic_pass, R.id.btn_preset_gaming}) {
@@ -124,6 +124,20 @@ public class MainActivityBindingTest {
             assertNull("two quick changes count as one", app.getNextStartedService());
         } finally {
             active.set(null, false);
+            controller.pause().stop().destroy();
+        }
+    }
+
+    /** The phone's battery, heat and Wi-Fi stay on the phone until asked, and the choice is kept. */
+    @Test
+    public void diagnosticsSharingIsOffUntilAsked() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        try {
+            android.widget.CompoundButton share = controller.get().findViewById(R.id.switch_share_diagnostics);
+            assertFalse(share.isChecked());
+            share.setChecked(true);
+            assertTrue(new Settings(controller.get()).getBoolean(Settings.KEY_SHARE_DIAGNOSTICS, false));
+        } finally {
             controller.pause().stop().destroy();
         }
     }

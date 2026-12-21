@@ -128,7 +128,7 @@ public class MainActivity extends AppCompatActivity {
     /** Auto quality's locks: quality, size and frame rate. */
     private ImageButton  lockQuality, lockSize, lockFps;
     private int          autoLocks;
-    private SwitchCompat switchMdns;
+    private SwitchCompat switchMdns, switchShareDiagnostics;
     private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding;
     private RadioGroup groupAuth, groupControl;
@@ -169,6 +169,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean keepAwake          = true;
     private boolean autoQuality;
     private boolean mdnsEnabled        = true;
+    private boolean shareDiagnostics   = false;
     private String  videoCodec         = MiroirService.CODEC_MJPEG;
     private String  audioCodec         = MiroirService.CODEC_PCM;
     private int     selectedSampleRate = 44100;
@@ -599,6 +600,7 @@ public class MainActivity extends AppCompatActivity {
         lockSize           = findViewById(R.id.btn_lock_size);
         lockFps            = findViewById(R.id.btn_lock_fps);
         switchMdns         = findViewById(R.id.switch_mdns);
+        switchShareDiagnostics = findViewById(R.id.switch_share_diagnostics);
         btnPresetPres      = findViewById(R.id.btn_preset_presentation);
         btnPresetGaming    = findViewById(R.id.btn_preset_gaming);
         btnPresetDashboard = findViewById(R.id.btn_preset_dashboard);
@@ -1008,6 +1010,14 @@ public class MainActivity extends AppCompatActivity {
         switchMdns.setOnCheckedChangeListener((btn, checked) -> {
             mdnsEnabled = checked;
             settings.putBoolean(Settings.KEY_MDNS, checked);
+            applyToStream();
+        });
+        // Off unless asked: the phone's battery, heat and Wi-Fi aren't needed to watch
+        shareDiagnostics = settings.getBoolean(Settings.KEY_SHARE_DIAGNOSTICS, false);
+        switchShareDiagnostics.setChecked(shareDiagnostics);
+        switchShareDiagnostics.setOnCheckedChangeListener((btn, checked) -> {
+            shareDiagnostics = checked;
+            settings.putBoolean(Settings.KEY_SHARE_DIAGNOSTICS, checked);
             applyToStream();
         });
     }
@@ -2038,6 +2048,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, httpsEnabled && UserCertificate.isInstalled(this));
         svc.putExtra(MiroirService.EXTRA_KEEP_AWAKE, keepAwake);
         svc.putExtra(MiroirService.EXTRA_MDNS, mdnsEnabled);
+        svc.putExtra(MiroirService.EXTRA_SHARE_DIAGNOSTICS, shareDiagnostics);
         svc.putExtra(MiroirService.EXTRA_VIDEO_CODEC, videoCodec);
         svc.putExtra(MiroirService.EXTRA_AUDIO_CODEC, audioCodec);
         svc.putExtra(MiroirService.EXTRA_AUDIO_SR, selectedSampleRate);

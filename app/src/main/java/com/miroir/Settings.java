@@ -11,6 +11,7 @@ public class Settings {
     public static final String KEY_QUALITY             = "quality";
     public static final String KEY_AUTO_QUALITY        = "auto_quality";
     public static final String KEY_AUTO_LOCKS          = "auto_locks";
+    public static final String KEY_SHARE_DIAGNOSTICS   = "share_diagnostics";
     public static final String KEY_FPS                 = "fps";
     public static final String KEY_AUDIO_ENABLED        = "audio_enabled";
     public static final String KEY_AUDIO_SAMPLE_RATE    = "audio_sample_rate";

@@ -50,6 +50,45 @@ public class MiroirServiceStreamingTest {
         assertArrayEquals(new int[]{960, 720}, MiroirService.computeCapSize(1600, 1200, 1280, 720));
     }
 
+    /** The heartbeat carries what the page's Diagnostics draw, and the phone's own state only when shared. */
+    @Test
+    public void heartbeatSharesThePhoneOnlyWhenAllowed() throws Exception {
+        service = org.robolectric.Robolectric.buildService(MiroirService.class).create().get();
+        Field share = MiroirService.class.getDeclaredField("shareDiagnostics");
+        share.setAccessible(true);
+        Method ping = MiroirService.class.getDeclaredMethod("pingJson", float.class, long.class, long.class, Socket.class);
+        ping.setAccessible(true);
+        try {
+            share.set(null, false);
+            org.json.JSONObject plain = new org.json.JSONObject((String) ping.invoke(service, 24f, 4200L, 17000L, null));
+            assertEquals("ping", plain.getString("type"));
+            assertEquals(4200, plain.getInt("kbps"));
+            assertEquals(17000, plain.getInt("frameBytes"));
+            assertTrue(plain.has("target") && plain.has("quality") && plain.has("percent") && plain.has("locks"));
+            assertFalse("the phone's state went out without being shared", plain.has("phone"));
+
+            share.set(null, true);
+            org.json.JSONObject shared = new org.json.JSONObject((String) ping.invoke(service, 24f, 0L, 0L, null));
+            assertTrue(shared.has("phone"));
+        } finally {
+            share.set(null, false);
+        }
+    }
+
+    @Test
+    public void phoneHealthReadsTheBattery() throws Exception {
+        android.content.Intent battery = new android.content.Intent(android.content.Intent.ACTION_BATTERY_CHANGED)
+            .putExtra(android.os.BatteryManager.EXTRA_LEVEL, 40).putExtra(android.os.BatteryManager.EXTRA_SCALE, 50)
+            .putExtra(android.os.BatteryManager.EXTRA_STATUS, android.os.BatteryManager.BATTERY_STATUS_CHARGING)
+            .putExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 335);
+        android.content.Context ctx = org.robolectric.RuntimeEnvironment.getApplication();
+        ctx.sendStickyBroadcast(battery);
+        org.json.JSONObject health = new org.json.JSONObject(PhoneHealth.json(ctx, null));
+        assertEquals(80, health.getInt("battery"));
+        assertTrue(health.getBoolean("charging"));
+        assertEquals(33.5, health.getDouble("temp"), 0.01);
+    }
+
     @Test
     public void pixelsHoldTheSizeAndH264TheFrameRate() {
         assertEquals(0, MiroirService.forcedLocks(false, false));

@@ -58,6 +58,7 @@ Requires Android 6.0+. Choose who can watch under **Who can watch**: anyone on t
 - **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers. It stays upright as the phone turns, or keeps a fixed turn on a stand or a mount
 - **An IP camera from an old phone**: watch a room like CCTV, or a 3D printer from OctoPrint, Mainsail or Fluidd, all from the `/stream` address
 - **Adjusts to the viewers**: optional auto quality lowers the quality, size or frame rate when a viewer or the phone can't keep up, and brings them back when they can. Lock any of them to keep it as set
+- **Diagnostics in the page** (press D): the last minute of frame rate, latency, data sent and auto quality, with the stream's and the browser's details. The phone's battery, heat and Wi-Fi show only if you turn on **Send optional diagnostic data to viewers**
 - **Works with your tools**: VLC, Home Assistant and anything else that reads MJPEG
 
 Why a browser? Miracast needs Wi-Fi Direct, which many networks block, and Chromecast needs a Google account and a network that doesn't isolate clients. Miroir is a small web server on the phone: if a device can open a web page, it can watch.

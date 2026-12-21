@@ -232,6 +232,19 @@ try {
   check('D opens the diagnostics', await js('$("drawer").classList.contains("open")'));
   same('and the keyboard goes there', await js('document.activeElement.id'), 'close-log');
   await js('addEvent({level:"ERROR",source:"Test",msg:"An error"}),0');
+  const beat = {type: 'ping', fps: 24, viewers: 1, target: 30, kbps: 4200, frameBytes: 17000, auto: true, quality: 70,
+    setQuality: 80, percent: 75, setPercent: 100, setFps: 30, busy: 40, locks: 4};
+  push(beat); push(beat);
+  await until('$("g-data-v").textContent.includes("4.2")');
+  check('the graphs fill in from the heartbeat', await js('G.fps.length>=2&&G.mbps[G.mbps.length-1]===4.2'));
+  check('the stream table says what auto keeps', await js('$("kv-stream").textContent.includes("locked")'));
+  check('without the phone sharing, its table says why it is empty',
+    await js('$("kv-phone").hidden&&!$("phone-private").hidden'));
+  push({...beat, phone: {battery: 81, charging: true, temp: 33.5, thermal: 1, rssi: -54, link: 866, address: '192.168.1.20', port: 8080}});
+  await until('!$("kv-phone").hidden');
+  check('and when it shares, the battery and Wi-Fi show',
+    await js('$("kv-phone").textContent.includes("81%")&&$("kv-phone").textContent.includes("-54 dBm")'));
+  check('the bottom bar has no little graphs any more', await js('!document.querySelector("#dock canvas")'));
   await accessible('in the diagnostics');
   await letter('d');
   check('and closes them', !await js('$("drawer").classList.contains("open")'));

@@ -80,7 +80,8 @@ public class MiroirService extends Service {
     private static final int    NOTIFICATION_ID = 1;
     // Resend interval for an unchanged frame: keeps idle viewers connected and detects dead ones
     private static final long   FRAME_KEEPALIVE_MS = 2000;
-    private static final long   SSE_PING_MS        = 5000;
+    /** Also how often the viewer page's Diagnostics graphs get a new point. */
+    private static final long   SSE_PING_MS        = 2000;
 
     public static final String ACTION_START      = "ACTION_START";
     public static final String ACTION_STOP       = "ACTION_STOP";
@@ -130,6 +131,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_AUTO_QUALITY = "EXTRA_AUTO_QUALITY";
     /** What auto quality leaves as set: {@link AutoQuality#QUALITY}, {@link AutoQuality#SIZE}, {@link AutoQuality#FPS} bits. */
     public static final String EXTRA_AUTO_LOCKS   = "EXTRA_AUTO_LOCKS";
+    /** Lets viewers see the phone's battery, heat and Wi-Fi in the page's Diagnostics. */
+    public static final String EXTRA_SHARE_DIAGNOSTICS = "EXTRA_SHARE_DIAGNOSTICS";
     /** 0: no camera, {@link Compositor#INSTEAD} or {@link Compositor#OVER} the screen. */
     public static final String EXTRA_CAMERA        = "EXTRA_CAMERA";
     /** The lens, as {@link CameraFeed.Lens#key} gives it. */
@@ -167,6 +170,12 @@ public class MiroirService extends Service {
     private static final AtomicInteger  livePercent     = new AtomicInteger(100);
     private static final AtomicInteger  liveFps         = new AtomicInteger(24);
     private static volatile int         autoLocks;
+    private static volatile boolean     shareDiagnostics;
+    /** Everything sent to viewers, and the encoded frames' bytes, for the page's Diagnostics. */
+    static final AtomicLong             bytesSent       = new AtomicLong();
+    private static final AtomicLong     frameBytes      = new AtomicLong();
+    /** The share of the time the phone spent encoding at the last look, MJPEG only. */
+    private volatile float              lastLoad;
     private static volatile int         cameraMode, cameraCorner = Compositor.BOTTOM_RIGHT, cameraSize = Compositor.MEDIUM, cameraTurn = -1;
     private static volatile String      cameraLens = "";
     private static volatile boolean     cameraFront;
@@ -498,6 +507,7 @@ public class MiroirService extends Service {
         jpegQuality.set(i.getIntExtra(EXTRA_QUALITY, 70));
         autoQuality.set(i.getBooleanExtra(EXTRA_AUTO_QUALITY, false));
         autoLocks = i.getIntExtra(EXTRA_AUTO_LOCKS, 0);
+        shareDiagnostics = i.getBooleanExtra(EXTRA_SHARE_DIAGNOSTICS, false);
         cameraMode   = i.getIntExtra(EXTRA_CAMERA, 0);
         cameraLens   = String.valueOf(i.getStringExtra(EXTRA_CAMERA_LENS));
         cameraFront  = i.getBooleanExtra(EXTRA_CAMERA_FRONT, false);
@@ -655,6 +665,14 @@ public class MiroirService extends Service {
         ViewerStream(Socket socket, int size) throws IOException {
             super(socket.getOutputStream(), size);
             this.socket = socket;
+        }
+        @Override public synchronized void write(byte[] b, int off, int len) throws IOException {
+            super.write(b, off, len);
+            bytesSent.addAndGet(len);
+        }
+        @Override public synchronized void write(int b) throws IOException {
+            super.write(b);
+            bytesSent.incrementAndGet();
         }
         @Override public void close() throws IOException { socket.close(); }
     }
@@ -887,6 +905,7 @@ public class MiroirService extends Service {
         }
         framesSeen = framesEncoded.get();
         encodeNanosSeen = spent;
+        lastLoad = load;
         lookedAt = nowNs;
         if (!autoQuality.get() || paused.get() || viewerCount() == 0) return;
         int changed;
@@ -927,6 +946,7 @@ public class MiroirService extends Service {
                 @Override public void onFragment(byte[] fragment, boolean key) {
                     if (paused.get()) return;
                     framesEncoded.incrementAndGet();
+                    frameBytes.addAndGet(fragment.length);
                     videoFanOut.publish(fragment, key);
                 }
                 @Override public void onRaw(byte[] record, boolean key) {
@@ -1456,6 +1476,7 @@ public class MiroirService extends Service {
 
     private void publishFrame(byte[] jpeg) {
         framesEncoded.incrementAndGet();
+        frameBytes.addAndGet(jpeg.length);
         synchronized (frameLock) {
             latestFrame.set(jpeg);
             frameLock.notifyAll();
@@ -2565,14 +2586,18 @@ public class MiroirService extends Service {
             // Heartbeat carrying the real fps: lets the viewer detect a dead connection, and
             // browsers don't report individual MJPEG frames
             int lastCount = framesEncoded.get();
+            long lastBytes = bytesSent.get(), lastFrameBytes = frameBytes.get();
             while (!socket.isClosed()) {
                 Thread.sleep(SSE_PING_MS);
                 int count = framesEncoded.get();
+                long sent = bytesSent.get(), framed = frameBytes.get();
                 float fps = (count - lastCount) * 1000f / SSE_PING_MS;
-                lastCount = count;
-                byte[] ping = String.format(Locale.ROOT, "data:{\"type\":\"ping\",\"fps\":%.1f,\"viewers\":%d}\n\n",
-                        fps, viewerCount())
+                byte[] ping = ("data:" + pingJson(fps, (sent - lastBytes) * 8 / SSE_PING_MS,
+                        count > lastCount ? (framed - lastFrameBytes) / (count - lastCount) : 0, socket) + "\n\n")
                     .getBytes(StandardCharsets.UTF_8);
+                lastCount = count;
+                lastBytes = sent;
+                lastFrameBytes = framed;
                 synchronized (os) { os.write(ping); os.flush(); }
             }
         } catch (InterruptedException e) {
@@ -2585,6 +2610,22 @@ public class MiroirService extends Service {
             if (os != null) sseClients.remove(os);
             try { socket.close(); } catch (IOException ignored) {}
         }
+    }
+
+    /**
+     * The heartbeat, with what the page's Diagnostics draw: frames, data, what auto quality uses.
+     * The phone's own state (battery, heat, Wi-Fi) only when it's shared in the settings.
+     */
+    private String pingJson(float fps, long kbps, long bytesPerFrame, Socket socket) {
+        StringBuilder b = new StringBuilder(String.format(Locale.ROOT,
+            "{\"type\":\"ping\",\"fps\":%.1f,\"viewers\":%d,\"target\":%d,\"kbps\":%d,\"frameBytes\":%d,"
+                + "\"auto\":%b,\"quality\":%d,\"setQuality\":%d,\"percent\":%d,\"setPercent\":%d,\"setFps\":%d,"
+                + "\"busy\":%d,\"locks\":%d",
+            fps, viewerCount(), fps(), kbps, bytesPerFrame, autoQuality.get(), quality(), jpegQuality.get(),
+            sizePx ? -1 : percentNow(), sizePx ? -1 : sizePercent, targetFps.get(), Math.round(lastLoad * 100),
+            autoLocks | forcedLocks(sizePx, sessionH264)));
+        if (shareDiagnostics) b.append(",\"phone\":").append(PhoneHealth.json(this, socket));
+        return b.append('}').toString();
     }
 
     private void drainUntilClosed(Socket socket) {
