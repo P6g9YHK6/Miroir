@@ -71,14 +71,22 @@ try {
   };
   // The frame rate and delay are never the same twice, and the stream's picture moves
   const live = ['graphics/hero.png', 'graphics/social-preview.png', `${IMAGES}/featureGraphic.png`, shotPath('viewer'), shotPath('viewer-control')];
-  const changed = [];
+  // The emulator's camera scene moves on its own (a poster with a red square): only a bigger change
+  // counts, and it's taken along whenever another picture really changed, so it never falls behind
+  const camera = shotPath('viewer-camera');
+  const changed = [], kept = [];
   for (const path of [...live, ...STORE.filter(n => n !== 'viewer' && n !== 'viewer-control').map(shotPath)]) {
     const d = await difference(path);
     console.log(`     ${(d * 100).toFixed(3)}% of ${path} changed`);
-    if (d > (live.includes(path) ? .01 : .00002)) changed.push(path);
-    // Saved again, the same picture still comes out a little different
-    else copyFileSync(root + path, repo + '/' + path);
+    if (d > (path === camera ? .12 : live.includes(path) ? .01 : .00002)) changed.push(path);
+    else kept.push(path);
   }
+  if (changed.some(path => !live.includes(path) && path !== camera) && !changed.includes(camera)) {
+    changed.push(camera);
+    kept.splice(kept.indexOf(camera), 1);
+  }
+  // Saved again, the same picture still comes out a little different
+  for (const path of kept) copyFileSync(root + path, repo + '/' + path);
   console.log(changed.length ? 'The repository needs new pictures: ' + changed.join(', ') : 'The repository has these pictures already');
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed.length > 0}\n`);
 } finally { await browser.close(); }
