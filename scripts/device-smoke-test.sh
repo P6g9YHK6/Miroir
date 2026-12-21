@@ -481,6 +481,17 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     check_frame frame-camera-over portrait
     shot 4d-camera-over
     pass "camera on top of the screen, from adb"
+    # Turning the phone rebuilds the stream under the camera, which must let go of it at once
+    mark_log
+    rotate 1
+    wait_shape landscape || fail "the stream didn't turn with the camera on"
+    check_frame frame-camera-landscape landscape
+    rotate 0
+    wait_shape portrait || fail "the stream didn't turn back with the camera on"
+    if adb logcat -d -s ErrorReporter | tail -n +$((LOG_MARK + 1)) | grep -q 'Compositor busy'; then
+        fail "the camera held up turning the phone"
+    fi
+    pass "and it turns with the phone"
     mark_log
     action CAMERA_INSTEAD --es lens back
     wait_log 'Camera instead of the screen' || fail "CAMERA_INSTEAD didn't take the screen's place"
