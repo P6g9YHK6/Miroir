@@ -241,6 +241,19 @@ time.sleep(.5)
 EOF
 }
 
+# Swipes up then down at the middle of the screen, whatever its size: something for the stream to send
+scroll_around() {
+    local w h
+    read -r w h <<<"$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*' | tr x ' ')"
+    adb shell "input swipe $((w / 2)) $((h * 4 / 5)) $((w / 2)) $((h / 5)) 200; input swipe $((w / 2)) $((h / 5)) $((w / 2)) $((h * 4 / 5)) 200"
+}
+# Scrolls a list to its end
+scroll_down() {
+    local w h
+    read -r w h <<<"$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*' | tr x ' ')"
+    adb shell "input swipe $((w / 2)) $((h * 4 / 5)) $((w / 2)) $((h / 8)) 150"
+}
+
 # 0 = portrait, 1 = landscape. The settings work on Android 9, wm on 10 and later.
 rotate() {
     adb shell settings put system accelerometer_rotation 0
@@ -470,20 +483,23 @@ sleep 1
 [ "$(pause_state)" = false ] || fail "TOGGLE_PAUSE didn't resume"
 pass "pause and resume from adb"
 
-# Auto quality: a viewer that can't keep up brings the quality down
+# Auto quality: a viewer that can't keep up brings the quality down. The settings list is long enough
+# to scroll on any screen, which gives the stream new pictures to send
 mark_log
 action AUTO_QUALITY
+tap_id btn_settings
 # The app sends its own settings as well: let those land first
 sleep 3
 change --ez EXTRA_AUTO_QUALITY true --ei EXTRA_QUALITY 90 --ei EXTRA_FPS 60 --ei EXTRA_MAX_WIDTH 1920 --ei EXTRA_MAX_HEIGHT 1080
 sleep 2
 curl -s -N --limit-rate 30k -m 30 "$BASE/stream" -o /dev/null &
 SLOW=$!
-( for _ in $(seq 1 25); do adb shell 'input swipe 500 1400 500 500 200; input swipe 500 500 500 1400 200'; done ) >/dev/null 2>&1 &
+( for _ in $(seq 1 25); do scroll_around; done ) >/dev/null 2>&1 &
 MOVING=$!
 wait_log 'Auto quality [0-9]*% (slowest viewer' 30 || fail "a slow viewer didn't bring the quality down"
 kill $SLOW $MOVING 2>/dev/null || true
 wait $SLOW $MOVING 2>/dev/null || true
+adb shell input keyevent KEYCODE_BACK
 pass "auto quality follows a slow viewer ($(adb logcat -d -s ErrorReporter | grep -o 'Auto quality [0-9]*%' | tail -1))"
 action AUTO_QUALITY --ez on false
 change
@@ -534,8 +550,8 @@ adb shell am start -W -n "$PKG/$ACT" >/dev/null
 tap_id btn_settings
 sleep 1
 for _ in 1 2 3; do
-    adb shell input swipe 500 1500 500 300 150
-    adb shell input swipe 500 1500 500 300 150
+    scroll_down
+    scroll_down
     read -r vx vy <<<"$(spot_of "$PKG:id/tv_version")"
     [ -n "$vy" ] || fail "the version isn't on screen"
     size=$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')
@@ -579,7 +595,7 @@ PY
 STUCK=$!
 # Something to send
 for _ in $(seq 1 20); do
-    adb shell 'input swipe 500 1400 500 500 200; input swipe 500 500 500 1400 200'
+    scroll_around
 done
 press_in_notification Stop
 gone=
