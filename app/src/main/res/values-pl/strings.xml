@@ -80,10 +80,6 @@
     </string-array>
 
     <string name="video_codec_label">Format wideo</string>
-    <string-array name="video_codec_labels">
-        <item>MJPEG (działa wszędzie)</item>
-        <item>H.264 (mniej danych)</item>
-    </string-array>
     <string name="video_codec_hint_mjpeg">Działa w każdej przeglądarce i w programach czytających adres /stream</string>
     <string name="video_codec_hint_h264">Znacznie lżejszy dla Wi-Fi. Wymaga nowej przeglądarki; /stream jest w tym trybie wyłączony</string>
     <string name="bitrate_label">Przepływność</string>
@@ -355,15 +351,6 @@
     <string name="pin_then">a potem ten PIN</string>
     <string name="login_then">a potem zaloguj się jako</string>
     <string name="other_addresses">Nie otwiera się? Inne adresy</string>
-    <string name="size_light">Lekki</string>
-    <string name="size_balanced">Średni</string>
-    <string name="size_sharp">Ostry</string>
-    <string name="smooth_slides">Slajdy</string>
-    <string name="smooth_video">Wideo</string>
-    <string name="smooth_games">Gry</string>
-    <string name="quality_less">Mniej danych</string>
-    <string name="quality_more">Najlepszy obraz</string>
-    <string name="advanced">Zaawansowane</string>
     <string name="picture_changes_live">Zmiany działają od razu, także w trakcie transmisji.</string>
     <string name="control_switch">Pozwól widzom sterować tym telefonem</string>
     <string name="control_ready">Dotyk, pisanie i przyciski są gotowe</string>
@@ -419,7 +406,6 @@
     <string name="auto_quality_hint">Obniża jakość, rozmiar lub liczbę klatek, gdy widz albo ten telefon nie nadąża, i potem je podnosi. Nigdy ponad ustawienia. Zablokuj dowolną wartość, by została bez zmian.</string>
     <string name="highest_quality_label">Najwyższa jakość</string>
     <string name="highest_bitrate_label">Najwyższy bitrate</string>
-    <string name="auto_quality_now">Teraz: %1$s</string>
     <string name="shortcut_show_qr">Kod QR</string>
     <string name="shortcut_show_qr_long">Pokaż kod QR do otwarcia transmisji</string>
     <string name="shortcut_pause">Pauza</string>
@@ -443,9 +429,6 @@
     <string name="lock_fps_free">Liczba klatek: auto może ją obniżyć</string>
     <string name="lock_fps_forced">Liczba klatek: zostaje bez zmian, bo H.264 nie może jej zmienić w trakcie transmisji</string>
     <string name="auto_all_locked">Wszystko zablokowane: auto nie ma czego zmieniać.</string>
-    <string name="auto_now_size">%1$s ekranu</string>
-    <string name="auto_now_quality">jakość %1$s</string>
-    <string name="auto_now_full">wszystko jak ustawiono</string>
     <string name="viewer_last_minute">Ostatnia minuta</string>
     <string name="viewer_graph_fps">Liczba klatek</string>
     <string name="viewer_graph_latency">Opóźnienie</string>
@@ -488,4 +471,9 @@
     <string name="viewer_phone_private">Telefon nie udostępnia baterii, nagrzania ani Wi-Fi. Włącz w Miroir „Wysyłaj widzom opcjonalne dane diagnostyczne”, by zobaczyć je tutaj.</string>
     <string name="share_diagnostics_label">Wysyłaj widzom opcjonalne dane diagnostyczne</string>
     <string name="share_diagnostics_hint">Bateria, nagrzanie i sygnał Wi-Fi w diagnostyce strony widza. Nic z tego nie jest potrzebne do oglądania.</string>
+    <string name="value_range">Od %1$s do %2$s</string>
+    <string name="value_type">Wpisz wartość</string>
+    <string name="value_now">teraz %1$s</string>
+    <string name="value_locked">zablokowane</string>
+    <string name="value_as_set">jak ustawiono</string>
 </resources>

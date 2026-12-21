@@ -204,9 +204,9 @@ public class AdaptiveLayoutTest {
         gaming.performClick();
         assertTrue(gaming.isSelected());
         assertFalse(saveData.isSelected());
-        a.findViewById(R.id.btn_fps_5).performClick();
+        MainActivityBindingTest.slide(a.findViewById(R.id.bar_fps), 5);
         assertFalse("changed by hand, it's no preset any more", gaming.isSelected());
-        a.findViewById(R.id.btn_fps_60).performClick();
+        MainActivityBindingTest.slide(a.findViewById(R.id.bar_fps), 60);
         assertTrue(gaming.isSelected());
         a.findViewById(R.id.btn_unit_px).performClick();
         assertFalse("a size in pixels is no preset either", gaming.isSelected());

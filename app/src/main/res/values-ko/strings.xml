@@ -80,10 +80,6 @@
     </string-array>
 
     <string name="video_codec_label">영상 형식</string>
-    <string-array name="video_codec_labels">
-        <item>MJPEG(어디서나 재생)</item>
-        <item>H.264(데이터 절약)</item>
-    </string-array>
     <string name="video_codec_hint_mjpeg">모든 브라우저와 /stream 주소를 읽는 도구에서 재생됩니다</string>
     <string name="video_codec_hint_h264">Wi-Fi 부담이 훨씬 적습니다. 최신 브라우저가 필요하며 이 모드에서는 /stream이 꺼집니다</string>
     <string name="bitrate_label">비트레이트</string>
@@ -352,15 +348,6 @@
     <string name="pin_then">그다음 이 PIN</string>
     <string name="login_then">그다음 이 이름으로 로그인</string>
     <string name="other_addresses">열리지 않나요? 다른 주소</string>
-    <string name="size_light">가볍게</string>
-    <string name="size_balanced">균형</string>
-    <string name="size_sharp">선명하게</string>
-    <string name="smooth_slides">슬라이드</string>
-    <string name="smooth_video">동영상</string>
-    <string name="smooth_games">게임</string>
-    <string name="quality_less">데이터 적게</string>
-    <string name="quality_more">가장 좋은 화질</string>
-    <string name="advanced">고급</string>
     <string name="picture_changes_live">변경 사항은 방송 중에도 바로 적용돼요.</string>
     <string name="control_switch">시청자가 이 휴대전화를 조작하도록 허용</string>
     <string name="control_ready">터치, 입력, 버튼을 사용할 수 있어요</string>
@@ -416,7 +403,6 @@
     <string name="auto_quality_hint">시청자나 이 휴대전화가 따라가지 못하면 화질, 크기, 프레임 속도를 낮추고 다시 올립니다. 설정보다 높아지지 않습니다. 원하는 값은 잠가 둘 수 있습니다.</string>
     <string name="highest_quality_label">최고 화질</string>
     <string name="highest_bitrate_label">최대 비트레이트</string>
-    <string name="auto_quality_now">지금: %1$s</string>
     <string name="shortcut_show_qr">QR 코드</string>
     <string name="shortcut_show_qr_long">스트림을 여는 QR 코드 보기</string>
     <string name="shortcut_pause">일시정지</string>
@@ -440,9 +426,6 @@
     <string name="lock_fps_free">프레임 속도: 자동으로 낮출 수 있음</string>
     <string name="lock_fps_forced">프레임 속도: H.264는 방송 중에 바꿀 수 없어 설정대로 유지</string>
     <string name="auto_all_locked">모두 고정됨: 자동으로 바꿀 것이 없습니다.</string>
-    <string name="auto_now_size">화면의 %1$s</string>
-    <string name="auto_now_quality">화질 %1$s</string>
-    <string name="auto_now_full">모두 설정대로</string>
     <string name="viewer_last_minute">최근 1분</string>
     <string name="viewer_graph_fps">프레임 속도</string>
     <string name="viewer_graph_latency">지연</string>
@@ -485,4 +468,9 @@
     <string name="viewer_phone_private">휴대전화가 배터리, 발열, Wi-Fi 정보를 공유하지 않습니다. Miroir에서 ‘선택적 진단 데이터를 시청자에게 보내기’를 켜면 여기에 표시됩니다.</string>
     <string name="share_diagnostics_label">선택적 진단 데이터를 시청자에게 보내기</string>
     <string name="share_diagnostics_hint">시청 페이지의 진단에 배터리, 발열, Wi-Fi 신호를 표시합니다. 시청에는 필요하지 않습니다.</string>
+    <string name="value_range">%1$s~%2$s</string>
+    <string name="value_type">값 입력</string>
+    <string name="value_now">현재 %1$s</string>
+    <string name="value_locked">잠김</string>
+    <string name="value_as_set">설정대로</string>
 </resources>

@@ -80,10 +80,6 @@
     </string-array>
 
     <string name="video_codec_label">映像の形式</string>
-    <string-array name="video_codec_labels">
-        <item>MJPEG（どこでも再生可）</item>
-        <item>H.264（通信量が少ない）</item>
-    </string-array>
     <string name="video_codec_hint_mjpeg">どのブラウザでも、/stream を読み込むツールでも再生できます</string>
     <string name="video_codec_hint_h264">Wi-Fi への負荷がずっと軽くなります。新しめのブラウザが必要で、このモードでは /stream は使えません</string>
     <string name="bitrate_label">ビットレート</string>
@@ -352,15 +348,6 @@
     <string name="pin_then">次にこの PIN</string>
     <string name="login_then">次にこの名前でログイン</string>
     <string name="other_addresses">開かない場合は他のアドレス</string>
-    <string name="size_light">軽め</string>
-    <string name="size_balanced">標準</string>
-    <string name="size_sharp">高精細</string>
-    <string name="smooth_slides">スライド</string>
-    <string name="smooth_video">動画</string>
-    <string name="smooth_games">ゲーム</string>
-    <string name="quality_less">データ少なめ</string>
-    <string name="quality_more">最高画質</string>
-    <string name="advanced">詳細</string>
     <string name="picture_changes_live">変更は配信中でもすぐに反映されます。</string>
     <string name="control_switch">視聴者がこのスマートフォンを操作できるようにする</string>
     <string name="control_ready">タップ、入力、ボタンが使えます</string>
@@ -416,7 +403,6 @@
     <string name="auto_quality_hint">視聴者やこのスマートフォンが追いつかないとき、画質・サイズ・フレームレートを下げ、また戻します。設定を超えることはありません。固定したい値はロックできます。</string>
     <string name="highest_quality_label">最高画質</string>
     <string name="highest_bitrate_label">最大ビットレート</string>
-    <string name="auto_quality_now">現在: %1$s</string>
     <string name="shortcut_show_qr">QRコード</string>
     <string name="shortcut_show_qr_long">ストリームを開くQRコードを表示</string>
     <string name="shortcut_pause">一時停止</string>
@@ -440,9 +426,6 @@
     <string name="lock_fps_free">フレームレート：自動で下げることがあります</string>
     <string name="lock_fps_forced">フレームレート：H.264 は配信中に変えられないため設定のまま</string>
     <string name="auto_all_locked">すべて固定されています：自動で変えるものがありません。</string>
-    <string name="auto_now_size">画面の %1$s</string>
-    <string name="auto_now_quality">画質 %1$s</string>
-    <string name="auto_now_full">すべて設定どおり</string>
     <string name="viewer_last_minute">直近 1 分</string>
     <string name="viewer_graph_fps">フレームレート</string>
     <string name="viewer_graph_latency">遅延</string>
@@ -485,4 +468,9 @@
     <string name="viewer_phone_private">スマートフォンはバッテリー、発熱、Wi-Fi を共有していません。Miroir で「任意の診断データを視聴者に送る」をオンにするとここに表示されます。</string>
     <string name="share_diagnostics_label">任意の診断データを視聴者に送る</string>
     <string name="share_diagnostics_hint">視聴ページの診断にバッテリー、発熱、Wi-Fi 信号を表示します。視聴には必要ありません。</string>
+    <string name="value_range">%1$s〜%2$s</string>
+    <string name="value_type">値を入力</string>
+    <string name="value_now">現在 %1$s</string>
+    <string name="value_locked">固定</string>
+    <string name="value_as_set">設定どおり</string>
 </resources>

@@ -80,10 +80,6 @@
     </string-array>
 
     <string name="video_codec_label">Format vidéo</string>
-    <string-array name="video_codec_labels">
-        <item>MJPEG (fonctionne partout)</item>
-        <item>H.264 (moins de débit)</item>
-    </string-array>
     <string name="video_codec_hint_mjpeg">Lisible dans tous les navigateurs et par les outils qui lisent l\'adresse /stream</string>
     <string name="video_codec_hint_h264">Bien plus léger pour le Wi-Fi. Demande un navigateur récent ; /stream est coupé dans ce mode</string>
     <string name="bitrate_label">Débit</string>
@@ -354,15 +350,6 @@
     <string name="pin_then">puis ce code</string>
     <string name="login_then">puis connectez-vous en tant que</string>
     <string name="other_addresses">Ça ne s’ouvre pas ? Autres adresses</string>
-    <string name="size_light">Léger</string>
-    <string name="size_balanced">Équilibré</string>
-    <string name="size_sharp">Net</string>
-    <string name="smooth_slides">Diapos</string>
-    <string name="smooth_video">Vidéo</string>
-    <string name="smooth_games">Jeux</string>
-    <string name="quality_less">Moins de données</string>
-    <string name="quality_more">Meilleure image</string>
-    <string name="advanced">Avancé</string>
     <string name="picture_changes_live">Les changements s’appliquent tout de suite, même pendant la diffusion.</string>
     <string name="control_switch">Laisser les spectateurs contrôler ce téléphone</string>
     <string name="control_ready">Toucher, saisie et boutons sont prêts</string>
@@ -418,7 +405,6 @@
     <string name="auto_quality_hint">Baisse la qualité, la taille ou les images par seconde quand un spectateur ou ce téléphone ne suit pas, puis les remonte. Jamais au-dessus de vos réglages. Verrouillez-en un pour le garder tel quel.</string>
     <string name="highest_quality_label">Qualité maximale</string>
     <string name="highest_bitrate_label">Débit maximal</string>
-    <string name="auto_quality_now">En ce moment : %1$s</string>
     <string name="shortcut_show_qr">Code QR</string>
     <string name="shortcut_show_qr_long">Afficher le code QR pour ouvrir le flux</string>
     <string name="shortcut_pause">Pause</string>
@@ -442,9 +428,6 @@
     <string name="lock_fps_free">Images par seconde : l\'auto peut les baisser</string>
     <string name="lock_fps_forced">Images par seconde : gardées telles quelles, car H.264 ne peut pas les changer pendant la diffusion</string>
     <string name="auto_all_locked">Tout est verrouillé : l\'auto n\'a rien à changer.</string>
-    <string name="auto_now_size">%1$s de l\'écran</string>
-    <string name="auto_now_quality">qualité %1$s</string>
-    <string name="auto_now_full">tout tel quel</string>
     <string name="viewer_last_minute">Dernière minute</string>
     <string name="viewer_graph_fps">Images par seconde</string>
     <string name="viewer_graph_latency">Latence</string>
@@ -487,4 +470,9 @@
     <string name="viewer_phone_private">Le téléphone garde sa batterie, sa chaleur et son Wi-Fi pour lui. Activez « Envoyer des données de diagnostic facultatives aux spectateurs » dans Miroir pour les voir ici.</string>
     <string name="share_diagnostics_label">Envoyer des données de diagnostic facultatives aux spectateurs</string>
     <string name="share_diagnostics_hint">Batterie, chaleur et signal Wi-Fi dans le diagnostic de la page. Rien de cela n\'est nécessaire pour regarder.</string>
+    <string name="value_range">Entre %1$s et %2$s</string>
+    <string name="value_type">Saisir une valeur</string>
+    <string name="value_now">maintenant %1$s</string>
+    <string name="value_locked">verrouillé</string>
+    <string name="value_as_set">comme réglé</string>
 </resources>

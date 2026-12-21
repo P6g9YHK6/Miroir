@@ -80,10 +80,6 @@
     </string-array>
 
     <string name="video_codec_label">Videoformaat</string>
-    <string-array name="video_codec_labels">
-        <item>MJPEG (werkt overal)</item>
-        <item>H.264 (minder bandbreedte)</item>
-    </string-array>
     <string name="video_codec_hint_mjpeg">Speelt af in elke browser en in programma\'s die het adres /stream lezen</string>
     <string name="video_codec_hint_h264">Veel lichter voor de wifi. Vereist een recente browser; /stream staat uit in deze modus</string>
     <string name="bitrate_label">Bitrate</string>
@@ -353,15 +349,6 @@
     <string name="pin_then">en dan deze pincode</string>
     <string name="login_then">en log in als</string>
     <string name="other_addresses">Opent niet? Andere adressen</string>
-    <string name="size_light">Licht</string>
-    <string name="size_balanced">Gebalanceerd</string>
-    <string name="size_sharp">Scherp</string>
-    <string name="smooth_slides">Dia’s</string>
-    <string name="smooth_video">Video</string>
-    <string name="smooth_games">Games</string>
-    <string name="quality_less">Minder data</string>
-    <string name="quality_more">Mooiste beeld</string>
-    <string name="advanced">Geavanceerd</string>
     <string name="picture_changes_live">Wijzigingen gelden meteen, ook tijdens het uitzenden.</string>
     <string name="control_switch">Kijkers deze telefoon laten bedienen</string>
     <string name="control_ready">Aanraken, typen en knoppen zijn klaar</string>
@@ -417,7 +404,6 @@
     <string name="auto_quality_hint">Verlaagt kwaliteit, formaat of framerate als een kijker of deze telefoon het niet bijhoudt, en verhoogt ze weer. Nooit boven je instellingen. Zet er een vast om hem te houden zoals hij is.</string>
     <string name="highest_quality_label">Hoogste kwaliteit</string>
     <string name="highest_bitrate_label">Hoogste bitrate</string>
-    <string name="auto_quality_now">Nu: %1$s</string>
     <string name="shortcut_show_qr">QR-code</string>
     <string name="shortcut_show_qr_long">QR-code tonen om de stream te openen</string>
     <string name="shortcut_pause">Pauze</string>
@@ -441,9 +427,6 @@
     <string name="lock_fps_free">Framerate: auto mag hem verlagen</string>
     <string name="lock_fps_forced">Framerate: blijft zoals ingesteld, want H.264 kan hem tijdens het uitzenden niet veranderen</string>
     <string name="auto_all_locked">Alles staat vast: auto heeft niets te veranderen.</string>
-    <string name="auto_now_size">%1$s van het scherm</string>
-    <string name="auto_now_quality">kwaliteit %1$s</string>
-    <string name="auto_now_full">alles zoals ingesteld</string>
     <string name="viewer_last_minute">Laatste minuut</string>
     <string name="viewer_graph_fps">Framerate</string>
     <string name="viewer_graph_latency">Vertraging</string>
@@ -486,4 +469,9 @@
     <string name="viewer_phone_private">De telefoon houdt batterij, warmte en wifi voor zich. Zet „Optionele diagnosegegevens naar kijkers sturen” aan in Miroir om ze hier te zien.</string>
     <string name="share_diagnostics_label">Optionele diagnosegegevens naar kijkers sturen</string>
     <string name="share_diagnostics_hint">Batterij, warmte en wifi-signaal in de diagnose van de kijkpagina. Niets daarvan is nodig om te kijken.</string>
+    <string name="value_range">Tussen %1$s en %2$s</string>
+    <string name="value_type">Waarde typen</string>
+    <string name="value_now">nu %1$s</string>
+    <string name="value_locked">vast</string>
+    <string name="value_as_set">zoals ingesteld</string>
 </resources>

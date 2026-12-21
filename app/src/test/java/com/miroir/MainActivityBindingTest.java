@@ -102,10 +102,10 @@ public class MainActivityBindingTest {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
         try {
             MainActivity activity = controller.get();
-            for (int id : new int[]{R.id.btn_fps_60, R.id.switch_audio, R.id.switch_https, R.id.btn_cert_import,
+            for (int id : new int[]{R.id.bar_fps, R.id.switch_audio, R.id.switch_https, R.id.btn_cert_import,
                     R.id.switch_keep_awake, R.id.switch_mdns, R.id.switch_share_diagnostics, R.id.spinner_sample_rate, R.id.spinner_channels,
                     R.id.spinner_encoding, R.id.edit_port, R.id.switch_auto_restart, R.id.radio_auth_pin,
-                    R.id.switch_control, R.id.btn_size_480, R.id.edit_width, R.id.edit_fps, R.id.spinner_video_codec, R.id.spinner_audio_codec, R.id.btn_pin_regen,
+                    R.id.switch_control, R.id.bar_size, R.id.value_size, R.id.value_fps, R.id.btn_codec_h264, R.id.spinner_audio_codec, R.id.btn_pin_regen,
                     R.id.btn_basic_regen, R.id.edit_basic_user, R.id.edit_basic_pass, R.id.btn_preset_gaming}) {
                 assertTrue(activity.getResources().getResourceEntryName(id), activity.findViewById(id).isEnabled());
             }
@@ -113,8 +113,8 @@ public class MainActivityBindingTest {
                 org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication());
             while (app.getNextStartedService() != null) { }
 
-            activity.findViewById(R.id.btn_fps_60).performClick();
-            activity.findViewById(R.id.btn_fps_15).performClick();
+            slide(activity.findViewById(R.id.bar_fps), 60);
+            slide(activity.findViewById(R.id.bar_fps), 15);
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
                 .idleFor(java.time.Duration.ofMillis(500));
             android.content.Intent sent = app.getNextStartedService();
@@ -186,21 +186,17 @@ public class MainActivityBindingTest {
         controller.pause().stop().destroy();
     }
 
-    /** The usual sizes and frame rates are one tap away, and any other can be typed. */
+    /** The usual sizes and frame rates are a drag away, and touching a value opens the number pad for any other. */
     @Test
-    public void sizeAndFrameRateCanBePickedOrTyped() {
+    public void sizeAndFrameRateCanBeSlidOrTyped() {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
         MainActivity a = controller.get();
         Settings saved = new Settings(a);
-        android.widget.EditText w = a.findViewById(R.id.edit_width), h = a.findViewById(R.id.edit_height),
-            fps = a.findViewById(R.id.edit_fps);
 
         assertEquals("a share of the screen by default", 100, saved.getInt(Settings.KEY_SIZE_PERCENT, 100));
-        assertEquals("no pixel fields for a share of the screen", android.view.View.GONE, w.getVisibility());
-        a.findViewById(R.id.btn_size_480).performClick();
+        slide(a.findViewById(R.id.bar_size), 50);
         assertEquals(50, saved.getInt(Settings.KEY_SIZE_PERCENT, 0));
-        assertTrue(a.findViewById(R.id.btn_size_480).isSelected());
-        assertTrue(((android.widget.TextView) a.findViewById(R.id.btn_size_480)).getText().toString().contains("50%"));
+        assertEquals("50%", text(a, R.id.value_size));
         android.widget.TextView hint = a.findViewById(R.id.tv_size_hint);
         android.util.DisplayMetrics m = new android.util.DisplayMetrics();
         a.getWindowManager().getDefaultDisplay().getRealMetrics(m);
@@ -210,30 +206,70 @@ public class MainActivityBindingTest {
 
         a.findViewById(R.id.btn_unit_px).performClick();
         assertEquals(true, saved.getBoolean(Settings.KEY_SIZE_PX, false));
-        assertEquals(android.view.View.VISIBLE, w.getVisibility());
-        assertTrue(((android.widget.TextView) a.findViewById(R.id.btn_size_480)).getText().toString().contains("480p"));
-        a.findViewById(R.id.btn_size_1080).performClick();
-        assertEquals("1920", w.getText().toString());
+        slide(a.findViewById(R.id.bar_size), 1080);
+        assertEquals(1920, saved.getInt(Settings.KEY_MAX_WIDTH, 0));
+        assertEquals("1080p", text(a, R.id.value_size));
         assertEquals("the share is kept for later", 50, saved.getInt(Settings.KEY_SIZE_PERCENT, 0));
         assertEquals(false, saved.getBoolean(Settings.KEY_EXACT_SIZE, true));
 
-        type(w, "1000");
-        type(h, "801");
+        // In pixels, the box asks for a width and a height
+        android.widget.EditText[] fields = typeIn(a, R.id.value_size, "1000", "801");
+        assertEquals(2, fields.length);
         assertEquals(1000, saved.getInt(Settings.KEY_MAX_WIDTH, 0));
         assertEquals("odd sizes can't be encoded", 800, saved.getInt(Settings.KEY_MAX_HEIGHT, 0));
         assertEquals(true, saved.getBoolean(Settings.KEY_EXACT_SIZE, false));
-        for (int id : new int[]{R.id.btn_size_480, R.id.btn_size_720, R.id.btn_size_1080})
-            assertEquals("a typed size is none of the usual ones", false, a.findViewById(id).isSelected());
+        assertEquals("1000 × 800", text(a, R.id.value_size));
 
-        type(w, "20");
-        assertEquals("an impossible size is put back", "1000", w.getText().toString());
+        fields = typeIn(a, R.id.value_size, "20", "800");
+        assertNotNull("an impossible size is refused, and says why", fields[0].getError());
+        assertTrue("and the box stays open", org.robolectric.shadows.ShadowDialog.getLatestDialog().isShowing());
+        assertEquals(1000, saved.getInt(Settings.KEY_MAX_WIDTH, 0));
+        org.robolectric.shadows.ShadowDialog.getLatestDialog().dismiss();
 
-        type(fps, "48");
+        typeIn(a, R.id.value_fps, "48");
         assertEquals(48, saved.getInt(Settings.KEY_FPS, 0));
-        type(fps, "");
-        assertEquals("48", fps.getText().toString());
-        a.findViewById(R.id.btn_fps_30).performClick();
-        assertEquals("30", fps.getText().toString());
+        assertEquals("48 fps", text(a, R.id.value_fps));
+        slide(a.findViewById(R.id.bar_fps), 30);
+        assertEquals("30 fps", text(a, R.id.value_fps));
+
+        typeIn(a, R.id.value_quality, "55");
+        assertEquals(55, saved.getInt(Settings.KEY_QUALITY, 0));
+        assertEquals("55%", text(a, R.id.value_quality));
+        controller.pause().stop().destroy();
+    }
+
+    /** The video format is two buttons side by side, and H.264 shows the quality as a bitrate. */
+    @Test
+    public void videoFormatIsAToggle() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = controller.get();
+        assertTrue(a.findViewById(R.id.btn_codec_mjpeg).isSelected());
+        a.findViewById(R.id.btn_codec_h264).performClick();
+        assertTrue(a.findViewById(R.id.btn_codec_h264).isSelected());
+        assertFalse(a.findViewById(R.id.btn_codec_mjpeg).isSelected());
+        assertEquals(MiroirService.CODEC_H264, new Settings(a).getString(Settings.KEY_VIDEO_CODEC, ""));
+        assertTrue(text(a, R.id.value_quality), text(a, R.id.value_quality).endsWith("Mbps"));
+        controller.pause().stop().destroy();
+    }
+
+    /** The bars read as sliders, with the value and what auto does with it. */
+    @Test
+    public void barsTellScreenReadersTheirValue() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = controller.get();
+        android.view.View bar = a.findViewById(R.id.bar_fps);
+        android.view.accessibility.AccessibilityNodeInfo info = bar.createAccessibilityNodeInfo();
+        assertEquals(android.widget.SeekBar.class.getName(), info.getClassName().toString());
+        assertEquals(24, info.getRangeInfo().getCurrent(), 0.01);
+        assertEquals("24 fps", String.valueOf(info.getStateDescription()));
+        assertTrue(bar.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+        assertEquals("a step goes to the next usual value", "30 fps", text(a, R.id.value_fps));
+
+        a.findViewById(R.id.switch_auto_quality).performClick();
+        assertEquals(a.getString(R.string.value_as_set), text(a, R.id.now_fps));
+        assertTrue(String.valueOf(bar.createAccessibilityNodeInfo().getStateDescription()).contains(a.getString(R.string.value_as_set)));
+        a.findViewById(R.id.btn_lock_fps).performClick();
+        assertEquals(a.getString(R.string.value_locked), text(a, R.id.now_fps));
         controller.pause().stop().destroy();
     }
 
@@ -264,10 +300,30 @@ public class MainActivityBindingTest {
         return https.isChecked();
     }
 
-    private static void type(android.widget.EditText field, String text) {
-        field.requestFocus();
-        field.setText(text);
-        field.clearFocus();
+    private static String text(MainActivity a, int id) { return ((android.widget.TextView) a.findViewById(id)).getText().toString(); }
+
+    /** Moves a bar the way a screen reader does. */
+    static void slide(android.view.View bar, int value) {
+        android.os.Bundle args = new android.os.Bundle();
+        args.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value);
+        assertTrue(bar.performAccessibilityAction(android.R.id.accessibilityActionSetProgress, args));
+    }
+
+    /** Touches a value, types into the box that opens, and presses OK. Returns the box's fields. */
+    private static android.widget.EditText[] typeIn(MainActivity a, int value, String... typed) {
+        a.findViewById(value).performClick();
+        android.app.AlertDialog box = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        java.util.List<android.widget.EditText> fields = new java.util.ArrayList<>();
+        collect(box.getWindow().getDecorView(), fields);
+        for (int i = 0; i < typed.length; i++) fields.get(i).setText(typed[i]);
+        box.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        return fields.toArray(new android.widget.EditText[0]);
+    }
+
+    private static void collect(android.view.View v, java.util.List<android.widget.EditText> out) {
+        if (v instanceof android.widget.EditText) out.add((android.widget.EditText) v);
+        if (v instanceof android.view.ViewGroup)
+            for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) collect(((android.view.ViewGroup) v).getChildAt(i), out);
     }
 }

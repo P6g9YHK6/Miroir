@@ -38,7 +38,6 @@ import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
-import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -90,6 +89,8 @@ public class MainActivity extends AppCompatActivity {
     private static final int[][] RESOLUTIONS = {{854, 480}, {1280, 720}, {1920, 1080}};
     /** The shares of the screen offered, in percent: Light, Balanced, Sharp. */
     private static final int[] PERCENTS = {50, 75, 100};
+    /** Where a drag on each bar stops. Any value in between can be typed. */
+    private static final int[] QUALITY_STOPS = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100}, FPS_STOPS = {5, 10, 15, 24, 30, 60, 90, 120};
     static final int MIN_SIZE = MiroirService.MIN_SIZE, MAX_SIZE = MiroirService.MAX_SIZE, MAX_FPS = 120;
 
     /** Video/audio profiles. Auth and port are left alone on purpose. */
@@ -109,14 +110,14 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private TextView tvStatus, tvUrl, tvUrlLabel, tvUrlHint, tvQuality, tvPin, tvViewers;
-    private EditText editFps, editWidth, editHeight;
+    private TextView tvStatus, tvUrl, tvUrlLabel, tvUrlHint, tvPin, tvViewers;
+    private TextView valueQuality, valueSize, valueFps, nowQuality, nowSize, nowFps;
+    private ValueBar barQuality, barSize, barFps;
     private TextView tvSizeHint;
-    private Button[] btnSizes;
-    private Button   btnUnitPercent, btnUnitPx;
-    private Button   btnToggle, btnPause, btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60;
+    private Button   btnUnitPercent, btnUnitPx, btnCodecMjpeg, btnCodecH264;
+    private Button   btnToggle, btnPause;
     private Button   btnPinRegen, btnBasicRegen, btnShare;
-    private SeekBar      seekBarQuality;
+    private int          selectedQuality = 70;
     private SwitchCompat switchAudio;
     private SwitchCompat switchAutoRestart;
     private SwitchCompat switchHttps;
@@ -133,7 +134,7 @@ public class MainActivity extends AppCompatActivity {
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding;
     private RadioGroup groupAuth, groupControl;
     private View     btnIpDropdown;
-    private Spinner  spinnerVideoCodec, spinnerAudioCodec;
+    private Spinner  spinnerAudioCodec;
     private TextView tvQualityLabel, tvVideoCodecHint;
     private ImageButton  btnTheme;
     private EditText editPort, editBasicUser, editBasicPass;
@@ -412,7 +413,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void applyPreset(Preset preset) {
         setFps(preset.fps);
-        seekBarQuality.setProgress(preset.quality);
+        setQuality(preset.quality);
         switchAudio.setChecked(preset.audio);
         switchKeepAwake.setChecked(preset.keepAwake);
 
@@ -433,14 +434,14 @@ public class MainActivity extends AppCompatActivity {
         spinnerChannels.setSelection(1);
         spinnerEncoding.setSelection(0);
         applyToStream();
-        updateQualityLabel(seekBarQuality.getProgress());
+        refreshPictureViews();
         refreshSummaries();
     }
 
     /** The preset the settings now match, or null when they're someone's own. */
     private Preset currentPreset() {
         for (Preset p : Preset.values()) {
-            if (p.fps == selectedFps && p.quality == seekBarQuality.getProgress() && p.audio == audioEnabled
+            if (p.fps == selectedFps && p.quality == selectedQuality && p.audio == audioEnabled
                 && !sizePx && p.percent == sizePercent) return p;
         }
         return null;
@@ -550,12 +551,18 @@ public class MainActivity extends AppCompatActivity {
         tvUrl             = findViewById(R.id.tv_url);
         tvUrlLabel        = findViewById(R.id.tv_url_label);
         tvUrlHint         = findViewById(R.id.tv_url_hint);
-        tvQuality         = findViewById(R.id.tv_quality);
-        editFps          = findViewById(R.id.edit_fps);
-        editWidth        = findViewById(R.id.edit_width);
-        editHeight       = findViewById(R.id.edit_height);
+        valueQuality     = findViewById(R.id.value_quality);
+        valueSize        = findViewById(R.id.value_size);
+        valueFps         = findViewById(R.id.value_fps);
+        nowQuality       = findViewById(R.id.now_quality);
+        nowSize          = findViewById(R.id.now_size);
+        nowFps           = findViewById(R.id.now_fps);
+        barQuality       = findViewById(R.id.bar_quality);
+        barSize          = findViewById(R.id.bar_size);
+        barFps           = findViewById(R.id.bar_fps);
+        btnCodecMjpeg    = findViewById(R.id.btn_codec_mjpeg);
+        btnCodecH264     = findViewById(R.id.btn_codec_h264);
         tvSizeHint       = findViewById(R.id.tv_size_hint);
-        btnSizes         = new Button[]{findViewById(R.id.btn_size_480), findViewById(R.id.btn_size_720), findViewById(R.id.btn_size_1080)};
         btnUnitPercent   = findViewById(R.id.btn_unit_percent);
         btnUnitPx        = findViewById(R.id.btn_unit_px);
         btnToggle         = findViewById(R.id.btn_toggle);
@@ -564,19 +571,12 @@ public class MainActivity extends AppCompatActivity {
         ivQrInline        = findViewById(R.id.iv_qr_inline);
         rowUrlActions     = findViewById(R.id.row_url_actions);
         btnPause          = findViewById(R.id.btn_pause);
-        seekBarQuality    = findViewById(R.id.seekbar_quality);
         switchAudio       = findViewById(R.id.switch_audio);
         switchAutoRestart = findViewById(R.id.switch_auto_restart);
         spinnerSampleRate = findViewById(R.id.spinner_sample_rate);
         spinnerChannels   = findViewById(R.id.spinner_channels);
         spinnerEncoding   = findViewById(R.id.spinner_encoding);
         editPort          = findViewById(R.id.edit_port);
-        btnFps5           = findViewById(R.id.btn_fps_5);
-        btnFps10          = findViewById(R.id.btn_fps_10);
-        btnFps15          = findViewById(R.id.btn_fps_15);
-        btnFps24          = findViewById(R.id.btn_fps_24);
-        btnFps30          = findViewById(R.id.btn_fps_30);
-        btnFps60          = findViewById(R.id.btn_fps_60);
         groupAuth             = findViewById(R.id.group_auth);
         btnIpDropdown         = findViewById(R.id.btn_ip_dropdown);
         layoutPinRow          = findViewById(R.id.layout_pin_row);
@@ -605,7 +605,6 @@ public class MainActivity extends AppCompatActivity {
         btnPresetGaming    = findViewById(R.id.btn_preset_gaming);
         btnPresetDashboard = findViewById(R.id.btn_preset_dashboard);
         btnPresetLowBW     = findViewById(R.id.btn_preset_low_bandwidth);
-        spinnerVideoCodec  = findViewById(R.id.spinner_video_codec);
         spinnerAudioCodec  = findViewById(R.id.spinner_audio_codec);
         tvQualityLabel     = findViewById(R.id.tv_quality_label);
         tvVideoCodecHint   = findViewById(R.id.tv_video_codec_hint);
@@ -670,12 +669,6 @@ public class MainActivity extends AppCompatActivity {
         https.setOnClickListener(v -> switchHttps.setChecked(true));
         // "Turn on" alone is also the accessibility button's name
         https.setContentDescription(getString(R.string.summary_pair, getString(R.string.control_turn_on), getString(R.string.https_label)));
-        View advanced = findViewById(R.id.body_advanced);
-        findViewById(R.id.header_advanced).setOnClickListener(v -> {
-            boolean open = advanced.getVisibility() != View.VISIBLE;
-            advanced.setVisibility(open ? View.VISIBLE : View.GONE);
-            findViewById(R.id.arrow_advanced).setRotation(open ? 180 : 0);
-        });
         refreshHome();
 
         btnToggle.setOnClickListener(v -> { if (isStreaming) stopStreaming(); else requestCapturePermission(); });
@@ -688,62 +681,102 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupQuality() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            seekBarQuality.setMin(10);
-        }
-        seekBarQuality.setMax(100);
-        int savedQuality = settings.getInt(Settings.KEY_QUALITY, 70);
-        seekBarQuality.setProgress(savedQuality);
-        updateQualityLabel(savedQuality);
-        seekBarQuality.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar s, int p, boolean f) {
-                int clamped = Math.max(10, p);
-                updateQualityLabel(clamped);
-                settings.putInt(Settings.KEY_QUALITY, clamped);
-                applyToStream();
-            }
-            @Override public void onStartTrackingTouch(SeekBar s) {}
-            @Override public void onStopTrackingTouch(SeekBar s) {}
-        });
+        selectedQuality = Math.max(10, Math.min(100, settings.getInt(Settings.KEY_QUALITY, 70)));
+        barQuality.setListener(this::setQuality);
+        valueQuality.setOnClickListener(v -> askNumbers(tvQualityLabel.getText(), new int[]{selectedQuality}, 10, 100,
+            getString(R.string.value_range, getString(R.string.percent, 10), getString(R.string.percent, 100)),
+            n -> setQuality(n[0])));
+    }
+
+    private void setQuality(int quality) {
+        selectedQuality = quality;
+        settings.putInt(Settings.KEY_QUALITY, quality);
+        applyToStream();
+        refreshPictureViews();
+        refreshSummaries();
     }
 
     private void setupFps() {
-        View.OnClickListener click = v -> {
-            if      (v == btnFps5)  setFps(5);
-            else if (v == btnFps10) setFps(10);
-            else if (v == btnFps15) setFps(15);
-            else if (v == btnFps24) setFps(24);
-            else if (v == btnFps30) setFps(30);
-            else if (v == btnFps60) setFps(60);
-        };
-        for (Button b : new Button[]{btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60})
-            b.setOnClickListener(click);
-        setFps(settings.getInt(Settings.KEY_FPS, 24));
-        applyOnDone(editFps);
-        editFps.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) return;
-            int fps = number(editFps);
-            if (fps < 1 || fps > MAX_FPS) {
-                Toast.makeText(this, getString(R.string.fps_invalid, MAX_FPS), Toast.LENGTH_SHORT).show();
-                editFps.setText(String.valueOf(selectedFps));
-            } else if (fps != selectedFps) {
-                setFps(fps);
-            }
-        });
+        selectedFps = settings.getInt(Settings.KEY_FPS, 24);
+        String[] labels = new String[FPS_STOPS.length];
+        for (int i = 0; i < labels.length; i++) labels[i] = String.valueOf(FPS_STOPS[i]);
+        barFps.setStops(FPS_STOPS, labels);
+        barFps.setListener(this::setFps);
+        valueFps.setOnClickListener(v -> askNumbers(getString(R.string.frame_rate_label), new int[]{selectedFps}, 1, MAX_FPS,
+            getString(R.string.fps_invalid, MAX_FPS), n -> setFps(n[0])));
     }
 
     private void setFps(int fps) {
         selectedFps = fps;
         settings.putInt(Settings.KEY_FPS, fps);
         applyToStream();
-        setIfChanged(editFps, String.valueOf(fps));
-        updateQualityLabel(seekBarQuality.getProgress());
+        refreshPictureViews();
         refreshSummaries();
-        int[] rates = {5, 10, 15, 24, 30, 60};
-        Button[] buttons = {btnFps5, btnFps10, btnFps15, btnFps24, btnFps30, btnFps60};
-        for (int i = 0; i < rates.length; i++) {
-            highlight(buttons[i], rates[i] == fps);
+    }
+
+    private interface Typed { void apply(int[] values); }
+
+    /**
+     * A box with the number pad to type a value, or a width and a height, from {@code min} to
+     * {@code max}. {@code range} says so, and shows again on a number outside it.
+     */
+    private void askNumbers(CharSequence title, int[] current, int min, int max, String range, Typed typed) {
+        float dp = getResources().getDisplayMetrics().density;
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(Math.round(20 * dp), Math.round(8 * dp), Math.round(20 * dp), 0);
+        EditText[] fields = new EditText[current.length];
+        for (int i = 0; i < fields.length; i++) {
+            EditText f = new EditText(this);
+            f.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            f.setSingleLine();
+            f.setGravity(android.view.Gravity.CENTER);
+            f.setMinHeight(Math.round(48 * dp));
+            f.setText(String.valueOf(current[i]));
+            f.setSelectAllOnFocus(true);
+            f.setImeOptions(i == fields.length - 1 ? EditorInfo.IME_ACTION_DONE : EditorInfo.IME_ACTION_NEXT);
+            if (fields.length == 2) f.setHint(i == 0 ? R.string.width : R.string.height);
+            if (i > 0) {
+                TextView times = new TextView(this);
+                times.setText(R.string.times);
+                times.setPadding(Math.round(8 * dp), 0, Math.round(8 * dp), 0);
+                times.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                row.addView(times);
+            }
+            row.addView(f, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            fields[i] = f;
         }
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(range)
+            .setView(row)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create();
+        Runnable done = () -> {
+            int[] values = new int[fields.length];
+            for (int i = 0; i < fields.length; i++) {
+                values[i] = number(fields[i]);
+                if (values[i] < min || values[i] > max) {
+                    fields[i].setError(range);
+                    fields[i].requestFocus();
+                    return;
+                }
+            }
+            dialog.dismiss();
+            typed.apply(values);
+        };
+        fields[fields.length - 1].setOnEditorActionListener((v, action, e) -> {
+            if (action != EditorInfo.IME_ACTION_DONE) return false;
+            done.run();
+            return true;
+        });
+        if (dialog.getWindow() != null)
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        dialog.show();
+        // Set once shown, so OK can keep the box open for a number out of range
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> done.run());
+        fields[0].requestFocus();
     }
 
     private void highlight(Button choice, boolean picked) {
@@ -915,11 +948,11 @@ public class MainActivity extends AppCompatActivity {
     private void setupAutoQuality() {
         autoQuality = settings.getBoolean(Settings.KEY_AUTO_QUALITY, false);
         switchAutoQuality.setChecked(autoQuality);
-        updateQualityLabel(seekBarQuality.getProgress());
+        refreshPictureViews();
         switchAutoQuality.setOnCheckedChangeListener((btn, checked) -> {
             autoQuality = checked;
             settings.putBoolean(Settings.KEY_AUTO_QUALITY, checked);
-            updateQualityLabel(seekBarQuality.getProgress());
+            refreshPictureViews();
             refreshLocks();
             applyToStream();
         });
@@ -969,28 +1002,21 @@ public class MainActivity extends AppCompatActivity {
         b.setSelected(locked);
     }
 
-    /** While streaming with the quality adjusting by itself, says what it uses right now. */
+    /** With auto quality on: what each value is at now, or that nothing is left to change. */
     private void refreshAutoNow() {
-        if (tvAutoNow == null) return;
-        String text = null;
-        if (autoQuality && ((autoLocks | forcedLocks()) & 7) == 7) {
-            text = getString(R.string.auto_all_locked);
-        } else if (isStreaming && MiroirService.autoQualityNow() >= 0) {
-            // Only what's under the settings: the rest is as set
-            int quality = MiroirService.autoQualityNow(), percent = MiroirService.autoPercentNow(),
-                fps = MiroirService.autoFpsNow();
-            String parts = null;
-            if (fps >= 0 && fps < selectedFps) parts = getString(R.string.fps_value, fps);
-            if (percent >= 0 && percent < sizePercent) parts = join(parts, getString(R.string.auto_now_size, getString(R.string.percent, percent)));
-            if (quality < seekBarQuality.getProgress()) parts = join(parts, getString(R.string.auto_now_quality,
-                MiroirService.CODEC_H264.equals(videoCodec)
-                    ? getString(R.string.mbps, H264Streamer.bitrateFor(streamSize()[0], streamSize()[1], selectedFps, quality) / 1_000_000f)
-                    : getString(R.string.percent, quality)));
-            text = getString(R.string.auto_quality_now, parts != null ? parts : getString(R.string.auto_now_full));
-        }
-        if (text == null) { tvAutoNow.setVisibility(View.GONE); return; }
-        if (!text.contentEquals(tvAutoNow.getText())) tvAutoNow.setText(text);
-        tvAutoNow.setVisibility(View.VISIBLE);
+        if (tvAutoNow == null || barQuality == null) return;
+        boolean live = autoQuality && isStreaming && MiroirService.autoQualityNow() >= 0;
+        int quality = live ? MiroirService.autoQualityNow() : -1, percent = live && !sizePx ? MiroirService.autoPercentNow() : -1,
+            fps = live ? MiroirService.autoFpsNow() : -1;
+        showNow(nowQuality, barQuality, valueQuality, tvQualityLabel.getText().toString(), AutoQuality.QUALITY, selectedQuality, quality,
+            AutoQuality.FLOOR, quality >= 0 ? qualityName(quality) : "");
+        showNow(nowSize, barSize, valueSize, getString(R.string.resolution_label), AutoQuality.SIZE, sizePx ? 0 : sizePercent, percent,
+            AutoQuality.SIZE_FLOOR, getString(R.string.percent, Math.max(0, percent)));
+        showNow(nowFps, barFps, valueFps, getString(R.string.frame_rate_label), AutoQuality.FPS, selectedFps, fps,
+            Math.max(AutoQuality.FPS_FLOOR, (selectedFps + 1) / 2), getString(R.string.fps_value, Math.max(0, fps)));
+        boolean allLocked = autoQuality && ((autoLocks | forcedLocks()) & 7) == 7;
+        if (allLocked) setIfChanged(tvAutoNow, getString(R.string.auto_all_locked));
+        tvAutoNow.setVisibility(allLocked ? View.VISIBLE : View.GONE);
     }
 
     private void setupKeepAwake() {
@@ -1437,22 +1463,19 @@ public class MainActivity extends AppCompatActivity {
         exactSize     = settings.getBoolean(Settings.KEY_EXACT_SIZE, false);
         sizePx        = settings.getBoolean(Settings.KEY_SIZE_PX, false);
         sizePercent   = settings.getInt(Settings.KEY_SIZE_PERCENT, 100);
-        for (int i = 0; i < btnSizes.length; i++) {
-            int[] size = RESOLUTIONS[i];
-            int percent = PERCENTS[i];
-            btnSizes[i].setOnClickListener(v -> {
-                if (sizePx) setSize(size[0], size[1], false); else setPercent(percent);
-            });
-        }
         btnUnitPercent.setOnClickListener(v -> setUnit(false));
         btnUnitPx.setOnClickListener(v -> setUnit(true));
-        for (EditText field : new EditText[]{editWidth, editHeight}) {
-            // Going from one to the other isn't done yet
-            field.setOnFocusChangeListener((v, hasFocus) -> v.post(() -> {
-                if (!editWidth.hasFocus() && !editHeight.hasFocus()) applyTypedSize();
-            }));
-        }
-        applyOnDone(editHeight);
+        barSize.setListener(v -> {
+            if (!sizePx) { setPercent(v); return; }
+            for (int[] size : RESOLUTIONS) if (size[1] == v) setSize(size[0], size[1], false);
+        });
+        valueSize.setOnClickListener(v -> {
+            if (sizePx) askNumbers(getString(R.string.unit_px_name), new int[]{maxWidthPref, maxHeightPref}, MIN_SIZE, MAX_SIZE,
+                getString(R.string.resolution_invalid, MIN_SIZE, MAX_SIZE), n -> setSize(n[0], n[1], true));
+            else askNumbers(getString(R.string.unit_percent_name), new int[]{sizePercent}, 10, 100,
+                getString(R.string.value_range, getString(R.string.percent, 10), getString(R.string.percent, 100)),
+                n -> setPercent(n[0]));
+        });
         refreshSizeViews();
     }
 
@@ -1485,7 +1508,7 @@ public class MainActivity extends AppCompatActivity {
     private void sizeChanged() {
         refreshSizeViews();
         applyToStream();
-        updateQualityLabel(seekBarQuality.getProgress());
+        refreshPictureViews();
         refreshSummaries();
     }
 
@@ -1511,20 +1534,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshSizeViews() {
-        if (btnSizes == null) return;
+        if (barSize == null) return;
         highlight(btnUnitPercent, !sizePx);
         highlight(btnUnitPx, sizePx);
-        int[] names = {R.string.size_light, R.string.size_balanced, R.string.size_sharp};
-        for (int i = 0; i < btnSizes.length; i++) {
-            String second = sizePx ? getString(R.string.height_p, RESOLUTIONS[i][1]) : getString(R.string.percent, PERCENTS[i]);
-            // Side by side in two lines, or one under the other in one with big text
-            btnSizes[i].setText(getString(names[i]) + (bigText() ? "  " : "\n") + second);
+        int[] stops = new int[RESOLUTIONS.length];
+        String[] labels = new String[stops.length];
+        for (int i = 0; i < stops.length; i++) {
+            stops[i] = sizePx ? RESOLUTIONS[i][1] : PERCENTS[i];
+            labels[i] = getString(sizePx ? R.string.height_p : R.string.percent, stops[i]);
         }
-        int picked = sizePx ? (exactSize ? -1 : indexOfResolution(maxWidthPref, maxHeightPref, -1))
-            : indexOf(PERCENTS, sizePercent, -1);
-        for (int i = 0; i < btnSizes.length; i++) highlight(btnSizes[i], i == picked);
-        // An exact size is typed in pixels only
-        for (View v : new View[]{editWidth, editHeight, findViewById(R.id.tv_times)}) v.setVisibility(sizePx ? View.VISIBLE : View.GONE);
+        barSize.setStops(stops, labels);
+        // A typed size sits by its short side, as 720p does
+        barSize.setValue(sizePx ? Math.min(maxWidthPref, maxHeightPref) : sizePercent);
         if (!sizePx) {
             int[] now = streamSize();
             tvSizeHint.setText(getString(R.string.size_follows, getString(R.string.size_value, now[0], now[1])));
@@ -1532,21 +1553,9 @@ public class MainActivity extends AppCompatActivity {
             tvSizeHint.setText(R.string.resolution_custom_hint);
         }
         tvSizeHint.setVisibility(!sizePx || exactSize ? View.VISIBLE : View.GONE);
-        setIfChanged(editWidth, String.valueOf(maxWidthPref));
-        setIfChanged(editHeight, String.valueOf(maxHeightPref));
         // Pixels lock the size for auto quality
         refreshLocks();
-    }
-
-    private void applyTypedSize() {
-        if (isDestroyed()) return;
-        int w = number(editWidth), h = number(editHeight);
-        if (w < MIN_SIZE || w > MAX_SIZE || h < MIN_SIZE || h > MAX_SIZE) {
-            Toast.makeText(this, getString(R.string.resolution_invalid, MIN_SIZE, MAX_SIZE), Toast.LENGTH_SHORT).show();
-            refreshSizeViews();
-            return;
-        }
-        if (w != maxWidthPref || h != maxHeightPref) setSize(w, h, true);
+        refreshPictureViews();
     }
 
     /** What's typed in a number field, or -1. */
@@ -1566,12 +1575,17 @@ public class MainActivity extends AppCompatActivity {
     private void setupCodecs() {
         videoCodec = settings.getString(Settings.KEY_VIDEO_CODEC, MiroirService.CODEC_MJPEG);
         audioCodec = settings.getString(Settings.KEY_AUDIO_CODEC, MiroirService.CODEC_PCM);
-        bindCodecSpinner(spinnerVideoCodec, R.array.video_codec_labels, VIDEO_CODECS, videoCodec, picked -> {
-            videoCodec = picked;
-            settings.putString(Settings.KEY_VIDEO_CODEC, picked);
-            refreshLocks();
-            applyToStream();
-        });
+        for (int i = 0; i < VIDEO_CODECS.length; i++) {
+            String codec = VIDEO_CODECS[i];
+            (i == 0 ? btnCodecMjpeg : btnCodecH264).setOnClickListener(v -> {
+                if (codec.equals(videoCodec)) return;
+                videoCodec = codec;
+                settings.putString(Settings.KEY_VIDEO_CODEC, codec);
+                refreshLocks();
+                applyToStream();
+                refreshCodecViews();
+            });
+        }
         bindCodecSpinner(spinnerAudioCodec, R.array.audio_codec_labels, AUDIO_CODECS, audioCodec, picked -> {
             audioCodec = picked;
             settings.putString(Settings.KEY_AUDIO_CODEC, picked);
@@ -1602,26 +1616,66 @@ public class MainActivity extends AppCompatActivity {
     private void refreshCodecViews() {
         boolean h264 = MiroirService.CODEC_H264.equals(videoCodec);
         tvVideoCodecHint.setText(h264 ? R.string.video_codec_hint_h264 : R.string.video_codec_hint_mjpeg);
-        ((TextView) findViewById(R.id.summary_advanced)).setText(
-            getResources().getStringArray(R.array.video_codec_labels)[h264 ? 1 : 0]);
-        updateQualityLabel(seekBarQuality.getProgress());
+        highlight(btnCodecMjpeg, !h264);
+        highlight(btnCodecH264, h264);
+        refreshPictureViews();
         boolean pcmOptions = !MiroirService.CODEC_OPUS.equals(audioCodec);
         spinnerSampleRate.setEnabled(pcmOptions);
         spinnerEncoding.setEnabled(pcmOptions);
         refreshSummaries();
     }
 
-    private void updateQualityLabel(int quality) {
-        quality = Math.max(10, quality);
-        if (MiroirService.CODEC_H264.equals(videoCodec)) {
-            tvQualityLabel.setText(autoQuality ? R.string.highest_bitrate_label : R.string.bitrate_label);
-            int[] size = streamSize();
-            int bps = H264Streamer.bitrateFor(size[0], size[1], selectedFps, quality);
-            tvQuality.setText(getString(R.string.mbps, bps / 1_000_000f));
+    /** Quality in percent, or with H.264 the bitrate it gives at this size and frame rate. */
+    private String qualityName(int quality) {
+        if (!MiroirService.CODEC_H264.equals(videoCodec)) return getString(R.string.percent, quality);
+        int[] size = streamSize();
+        return getString(R.string.mbps, H264Streamer.bitrateFor(size[0], size[1], selectedFps, quality) / 1_000_000f);
+    }
+
+    /** The values on the bars, and with auto quality, what it uses now. */
+    private void refreshPictureViews() {
+        if (barQuality == null || barSize == null || barFps == null) return;
+        boolean h264 = MiroirService.CODEC_H264.equals(videoCodec);
+        tvQualityLabel.setText(h264 ? (autoQuality ? R.string.highest_bitrate_label : R.string.bitrate_label)
+            : (autoQuality ? R.string.highest_quality_label : R.string.quality_label));
+        String[] labels = new String[QUALITY_STOPS.length];
+        java.util.Arrays.fill(labels, "");
+        labels[0] = qualityName(QUALITY_STOPS[0]);
+        // A bitrate is less even than a percentage: only the ends, which can't repeat
+        if (!h264) labels[4] = qualityName(QUALITY_STOPS[4]);
+        labels[labels.length - 1] = qualityName(QUALITY_STOPS[labels.length - 1]);
+        barQuality.setStops(QUALITY_STOPS, labels);
+        barQuality.setValue(selectedQuality);
+        barFps.setValue(selectedFps);
+        setIfChanged(valueQuality, qualityName(selectedQuality));
+        setIfChanged(valueSize, sizeName());
+        setIfChanged(valueFps, getString(R.string.fps_value, selectedFps));
+        refreshAutoNow();
+    }
+
+    /**
+     * One value's chip and bar: locked, as set, or lowered to {@code now} by auto quality, which
+     * goes no lower than {@code floor}. -1 for now when auto isn't adjusting it.
+     */
+    private void showNow(TextView chip, ValueBar bar, TextView value, String name, int bit, int set, int now, int floor, String nowName) {
+        boolean locked = ((autoLocks | forcedLocks()) & bit) != 0, lowered = !locked && now >= 0 && now < set;
+        String state = !autoQuality ? null : locked ? getString(R.string.value_locked)
+            : lowered ? getString(R.string.value_now, nowName) : getString(R.string.value_as_set);
+        if (state == null) {
+            chip.setVisibility(View.GONE);
+            bar.setNow(-1, -1);
         } else {
-            tvQualityLabel.setText(autoQuality ? R.string.highest_quality_label : R.string.quality_label);
-            tvQuality.setText(getString(R.string.percent, quality));
+            setIfChanged(chip, state);
+            chip.setTextColor(themeColor(lowered ? R.attr.appPrimary : R.attr.appTextMuted));
+            chip.setVisibility(View.VISIBLE);
+            bar.setNow(locked ? -1 : lowered ? now : set, locked ? -1 : Math.min(floor, set));
         }
+        String said = state == null ? value.getText().toString() : getString(R.string.summary_pair, value.getText(), state);
+        bar.setContentDescription(name);
+        ViewCompat.setStateDescription(bar, said);
+        value.setContentDescription(getString(R.string.summary_pair, name, said));
+        ViewCompat.replaceAccessibilityAction(value, androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+            getString(R.string.value_type), null);
     }
 
     private static int indexOfResolution(int w, int h, int fallback) {
@@ -1919,7 +1973,7 @@ public class MainActivity extends AppCompatActivity {
             if (THEME_KEYS[i].equals(theme)) ((TextView) findViewById(R.id.summary_theme)).setText(THEME_LABELS[i]);
     }
 
-    private static void setIfChanged(EditText et, String value) {
+    private static void setIfChanged(TextView et, String value) {
         if (!et.getText().toString().equals(value)) et.setText(value);
     }
 
@@ -2038,7 +2092,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void putSettings(Intent svc) {
         svc.putExtra(MiroirService.EXTRA_PORT, selectedPort);
-        svc.putExtra(MiroirService.EXTRA_QUALITY, seekBarQuality.getProgress());
+        svc.putExtra(MiroirService.EXTRA_QUALITY, selectedQuality);
         svc.putExtra(MiroirService.EXTRA_AUTO_QUALITY, autoQuality);
         svc.putExtra(MiroirService.EXTRA_AUTO_LOCKS, autoLocks);
         if (cameraPage != null) cameraPage.putExtras(svc);
@@ -2134,8 +2188,7 @@ public class MainActivity extends AppCompatActivity {
     /** Android lets people double the size of text: buttons shrink theirs to fit, and labels go above what they name. */
     private void fitLargeText() {
         float dp = getResources().getDisplayMetrics().density;
-        for (int id : new int[]{R.id.btn_size_480, R.id.btn_size_720, R.id.btn_size_1080,
-                R.id.btn_fps_5, R.id.btn_fps_10, R.id.btn_fps_15, R.id.btn_fps_24, R.id.btn_fps_30, R.id.btn_fps_60,
+        for (int id : new int[]{R.id.btn_codec_mjpeg, R.id.btn_codec_h264, R.id.btn_unit_percent, R.id.btn_unit_px,
                 R.id.btn_cert_follow, R.id.btn_cert_import, R.id.btn_share, R.id.btn_copy, R.id.btn_add_pin, R.id.btn_toggle, R.id.btn_pause}) {
             float size = id == R.id.btn_toggle || id == R.id.btn_pause ? 18 : id == R.id.btn_share || id == R.id.btn_copy || id == R.id.btn_add_pin ? 16 : 14;
             int max = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, getResources().getDisplayMetrics()));
@@ -2148,15 +2201,6 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams pinParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(56 * dp));
         pinParams.topMargin = Math.round(8 * dp);
         ((ViewGroup) findViewById(R.id.tv_home_access).getParent()).addView(addPin, pinParams);
-        for (int id : new int[]{R.id.row_sizes}) {
-            LinearLayout row = findViewById(id);
-            row.setOrientation(LinearLayout.VERTICAL);
-            for (int i = 0; i < row.getChildCount(); i++) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(56 * dp));
-                if (i > 0) lp.topMargin = Math.round(8 * dp);
-                row.getChildAt(i).setLayoutParams(lp);
-            }
-        }
         for (int id : new int[]{R.id.row_cert_status, R.id.layout_pin_row}) {
             LinearLayout row = findViewById(id);
             row.setOrientation(LinearLayout.VERTICAL);
@@ -2164,8 +2208,23 @@ public class MainActivity extends AppCompatActivity {
             row.getChildAt(0).setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        for (int id : new int[]{R.id.edit_width, R.id.edit_height, R.id.edit_fps})
-            ((TextView) findViewById(id)).setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        // The size's % and px go on their own line under it
+        View percent = findViewById(R.id.btn_unit_percent), px = findViewById(R.id.btn_unit_px);
+        ViewGroup sizeHeader = (ViewGroup) percent.getParent(), sizeCard = (ViewGroup) sizeHeader.getParent();
+        sizeHeader.removeView(percent);
+        sizeHeader.removeView(px);
+        LinearLayout units = new LinearLayout(this);
+        LinearLayout.LayoutParams unitParams = new LinearLayout.LayoutParams(0, Math.round(48 * dp), 1);
+        units.addView(percent, unitParams);
+        LinearLayout.LayoutParams pxParams = new LinearLayout.LayoutParams(0, Math.round(48 * dp), 1);
+        pxParams.setMarginStart(Math.round(6 * dp));
+        units.addView(px, pxParams);
+        LinearLayout.LayoutParams unitsParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        unitsParams.topMargin = Math.round(8 * dp);
+        sizeCard.addView(units, sizeCard.indexOfChild(sizeHeader) + 1, unitsParams);
+        // Already big: the values on the bars only grow a little
+        for (int id : new int[]{R.id.value_quality, R.id.value_size, R.id.value_fps})
+            ((TextView) findViewById(id)).setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
         LinearLayout cert = findViewById(R.id.row_cert);
         cert.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < cert.getChildCount(); i++)

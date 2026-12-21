@@ -80,10 +80,6 @@
     </string-array>
 
     <string name="video_codec_label">视频格式</string>
-    <string-array name="video_codec_labels">
-        <item>MJPEG（兼容所有设备）</item>
-        <item>H.264（更省流量）</item>
-    </string-array>
     <string name="video_codec_hint_mjpeg">可在任何浏览器以及读取 /stream 地址的工具中播放</string>
     <string name="video_codec_hint_h264">大幅减轻 Wi-Fi 负担。需要较新的浏览器；此模式下 /stream 关闭</string>
     <string name="bitrate_label">码率</string>
@@ -352,15 +348,6 @@
     <string name="pin_then">然后输入此 PIN 码</string>
     <string name="login_then">然后以此身份登录</string>
     <string name="other_addresses">打不开？其他地址</string>
-    <string name="size_light">轻量</string>
-    <string name="size_balanced">均衡</string>
-    <string name="size_sharp">清晰</string>
-    <string name="smooth_slides">幻灯片</string>
-    <string name="smooth_video">视频</string>
-    <string name="smooth_games">游戏</string>
-    <string name="quality_less">更省流量</string>
-    <string name="quality_more">画面最佳</string>
-    <string name="advanced">高级</string>
     <string name="picture_changes_live">更改会立即生效，直播时也一样。</string>
     <string name="control_switch">允许观看者控制这部手机</string>
     <string name="control_ready">触摸、输入和按键已就绪</string>
@@ -416,7 +403,6 @@
     <string name="auto_quality_hint">当观看者或这部手机跟不上时，降低画质、尺寸或帧率，之后再恢复。绝不超过你的设定。可锁定任一项让它保持不变。</string>
     <string name="highest_quality_label">最高画质</string>
     <string name="highest_bitrate_label">最高码率</string>
-    <string name="auto_quality_now">当前：%1$s</string>
     <string name="shortcut_show_qr">二维码</string>
     <string name="shortcut_show_qr_long">显示打开直播的二维码</string>
     <string name="shortcut_pause">暂停</string>
@@ -440,9 +426,6 @@
     <string name="lock_fps_free">帧率：自动调节可能会降低它</string>
     <string name="lock_fps_forced">帧率：H.264 无法在直播中更改，因此保持设定</string>
     <string name="auto_all_locked">全部已锁定：自动调节没有可更改的内容。</string>
-    <string name="auto_now_size">屏幕的 %1$s</string>
-    <string name="auto_now_quality">画质 %1$s</string>
-    <string name="auto_now_full">全部按设定</string>
     <string name="viewer_last_minute">最近一分钟</string>
     <string name="viewer_graph_fps">帧率</string>
     <string name="viewer_graph_latency">延迟</string>
@@ -485,4 +468,9 @@
     <string name="viewer_phone_private">手机未共享电池、发热和 Wi-Fi 信息。在 Miroir 中打开“向观看者发送可选诊断数据”即可在此查看。</string>
     <string name="share_diagnostics_label">向观看者发送可选诊断数据</string>
     <string name="share_diagnostics_hint">在观看页面的诊断中显示电池、发热和 Wi-Fi 信号。观看并不需要这些。</string>
+    <string name="value_range">%1$s 到 %2$s 之间</string>
+    <string name="value_type">输入数值</string>
+    <string name="value_now">当前 %1$s</string>
+    <string name="value_locked">已锁定</string>
+    <string name="value_as_set">按设置</string>
 </resources>

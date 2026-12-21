@@ -4,12 +4,6 @@
     <string name="github" translatable="false">GitHub</string>
     <string name="version_label" translatable="false">v%1$s</string>
     <string name="port_default" translatable="false">8080</string>
-    <string name="fps_5" translatable="false">5</string>
-    <string name="fps_10" translatable="false">10</string>
-    <string name="fps_15" translatable="false">15</string>
-    <string name="fps_24" translatable="false">24</string>
-    <string name="fps_30" translatable="false">30</string>
-    <string name="fps_60" translatable="false">60</string>
     <string name="times" translatable="false">×</string>
     <string name="size_value" translatable="false">%1$d × %2$d</string>
 
@@ -151,10 +145,6 @@
     </string-array>
 
     <string name="video_codec_label">Video format</string>
-    <string-array name="video_codec_labels">
-        <item>MJPEG (works everywhere)</item>
-        <item>H.264 (less bandwidth)</item>
-    </string-array>
     <string name="video_codec_hint_mjpeg">Plays in any browser, and in tools that read the /stream address</string>
     <string name="video_codec_hint_h264">Much lighter on Wi-Fi. Needs a recent browser; /stream is off in this mode</string>
     <string name="bitrate_label">Bitrate</string>
@@ -163,7 +153,6 @@
     <string name="highest_quality_label">Highest quality</string>
     <string name="highest_bitrate_label">Highest bitrate</string>
     <!-- While streaming, with the quality adjusting by itself: the quality or bitrate it uses right now -->
-    <string name="auto_quality_now">Right now: %1$s</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">Sound format</string>
     <string-array name="audio_codec_labels">
@@ -441,15 +430,6 @@
     <string name="unit_px_name">Pixels</string>
     <!-- Under the sizes given as a share of the screen. %1$s is a size such as 1080 × 2364 -->
     <string name="size_follows">%1$s now. Follows the screen as it turns or unfolds.</string>
-    <string name="size_light">Light</string>
-    <string name="size_balanced">Balanced</string>
-    <string name="size_sharp">Sharp</string>
-    <string name="smooth_slides">Slides</string>
-    <string name="smooth_video">Video</string>
-    <string name="smooth_games">Games</string>
-    <string name="quality_less">Less data</string>
-    <string name="quality_more">Best looking</string>
-    <string name="advanced">Advanced</string>
     <string name="picture_changes_live">Changes apply right away, also while you stream.</string>
     <string name="control_switch">Let viewers control this phone</string>
     <string name="control_ready">Touch, typing and buttons are ready</string>
@@ -478,9 +458,6 @@
     <string name="lock_fps_free">Frame rate: auto may lower it</string>
     <string name="lock_fps_forced">Frame rate: kept as set, as H.264 can\'t change it while streaming</string>
     <string name="auto_all_locked">Everything is locked: auto has nothing to change.</string>
-    <string name="auto_now_size">%1$s of the screen</string>
-    <string name="auto_now_quality">quality %1$s</string>
-    <string name="auto_now_full">everything as set</string>
     <string name="viewer_last_minute">Last minute</string>
     <string name="viewer_graph_fps">Frame rate</string>
     <string name="viewer_graph_latency">Latency</string>
@@ -523,4 +500,11 @@
     <string name="viewer_phone_private">The phone keeps its battery, heat and Wi-Fi to itself. Turn on “Send optional diagnostic data to viewers” in Miroir to see them here.</string>
     <string name="share_diagnostics_label">Send optional diagnostic data to viewers</string>
     <string name="share_diagnostics_hint">Battery, heat and Wi-Fi signal in the viewer page\'s Diagnostics. None of it is needed to watch.</string>
+    <string name="value_range">Between %1$s and %2$s</string>
+    <string name="value_type">Type a value</string>
+    <string name="value_now">now %1$s</string>
+    <string name="value_locked">locked</string>
+    <string name="value_as_set">as set</string>
+    <string name="codec_mjpeg" translatable="false">MJPEG</string>
+    <string name="codec_h264" translatable="false">H.264</string>
 </resources>

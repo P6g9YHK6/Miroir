@@ -503,7 +503,8 @@ action AUTO_QUALITY
 tap_id btn_settings
 # The app sends its own settings as well: let those land first
 sleep 3
-AUTO="--ez EXTRA_AUTO_QUALITY true --ei EXTRA_QUALITY 40 --ei EXTRA_FPS 60"
+# At 100% of the screen, since a step above left it at 50% and auto never goes below that
+AUTO="--ez EXTRA_AUTO_QUALITY true --ei EXTRA_QUALITY 40 --ei EXTRA_FPS 60 --ez EXTRA_SIZE_PX false --ei EXTRA_SIZE_PERCENT 100"
 change $AUTO
 sleep 2
 curl -s -N --limit-rate 30k -m 75 "$BASE/stream" -o /dev/null &

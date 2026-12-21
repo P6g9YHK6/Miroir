@@ -80,10 +80,6 @@
     </string-array>
 
     <string name="video_codec_label">Video biçimi</string>
-    <string-array name="video_codec_labels">
-        <item>MJPEG (her yerde çalışır)</item>
-        <item>H.264 (daha az veri)</item>
-    </string-array>
     <string name="video_codec_hint_mjpeg">Her tarayıcıda ve /stream adresini okuyan programlarda oynar</string>
     <string name="video_codec_hint_h264">Wi-Fi için çok daha hafif. Güncel bir tarayıcı gerekir; bu modda /stream kapalıdır</string>
     <string name="bitrate_label">Bit hızı</string>
@@ -353,15 +349,6 @@
     <string name="pin_then">sonra bu PIN</string>
     <string name="login_then">sonra şu adla giriş yap</string>
     <string name="other_addresses">Açılmıyor mu? Diğer adresler</string>
-    <string name="size_light">Hafif</string>
-    <string name="size_balanced">Dengeli</string>
-    <string name="size_sharp">Keskin</string>
-    <string name="smooth_slides">Slaytlar</string>
-    <string name="smooth_video">Video</string>
-    <string name="smooth_games">Oyunlar</string>
-    <string name="quality_less">Daha az veri</string>
-    <string name="quality_more">En iyi görüntü</string>
-    <string name="advanced">Gelişmiş</string>
     <string name="picture_changes_live">Değişiklikler yayın sırasında da hemen uygulanır.</string>
     <string name="control_switch">İzleyenler bu telefonu kontrol edebilsin</string>
     <string name="control_ready">Dokunma, yazma ve tuşlar hazır</string>
@@ -417,7 +404,6 @@
     <string name="auto_quality_hint">Bir izleyici veya bu telefon yetişemediğinde kaliteyi, boyutu veya kare hızını düşürür, sonra yeniden yükseltir. Ayarlarının üstüne asla çıkmaz. Olduğu gibi kalması için istediğini kilitle.</string>
     <string name="highest_quality_label">En yüksek kalite</string>
     <string name="highest_bitrate_label">En yüksek bit hızı</string>
-    <string name="auto_quality_now">Şu an: %1$s</string>
     <string name="shortcut_show_qr">QR kodu</string>
     <string name="shortcut_show_qr_long">Yayını açmak için QR kodunu göster</string>
     <string name="shortcut_pause">Duraklat</string>
@@ -441,9 +427,6 @@
     <string name="lock_fps_free">Kare hızı: otomatik düşürebilir</string>
     <string name="lock_fps_forced">Kare hızı: H.264 yayın sırasında değiştiremediği için ayarlandığı gibi kalır</string>
     <string name="auto_all_locked">Her şey kilitli: otomatiğin değiştireceği bir şey yok.</string>
-    <string name="auto_now_size">ekranın %1$s kadarı</string>
-    <string name="auto_now_quality">kalite %1$s</string>
-    <string name="auto_now_full">her şey ayarlandığı gibi</string>
     <string name="viewer_last_minute">Son dakika</string>
     <string name="viewer_graph_fps">Kare hızı</string>
     <string name="viewer_graph_latency">Gecikme</string>
@@ -486,4 +469,9 @@
     <string name="viewer_phone_private">Telefon pil, ısınma ve Wi-Fi bilgisini paylaşmıyor. Burada görmek için Miroir\'da “İsteğe bağlı tanılama verilerini izleyenlere gönder” seçeneğini aç.</string>
     <string name="share_diagnostics_label">İsteğe bağlı tanılama verilerini izleyenlere gönder</string>
     <string name="share_diagnostics_hint">İzleme sayfasının tanılamasında pil, ısınma ve Wi-Fi sinyali. İzlemek için hiçbiri gerekmez.</string>
+    <string name="value_range">%1$s ile %2$s arası</string>
+    <string name="value_type">Değer yaz</string>
+    <string name="value_now">şu an %1$s</string>
+    <string name="value_locked">kilitli</string>
+    <string name="value_as_set">ayarlandığı gibi</string>
 </resources>

@@ -80,10 +80,6 @@
     </string-array>
 
     <string name="video_codec_label">Формат відео</string>
-    <string-array name="video_codec_labels">
-        <item>MJPEG (працює всюди)</item>
-        <item>H.264 (менше трафіку)</item>
-    </string-array>
     <string name="video_codec_hint_mjpeg">Працює в будь-якому браузері та в програмах, що читають адресу /stream</string>
     <string name="video_codec_hint_h264">Набагато легше для Wi-Fi. Потрібен сучасний браузер; /stream у цьому режимі вимкнено</string>
     <string name="bitrate_label">Бітрейт</string>
@@ -355,15 +351,6 @@
     <string name="pin_then">потім цей PIN-код</string>
     <string name="login_then">потім увійдіть як</string>
     <string name="other_addresses">Не відкривається? Інші адреси</string>
-    <string name="size_light">Легке</string>
-    <string name="size_balanced">Баланс</string>
-    <string name="size_sharp">Чітке</string>
-    <string name="smooth_slides">Слайди</string>
-    <string name="smooth_video">Відео</string>
-    <string name="smooth_games">Ігри</string>
-    <string name="quality_less">Менше трафіку</string>
-    <string name="quality_more">Найкраща картинка</string>
-    <string name="advanced">Додатково</string>
     <string name="picture_changes_live">Зміни діють одразу, навіть під час трансляції.</string>
     <string name="control_switch">Дозволити глядачам керувати телефоном</string>
     <string name="control_ready">Дотики, введення тексту й кнопки готові</string>
@@ -419,7 +406,6 @@
     <string name="auto_quality_hint">Знижує якість, розмір або частоту кадрів, коли глядач чи цей телефон не встигає, і потім повертає їх. Ніколи вище за ваші налаштування. Закріпіть будь-яке значення, щоб воно не змінювалося.</string>
     <string name="highest_quality_label">Найвища якість</string>
     <string name="highest_bitrate_label">Найбільший бітрейт</string>
-    <string name="auto_quality_now">Зараз: %1$s</string>
     <string name="shortcut_show_qr">QR-код</string>
     <string name="shortcut_show_qr_long">Показати QR-код для відкриття трансляції</string>
     <string name="shortcut_pause">Пауза</string>
@@ -443,9 +429,6 @@
     <string name="lock_fps_free">Частота кадрів: авто може її знижувати</string>
     <string name="lock_fps_forced">Частота кадрів: як задано, бо H.264 не може змінювати її під час трансляції</string>
     <string name="auto_all_locked">Усе закріплено: авто нічого змінювати.</string>
-    <string name="auto_now_size">%1$s екрана</string>
-    <string name="auto_now_quality">якість %1$s</string>
-    <string name="auto_now_full">усе як задано</string>
     <string name="viewer_last_minute">Остання хвилина</string>
     <string name="viewer_graph_fps">Частота кадрів</string>
     <string name="viewer_graph_latency">Затримка</string>
@@ -488,4 +471,9 @@
     <string name="viewer_phone_private">Телефон не ділиться батареєю, нагріванням і Wi-Fi. Увімкніть у Miroir «Надсилати глядачам додаткові дані діагностики», щоб бачити їх тут.</string>
     <string name="share_diagnostics_label">Надсилати глядачам додаткові дані діагностики</string>
     <string name="share_diagnostics_hint">Батарея, нагрівання й сигнал Wi-Fi у діагностиці сторінки глядача. Для перегляду це не потрібно.</string>
+    <string name="value_range">Від %1$s до %2$s</string>
+    <string name="value_type">Ввести значення</string>
+    <string name="value_now">зараз %1$s</string>
+    <string name="value_locked">закріплено</string>
+    <string name="value_as_set">як задано</string>
 </resources>
