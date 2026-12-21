@@ -2096,12 +2096,36 @@ public class MiroirService extends Service {
                     handleClient(tls != null ? startTls(tls, r) : r.socket);
                     return;
                 default:
-                    // Plain HTTP on the HTTPS port gets nothing, as before
-                    if (tls != null) r.socket.close(); else handleClient(r.socket);
+                    if (tls != null) redirectToHttps(r.socket); else handleClient(r.socket);
             }
         } catch (IOException e) {
             try { client.close(); } catch (IOException ignored) {}
         }
+    }
+
+    /** Plain HTTP while HTTPS is on, from an old link or a typed address: the same page, over HTTPS. */
+    private void redirectToHttps(Socket socket) {
+        try {
+            socket.setSoTimeout(5000);
+            String head = readRequestHead(socket.getInputStream());
+            if (head == null) { socket.close(); return; }
+            String[] lines = head.split("\r\n");
+            String[] parts = lines[0].split(" ");
+            String target = parts.length >= 2 && parts[1].startsWith("/") ? parts[1] : "/";
+            sendHttpError(socket, 301, "Moved Permanently", "Location: " + httpsLocation(parseHeaders(lines).get("host"),
+                socket.getLocalAddress().getHostAddress(), socket.getLocalPort(), target) + "\r\n");
+        } catch (IOException e) {
+            try { socket.close(); } catch (IOException ignored) {}
+        }
+    }
+
+    /** Where to send a plain HTTP request: its own host and path, with https. Only safe characters of the host are kept. */
+    static String httpsLocation(String host, String localIp, int port, String target) {
+        if (host == null || host.isEmpty() || !host.matches("[A-Za-z0-9.\\-\\[\\]:]+")) {
+            host = (localIp.contains(":") ? "[" + localIp + "]" : localIp) + ":" + port;
+        }
+        String path = target.replaceAll("[\\r\\n]", "");
+        return "https://" + host + path;
     }
 
     /**
