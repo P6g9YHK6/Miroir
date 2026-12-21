@@ -547,6 +547,7 @@ public class MainActivity extends AppCompatActivity {
         tvLivePreset       = findViewById(R.id.tv_live_preset);
         tvLivePresetSummary = findViewById(R.id.tv_live_preset_summary);
         ((TextView) findViewById(R.id.tv_version)).setText(getString(R.string.version_label, BuildConfig.VERSION_NAME));
+        Mist.hideIn(findViewById(R.id.tv_version));
         findViewById(R.id.tv_github).setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/P6g9YHK6/Miroir")));
