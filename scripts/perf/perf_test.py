@@ -158,6 +158,9 @@ class Phone:
             'alloc_mb_s': round(d('bytes_allocated') / s / 1e6, 2),
             'gc_min': round(d('gc_count') / s * 60, 1),
             'accepted_min': round(d('accepted') / s * 60, 1),
+            # What the connections were for, and who was hung up on: per minute
+            **{f'{k}_min': round(d(k) / s * 60, 1) for k in after
+               if k.startswith('req_') or k in ('hung_up', 'sse_dropped', 'refused')},
             'threads': self.threads(),
             'pss_mb': self.pss_mb(),
         }
