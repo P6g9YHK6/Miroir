@@ -271,6 +271,8 @@ adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null || t
 adb shell appops set "$PKG" PROJECT_MEDIA allow
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard 2>/dev/null || true
+# Room for the whole run's log
+adb logcat -G 16M >/dev/null 2>&1 || true
 adb logcat -c
 
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.START_STREAM >/dev/null
@@ -483,12 +485,14 @@ pass "HTTPS and the port change during the stream"
 
 # What launcher shortcuts and adb can start
 action() { adb shell am start -W -n "$PKG/$ACT" -a "com.miroir.$1" "${@:2}" >/dev/null; }
-# Waits up to $2 (15) seconds for an app log line matching $1, among those since the mark
+# Marked by the phone's clock: counting lines breaks once the log wraps, as Android 9's small one does
 LOG_MARK=
-mark_log() { LOG_MARK=$(adb logcat -d -s ErrorReporter | wc -l); }
+mark_log() { LOG_MARK=$(adb shell date +%m-%d\\ %H:%M:%S.000 | tr -d '\r'); }
+since_mark() { adb logcat -d -T "$LOG_MARK" -s ErrorReporter; }
+# Waits up to $2 (15) seconds for an app log line matching $1, among those since the mark
 wait_log() {
     for _ in $(seq 1 "${2:-15}"); do
-        adb logcat -d -s ErrorReporter | tail -n +$((LOG_MARK + 1)) | grep -q "$1" && return 0
+        since_mark | grep -q "$1" && return 0
         sleep 1
     done
     return 1
@@ -534,7 +538,7 @@ change $AUTO --ei EXTRA_AUTO_LOCKS 2
 wait_event "\"w\":$phys_w,\"h\":$phys_h" || fail "a locked size didn't go back to the setting"
 mark_log
 sleep 10
-if adb logcat -d -s ErrorReporter | tail -n +$((LOG_MARK + 1)) | grep -q 'size [1-9][0-9]\?%,'; then
+if since_mark | grep -q 'size [1-9][0-9]\?%,'; then
     fail "a locked size still moved: $(adb logcat -d -s ErrorReporter | grep -o 'size [0-9]*%' | tail -1)"
 fi
 kill $SLOW $MOVING 2>/dev/null || true
@@ -561,7 +565,7 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     check_frame frame-camera-landscape landscape
     rotate 0
     wait_shape portrait || fail "the stream didn't turn back with the camera on"
-    if adb logcat -d -s ErrorReporter | tail -n +$((LOG_MARK + 1)) | grep -q 'Compositor busy'; then
+    if since_mark | grep -q 'Compositor busy'; then
         fail "the camera held up turning the phone"
     fi
     pass "and it turns with the phone"
@@ -582,7 +586,7 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     wait_log 'Camera turned to 90°, fixed' || fail "the camera's picture can't be fixed at 90°"
     rotate 1
     sleep 3
-    if adb logcat -d -s ErrorReporter | tail -n +$((LOG_MARK + 1)) | grep -q 'with the phone at'; then
+    if since_mark | grep -q 'with the phone at'; then
         fail "a fixed turn followed the phone"
     fi
     rotate 0
