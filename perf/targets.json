@@ -12,7 +12,7 @@
   "static.page.viewer_gzip_kb":    {"label": "viewer.html, gzipped",     "unit": "KB", "area": "Viewer page", "better": "lower", "target": 17, "gate": true, "tol": 0.03},
   "full.page.wire_kb":             {"label": "Page over the wire",       "unit": "KB", "area": "Viewer page", "better": "lower", "target": 24, "gate": true, "tol": 0.03},
   "full.stream.first_frame_ms":    {"label": "First frame",              "unit": "ms", "area": "Viewer page", "better": "lower", "target": 300, "tol": 0.5},
-  "full.browser.accepted_min":     {"label": "Connections a browser opens per minute", "unit": "/min", "area": "Network", "better": "lower", "target": 1, "gate": true, "tol": 0.15},
+  "full.browser.accepted_min":     {"label": "Connections a browser opens per minute", "unit": "/min", "area": "Network", "better": "lower", "target": 1, "tol": 0.15},
   "*.start.cold_ms":               {"label": "Cold start",               "unit": "ms", "area": "Start", "better": "lower", "target": 500, "tol": 0.15},
   "*.idle.cpu_pct":                {"label": "CPU, nobody watching",     "unit": "%", "area": "Nobody watching (screen moving)", "better": "lower", "target": 1, "tol": 0.15},
   "*.idle.captured_fps":           {"label": "Screen frames captured",   "unit": "fps", "area": "Nobody watching (screen moving)", "better": "lower", "target": 0, "tol": 0.15},

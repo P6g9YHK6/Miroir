@@ -18,7 +18,7 @@ The phone's own counters come from `adb shell dumpsys activity service com.miroi
 
 ## Targets and the gate
 
-`perf/targets.json` holds the targets. The numbers that don't depend on the machine (APK sizes, the viewer page, frames encoded with nobody watching or paused, leaked screens, the browser's connections) **fail the build** when they get worse than on `main`. Emulator timings (CPU, start, memory) are noisy: they only warn.
+`perf/targets.json` holds the targets. The numbers that don't depend on the machine (APK sizes, the viewer page, frames encoded with nobody watching or paused, leaked screens) **fail the build** when they get worse than on `main`. Emulator timings (CPU, start, memory) are noisy: they only warn.
 
 ## Running it
 
