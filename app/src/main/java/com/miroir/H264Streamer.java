@@ -142,6 +142,21 @@ final class H264Streamer {
 
     void requestKeyframe() { setParameter(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); }
 
+    private volatile boolean suspended;
+
+    /**
+     * Suspended, the encoder takes no pictures and repeats none: with nobody watching it would
+     * otherwise send its last frame again every {@link #REPEAT_US}. A keyframe comes on waking.
+     */
+    void setSuspended(boolean on) {
+        if (suspended == on) return;
+        suspended = on;
+        setParameter(MediaCodec.PARAMETER_KEY_SUSPEND, on ? 1 : 0);
+        if (!on) requestKeyframe();
+    }
+
+    boolean suspended() { return suspended; }
+
     private void setParameter(String key, int value) {
         MediaCodec c = codec;
         if (c == null || !running) return;

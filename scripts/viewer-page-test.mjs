@@ -288,6 +288,11 @@ try {
   check('and still says so after a pause', await until('!paused&&!veil.hidden&&veilTitle.textContent==="screen_off"'));
   push({type: 'screen', off: false});
   check('and the picture is back once it\'s on', await until('!screenOff&&veil.hidden'));
+  // A tab left hidden lets the video go; back in view, it comes back
+  await js('Object.defineProperty(document,"hidden",{configurable:true,get:function(){return true;}});document.dispatchEvent(new Event("visibilitychange"));sleepVideo();1');
+  check('a hidden tab lets the video go', await until('sleeping&&!img.getAttribute("src")'));
+  await js('delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));1');
+  check('and takes it back once shown', await until('!sleeping&&/\\/stream/.test(img.getAttribute("src")||"")'));
 
   // Controlling
   await letter('c');

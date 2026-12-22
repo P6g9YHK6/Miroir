@@ -277,12 +277,22 @@ public class MiroirService extends Service {
     private final FanOut videoFanOut = new FanOut(30, this::onH264ViewersChanged);
     // The same frames for browsers that decode them without MediaSource
     private final FanOut rawFanOut   = new FanOut(30, this::onH264ViewersChanged);
-    private final FanOut audioFanOut = new FanOut(50, null);
+    private final FanOut audioFanOut = new FanOut(50, this::onAudioListenersChanged);
     // /audio's raw samples, one chunk per read (about 32 ms)
-    private final FanOut pcmFanOut   = new FanOut(32, null);
+    private final FanOut pcmFanOut   = new FanOut(32, this::onAudioListenersChanged);
     // RTSP gets the raw records, and the sound as timed Opus packets or 16-bit big-endian samples
     private final FanOut rtspVideo   = new FanOut(30, this::onH264ViewersChanged);
-    private final FanOut rtspAudio   = new FanOut(50, null);
+    private final FanOut rtspAudio   = new FanOut(50, this::onAudioListenersChanged);
+    // The recording rests while nobody listens; this wakes it
+    private final Object audioLock = new Object();
+
+    private void onAudioListenersChanged(boolean ignored) {
+        synchronized (audioLock) { audioLock.notifyAll(); }
+    }
+
+    private boolean audioWanted() {
+        return !paused.get() && (pcmFanOut.size() > 0 || audioFanOut.size() > 0 || rtspAudio.size() > 0);
+    }
     private volatile RtspServer rtsp;
     private WsDiscovery discovery;
     // Wi-Fi, a VPN or a hotspot coming and going while streaming: mDNS and discovery listen per network
@@ -1120,7 +1130,53 @@ public class MiroirService extends Service {
     private void onH264ViewersChanged(boolean needKeyframe) {
         H264Streamer s = h264;
         if (needKeyframe && s != null) s.requestKeyframe();
+        wakeCapture();
         updateNotification();
+    }
+
+    /** Asks the capture thread to look again at whether anything needs the screen. */
+    private void wakeCapture() {
+        Handler h = imageHandler;
+        if (h != null) h.post(this::syncCapture);
+    }
+
+    /** Whether anything needs the screen's pictures right now. */
+    private boolean screenWanted() {
+        if (!running || paused.get()) return false;
+        // Motion detection watches the picture as it would be streamed, viewers or not
+        return viewerCount() > 0 || snapshotWaiters.get() > 0 || motionActive();
+    }
+
+    private volatile boolean screenDetached;
+
+    /**
+     * Runs on imageHandler. With nobody watching, or paused, the screen isn't drawn for Miroir at
+     * all and the H.264 encoder rests: no copy of each frame, no encoding, far less battery.
+     * Attached again as soon as a viewer, a snapshot or motion detection needs it. Also run every
+     * few seconds, as a rebuild or a request for a fresh frame attaches the display by itself.
+     */
+    private void syncCapture() {
+        VirtualDisplay vd = virtualDisplay;
+        if (vd == null || rebuilding.get()) return;
+        boolean want = screenWanted();
+        H264Streamer s = h264;
+        try {
+            if (!want) {
+                if (s != null) s.setSuspended(true);
+                vd.setSurface(null);
+                if (!screenDetached) {
+                    screenDetached = true;
+                    ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE, "Nobody watching: capture resting");
+                }
+            } else if (screenDetached || (s != null && s.suspended())) {
+                screenDetached = false;
+                vd.setSurface(displaySurface());
+                if (s != null) s.setSuspended(false);
+                ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE, "Capture back on");
+            }
+        } catch (Exception e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.VIRTUAL_DISPLAY, "Couldn't rest the capture: " + e.getMessage());
+        }
     }
 
     private void setBitrate() {
@@ -1135,6 +1191,7 @@ public class MiroirService extends Service {
      */
     private void lookAtViewers() {
         if (!running) return;
+        wakeCapture();
         long nowNs = System.nanoTime(), spent = encodeNanos.get();
         float load = 0;
         float delivered;
@@ -1314,10 +1371,12 @@ public class MiroirService extends Service {
         motionDetector.setHoldMs(motionHoldS * 1000L);
         c.setMotion(motion ? motionDetector : null, motionListener);
         if (!motion) onvifEvents.motion(false, System.currentTimeMillis());
-        if (camera && this.camera == null) {
+        // Paused, the camera closes (its light goes off) but its place in the picture stays
+        boolean open = camera && !paused.get();
+        if (open && this.camera == null) {
             goForeground(savedPort);
             openCamera();
-        } else if (!camera && this.camera != null) {
+        } else if (!open && this.camera != null) {
             closeCamera();
         }
     }
@@ -1763,12 +1822,15 @@ public class MiroirService extends Service {
             rawFanOut.restartFromKeyframe();
             s.requestKeyframe();
         }
+        wakeCapture();
+        synchronized (audioLock) { audioLock.notifyAll(); }
         pushSseEvent("{\"type\":\"pause\",\"on\":" + on + "}");
         updateNotification();
         sendBroadcast(new Intent(ACTION_PAUSE_CHANGED).setPackage(getPackageName()));
         ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE, on ? "Stream paused" : "Stream resumed");
+        // Motion stops while paused, and so does the camera
         ExecutorService rebuilds = rebuildExecutor;
-        if (motionActive() && rebuilds != null && !rebuilds.isShutdown()) rebuilds.execute(this::syncCompositor);
+        if (rebuilds != null && !rebuilds.isShutdown()) rebuilds.execute(this::syncCompositor);
     }
 
     /** Runs on imageHandler. Publishes the card MJPEG viewers see while paused, at the capture size. */
@@ -2177,6 +2239,23 @@ public class MiroirService extends Service {
                 byte[] buf = new byte[finalReadUnit];
                 long[] pcmFrames = {0};
                 while (running && !Thread.currentThread().isInterrupted()) {
+                    if (!audioWanted()) {
+                        // Nobody listening, or paused: stop recording until someone does
+                        try {
+                            rec.stop();
+                            synchronized (audioLock) {
+                                while (running && !audioWanted()) audioLock.wait(10_000);
+                            }
+                            if (!running) break;
+                            rec.startRecording();
+                        } catch (InterruptedException e) {
+                            break;
+                        } catch (IllegalStateException e) {
+                            // Released while resting: the session is ending
+                            break;
+                        }
+                        continue;
+                    }
                     int read = rec.read(buf, 0, finalReadUnit);
                     if (read < 0) {
                         String errName;
@@ -3005,9 +3084,12 @@ public class MiroirService extends Service {
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
                 "Video client connected (total=" + videoClients.size() + ")");
             updateNotification();
-            // Wake the encoder: it holds the newest image while nobody is watching
+            // Wake the capture and the encoder: neither runs while nobody is watching
             Handler h = imageHandler;
-            if (h != null) h.post(this::encodePendingOrRequestFrame);
+            if (h != null) {
+                h.post(this::syncCapture);
+                h.post(this::encodePendingOrRequestFrame);
+            }
 
             byte[] lastSent = null;
             while (running && !sessionH264) {
@@ -3030,7 +3112,10 @@ public class MiroirService extends Service {
             ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "MJPEG stream error: " + e.getMessage(), e);
         } finally {
             Viewers.remove(viewer);
-            if (os != null && videoClients.remove(os)) updateNotification();
+            if (os != null && videoClients.remove(os)) {
+                updateNotification();
+                wakeCapture();
+            }
             try { socket.close(); } catch (IOException ignored) {}
         }
     }
@@ -3246,10 +3331,14 @@ public class MiroirService extends Service {
         snapshotWaiters.incrementAndGet();
         try {
             Handler h = imageHandler;
-            if (h != null) h.post(this::encodePendingOrRequestFrame);
+            if (h != null) {
+                h.post(this::syncCapture);
+                h.post(this::encodePendingOrRequestFrame);
+            }
             return awaitFrame(null, 2000);
         } finally {
             snapshotWaiters.decrementAndGet();
+            wakeCapture();
         }
     }
 
@@ -3260,36 +3349,49 @@ public class MiroirService extends Service {
         synchronized (snapshotLock) {
             long now = android.os.SystemClock.uptimeMillis();
             if (snapshotJpeg != null && now - snapshotAt < 500) return snapshotJpeg;
-            H264Streamer s = h264;
-            for (int i = 0; i < 40 && s == null && running && sessionH264; i++) {
-                Thread.sleep(50);
-                s = h264;
-            }
-            if (s == null) return null;
-            if (s.sps() == null) {
-                // A fully static screen never draws a frame, so the encoder has nothing to start from
-                Handler h = imageHandler;
-                if (h != null) h.post(this::requestH264Frame);
-            }
-            byte[] key = s.awaitKeyframe(1000, 1000);
-            if (key == null) {
-                // A still screen may send the encoder nothing, and a keyframe needs a frame to be
-                Handler h = imageHandler;
-                if (h != null) h.post(this::requestH264Frame);
-                key = s.awaitKeyframe(1000, 2500);
-            }
-            if (key == null || s.sps() == null) return null;
+            // The encoder rests while nobody watches: wake it for this picture
+            snapshotWaiters.incrementAndGet();
             try {
-                byte[] jpeg = SnapshotDecoder.toJpeg(s.sps(), s.pps(), key, s.width(), s.height(), quality());
-                if (jpeg != null) {
-                    snapshotJpeg = jpeg;
-                    snapshotAt = android.os.SystemClock.uptimeMillis();
-                }
-                return jpeg;
-            } catch (IOException e) {
-                ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Snapshot not decoded: " + e.getMessage());
-                return null;
+                wakeCapture();
+                return h264SnapshotNow();
+            } finally {
+                snapshotWaiters.decrementAndGet();
+                wakeCapture();
             }
+        }
+    }
+
+    /** Holds snapshotLock. */
+    private byte[] h264SnapshotNow() throws InterruptedException {
+        H264Streamer s = h264;
+        for (int i = 0; i < 40 && s == null && running && sessionH264; i++) {
+            Thread.sleep(50);
+            s = h264;
+        }
+        if (s == null) return null;
+        if (s.sps() == null) {
+            // A fully static screen never draws a frame, so the encoder has nothing to start from
+            Handler h = imageHandler;
+            if (h != null) h.post(this::requestH264Frame);
+        }
+        byte[] key = s.awaitKeyframe(1000, 1000);
+        if (key == null) {
+            // A still screen may send the encoder nothing, and a keyframe needs a frame to be
+            Handler h = imageHandler;
+            if (h != null) h.post(this::requestH264Frame);
+            key = s.awaitKeyframe(1000, 2500);
+        }
+        if (key == null || s.sps() == null) return null;
+        try {
+            byte[] jpeg = SnapshotDecoder.toJpeg(s.sps(), s.pps(), key, s.width(), s.height(), quality());
+            if (jpeg != null) {
+                snapshotJpeg = jpeg;
+                snapshotAt = android.os.SystemClock.uptimeMillis();
+            }
+            return jpeg;
+        } catch (IOException e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Snapshot not decoded: " + e.getMessage());
+            return null;
         }
     }
 

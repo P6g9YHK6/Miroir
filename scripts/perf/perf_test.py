@@ -61,10 +61,6 @@ class Phone:
         if self.mover:
             self.keep_moving()
 
-    def frames(self):
-        c = self.counters()
-        return int(c.get('captured', 0)) + int(c.get('codec_frames', 0))
-
     def keep_moving(self):
         """Settings in front and scrolling, or the numbers that follow are a still screen's."""
         for attempt in range(4):
@@ -72,9 +68,8 @@ class Phone:
             time.sleep(2)
             if self.mover.poll() is not None:
                 self.mover = self._swipe()
-            before = self.frames()
-            time.sleep(2)
-            if self.frames() - before >= 5:
+            # Asked of Android, not of Miroir: with nobody watching, Miroir rightly captures nothing
+            if 'com.android.settings' in shell('dumpsys window | grep mCurrentFocus'):
                 return
             print(f'warning: the screen isn\'t moving (try {attempt + 1})', file=sys.stderr)
         print('warning: carrying on with a screen that may be still', file=sys.stderr)

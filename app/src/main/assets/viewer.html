@@ -635,9 +635,21 @@ function health(){
   setStatus(st,st==="dead"?t("timed_out"):st==="slow"?t("slow"):t("live"));
 }
 setInterval(health,1000);
+// Hidden for a while (another tab, a locked phone): let the video go, so the phone can stop
+// capturing and encoding for nobody. Sound goes on. Back in view, the picture comes back
+var sleeping=false,sleepTimer=null;
 document.addEventListener("visibilitychange",function(){
-  if(!document.hidden){lastPingOk=Date.now();lastSse=Date.now();ping();acquireWake();}
+  clearTimeout(sleepTimer);
+  if(document.hidden){sleepTimer=setTimeout(sleepVideo,10000);return;}
+  lastPingOk=Date.now();lastSse=Date.now();ping();acquireWake();
+  if(sleeping){sleeping=false;vRetry=0;clearTimeout(vTimer);vTimer=null;connectVideo();}
 });
+function sleepVideo(){
+  if(!document.hidden||sleeping)return;
+  sleeping=true;clearTimeout(vTimer);vTimer=null;
+  if(h264Pipe){h264Pipe.stop();h264Pipe=null;}
+  img.removeAttribute("src");
+}
 
 /* ---------- MJPEG video ---------- */
 var vRetry=0,vTimer=null;
@@ -651,8 +663,8 @@ function retryVideo(){
   vTimer=setTimeout(function(){vTimer=null;connectVideo();},delay);
 }
 img.onload=goLive;
-img.onerror=function(){if(session.video==="mjpeg")retryVideo();};
-img.onabort=function(){if(session.video==="mjpeg"&&!vTimer){vRetry=0;lost(t("connection_lost"));connectVideo();}};
+img.onerror=function(){if(session.video==="mjpeg"&&!sleeping)retryVideo();};
+img.onabort=function(){if(session.video==="mjpeg"&&!vTimer&&!sleeping){vRetry=0;lost(t("connection_lost"));connectVideo();}};
 
 /* ---------- MediaSource streaming (H.264 video, Opus audio) ---------- */
 // Feeds a never-ending fetch into a SourceBuffer, keeps playback near the live edge and
@@ -817,6 +829,7 @@ function connectH264(){
 }
 
 function connectVideo(){
+  if(sleeping)return;
   var h=session.video==="h264";
   img.classList.toggle("on",!h);
   if(!h){video.classList.remove("on");canvas.classList.remove("on");}
