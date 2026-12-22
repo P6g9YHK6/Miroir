@@ -1,6 +1,7 @@
 package com.miroir;
 
 import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -51,16 +52,47 @@ final class WebmMuxer {
         return o.toByteArray();
     }
 
-    /** A cluster holding one Opus packet at {@code timestampMs}. */
+    /** A cluster holding one Opus packet at {@code timestampMs}. Built in one pass, 50 times a second. */
     static byte[] cluster(long timestampMs, byte[] packet, int offset, int length) {
-        ByteArrayOutputStream block = new ByteArrayOutputStream(length + 4);
-        block.write(0x81);       // track 1
-        block.write(0); block.write(0); // timestamp relative to the cluster
-        block.write(0x80);       // keyframe: every Opus packet decodes on its own
-        block.write(packet, offset, length);
-        return elementBytes(ID_CLUSTER, concat(
-            uintElement(ID_TIMESTAMP, timestampMs),
-            elementBytes(ID_SIMPLE_BLOCK, block.toByteArray())));
+        int stampBytes = 1;
+        while (stampBytes < 8 && (timestampMs >>> (8 * stampBytes)) != 0) stampBytes++;
+        int stamp = idBytes(ID_TIMESTAMP) + sizeBytes(stampBytes) + stampBytes;
+        int block = 4 + length;
+        int inner = stamp + idBytes(ID_SIMPLE_BLOCK) + sizeBytes(block) + block;
+        ByteBuffer o = ByteBuffer.allocate(idBytes(ID_CLUSTER) + sizeBytes(inner) + inner);
+        putId(o, ID_CLUSTER);
+        putSize(o, inner);
+        putId(o, ID_TIMESTAMP);
+        putSize(o, stampBytes);
+        for (int i = stampBytes - 1; i >= 0; i--) o.put((byte) (timestampMs >>> (8 * i)));
+        putId(o, ID_SIMPLE_BLOCK);
+        putSize(o, block);
+        o.put((byte) 0x81);           // track 1
+        o.put((byte) 0).put((byte) 0); // timestamp relative to the cluster
+        o.put((byte) 0x80);           // keyframe: every Opus packet decodes on its own
+        o.put(packet, offset, length);
+        return o.array();
+    }
+
+    private static int idBytes(int id) {
+        return (id & 0xFF000000) != 0 ? 4 : (id & 0xFF0000) != 0 ? 3 : (id & 0xFF00) != 0 ? 2 : 1;
+    }
+
+    private static void putId(ByteBuffer o, int id) {
+        for (int i = idBytes(id) - 1; i >= 0; i--) o.put((byte) (id >>> (8 * i)));
+    }
+
+    /** As {@link #writeSize} counts them. */
+    private static int sizeBytes(long size) {
+        int n = 1;
+        while (n < 8 && size >= (1L << (7 * n)) - 1) n++;
+        return n;
+    }
+
+    private static void putSize(ByteBuffer o, long size) {
+        int n = sizeBytes(size);
+        long v = size | (1L << (7 * n));
+        for (int i = n - 1; i >= 0; i--) o.put((byte) (v >>> (8 * i)));
     }
 
     /** The Ogg-style identification header Matroska stores as Opus' CodecPrivate (RFC 7845). */

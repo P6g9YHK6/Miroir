@@ -176,6 +176,9 @@ final class H264Streamer {
     private void drain() {
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         FrameDelay delay = new FrameDelay();
+        // Two buffers in turn: the delay holds one frame while the next is read into the other
+        byte[][] frames = {new byte[64 * 1024], new byte[64 * 1024]};
+        int turn = 0;
         while (running) {
             int idx;
             try {
@@ -193,17 +196,20 @@ final class H264Streamer {
                 if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0 && m != null) {
                     ByteBuffer buf = codec.getOutputBuffer(idx);
                     if (buf != null) {
-                        byte[] frame = new byte[info.size];
+                        int size = info.size;
+                        if (frames[turn].length < size) frames[turn] = new byte[size + size / 4];
+                        byte[] frame = frames[turn];
+                        turn ^= 1;
                         buf.position(info.offset);
-                        buf.get(frame);
+                        buf.get(frame, 0, size);
                         boolean key = (info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
-                        if (key) keepKeyframe(frame);
-                        sink.onEncoded(frame.length, key);
+                        if (key) keepKeyframe(frame, size);
+                        sink.onEncoded(size, key);
                         if (sink.wantsRaw()) {
-                            sink.onRaw(rawRecord(key ? parameterSets : null, frame, info.presentationTimeUs, key), key);
+                            sink.onRaw(rawRecord(key ? parameterSets : null, frame, size, info.presentationTimeUs, key), key);
                         }
-                        delay.offer(frame, info.presentationTimeUs, key, (f, ptsUs, durationUs, k) -> {
-                            if (sink.wantsFragments()) sink.onFragment(m.fragment(f, 0, f.length, ptsUs, durationUs, k), k);
+                        delay.offer(frame, size, info.presentationTimeUs, key, (f, length, ptsUs, durationUs, k) -> {
+                            if (sink.wantsFragments()) sink.onFragment(m.fragment(f, 0, length, ptsUs, durationUs, k), k);
                         });
                     }
                 }
@@ -214,13 +220,16 @@ final class H264Streamer {
         }
     }
 
-    private void keepKeyframe(byte[] frame) {
+    /** Kept as a copy: the frame's buffer is reused for later frames. */
+    private void keepKeyframe(byte[] frame, int length) {
         byte[] ps = parameterSets;
-        byte[] whole = frame;
-        if (ps != null && !startsWithSps(frame)) {
-            whole = new byte[ps.length + frame.length];
+        byte[] whole;
+        if (ps != null && !startsWithSps(frame, length)) {
+            whole = new byte[ps.length + length];
             System.arraycopy(ps, 0, whole, 0, ps.length);
-            System.arraycopy(frame, 0, whole, ps.length, frame.length);
+            System.arraycopy(frame, 0, whole, ps.length, length);
+        } else {
+            whole = java.util.Arrays.copyOf(frame, length);
         }
         synchronized (keyLock) {
             lastKeyframe = whole;
@@ -235,16 +244,21 @@ final class H264Streamer {
      * {@code parameterSets} (SPS and PPS) in front unless the encoder already put them there.
      */
     static byte[] rawRecord(byte[] parameterSets, byte[] frame, long ptsUs, boolean key) {
-        byte[] prefix = parameterSets != null && !startsWithSps(frame) ? parameterSets : new byte[0];
-        return ByteBuffer.allocate(RAW_HEADER + prefix.length + frame.length)
-            .putInt(prefix.length + frame.length).put((byte) (key ? 1 : 0)).putLong(ptsUs)
-            .put(prefix).put(frame).array();
+        return rawRecord(parameterSets, frame, frame.length, ptsUs, key);
     }
 
-    private static boolean startsWithSps(byte[] frame) {
+    /** The first {@code length} bytes of {@code frame}. */
+    static byte[] rawRecord(byte[] parameterSets, byte[] frame, int length, long ptsUs, boolean key) {
+        byte[] prefix = parameterSets != null && !startsWithSps(frame, length) ? parameterSets : new byte[0];
+        return ByteBuffer.allocate(RAW_HEADER + prefix.length + length)
+            .putInt(prefix.length + length).put((byte) (key ? 1 : 0)).putLong(ptsUs)
+            .put(prefix).put(frame, 0, length).array();
+    }
+
+    private static boolean startsWithSps(byte[] frame, int length) {
         int i = 0;
-        while (i < frame.length && frame[i] == 0) i++;
-        return i + 1 < frame.length && frame[i] == 1 && (frame[i + 1] & 0x1f) == 7;
+        while (i < length && frame[i] == 0) i++;
+        return i + 1 < length && frame[i] == 1 && (frame[i + 1] & 0x1f) == 7;
     }
 
     static byte[] withStartCodes(byte[]... nals) {
@@ -257,16 +271,20 @@ final class H264Streamer {
 
     /** Holds each frame until the next one arrives, then emits it with the real gap as its duration. */
     static final class FrameDelay {
-        interface Out { void emit(byte[] frame, long ptsUs, long durationUs, boolean key); }
+        /** {@code frame} holds {@code length} bytes, and only until emit returns. */
+        interface Out { void emit(byte[] frame, int length, long ptsUs, long durationUs, boolean key); }
 
         private byte[] held;
+        private int heldLength;
         private long heldPts;
         private boolean heldKey;
 
-        void offer(byte[] frame, long ptsUs, boolean key, Out out) {
+        /** Keeps {@code frame}, unchanged, until the next offer: the caller mustn't write into it before. */
+        void offer(byte[] frame, int length, long ptsUs, boolean key, Out out) {
             // 1 ms floor: a zero duration would make the browser drop the frame
-            if (held != null) out.emit(held, heldPts, Math.max(1000, ptsUs - heldPts), heldKey);
+            if (held != null) out.emit(held, heldLength, heldPts, Math.max(1000, ptsUs - heldPts), heldKey);
             held = frame;
+            heldLength = length;
             heldPts = ptsUs;
             heldKey = key;
         }

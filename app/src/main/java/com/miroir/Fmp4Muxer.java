@@ -1,6 +1,7 @@
 package com.miroir;
 
 import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,36 +77,91 @@ final class Fmp4Muxer {
      * {@code ptsUs} is its timestamp and {@code durationUs} the expected time to the next frame.
      */
     byte[] fragment(byte[] annexB, int offset, int length, long ptsUs, long durationUs, boolean key) {
-        byte[] sample = toLengthPrefixed(annexB, offset, length);
+        // Written in one pass into one array: the boxes before the frame always take the same room
+        int nals = nalsFound.scan(annexB, offset, length);
+        int sampleSize = 0;
+        for (int i = 0; i < nals; i++) {
+            if (kept(annexB, i)) sampleSize += 4 + nalsFound.end(i) - nalsFound.start(i);
+        }
         long baseTime = ptsUs * TIMESCALE / 1_000_000;
         int duration = (int) Math.max(1, durationUs * TIMESCALE / 1_000_000);
         // Sample flags: keyframes depend on nothing; others depend on earlier frames
         int flags = key ? 0x02000000 : 0x01010000;
 
+        ByteBuffer o = ByteBuffer.allocate(MOOF_SIZE + 8 + sampleSize);
+        head(o, MOOF_SIZE, "moof");
+        head(o, 16, "mfhd").putInt(0).putInt(sequence + 1);
+        head(o, MOOF_SIZE - 24, "traf");
+        head(o, 16, "tfhd").putInt(0x020000).putInt(1);              // default-base-is-moof, track 1
+        head(o, 20, "tfdt").putInt(0x01000000).putLong(baseTime);   // version 1: 64-bit time
         // trun's data offset counts from the start of moof to the sample bytes in mdat;
-        // moof is built once with a placeholder to learn its size
-        Box trun = trun(0, duration, sample.length, flags);
-        Box moof = moof(baseTime, trun);
-        int dataOffset = moof.size() + 8;
-        moof = moof(baseTime, trun(dataOffset, duration, sample.length, flags));
-        sequence++;
-
-        ByteArrayOutputStream o = new ByteArrayOutputStream(moof.size() + sample.length + 8);
-        moof.writeTo(o);
-        new Box("mdat").bytes(sample).writeTo(o);
-        return o.toByteArray();
-    }
-
-    private Box moof(long baseTime, Box trun) {
-        Box mfhd = new Box("mfhd").u32(0).u32(sequence + 1);
-        Box tfhd = new Box("tfhd").u32(0x020000).u32(1);  // default-base-is-moof, track 1
-        Box tfdt = new Box("tfdt").u32(0x01000000).u64(baseTime); // version 1: 64-bit time
-        return new Box("moof").child(mfhd).child(new Box("traf").child(tfhd).child(tfdt).child(trun));
-    }
-
-    private static Box trun(int dataOffset, int duration, int size, int flags) {
         // data-offset, sample-duration, sample-size and sample-flags present
-        return new Box("trun").u32(0x000701).u32(1).u32(dataOffset).u32(duration).u32(size).u32(flags);
+        head(o, 32, "trun").putInt(0x000701).putInt(1).putInt(MOOF_SIZE + 8).putInt(duration).putInt(sampleSize).putInt(flags);
+        head(o, 8 + sampleSize, "mdat");
+        for (int i = 0; i < nals; i++) {
+            if (!kept(annexB, i)) continue;
+            int from = nalsFound.start(i), to = nalsFound.end(i);
+            o.putInt(to - from).put(annexB, from, to - from);
+        }
+        sequence++;
+        return o.array();
+    }
+
+    /** moof with mfhd, and traf holding tfhd, tfdt and a one-sample trun. */
+    private static final int MOOF_SIZE = 8 + 16 + 8 + 16 + 20 + 32;
+
+    private static ByteBuffer head(ByteBuffer o, int size, String type) {
+        o.putInt(size);
+        for (int i = 0; i < 4; i++) o.put((byte) type.charAt(i));
+        return o;
+    }
+
+    private final Nals nalsFound = new Nals();
+
+    /**
+     * The NAL units of Annex-B data, found as {@link #nalUnits} finds them but without copying
+     * them out: only where each starts and ends. Reused from frame to frame.
+     */
+    static final class Nals {
+        private int[] bounds = new int[32];
+        private int count;
+
+        /** Returns how many units there are. */
+        int scan(byte[] b, int offset, int length) {
+            count = 0;
+            int end = offset + length, start = -1, i = offset;
+            while (i + 2 < end) {
+                if (b[i] == 0 && b[i + 1] == 0 && b[i + 2] == 1) {
+                    if (start >= 0) add(b, start, i);
+                    start = i + 3;
+                    i += 3;
+                } else {
+                    i++;
+                }
+            }
+            if (start >= 0 && start < end) add(b, start, end);
+            return count;
+        }
+
+        int start(int n) { return bounds[2 * n]; }
+        int end(int n) { return bounds[2 * n + 1]; }
+
+        private void add(byte[] b, int from, int to) {
+            // Drops the trailing zero that belongs to a following 4-byte start code
+            while (to > from && b[to - 1] == 0) to--;
+            if (2 * count + 2 > bounds.length) bounds = java.util.Arrays.copyOf(bounds, bounds.length * 2);
+            bounds[2 * count] = from;
+            bounds[2 * count + 1] = to;
+            count++;
+        }
+    }
+
+    /** Parameter sets and access unit delimiters stay out: the init segment carries SPS and PPS. */
+    private boolean kept(byte[] b, int i) {
+        int from = nalsFound.start(i), to = nalsFound.end(i);
+        if (to == from) return false;
+        int type = b[from] & 0x1f;
+        return type != 7 && type != 8 && type != 9;
     }
 
     // ---- H.264 bitstream -------------------------------------------------------------------
@@ -133,23 +189,6 @@ final class Fmp4Muxer {
         byte[] nal = new byte[to - from];
         System.arraycopy(b, from, nal, 0, nal.length);
         return nal;
-    }
-
-    /** MP4 stores NAL units with a 4-byte length instead of start codes. Parameter sets and
-     *  access unit delimiters are left out: the init segment already carries SPS and PPS. */
-    static byte[] toLengthPrefixed(byte[] annexB, int offset, int length) {
-        ByteArrayOutputStream o = new ByteArrayOutputStream(length + 16);
-        for (byte[] nal : nalUnits(annexB, offset, length)) {
-            if (nal.length == 0) continue;
-            int type = nal[0] & 0x1f;
-            if (type == 7 || type == 8 || type == 9) continue;
-            o.write(nal.length >>> 24);
-            o.write(nal.length >>> 16);
-            o.write(nal.length >>> 8);
-            o.write(nal.length);
-            o.write(nal, 0, nal.length);
-        }
-        return o.toByteArray();
     }
 
     // ---- Boxes -----------------------------------------------------------------------------

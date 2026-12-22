@@ -1,7 +1,6 @@
 package com.miroir;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Cuts one track into RTP packets (RFC 3550): H.264 by RFC 6184, one NAL unit per packet or
@@ -36,31 +35,34 @@ final class RtpPacketizer {
 
     /** An encoded frame, Annex B, as packets with the marker on the last one. */
     synchronized void h264(byte[] annexB, int offset, int length, long timestamp, Out out) throws IOException {
-        List<byte[]> nals = Fmp4Muxer.nalUnits(annexB, offset, length);
-        for (int n = 0; n < nals.size(); n++) {
-            byte[] nal = nals.get(n);
-            if (nal.length == 0) continue;
-            boolean last = n == nals.size() - 1;
-            if (nal.length <= MAX_PAYLOAD) {
-                send(nal, 0, nal.length, timestamp, last, out);
+        // Straight from the encoder's bytes into the packet: no copy of each unit or piece first
+        int count = nals.scan(annexB, offset, length);
+        for (int n = 0; n < count; n++) {
+            int from = nals.start(n), to = nals.end(n);
+            if (to == from) continue;
+            boolean last = n == count - 1;
+            if (to - from <= MAX_PAYLOAD) {
+                send(annexB, from, to - from, timestamp, last, out);
                 continue;
             }
             // FU-A: the NAL header's F and NRI bits with type 28, then a header with S/E and the real type
-            byte indicator = (byte) ((nal[0] & 0xe0) | NAL_FU_A);
-            int type = nal[0] & 0x1f;
-            int pos = 1;
-            byte[] piece = new byte[MAX_PAYLOAD];
-            while (pos < nal.length) {
-                int size = Math.min(MAX_PAYLOAD - 2, nal.length - pos);
-                boolean start = pos == 1, end = pos + size == nal.length;
-                piece[0] = indicator;
-                piece[1] = (byte) ((start ? 0x80 : 0) | (end ? 0x40 : 0) | type);
-                System.arraycopy(nal, pos, piece, 2, size);
-                send(piece, 0, size + 2, timestamp, last && end, out);
+            byte indicator = (byte) ((annexB[from] & 0xe0) | NAL_FU_A);
+            int type = annexB[from] & 0x1f;
+            int pos = from + 1;
+            while (pos < to) {
+                int size = Math.min(MAX_PAYLOAD - 2, to - pos);
+                boolean start = pos == from + 1, end = pos + size == to;
+                head(timestamp, last && end);
+                buf[HEADER] = indicator;
+                buf[HEADER + 1] = (byte) ((start ? 0x80 : 0) | (end ? 0x40 : 0) | type);
+                System.arraycopy(annexB, pos, buf, HEADER + 2, size);
+                sent(timestamp, size + 2, out);
                 pos += size;
             }
         }
     }
+
+    private final Fmp4Muxer.Nals nals = new Fmp4Muxer.Nals();
 
     /** Audio: one packet per chunk, split if it's too big, each part with its own timestamp. */
     synchronized void audio(byte[] data, int offset, int length, long timestamp, int bytesPerSample, Out out) throws IOException {
@@ -76,13 +78,21 @@ final class RtpPacketizer {
     }
 
     private void send(byte[] payload, int offset, int length, long timestamp, boolean marker, Out out) throws IOException {
+        head(timestamp, marker);
+        System.arraycopy(payload, offset, buf, HEADER, length);
+        sent(timestamp, length, out);
+    }
+
+    private void head(long timestamp, boolean marker) {
         buf[0] = (byte) 0x80; // version 2
         buf[1] = (byte) ((marker ? 0x80 : 0) | payloadType);
         buf[2] = (byte) (seq >> 8);
         buf[3] = (byte) seq;
         putInt(buf, 4, (int) timestamp);
         putInt(buf, 8, ssrc);
-        System.arraycopy(payload, offset, buf, HEADER, length);
+    }
+
+    private void sent(long timestamp, int length, Out out) throws IOException {
         seq = (seq + 1) & 0xffff;
         lastTs = timestamp & 0xffffffffL;
         lastSentMs = System.currentTimeMillis();

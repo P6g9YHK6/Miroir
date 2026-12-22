@@ -22,7 +22,7 @@ public class H264FrameDelayTest {
     private final H264Streamer.FrameDelay delay = new H264Streamer.FrameDelay();
 
     private void offer(int id, long ptsUs, boolean key) {
-        delay.offer(new byte[]{(byte) id}, ptsUs, key, (f, p, d, k) -> out.add(new Emitted(f, p, d, k)));
+        delay.offer(new byte[]{(byte) id}, 1, ptsUs, key, (f, n, p, d, k) -> out.add(new Emitted(f, p, d, k)));
     }
 
     @Test
