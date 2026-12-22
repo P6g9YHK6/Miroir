@@ -34,3 +34,6 @@ keystore.properties
 # Sensitive CI secrets
 .env
 secrets.properties
+
+# Python
+__pycache__/
