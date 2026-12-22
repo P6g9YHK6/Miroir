@@ -114,6 +114,8 @@ public class ErrorReporter {
 
     public void setSsePusher(SsePusher p)    { ssePusher = p; }
     public void addListener(ErrorListener l) { listeners.add(l); }
+    public void removeListener(ErrorListener l) { listeners.remove(l); }
+    int listenerCount() { return listeners.size(); }
     public List<AppError> getRecentErrors()  { return Collections.unmodifiableList(recentErrors); }
 
     public void report(Level level, Source source, String message) {

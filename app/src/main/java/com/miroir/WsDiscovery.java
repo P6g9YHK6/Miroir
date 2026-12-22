@@ -22,6 +22,10 @@ import java.util.regex.Pattern;
  * themselves. It also says Hello when it starts and Bye when it stops.
  */
 final class WsDiscovery {
+    // Compiled once: asked for every multicast message on the network
+    private static final Pattern PROBE = Pattern.compile("<(\\w+:)?Probe[\\s>/]");
+    private static final Pattern TYPES_IN = Pattern.compile("<(?:\\w+:)?Types[^>]*>([^<]*)</");
+
 
     static final int PORT = 3702;
     private static final InetSocketAddress GROUP = new InetSocketAddress(ip("239.255.255.250"), PORT);
@@ -33,6 +37,10 @@ final class WsDiscovery {
     private final int port;
     private final String model;
     private volatile boolean running;
+    // Set while the thread listens, so stop() can wake it: the loop waits with no timeout
+    private volatile MulticastSocket socket;
+    private volatile List<MdnsResponder.Iface> announcedOn = Collections.emptyList();
+    private final java.util.concurrent.atomic.AtomicBoolean saidBye = new java.util.concurrent.atomic.AtomicBoolean();
 
     /** {@code deviceId} a UUID that stays the same, so an NVR knows the phone again. */
     WsDiscovery(Context ctx, String deviceId, boolean https, int port, String model) {
@@ -50,8 +58,23 @@ final class WsDiscovery {
         t.start();
     }
 
-    /** Returns at once; the thread says Bye and exits within half a second. */
-    void stop() { running = false; }
+    /** Returns at once; Bye goes out from a short thread, and the listening one exits. */
+    void stop() {
+        running = false;
+        MulticastSocket s = socket;
+        if (s != null) {
+            Thread t = new Thread(() -> { bye(s); s.close(); }, "WsDiscovery stop");
+            t.setDaemon(true);
+            t.start();
+        }
+    }
+
+    private void bye(MulticastSocket s) {
+        if (!saidBye.compareAndSet(false, true)) return;
+        for (MdnsResponder.Iface i : announcedOn) {
+            try { announce(s, i, false); } catch (Exception ignored) {}
+        }
+    }
 
     private static InetAddress ip(String literal) {
         try { return InetAddress.getByName(literal); } catch (IOException e) { throw new IllegalStateException(e); }
@@ -73,7 +96,10 @@ final class WsDiscovery {
             sock.setReuseAddress(true);
             sock.bind(new InetSocketAddress(PORT));
             sock.setTimeToLive(1);
-            sock.setSoTimeout(250);
+            // No timeout: it sleeps until a message comes, and stop() closes the socket to wake it
+            sock.setSoTimeout(0);
+            socket = sock;
+            if (!running) return;
             boolean joined = false;
             for (MdnsResponder.Iface i : ifaces) {
                 if (i.v4 == null) continue;
@@ -84,6 +110,7 @@ final class WsDiscovery {
                 return;
             }
             for (MdnsResponder.Iface i : ifaces) announce(sock, i, true);
+            announcedOn = ifaces;
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "ONVIF discovery on");
             byte[] buf = new byte[16 * 1024];
             while (running) {
@@ -105,9 +132,7 @@ final class WsDiscovery {
             if (running) ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "ONVIF discovery stopped: " + e.getMessage());
         } finally {
             if (sock != null) {
-                for (MdnsResponder.Iface i : ifaces) {
-                    try { announce(sock, i, false); } catch (Exception ignored) {}
-                }
+                bye(sock);
                 sock.close();
             }
             if (lock != null && lock.isHeld()) lock.release();
@@ -136,8 +161,8 @@ final class WsDiscovery {
 
     /** A Probe (not our own ProbeMatches) for any device, or for a camera. */
     static boolean wantsUs(String msg) {
-        if (!Pattern.compile("<(\\w+:)?Probe[\\s>/]").matcher(msg).find()) return false;
-        Matcher types = Pattern.compile("<(?:\\w+:)?Types[^>]*>([^<]*)</").matcher(msg);
+        if (!PROBE.matcher(msg).find()) return false;
+        Matcher types = TYPES_IN.matcher(msg);
         if (!types.find()) return true;
         String wanted = types.group(1).trim();
         if (wanted.isEmpty()) return true;

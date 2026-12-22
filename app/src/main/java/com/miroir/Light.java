@@ -42,30 +42,40 @@ final class Light {
         if (!ON || root == null) return;
         load(root.getContext());
         Resources res = root.getResources();
-        hide(root, res);
+        // One walk finds them; each frame then only looks at those, not at the whole screen
+        java.util.List<View> unlisted = new java.util.ArrayList<>();
+        find(root, res, unlisted);
+        java.util.Set<ViewGroup> parents = new java.util.HashSet<>();
+        hide(unlisted, parents);
         // Something shown since is hidden before it is ever drawn: that frame is skipped
-        root.getViewTreeObserver().addOnPreDrawListener(() -> !hide(root, res));
+        root.getViewTreeObserver().addOnPreDrawListener(() -> !hide(unlisted, parents));
+    }
+
+    private static void find(View v, Resources res, java.util.List<View> unlisted) {
+        int id = v.getId();
+        if (id != View.NO_ID && !allowed(id, res)) {
+            unlisted.add(v);
+            return;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) find(g.getChildAt(i), res, unlisted);
+        }
     }
 
     /** Returns whether it hid something that was showing. */
-    private static boolean hide(View v, Resources res) {
-        int id = v.getId();
-        if (id != View.NO_ID && !allowed(id, res)) {
-            if (v.getVisibility() == View.GONE) return false;
-            v.setVisibility(View.GONE);
-            return true;
-        }
+    private static boolean hide(java.util.List<View> unlisted, java.util.Set<ViewGroup> parents) {
         boolean hid = false;
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            boolean here = false;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View child = g.getChildAt(i);
-                hid |= hide(child, res);
-                here |= child.getId() != View.NO_ID && !allowed(child.getId(), res);
+        parents.clear();
+        for (View v : unlisted) {
+            if (v.getVisibility() != View.GONE) {
+                v.setVisibility(View.GONE);
+                hid = true;
             }
-            if (here) hid |= tidyDividers(g);
+            // Asked each time: the layout moves sections between columns as the window changes
+            if (v.getParent() instanceof ViewGroup) parents.add((ViewGroup) v.getParent());
         }
+        for (ViewGroup g : parents) hid |= tidyDividers(g);
         return hid;
     }
 

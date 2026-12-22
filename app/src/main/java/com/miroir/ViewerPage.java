@@ -112,6 +112,12 @@ final class ViewerPage {
 
     ViewerPage(Context ctx) { this.ctx = ctx; }
 
+    /** What render() depends on: equal keys give the same page. */
+    String key(String pin, String choice) {
+        String picked = matchLanguage(choice);
+        return pin + '\n' + picked + '\n' + (picked != null ? picked : phoneLanguage());
+    }
+
     /** {@code choice} is the language the viewer picked, or null to follow the phone. */
     String render(String pin, String choice) throws IOException {
         String picked = matchLanguage(choice);

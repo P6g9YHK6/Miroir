@@ -250,7 +250,6 @@ public class MiroirService extends Service {
     private final Object                             frameLock    = new Object();
     private final CopyOnWriteArrayList<OutputStream> videoClients = new CopyOnWriteArrayList<>();
     private final CopyOnWriteArrayList<OutputStream> sseClients   = new CopyOnWriteArrayList<>();
-    private final CopyOnWriteArrayList<OutputStream> audioClients = new CopyOnWriteArrayList<>();
     private final AtomicBoolean                      rebuilding   = new AtomicBoolean(false);
     // Snapshots waiting for a JPEG: the encoder works for them as it does for a viewer
     private final AtomicInteger                      snapshotWaiters = new AtomicInteger();
@@ -273,13 +272,17 @@ public class MiroirService extends Service {
     private volatile boolean      sessionH264;
     private volatile H264Streamer h264;
     private volatile OpusStreamer opus;
-    private final FanOut videoFanOut = new FanOut(90, this::onH264ViewersChanged);
+    // A viewer more than about a second behind starts again from the newest keyframe: a longer
+    // queue only means seeing (and hearing) things late
+    private final FanOut videoFanOut = new FanOut(30, this::onH264ViewersChanged);
     // The same frames for browsers that decode them without MediaSource
-    private final FanOut rawFanOut   = new FanOut(90, this::onH264ViewersChanged);
-    private final FanOut audioFanOut = new FanOut(150, null);
+    private final FanOut rawFanOut   = new FanOut(30, this::onH264ViewersChanged);
+    private final FanOut audioFanOut = new FanOut(50, null);
+    // /audio's raw samples, one chunk per read (about 32 ms)
+    private final FanOut pcmFanOut   = new FanOut(32, null);
     // RTSP gets the raw records, and the sound as timed Opus packets or 16-bit big-endian samples
-    private final FanOut rtspVideo   = new FanOut(90, this::onH264ViewersChanged);
-    private final FanOut rtspAudio   = new FanOut(150, null);
+    private final FanOut rtspVideo   = new FanOut(30, this::onH264ViewersChanged);
+    private final FanOut rtspAudio   = new FanOut(50, null);
     private volatile RtspServer rtsp;
     private WsDiscovery discovery;
     // Wi-Fi, a VPN or a hotspot coming and going while streaming: mDNS and discovery listen per network
@@ -359,6 +362,8 @@ public class MiroirService extends Service {
             onvifEvents.motion(on, System.currentTimeMillis());
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, on ? "Motion" : "Motion ended");
         }
+        // The live level is only drawn on the app's screen: 4 broadcasts a second for nobody otherwise
+        if (!changed && !MainActivity.shown) return;
         sendBroadcast(new Intent(ACTION_MOTION).setPackage(getPackageName())
             .putExtra(EXTRA_MOTION_NOW, on).putExtra(EXTRA_MOTION_LEVEL, level).putExtra(EXTRA_MOTION_THRESHOLD, threshold));
     };
@@ -764,6 +769,8 @@ public class MiroirService extends Service {
         if (c != null) {
             c.setLayout(cameraMode, cameraCorner, cameraSize);
             c.setFps(fps());
+            CameraFeed cam = camera;
+            if (cam != null) cam.setFps(fps());
             turnCamera();
         }
         if (oldCamera != cameraMode) {
@@ -853,8 +860,8 @@ public class MiroirService extends Service {
     private void closeClients() {
         hangUp(videoClients);
         hangUp(sseClients);
-        hangUp(audioClients);
-        videoClients.clear(); sseClients.clear(); audioClients.clear();
+        pcmFanOut.closeAll();
+        videoClients.clear(); sseClients.clear();
         Viewers.clear();
     }
 
@@ -1005,7 +1012,8 @@ public class MiroirService extends Service {
         lastEncodeMs    = 0;
 
         try {
-            imageThread = new HandlerThread("ImageCapture");
+            // Frames are what viewers wait for: ahead of the app's other work, as Android does for drawing
+            imageThread = new HandlerThread("ImageCapture", android.os.Process.THREAD_PRIORITY_DISPLAY);
             imageThread.start();
             imageHandler = new Handler(imageThread.getLooper());
         } catch (Exception e) {
@@ -1177,6 +1185,8 @@ public class MiroirService extends Service {
         if ((changed & AutoQuality.FPS) != 0) {
             Compositor c = compositor;
             if (c != null) c.setFps(fps());
+            CameraFeed cam = camera;
+            if (cam != null) cam.setFps(fps());
         }
         if (sessionH264 && (changed & AutoQuality.QUALITY) != 0) setBitrate();
         sendBroadcast(new Intent(ACTION_VIEWERS_CHANGED).setPackage(getPackageName()));
@@ -1187,11 +1197,14 @@ public class MiroirService extends Service {
         int fps = fps();
         H264Streamer s = new H264Streamer(w, h, fps, H264Streamer.bitrateFor(w, h, fps, quality()),
             new H264Streamer.FrameSink() {
-                @Override public void onFragment(byte[] fragment, boolean key) {
+                @Override public void onEncoded(int bytes, boolean key) {
                     perfCodecFrames.incrementAndGet();
                     if (paused.get()) return;
                     framesEncoded.incrementAndGet();
-                    frameBytes.addAndGet(fragment.length);
+                    frameBytes.addAndGet(bytes);
+                }
+                @Override public void onFragment(byte[] fragment, boolean key) {
+                    if (paused.get()) return;
                     videoFanOut.publish(fragment, key);
                 }
                 @Override public void onRaw(byte[] record, boolean key) {
@@ -1199,6 +1212,9 @@ public class MiroirService extends Service {
                     rawFanOut.publish(record, key);
                     rtspVideo.publish(record, key);
                 }
+                // Copies of every frame for nobody otherwise
+                @Override public boolean wantsFragments() { return videoFanOut.size() > 0; }
+                @Override public boolean wantsRaw() { return rawFanOut.size() > 0 || rtspVideo.size() > 0; }
             });
         s.start();
         h264 = s;
@@ -1452,6 +1468,7 @@ public class MiroirService extends Service {
         }
         android.util.Size size = new CameraFeed(this, lens, null, c.handler()).size(1280);
         CameraFeed feed = new CameraFeed(this, lens, c.cameraInput(size.getWidth(), size.getHeight()), c.handler());
+        feed.setFps(fps());
         feed.setControls(torchOn, autoFocusOn, zoomLevel);
         cameraLight = feed.hasTorch();
         cameraZoomRange = feed.zoomRange();
@@ -1768,8 +1785,6 @@ public class MiroirService extends Service {
             ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Couldn't draw a card: " + e.getMessage());
         }
     }
-
-    static byte[] renderPauseCard(int w, int h, String title, String subtitle) { return renderCard(w, h, title, subtitle, true); }
 
     /** Smaller text for a narrow picture, such as a phone held upright. */
     private static void fitWidth(android.graphics.Paint p, String text, float room) {
@@ -2193,14 +2208,9 @@ public class MiroirService extends Service {
                     }
                     if (read > 0) pcmFrames[0] += read / (bitsPerSample / 8 * finalCh);
                     if (read > 0) perfAudioReads.incrementAndGet();
-                    if (read > 0 && !audioClients.isEmpty() && !paused.get()) {
-                        for (OutputStream os : audioClients) {
-                            try { os.write(buf, 0, read); os.flush(); }
-                            catch (IOException e) {
-                                audioClients.remove(os);
-                                try { os.close(); } catch (IOException ignored) {}
-                            }
-                        }
+                    // Each listener writes on its own thread: a slow one can't hold up the recording
+                    if (read > 0 && pcmFanOut.size() > 0 && !paused.get()) {
+                        pcmFanOut.publish(java.util.Arrays.copyOf(buf, read), true);
                     }
                 }
             }, "AudioCapture");
@@ -2226,8 +2236,7 @@ public class MiroirService extends Service {
         audioRecord = null;
         // The next recording can have another format, which players only learn when they connect.
         // Before waiting for the thread below, as it could be stuck sending to one of them.
-        hangUp(audioClients);
-        audioClients.clear();
+        pcmFanOut.closeAll();
         // Their description named the old format
         rtspAudio.closeAll();
         if (thread != null) thread.interrupt();
@@ -2629,7 +2638,7 @@ public class MiroirService extends Service {
                 case "/ping":   servePing(socket);        break;
                 case "/snapshot.jpg": serveSnapshot(socket); break;
                 case "/control": if (!Light.ON) serveControl(socket, headers); break;
-                default:        serveHtml(socket, languageChoice(query, headers)); break;
+                default:        serveHtml(socket, languageChoice(query, headers), headers); break;
             }
         } catch (java.net.SocketTimeoutException e) {
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
@@ -2986,6 +2995,8 @@ public class MiroirService extends Service {
         try {
             if (!running) { sendHttpError(socket, 503, "Stream not active"); return; }
             if (sessionH264) { sendHttpError(socket, 503, "Stream is in H.264 mode, see /video.mp4"); return; }
+            // The end of a frame goes out at once instead of waiting for an acknowledgement
+            socket.setTcpNoDelay(true);
             os = new ViewerStream(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\n"
                 + "Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n"
@@ -3315,7 +3326,7 @@ public class MiroirService extends Service {
             int sr   = currentAudioRate;
             int ch   = audioChannels.get();
             int bits = currentAudioBits;
-            ViewerStream bos = new ViewerStream(socket, 64 * 1024);
+            OutputStream bos = new BufferedOutputStream(socket.getOutputStream(), 16 * 1024);
             PrintStream ps = new PrintStream(bos);
             ps.print("HTTP/1.1 200 OK\r\n");
             ps.print("Content-Type: audio/raw\r\n");
@@ -3324,10 +3335,9 @@ public class MiroirService extends Service {
             ps.print("X-Audio-Bits: "       + bits + "\r\n");
             ps.print("Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n");
             ps.flush();
-            audioClients.add(bos);
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
-                "Audio client connected sr=" + sr + " ch=" + ch + " (total=" + audioClients.size() + ")");
-            drainUntilClosed(socket);
+                "Audio client connected sr=" + sr + " ch=" + ch + " (total=" + (pcmFanOut.size() + 1) + ")");
+            pcmFanOut.serve(socket, bos, new byte[0], false);
         } catch (Exception e) {
             ErrorReporter.get().warn(ErrorReporter.Source.NETWORK,
                 "Audio stream setup error: " + e.getMessage(), e);
@@ -3400,6 +3410,7 @@ public class MiroirService extends Service {
     private void serveSseStream(Socket socket, Map<String, String> headers) {
         OutputStream os = null;
         try {
+            socket.setTcpNoDelay(true);
             os = new ViewerStream(socket, 8 * 1024);
             StringBuilder head = new StringBuilder()
                 .append("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n")
@@ -3509,21 +3520,49 @@ public class MiroirService extends Service {
         }
     }
 
-    private void serveHtml(Socket socket, String languageChoice) throws IOException {
+    /** The last page rendered, as is and gzipped: the same PIN and language give the same bytes. */
+    private volatile Object[] pageCache;
+
+    private void serveHtml(Socket socket, String languageChoice, Map<String, String> headers) throws IOException {
         String pinForClient = (authMode.get() == AuthMode.PIN) ? requiredPin.get() : "";
-        byte[] body = buildViewerHtml(pinForClient, languageChoice).getBytes(StandardCharsets.UTF_8);
-        sendPage(socket, "200 OK", "", body);
+        String key = viewerPage().key(pinForClient, languageChoice);
+        Object[] cached = pageCache;
+        if (cached == null || !key.equals(cached[0])) {
+            byte[] raw = buildViewerHtml(pinForClient, languageChoice).getBytes(StandardCharsets.UTF_8);
+            pageCache = cached = new Object[]{key, raw, gzip(raw)};
+        }
+        String accept = headers.get("accept-encoding");
+        if (accept != null && accept.toLowerCase(Locale.ROOT).contains("gzip")) {
+            sendPage(socket, "200 OK", "Content-Encoding: gzip\r\nVary: Accept-Encoding\r\n", (byte[]) cached[2]);
+        } else {
+            sendPage(socket, "200 OK", "Vary: Accept-Encoding\r\n", (byte[]) cached[1]);
+        }
+    }
+
+    static byte[] gzip(byte[] raw) {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(raw.length / 3);
+        try (java.util.zip.GZIPOutputStream z = new java.util.zip.GZIPOutputStream(out) {
+            { def.setLevel(java.util.zip.Deflater.BEST_COMPRESSION); }
+        }) {
+            z.write(raw);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return out.toByteArray();
     }
 
     private static void sendPage(Socket socket, String status, String extraHeaders, byte[] body) throws IOException {
-        PrintStream ps = new PrintStream(socket.getOutputStream());
-        ps.print("HTTP/1.1 " + status + "\r\nContent-Type: text/html; charset=utf-8\r\n" + extraHeaders);
         // The language can come from a cookie, and the page can carry the PIN: never cache it
-        ps.print("Cache-Control: no-store\r\n");
-        ps.print("Content-Length: " + body.length + "\r\nConnection: close\r\n\r\n");
-        ps.flush();
-        socket.getOutputStream().write(body);
-        socket.getOutputStream().flush();
+        byte[] head = ("HTTP/1.1 " + status + "\r\nContent-Type: text/html; charset=utf-8\r\n" + extraHeaders
+            + "Cache-Control: no-store\r\nContent-Length: " + body.length + "\r\nConnection: close\r\n\r\n")
+            .getBytes(StandardCharsets.UTF_8);
+        // One write, so headers and page leave together instead of a small packet first
+        byte[] all = new byte[head.length + body.length];
+        System.arraycopy(head, 0, all, 0, head.length);
+        System.arraycopy(body, 0, all, head.length, body.length);
+        OutputStream os = socket.getOutputStream();
+        os.write(all);
+        os.flush();
         socket.close();
     }
 

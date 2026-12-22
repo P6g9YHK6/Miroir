@@ -508,7 +508,7 @@ final class Compositor {
         long now = System.currentTimeMillis();
         if (now / 1000 != stampSecond || stampTex == 0) {
             stampSecond = now / 1000;
-            Bitmap b = stampBitmap(stampText(now, Locale.getDefault(), TimeZone.getDefault()), Math.min(outW, outH));
+            Bitmap b = stampPainter.paint(stampText(now, Locale.getDefault(), TimeZone.getDefault()), Math.min(outW, outH));
             if (stampTex == 0) {
                 int[] ids = new int[1];
                 GLES20.glGenTextures(1, ids, 0);
@@ -523,7 +523,6 @@ final class Compositor {
             GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
             stampW = b.getWidth();
             stampH = b.getHeight();
-            b.recycle();
         }
         float margin = Math.min(outW, outH) * .03f;
         GLES20.glUseProgram(program2d);
@@ -539,29 +538,55 @@ final class Compositor {
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
+    private static DateFormat stampFormat;
+    private static Locale stampLocale;
+    private static TimeZone stampZone;
+
     /** The stamp's words: the date and the time, the phone's way. */
-    static String stampText(long ms, Locale locale, TimeZone zone) {
-        DateFormat f = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, locale);
-        f.setTimeZone(zone);
-        return f.format(new Date(ms));
+    static synchronized String stampText(long ms, Locale locale, TimeZone zone) {
+        // Kept while the phone's language and time zone stay: it's asked every second
+        if (stampFormat == null || !locale.equals(stampLocale) || !zone.equals(stampZone)) {
+            stampFormat = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, locale);
+            stampFormat.setTimeZone(zone);
+            stampLocale = locale;
+            stampZone = zone;
+        }
+        return stampFormat.format(new Date(ms));
     }
 
-    /** White words on a soft dark pill, sized to the picture's short side. */
-    private static Bitmap stampBitmap(String text, int shortSide) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(Color.WHITE);
-        p.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
-        p.setTextSize(Math.max(14, shortSide * .035f));
-        Paint.FontMetrics fm = p.getFontMetrics();
-        float pad = p.getTextSize() * .45f;
-        int w = (int) Math.ceil(p.measureText(text) + pad * 2), h = (int) Math.ceil(fm.descent - fm.ascent + pad * 1.2f);
-        Bitmap b = Bitmap.createBitmap(Math.max(1, w), Math.max(1, h), Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(b);
-        Paint pill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        pill.setColor(Color.argb(150, 0, 0, 0));
-        c.drawRoundRect(new RectF(0, 0, w, h), h / 2f, h / 2f, pill);
-        c.drawText(text, pad, (h - (fm.descent - fm.ascent)) / 2f - fm.ascent, p);
-        return b;
+    private final StampPainter stampPainter = new StampPainter();
+
+    /** White words on a soft dark pill, sized to the picture's short side. Its picture is reused while the size stays. */
+    private static final class StampPainter {
+        private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG), pill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF box = new RectF();
+        private Bitmap bitmap;
+        private Canvas canvas;
+
+        StampPainter() {
+            text.setColor(Color.WHITE);
+            text.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+            pill.setColor(Color.argb(150, 0, 0, 0));
+        }
+
+        Bitmap paint(String words, int shortSide) {
+            text.setTextSize(Math.max(14, shortSide * .035f));
+            Paint.FontMetrics fm = text.getFontMetrics();
+            float pad = text.getTextSize() * .45f;
+            int w = Math.max(1, (int) Math.ceil(text.measureText(words) + pad * 2));
+            int h = Math.max(1, (int) Math.ceil(fm.descent - fm.ascent + pad * 1.2f));
+            if (bitmap == null || bitmap.getWidth() != w || bitmap.getHeight() != h) {
+                if (bitmap != null) bitmap.recycle();
+                bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                canvas = new Canvas(bitmap);
+            } else {
+                bitmap.eraseColor(Color.TRANSPARENT);
+            }
+            box.set(0, 0, w, h);
+            canvas.drawRoundRect(box, h / 2f, h / 2f, pill);
+            canvas.drawText(words, pad, (h - (fm.descent - fm.ascent)) / 2f - fm.ascent, text);
+            return bitmap;
+        }
     }
 
     private void quad(int tex, float[] matrix, float x, float y, float w, float h, float radius) {

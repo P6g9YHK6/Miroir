@@ -22,6 +22,11 @@ final class H264Streamer {
         void onFragment(byte[] fragment, boolean keyframe);
         /** The same frame as a {@link #rawRecord}, as soon as it's encoded. */
         void onRaw(byte[] record, boolean keyframe);
+        /** Every frame, as soon as it's encoded, whether anyone gets it or not. */
+        default void onEncoded(int bytes, boolean keyframe) {}
+        /** Nobody would get them: they aren't built. */
+        default boolean wantsFragments() { return true; }
+        default boolean wantsRaw() { return true; }
     }
 
     private static final long REPEAT_US = 100_000;
@@ -178,9 +183,13 @@ final class H264Streamer {
                         buf.get(frame);
                         boolean key = (info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
                         if (key) keepKeyframe(frame);
-                        sink.onRaw(rawRecord(key ? parameterSets : null, frame, info.presentationTimeUs, key), key);
-                        delay.offer(frame, info.presentationTimeUs, key, (f, ptsUs, durationUs, k) ->
-                            sink.onFragment(m.fragment(f, 0, f.length, ptsUs, durationUs, k), k));
+                        sink.onEncoded(frame.length, key);
+                        if (sink.wantsRaw()) {
+                            sink.onRaw(rawRecord(key ? parameterSets : null, frame, info.presentationTimeUs, key), key);
+                        }
+                        delay.offer(frame, info.presentationTimeUs, key, (f, ptsUs, durationUs, k) -> {
+                            if (sink.wantsFragments()) sink.onFragment(m.fragment(f, 0, f.length, ptsUs, durationUs, k), k);
+                        });
                     }
                 }
                 codec.releaseOutputBuffer(idx, false);

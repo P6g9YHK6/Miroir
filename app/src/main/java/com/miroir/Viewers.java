@@ -13,6 +13,10 @@ import java.util.regex.Pattern;
 
 /** Who is watching: one entry per open video stream, for the app and the page's Diagnostics. */
 final class Viewers {
+    // Compiled once: asked on every connection
+    private static final Pattern FORWARDED_FOR = Pattern.compile("(?i)for=\"?([^;,\"]+)");
+    private static final Pattern IP_CHARS = Pattern.compile("[0-9A-Fa-f.:]+");
+
 
     static final String MJPEG = "MJPEG", H264 = "H.264", WEBCODECS = "H.264 WebCodecs", RTSP = "RTSP";
 
@@ -63,7 +67,7 @@ final class Viewers {
         String forwarded = headers.get("forwarded");
         if (forwarded != null) {
             // The first hop: for=192.0.2.60;proto=http, for="[2001:db8::1]:4711"
-            Matcher m = Pattern.compile("(?i)for=\"?([^;,\"]+)").matcher(forwarded);
+            Matcher m = FORWARDED_FOR.matcher(forwarded);
             if (m.find()) {
                 String ip = address(m.group(1));
                 if (ip != null) return ip;
@@ -90,7 +94,7 @@ final class Viewers {
             int colon = s.indexOf(':');
             if (colon > 0) s = s.substring(0, colon);
         }
-        if (s.isEmpty() || s.length() > 45 || !s.matches("[0-9A-Fa-f.:]+") || !(s.contains(".") || s.contains(":"))) return null;
+        if (s.isEmpty() || s.length() > 45 || !IP_CHARS.matcher(s).matches() || !(s.contains(".") || s.contains(":"))) return null;
         return s;
     }
 

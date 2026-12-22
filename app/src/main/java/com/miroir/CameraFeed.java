@@ -77,12 +77,42 @@ final class CameraFeed {
     /** What an NVR asked for: the flashlight, autofocus, and the zoom from 0 (widest) to 1 (closest). */
     private volatile boolean torch, autoFocus = true;
     private volatile float zoom;
+    /** The stream's frame rate: the camera needn't run faster. 0 leaves it to the camera. */
+    private volatile int fps;
+    private volatile CameraCharacteristics characteristics;
 
     CameraFeed(Context context, Lens lens, Surface target, Handler handler) {
         this.manager = context.getSystemService(CameraManager.class);
         this.lens = lens;
         this.target = target;
         this.handler = handler;
+    }
+
+    /** Asked once: each ask is a call into the camera service, and zooming asks 20 times a second. */
+    private CameraCharacteristics characteristics() throws CameraAccessException {
+        CameraCharacteristics c = characteristics;
+        if (c == null) characteristics = c = manager.getCameraCharacteristics(lens.cameraId);
+        return c;
+    }
+
+    /** Runs the camera no faster than the stream needs, when it offers such a range. */
+    void setFps(int fps) {
+        if (this.fps == fps) return;
+        this.fps = fps;
+        handler.post(this::applyControls);
+    }
+
+    /**
+     * Of the camera's frame rate ranges, the slowest one that still reaches {@code fps}; among
+     * those, the one that may go lowest, so it can expose longer in the dark. Null if none fits.
+     */
+    static int[] fpsRange(int[][] ranges, int fps) {
+        int[] best = null;
+        for (int[] r : ranges) {
+            if (r[1] < fps) continue;
+            if (best == null || r[1] < best[1] || (r[1] == best[1] && r[0] < best[0])) best = r;
+        }
+        return best;
     }
 
     /** Every lens on this phone, back ones first, each side's main lens first, then by zoom. */
@@ -176,7 +206,7 @@ final class CameraFeed {
      */
     boolean sideways() {
         try {
-            Integer s = manager.getCameraCharacteristics(lens.cameraId).get(CameraCharacteristics.SENSOR_ORIENTATION);
+            Integer s = characteristics().get(CameraCharacteristics.SENSOR_ORIENTATION);
             return s != null && s % 180 != 0;
         } catch (Exception e) {
             return false;
@@ -268,7 +298,7 @@ final class CameraFeed {
     /** Whether this lens has a light to turn on. */
     boolean hasTorch() {
         try {
-            Boolean f = manager.getCameraCharacteristics(lens.cameraId).get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+            Boolean f = characteristics().get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
             return f != null && f;
         } catch (Exception e) {
             return false;
@@ -289,8 +319,15 @@ final class CameraFeed {
         CameraCaptureSession s = session;
         if (b == null || s == null || closed) return;
         try {
-            CameraCharacteristics c = manager.getCameraCharacteristics(lens.cameraId);
+            CameraCharacteristics c = characteristics();
             b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
+            android.util.Range<Integer>[] ranges = c.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES);
+            if (fps > 0 && ranges != null) {
+                int[][] all = new int[ranges.length][];
+                for (int i = 0; i < ranges.length; i++) all[i] = new int[]{ranges[i].getLower(), ranges[i].getUpper()};
+                int[] r = fpsRange(all, fps);
+                if (r != null) b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, new android.util.Range<>(r[0], r[1]));
+            }
             b.set(CaptureRequest.FLASH_MODE, torch ? CaptureRequest.FLASH_MODE_TORCH : CaptureRequest.FLASH_MODE_OFF);
             b.set(CaptureRequest.CONTROL_AF_MODE, autoFocus && has(c.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES),
                 CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO) ? CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO : CaptureRequest.CONTROL_AF_MODE_OFF);
@@ -321,7 +358,7 @@ final class CameraFeed {
     /** The ratios at zoom 0 and 1, as {@link #setZoom} uses them, for viewers to show. */
     float[] zoomRange() {
         try {
-            CameraCharacteristics c = manager.getCameraCharacteristics(lens.cameraId);
+            CameraCharacteristics c = characteristics();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 android.util.Range<Float> range = c.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
                 if (range != null) {

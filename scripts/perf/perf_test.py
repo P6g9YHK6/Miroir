@@ -76,6 +76,8 @@ class Phone:
             self.mover.kill()
             self.mover = None
             shell('pkill -f "input swipe"')
+            # Left open, Android's settings stay listed as a top activity and confuse later tests
+            shell('am force-stop com.android.settings')
 
     def set(self, **values):
         self.action('SET', *[f'--es {k} {v}' for k, v in values.items()])

@@ -20,8 +20,32 @@ final class PhoneHealth {
 
     private PhoneHealth() {}
 
+    // Every viewer's heartbeat asks: the phone's part is read once for all of them
+    private static final long SHARED_MS = 1500;
+    private static volatile String shared;
+    private static volatile long sharedAt;
+
     /** As JSON. A value the phone doesn't give is left out. */
     static String json(Context ctx, Socket socket) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        String phone = shared;
+        if (phone == null || now - sharedAt > SHARED_MS) {
+            shared = phone = phone(ctx);
+            sharedAt = now;
+        }
+        StringBuilder b = new StringBuilder(phone);
+        if (socket != null && socket.getLocalAddress() != null) {
+            add(b, "address", "\"" + ADDRESS_JUNK.matcher(socket.getLocalAddress().getHostAddress()).replaceAll("")
+                + "\"");
+            add(b, "port", String.valueOf(socket.getLocalPort()));
+        }
+        return b.append('}').toString();
+    }
+
+    private static final java.util.regex.Pattern ADDRESS_JUNK = java.util.regex.Pattern.compile("[^0-9A-Fa-f.:%]");
+
+    /** Battery, heat and Wi-Fi, without the closing brace. */
+    private static String phone(Context ctx) {
         StringBuilder b = new StringBuilder("{");
         try {
             // A sticky broadcast: reading it needs no receiver, and no permission
@@ -50,12 +74,7 @@ final class PhoneHealth {
                 if (info.getLinkSpeed() > 0) add(b, "link", String.valueOf(info.getLinkSpeed()));
             }
         } catch (RuntimeException ignored) {}
-        if (socket != null && socket.getLocalAddress() != null) {
-            add(b, "address", "\"" + socket.getLocalAddress().getHostAddress().replaceAll("[^0-9A-Fa-f.:%]", "")
-                + "\"");
-            add(b, "port", String.valueOf(socket.getLocalPort()));
-        }
-        return b.append('}').toString();
+        return b.toString();
     }
 
     private static void add(StringBuilder b, String key, String value) {

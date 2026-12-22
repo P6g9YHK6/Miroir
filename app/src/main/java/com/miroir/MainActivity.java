@@ -299,6 +299,15 @@ public class MainActivity extends AppCompatActivity {
             else switchAudio.setChecked(false);
         });
 
+    /** The app's screen is in front: what only it shows (the live motion level) is worth sending. */
+    static volatile boolean shown;
+
+    private final ErrorReporter.ErrorListener errorListener = error -> {
+        if (error.level == ErrorReporter.Level.ERROR || error.level == ErrorReporter.Level.FATAL) {
+            runOnUiThread(() -> { if (!isDestroyed()) showErrorDialog(error); });
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         settings = new Settings(this);
@@ -318,17 +327,15 @@ public class MainActivity extends AppCompatActivity {
         onPageChanged();
         Light.hideUnlisted(getWindow().getDecorView());
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        // Only when missing: asking anyway opens Android's prompt screen on every start
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ActivityCompat.checkSelfPermission(this,
+                android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this,
                 new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
 
         ErrorReporter.get().init(this);
-        ErrorReporter.get().addListener(error -> {
-            if (error.level == ErrorReporter.Level.ERROR || error.level == ErrorReporter.Level.FATAL) {
-                runOnUiThread(() -> showErrorDialog(error));
-            }
-        });
+        ErrorReporter.get().addListener(errorListener);
 
         // For the whole activity lifetime, so a stop while in the background still updates the UI
         IntentFilter serviceEvents = new IntentFilter(MiroirService.ACTION_STOPPED);
@@ -2213,13 +2220,6 @@ public class MainActivity extends AppCompatActivity {
             getString(R.string.value_type), null);
     }
 
-    private static int indexOfResolution(int w, int h, int fallback) {
-        for (int i = 0; i < RESOLUTIONS.length; i++) {
-            if (RESOLUTIONS[i][0] == w && RESOLUTIONS[i][1] == h) return i;
-        }
-        return fallback;
-    }
-
     private void setupPort() {
         selectedPort = settings.getInt(Settings.KEY_PORT, DEFAULT_PORT);
         editPort.setText(String.valueOf(selectedPort));
@@ -2834,6 +2834,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        shown = true;
         isResumed = true;
         if (!Light.ON) InputSources.setScreenListener(this::refreshControlViews);
         if (!Light.ON) checkWireless();
@@ -2852,6 +2853,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        shown = false;
         isResumed = false;
         InputSources.setScreenListener(null);
         checkWireless();
@@ -2862,6 +2864,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        // Held by the app-wide reporter: kept, it would keep this whole screen after a theme change
+        ErrorReporter.get().removeListener(errorListener);
         // Leaving the app doesn't stop the stream
         try { unregisterReceiver(stoppedReceiver); } catch (Exception ignored) {}
     }

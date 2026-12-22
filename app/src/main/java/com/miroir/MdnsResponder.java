@@ -47,6 +47,11 @@ final class MdnsResponder {
     private final boolean https;
     private volatile boolean running;
     private Thread thread;
+    // Set while the thread listens, so stop() can wake it: the steady loop waits with no timeout
+    private volatile MulticastSocket socket;
+    private volatile String advertised;
+    private volatile List<Iface> advertisedOn = Collections.emptyList();
+    private final java.util.concurrent.atomic.AtomicBoolean saidGoodbye = new java.util.concurrent.atomic.AtomicBoolean();
 
     MdnsResponder(Context ctx, String baseName, int port, boolean https) {
         this.ctx = ctx.getApplicationContext();
@@ -62,10 +67,26 @@ final class MdnsResponder {
         thread.start();
     }
 
-    /** Returns at once; the thread sends goodbye packets and exits within half a second. */
+    /** Returns at once; goodbye packets go out from a short thread, and the listening one exits. */
     void stop() {
         running = false;
         claimedHost = null;
+        MulticastSocket s = socket;
+        if (s != null) {
+            Thread t = new Thread(() -> { goodbye(s); s.close(); }, "Mdns stop");
+            t.setDaemon(true);
+            t.start();
+        }
+    }
+
+    /** The same records with a TTL of 0 make caches drop them at once. Sent once. */
+    private void goodbye(MulticastSocket s) {
+        String host = advertised;
+        if (host == null || !saidGoodbye.compareAndSet(false, true)) return;
+        for (Iface i : advertisedOn) {
+            try { sendBoth(s, i, encode(0, true, null, records(host, i, 0), null, null)); }
+            catch (Exception ignored) {}
+        }
     }
 
     // ---- Network side ----------------------------------------------------------------------
@@ -108,6 +129,8 @@ final class MdnsResponder {
             sock.bind(new InetSocketAddress(MDNS_PORT));
             sock.setTimeToLive(255);
             sock.setSoTimeout(250);
+            socket = sock;
+            if (!running) return;
             for (Iface i : ifaces) {
                 if (i.v4 != null) {
                     try { sock.joinGroup(GROUP_V4, i.nif); } catch (IOException ignored) {}
@@ -120,6 +143,8 @@ final class MdnsResponder {
             host = probe(sock, ifaces);
             if (host == null || !running) return;
             claimedHost = host;
+            advertisedOn = ifaces;
+            advertised = host;
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "mDNS: advertising " + host);
 
             // Announce twice, a second apart (RFC 6762 section 8.3)
@@ -132,6 +157,8 @@ final class MdnsResponder {
                     for (Iface i : ifaces) sendBoth(sock, i, encode(0, true, null, records(host, i, HOST_TTL), null, null));
                     announces++;
                     nextAnnounce = now + 1000;
+                    // Announced: from now on, sleep until a question comes instead of waking 4 times a second
+                    if (announces == 2) sock.setSoTimeout(0);
                 }
                 DatagramPacket pkt = new DatagramPacket(buf, buf.length);
                 try {
@@ -145,13 +172,7 @@ final class MdnsResponder {
             if (running) ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "mDNS stopped: " + e.getMessage());
         } finally {
             if (sock != null) {
-                if (host != null) {
-                    // Goodbye: the same records with a TTL of 0 make caches drop them at once
-                    for (Iface i : ifaces) {
-                        try { sendBoth(sock, i, encode(0, true, null, records(host, i, 0), null, null)); }
-                        catch (Exception ignored) {}
-                    }
-                }
+                goodbye(sock);
                 sock.close();
             }
             if (lock != null && lock.isHeld()) lock.release();

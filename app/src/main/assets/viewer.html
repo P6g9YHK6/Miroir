@@ -43,12 +43,14 @@ button{cursor:pointer;border:0;background:none}
 .glass{background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
 
 #status{position:absolute;top:max(12px,env(safe-area-inset-top));left:var(--gutter);display:flex;align-items:center;gap:8px;padding:6px 12px 6px 10px;border-radius:999px;font-size:13px;z-index:20}
-#dot{width:8px;height:8px;border-radius:50%;background:var(--live);box-shadow:0 0 0 3px rgba(61,220,132,.18)}
+#dot{position:relative;width:8px;height:8px;border-radius:50%;background:var(--live);box-shadow:0 0 0 3px rgba(61,220,132,.18)}
+#dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--live);opacity:0}
 #dot.slow{background:var(--slow);box-shadow:0 0 0 3px rgba(245,165,36,.18)}
 #dot.dead{background:var(--down);box-shadow:0 0 0 3px rgba(255,93,93,.18)}
 #dot.paused{background:var(--pewter);box-shadow:none}
-@media (prefers-reduced-motion:no-preference){#dot:not(.dead):not(.paused){animation:breathe 2.4s ease-in-out infinite}}
-@keyframes breathe{50%{box-shadow:0 0 0 6px rgba(61,220,132,0)}}
+/* A ring that grows and fades: transform and opacity only, so the page isn't repainted every frame */
+@media (prefers-reduced-motion:no-preference){#dot:not(.dead):not(.paused):not(.slow)::after{animation:breathe 2.4s ease-out infinite}}
+@keyframes breathe{0%{transform:scale(1);opacity:.4}60%,100%{transform:scale(2.5);opacity:0}}
 
 #mark{position:absolute;top:max(14px,env(safe-area-inset-top));right:var(--gutter);font:italic 500 20px/1 var(--serif);letter-spacing:.01em;color:var(--silver);opacity:.7;z-index:20;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 
@@ -696,7 +698,10 @@ function msePipe(el,url,typeFor,target,onPlaying,onFail){
       (function pump(){
         reader.read().then(function(res){
           if(res.done||done){fail("ended");return;}
-          lastData=Date.now();queue.push(res.value);feed();pump();
+          lastData=Date.now();queue.push(res.value);
+          // Appending can't keep up: start over from the newest keyframe rather than fall further behind
+          if(queue.length>120){fail("behind");return;}
+          feed();pump();
         }).catch(function(){fail("network");});
       })();
       var p=el.play();if(p&&p.catch)p.catch(function(e){if(e.name==="NotAllowedError")fail("blocked");});
@@ -707,8 +712,10 @@ function msePipe(el,url,typeFor,target,onPlaying,onFail){
   chase=setInterval(function(){
     if(done||!el.buffered.length)return;
     skipGap();
-    var end=el.buffered.end(el.buffered.length-1);
-    if(end-el.currentTime>target()+0.35)el.currentTime=end-target()/2;
+    var end=el.buffered.end(el.buffered.length-1),lag=end-el.currentTime;
+    // A little late: play a bit faster, unnoticed. Far behind: jump
+    if(lag>target()+1.5)el.currentTime=end-target()/2;
+    else el.playbackRate=lag>target()+0.35?1.1:lag<target()+0.1?1:el.playbackRate;
     trim(10);
     if(!paused&&Date.now()-lastData>6000)fail("stalled");
   },500);
@@ -751,7 +758,7 @@ function rawPipe(url,onPlaying,onFail){
       if(len-at<13+size)break;
       var key=(view.getUint8(at+4)&1)===1,ts=view.getUint32(at+5)*4294967296+view.getUint32(at+9);
       // Too slow to keep up: let the backlog go and continue from a keyframe
-      if(!key&&dec.decodeQueueSize>30)needKey=true;
+      if(!key&&dec.decodeQueueSize>10)needKey=true;
       if(!key&&needKey)rawDropped++;
       if(key||!needKey){
         needKey=false;
@@ -818,7 +825,7 @@ function connectVideo(){
 }
 
 /* ---------- Events from the phone ---------- */
-var es=null,sseTimer=null;
+var es=null,sseTimer=null,sseWait=1000;
 function sse(){
   clearTimeout(sseTimer);sseTimer=null;
   if(es)es.close();
@@ -860,7 +867,9 @@ function sse(){
       }
     }
   };
-  es.onerror=function(){es.close();if(!sseTimer)sseTimer=setTimeout(sse,3000);};
+  es.onopen=function(){sseWait=1000;};
+  // Waiting longer each time, up to 30 s, so a phone that is gone isn't asked over and over
+  es.onerror=function(){es.close();if(!sseTimer){sseTimer=setTimeout(sse,sseWait);sseWait=Math.min(30000,sseWait*2);}};
 }
 // The port, HTTPS or the certificate changed in the app. Behind a proxy or a forwarded port the
 // address here isn't the phone's own, so there the page just reconnects.
