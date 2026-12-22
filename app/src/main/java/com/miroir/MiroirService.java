@@ -1012,8 +1012,7 @@ public class MiroirService extends Service {
         lastEncodeMs    = 0;
 
         try {
-            // Frames are what viewers wait for: ahead of the app's other work, as Android does for drawing
-            imageThread = new HandlerThread("ImageCapture", android.os.Process.THREAD_PRIORITY_DISPLAY);
+            imageThread = new HandlerThread("ImageCapture");
             imageThread.start();
             imageHandler = new Handler(imageThread.getLooper());
         } catch (Exception e) {
@@ -2995,8 +2994,6 @@ public class MiroirService extends Service {
         try {
             if (!running) { sendHttpError(socket, 503, "Stream not active"); return; }
             if (sessionH264) { sendHttpError(socket, 503, "Stream is in H.264 mode, see /video.mp4"); return; }
-            // The end of a frame goes out at once instead of waiting for an acknowledgement
-            socket.setTcpNoDelay(true);
             os = new ViewerStream(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\n"
                 + "Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n"
