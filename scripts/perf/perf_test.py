@@ -32,7 +32,14 @@ WINDOW = int(os.environ.get('PERF_WINDOW', '30'))
 
 
 def adb(*args, check=False, timeout=60):
-    r = subprocess.run(['adb', *args], capture_output=True, text=True, timeout=timeout)
+    try:
+        r = subprocess.run(['adb', *args], capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        # A slow emulator: one missed step costs a number, not the whole run
+        print(f'warning: adb {" ".join(args)} took over {timeout} s', file=sys.stderr)
+        if check:
+            raise
+        return ''
     if check and r.returncode:
         raise RuntimeError(f'adb {" ".join(args)}: {r.stderr.strip()}')
     return r.stdout
@@ -52,12 +59,13 @@ class Phone:
         shell(f'am start -W -n {self.pkg}/{ACT} -a com.miroir.{name} ' + ' '.join(extras))
         # Actions bring Miroir's screen forward: back to the moving one
         if self.mover:
-            shell('am start -W -a android.settings.SETTINGS')
+            shell('am start -a android.settings.SETTINGS')
+            time.sleep(2)
 
     def move(self, on):
         """A moving screen: Android's settings scrolled up and down, on the phone itself."""
         if on and not self.mover:
-            shell('am start -W -a android.settings.SETTINGS')
+            shell('am start -a android.settings.SETTINGS')
             time.sleep(2)
             w, h = (int(x) for x in shell('wm size').strip().split()[-1].split('x'))
             x, top, bottom = w // 2, h // 4, h * 3 // 4
