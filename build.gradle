@@ -1,5 +1,5 @@
 plugins {
     // The version every release so far was built with. A major update changes the build's DSL
     // and the APK's bytes, so it is done on purpose, not by Dependabot
-    id 'com.android.application' version '8.7.3' apply false
+    id 'com.android.application' version '8.13.2' apply false
 }
