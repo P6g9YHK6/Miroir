@@ -85,6 +85,24 @@ android {
         }
     }
 
+    // Full is Miroir. Light is for weaker phones: no camera, NVR features, remote control or HTTPS,
+    // and only what was there at 3.0 plus the few later features kept for it
+    // (see app/src/light/assets/light-allowlist.txt). It installs next to the full app.
+    flavorDimensions = ["edition"]
+    productFlavors {
+        full {
+            dimension "edition"
+            buildConfigField "boolean", "LIGHT", "false"
+            isDefault = true
+            proguardFiles 'proguard-full.pro'
+        }
+        light {
+            dimension "edition"
+            applicationIdSuffix ".light"
+            buildConfigField "boolean", "LIGHT", "true"
+        }
+    }
+
     buildFeatures {
         viewBinding true
         buildConfig true
@@ -120,16 +138,21 @@ dependencies {
     // Remote control through wireless debugging. Pairing needs a TLS function Android doesn't
     // let apps use from its own copy of Conscrypt, so there is one in the app.
     // The library's native pairing code isn't built for 16 KB memory pages, its Java twin needs none.
-    implementation('com.github.MuntashirAkon:libadb-android:3.1.1') {
+    fullImplementation('com.github.MuntashirAkon:libadb-android:3.1.1') {
         exclude group: 'com.github.MuntashirAkon.spake2-java', module: 'spake2-android'
     }
-    implementation 'com.github.MuntashirAkon.spake2-java:spake2-java:3.0.0'
-    implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
-    implementation 'org.conscrypt:conscrypt-android:2.10.0'
+    fullImplementation 'com.github.MuntashirAkon.spake2-java:spake2-java:3.0.0'
+    fullImplementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
+    fullImplementation 'org.conscrypt:conscrypt-android:2.10.0'
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.18.1'
     testImplementation 'com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework:4.1.1'
+}
+
+// Light's tests are its own: the shared ones are about features it leaves out
+tasks.withType(Test).matching { it.name.startsWith('testLight') }.configureEach {
+    filter { includeTestsMatching 'com.miroir.Light*' }
 }
 
 // Robolectric brings its own Conscrypt for the computer, which the phone's would hide

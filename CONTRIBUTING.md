@@ -9,7 +9,7 @@ See [Build](README.md#build) in the README: JDK 21 and the Android SDK (API 36).
 ## Before opening a pull request
 
 ```bash
-./gradlew testDebugUnitTest lintDebug    # must pass
+./gradlew testFullDebugUnitTest testLightDebugUnitTest lintFullDebug lintLightDebug   # must pass
 node scripts/viewer-page-test.mjs        # if you touched the viewer page, needs Chrome
 scripts/device-smoke-test.sh             # if you touched streaming, the server or the service
 ```

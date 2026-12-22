@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Miroir Light: no HTTPS or remote control to mention -->
+<resources>
+    <string name="adb_protection_hint">ADB ve diğer uygulamaların PIN, parola ve paylaşılan verileri değiştirmesine izin verir. Kapalıyken yalnızca bu ekrandan.</string>
+</resources>

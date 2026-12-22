@@ -43,6 +43,12 @@ Stream your Android screen and sound to any browser on the same Wi-Fi, and contr
 
 Requires Android 6.0+. Choose who can watch under **Who can watch**: anyone on the Wi-Fi, people with the PIN, or people with a password.
 
+### Miroir Light
+
+For weaker phones, every [release](https://github.com/P6g9YHK6/Miroir/releases) also has `Miroir-Light-<version>.apk`: the screen, sound, PIN or password, presets, auto quality, `/snapshot.jpg` and settings over ADB, without the camera, RTSP, ONVIF and NVR control, motion, the date stamp, remote control, HTTPS, `miroir.local` or the list of viewers. It is about a third of the size, asks for fewer permissions and installs next to Miroir; only one of them can stream on a port at a time.
+
+Light is built from the same code. Anything added to Miroir later stays out of Light until it is put on its list, `app/src/light/assets/light-allowlist.txt`, and CI checks what Light shows (`app/src/testLight/resources/light-ui.txt`) and that the code it leaves out is really gone from its APK.
+
 ## Features
 
 - **Video and audio** in any browser, no plugins (audio needs Android 10+)
@@ -229,15 +235,16 @@ Needs JDK 21 and the Android SDK (API 36). Open the folder in Android Studio, or
 
 ```bash
 git clone https://github.com/P6g9YHK6/Miroir.git && cd Miroir
-./gradlew assembleDebug
-adb install app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleFullDebug        # or assembleLightDebug for Miroir Light
+adb install app/build/outputs/apk/full/debug/app-full-debug.apk
 ```
 
 Tests:
 
 ```bash
-./gradlew testDebugUnitTest lintDebug    # unit tests and lint
+./gradlew testFullDebugUnitTest testLightDebugUnitTest lintFullDebug lintLightDebug   # unit tests and lint
 scripts/device-smoke-test.sh             # end-to-end on a connected phone or emulator
+scripts/light-smoke-test.sh              # the same for Miroir Light
 ```
 
 CI runs both on every push (the device test on emulators), and a `v*` tag publishes a signed release.
@@ -253,7 +260,6 @@ node scripts/media/compose.mjs                    # writes build/media/repo and 
 
 - Web terminal: a shell on the phone from the viewer page, when wireless debugging is set up
 - Code optimisation: as light as possible on the APK size, memory, battery and the phone's CPU
-- Light version: a separate APK for older devices, built by CI, with only the features from before 3.0
 
 ## Contributing
 

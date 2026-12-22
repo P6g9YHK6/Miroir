@@ -99,6 +99,14 @@ else
     else
         echo "::warning::recipe commit ${r_commit:0:7} isn't tagged v$r_name yet"
     fi
+    # With Miroir Light next to it, gradle has two editions: F-Droid must build the full one,
+    # or its APK won't match the release's app-release.apk
+    r_gradle=$(awk '/^ *gradle:/ { getline; v = $0 } END { print v }' "$RECIPE" | sed 's/^[ -]*//; s/ *$//')
+    if grep -q 'productFlavors' <<< "$at_commit"; then
+        [[ "$r_gradle" == full ]] \
+            && pass "recipe builds the full edition" \
+            || fail "recipe's last build has gradle: $r_gradle, but ${r_commit:0:7} has editions: use gradle: [full]"
+    fi
 fi
 
 (( r_code <= version_code )) \

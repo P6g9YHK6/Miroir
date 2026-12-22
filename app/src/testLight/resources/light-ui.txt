@@ -1,0 +1,250 @@
+access body_access
+access btn_detail_back
+access group_auth
+access layout_root
+access layout_settings
+access page_detail
+access pane_main
+access radio_auth_basic "People with a password A username and password the browser can remember"
+access radio_auth_none "Anyone on this Wi-Fi Nothing to type, the simplest"
+access radio_auth_pin "People with the PIN Six digits, shown with the address"
+access scroll_settings
+access section_access
+access slot_detail
+access tv_detail_title "Who can watch"
+home - "Miroir Light"
+home - "Ready to share your screen"
+home - "What are you sharing?"
+home block_actions
+home block_ready
+home block_stream
+home btn_add_pin "Add a PIN"
+home btn_preset_dashboard
+home btn_preset_gaming
+home btn_preset_low_bandwidth
+home btn_preset_presentation
+home btn_settings
+home btn_theme
+home btn_toggle "Start streaming"
+home card_home
+home grid_presets
+home iv_home_access
+home layout_presets
+home layout_root
+home layout_settings
+home page_home
+home pane_main
+home preset_hint "Left on all day"
+home preset_hint "Slides, documents"
+home preset_hint "Slow or busy Wi-Fi"
+home preset_hint "Smooth, with sound"
+home preset_name "Dashboard"
+home preset_name "Gaming"
+home preset_name "Presentation"
+home preset_name "Save data"
+home preset_spec "100%, 60 fps"
+home preset_spec "50%, 10 fps, muted"
+home preset_spec "75%, 15 fps, muted"
+home preset_spec "75%, 5 fps, muted"
+home row_home_access
+home row_presets_1
+home row_presets_2
+home scroll_settings
+home tv_home_access "Anyone on this Wi-Fi can watch"
+home tv_home_access_summary "No PIN set"
+home tv_tagline "Others watch in their browser, on the same Wi-Fi."
+network - "1 to 65535"
+network - "Battery, heat and Wi-Fi signal in the viewer page's Diagnostics. None of it is needed to watch."
+network - "Lets ADB and other apps change the PIN, password and shared data. Off, only this screen can."
+network - "Port"
+network - "Protection over ADB"
+network - "Send optional diagnostic data to viewers"
+network body_network
+network btn_detail_back
+network edit_port
+network layout_root
+network layout_settings
+network page_detail
+network pane_main
+network scroll_settings
+network section_network
+network slot_detail
+network switch_adb_protection
+network switch_share_diagnostics
+network tv_detail_title "Network"
+picture - "Adjust to the viewers"
+picture - "Lowers the quality, size or frame rate when a viewer or this phone can't keep up, and raises them again. Never above your settings. Lock any of them to keep it as set."
+picture - "Video format"
+picture bar_fps
+picture bar_quality
+picture bar_size
+picture body_picture
+picture btn_codec_h264 "H.264"
+picture btn_codec_mjpeg "MJPEG"
+picture btn_detail_back
+picture btn_unit_percent "%"
+picture btn_unit_px "px"
+picture layout_root
+picture layout_settings
+picture page_detail
+picture pane_main
+picture scroll_settings
+picture section_picture
+picture slot_detail
+picture switch_auto_quality
+picture tv_detail_title "Picture"
+picture tv_fps_label "Smoothness"
+picture tv_picture_live "Changes apply right away, also while you stream."
+picture tv_quality_label "Image quality"
+picture tv_size_hint "410 × 890 now. Follows the screen as it turns or unfolds."
+picture tv_size_label "Sharpness"
+picture tv_video_codec_hint "Plays in any browser, and in tools that read the /stream address"
+picture value_fps "24 fps"
+picture value_quality "70%"
+picture value_size "100%"
+settings - "If the stream is interrupted"
+settings - "Keep the screen on"
+settings - "Network"
+settings - "Picture"
+settings - "Settings"
+settings - "Sound"
+settings - "Start again by itself"
+settings - "Theme"
+settings - "While streaming"
+settings - "Who can watch"
+settings bar_settings
+settings btn_settings_back
+settings column_start
+settings group_media
+settings group_people
+settings group_system
+settings group_toggles
+settings header_access
+settings header_network
+settings header_picture
+settings header_sound
+settings header_theme
+settings layout_root
+settings layout_settings
+settings page_settings
+settings pane_main
+settings row_footer
+settings scroll_settings
+settings summary_access "Anyone on this Wi-Fi"
+settings summary_network "Port 8080"
+settings summary_picture "100%, 24 fps"
+settings summary_sound "PCM"
+settings summary_theme "Follow system"
+settings switch_auto_restart
+settings switch_keep_awake
+settings tv_github "GitHub"
+settings tv_licenses "Licences"
+settings tv_version "..."
+sound - "Capture device audio (Android 10+)"
+sound - "Channels"
+sound - "Encoding"
+sound - "Sample rate"
+sound - "Send sound"
+sound - "Sound format"
+sound body_sound
+sound btn_detail_back
+sound layout_root
+sound layout_settings
+sound page_detail
+sound pane_main
+sound scroll_settings
+sound section_sound
+sound slot_detail
+sound spinner_audio_codec
+sound spinner_channels
+sound spinner_encoding
+sound spinner_sample_rate
+sound switch_audio
+sound tv_detail_title "Sound"
+tablet - "Adjust to the viewers"
+tablet - "If the stream is interrupted"
+tablet - "Keep the screen on"
+tablet - "Lowers the quality, size or frame rate when a viewer or this phone can't keep up, and raises them again. Never above your settings. Lock any of them to keep it as set."
+tablet - "Miroir Light"
+tablet - "Network"
+tablet - "Ready to share your screen"
+tablet - "Sound"
+tablet - "Start again by itself"
+tablet - "Theme"
+tablet - "Video format"
+tablet - "What are you sharing?"
+tablet - "While streaming"
+tablet - "Who can watch"
+tablet bar_fps
+tablet bar_quality
+tablet bar_size
+tablet block_actions
+tablet block_ready
+tablet block_stream
+tablet body_picture
+tablet btn_codec_h264 "H.264"
+tablet btn_codec_mjpeg "MJPEG"
+tablet btn_preset_dashboard
+tablet btn_preset_gaming
+tablet btn_preset_low_bandwidth
+tablet btn_preset_presentation
+tablet btn_theme
+tablet btn_toggle "Start streaming"
+tablet btn_unit_percent "%"
+tablet btn_unit_px "px"
+tablet column_end
+tablet column_start
+tablet grid_presets
+tablet group_media
+tablet group_people
+tablet group_system
+tablet group_toggles
+tablet header_access
+tablet header_network
+tablet header_sound
+tablet header_theme
+tablet layout_presets
+tablet layout_root
+tablet layout_settings
+tablet page_home
+tablet page_settings
+tablet pane_main
+tablet pane_stream
+tablet preset_hint "Left on all day"
+tablet preset_hint "Slides, documents"
+tablet preset_hint "Slow or busy Wi-Fi"
+tablet preset_hint "Smooth, with sound"
+tablet preset_name "Dashboard"
+tablet preset_name "Gaming"
+tablet preset_name "Presentation"
+tablet preset_name "Save data"
+tablet preset_spec "100%, 60 fps"
+tablet preset_spec "50%, 10 fps, muted"
+tablet preset_spec "75%, 15 fps, muted"
+tablet preset_spec "75%, 5 fps, muted"
+tablet row_footer
+tablet row_presets_1
+tablet row_presets_2
+tablet scroll_settings
+tablet section_picture
+tablet slot_stream
+tablet summary_access "Anyone on this Wi-Fi"
+tablet summary_network "Port 8080"
+tablet summary_sound "PCM"
+tablet summary_theme "Follow system"
+tablet switch_auto_quality
+tablet switch_auto_restart
+tablet switch_keep_awake
+tablet tv_fps_label "Smoothness"
+tablet tv_github "GitHub"
+tablet tv_licenses "Licences"
+tablet tv_picture_live "Changes apply right away, also while you stream."
+tablet tv_quality_label "Image quality"
+tablet tv_size_hint "410 × 890 now. Follows the screen as it turns or unfolds."
+tablet tv_size_label "Sharpness"
+tablet tv_tagline "Others watch in their browser, on the same Wi-Fi."
+tablet tv_version "..."
+tablet tv_video_codec_hint "Plays in any browser, and in tools that read the /stream address"
+tablet value_fps "24 fps"
+tablet value_quality "70%"
+tablet value_size "100%"

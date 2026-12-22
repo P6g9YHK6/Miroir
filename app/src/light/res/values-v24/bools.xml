@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Miroir Light has no remote control -->
+<resources>
+    <bool name="control_supported">false</bool>
+</resources>

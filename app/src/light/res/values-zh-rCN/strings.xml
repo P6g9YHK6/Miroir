@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Miroir Light: no HTTPS or remote control to mention -->
+<resources>
+    <string name="adb_protection_hint">允许 ADB 和其他应用更改 PIN、密码和共享数据。关闭时只能在此界面更改。</string>
+</resources>

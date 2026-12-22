@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Miroir Light: no HTTPS or remote control to mention -->
+<resources>
+    <string name="adb_protection_hint">Permite que ADB y otras apps cambien el PIN, la contraseña y los datos compartidos. Desactivado, solo desde aquí.</string>
+</resources>

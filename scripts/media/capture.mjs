@@ -1,7 +1,7 @@
 // Takes the screenshots used by the README, the store listing and the site: the app on an emulator,
 // and the viewer page in Chrome while that emulator really streams to it.
 //
-//   node scripts/media/capture.mjs app-release.apk [output directory, build/media/raw by default]
+//   node scripts/media/capture.mjs app-full-release.apk [output directory, build/media/raw by default]
 //   ONLY=viewer node scripts/media/capture.mjs ...     just one part: app, viewer or dark
 //
 // It wipes Miroir's settings, so it only runs on an emulator, one with root (a google_apis image).

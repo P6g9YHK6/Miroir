@@ -627,17 +627,18 @@ public class MiroirService extends Service {
             }
             readPicture(intent);
             readSound(intent);
-            httpsEnabled.set(intent.getBooleanExtra(EXTRA_HTTPS, false));
-            httpsUserCert.set(intent.getBooleanExtra(EXTRA_HTTPS_USER_CERT, false));
-            mdnsEnabled.set(intent.getBooleanExtra(EXTRA_MDNS, true));
-            onvifEnabled.set(intent.getBooleanExtra(EXTRA_ONVIF, false));
+            // Light has none of these, whatever is stored or sent
+            httpsEnabled.set(!Light.ON && intent.getBooleanExtra(EXTRA_HTTPS, false));
+            httpsUserCert.set(!Light.ON && intent.getBooleanExtra(EXTRA_HTTPS_USER_CERT, false));
+            mdnsEnabled.set(!Light.ON && intent.getBooleanExtra(EXTRA_MDNS, true));
+            onvifEnabled.set(!Light.ON && intent.getBooleanExtra(EXTRA_ONVIF, false));
             servedPort = savedPort;
             servedCert = certStamp();
             setAuthMode(parseAuthMode(intent.getStringExtra(EXTRA_AUTH_MODE)));
             setRequiredPin(intent.getStringExtra(EXTRA_PIN));
             setBasicCredentials(intent.getStringExtra(EXTRA_BASIC_USER), intent.getStringExtra(EXTRA_BASIC_PASS));
 
-            controlRights = ControlSession.Rights.parse(intent.getStringExtra(EXTRA_CONTROL));
+            controlRights = Light.ON ? ControlSession.Rights.NONE : ControlSession.Rights.parse(intent.getStringExtra(EXTRA_CONTROL));
             final boolean keepAwake = intent.getBooleanExtra(EXTRA_KEEP_AWAKE, true);
             final int     resultCode = savedResultCode;
             final Intent  data       = savedData;
@@ -663,7 +664,7 @@ public class MiroirService extends Service {
         autoQuality.set(i.getBooleanExtra(EXTRA_AUTO_QUALITY, false));
         autoLocks = i.getIntExtra(EXTRA_AUTO_LOCKS, 0);
         shareDiagnostics = i.getBooleanExtra(EXTRA_SHARE_DIAGNOSTICS, false);
-        cameraMode   = i.getIntExtra(EXTRA_CAMERA, 0);
+        cameraMode   = Light.ON ? 0 : i.getIntExtra(EXTRA_CAMERA, 0);
         cameraLens   = String.valueOf(i.getStringExtra(EXTRA_CAMERA_LENS));
         cameraFront  = i.getBooleanExtra(EXTRA_CAMERA_FRONT, false);
         cameraCorner = i.getIntExtra(EXTRA_CAMERA_CORNER, Compositor.BOTTOM_RIGHT);
@@ -675,13 +676,13 @@ public class MiroirService extends Service {
         sizePx = i.getBooleanExtra(EXTRA_SIZE_PX, false);
         sizePercent = Math.max(10, Math.min(100, i.getIntExtra(EXTRA_SIZE_PERCENT, 100)));
         exactSize = sizePx && i.getBooleanExtra(EXTRA_EXACT_SIZE, false);
-        onvifEnabled.set(i.getBooleanExtra(EXTRA_ONVIF, false));
-        motionEnabled.set(i.getBooleanExtra(EXTRA_MOTION, false));
+        onvifEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_ONVIF, false));
+        motionEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_MOTION, false));
         motionSensitivity = Math.max(1, Math.min(100, i.getIntExtra(EXTRA_MOTION_SENSITIVITY, 50)));
         motionHoldS = Math.max(1, Math.min(600, i.getIntExtra(EXTRA_MOTION_HOLD, 5)));
         nvrControl.set(i.getBooleanExtra(EXTRA_NVR_CONTROL, true));
-        timestampOn.set(i.getBooleanExtra(EXTRA_TIMESTAMP, false));
-        rtspEnabled.set(i.getBooleanExtra(EXTRA_RTSP, false));
+        timestampOn.set(!Light.ON && i.getBooleanExtra(EXTRA_TIMESTAMP, false));
+        rtspEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTSP, false));
         // RTSP only carries H.264, so it takes the whole stream there
         videoCodec.set(CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC)) || rtspEnabled.get() ? CODEC_H264 : CODEC_MJPEG);
     }
@@ -713,7 +714,7 @@ public class MiroirService extends Service {
 
     /** Looks at the file the certificate follows, if any: not every app announces changes to its files. */
     private void checkCertificate() {
-        if (!running || !httpsEnabled.get() || !httpsUserCert.get()) return;
+        if (Light.ON || !running || !httpsEnabled.get() || !httpsUserCert.get()) return;
         String problem = UserCertificate.problem();
         boolean changed = UserCertificate.refresh(this);
         if (changed) {
@@ -726,7 +727,7 @@ public class MiroirService extends Service {
         sendBroadcast(new Intent(ACTION_CERT_CHANGED).setPackage(getPackageName()));
     }
 
-    private long certStamp() { return httpsUserCert.get() ? UserCertificate.file(this).lastModified() : 0; }
+    private long certStamp() { return !Light.ON && httpsUserCert.get() ? UserCertificate.file(this).lastModified() : 0; }
 
     /** Runs on rebuildExecutor. Only what changed is touched, so viewers notice as little as possible. */
     private void applySettings(Intent i) {
@@ -794,13 +795,13 @@ public class MiroirService extends Service {
         boolean name = i.getBooleanExtra(EXTRA_MDNS, true);
         if (mdnsEnabled.getAndSet(name) != name || (moved && name)) {
             if (mdns != null) { mdns.stop(); mdns = null; }
-            if (name) {
+            if (!Light.ON && name) {
                 mdns = new MdnsResponder(this, "miroir", savedPort, httpsEnabled.get());
                 mdns.start();
             }
         }
         syncRtsp();
-        onvifEnabled.set(i.getBooleanExtra(EXTRA_ONVIF, false));
+        onvifEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_ONVIF, false));
         syncOnvif();
         updateNotification();
         // Stopped meanwhile: nothing started above may outlive the stream
@@ -868,6 +869,7 @@ public class MiroirService extends Service {
 
     /** Runs on rebuildExecutor. Returns whether the stream now has another address or certificate. */
     private boolean moveServer(int port, boolean https, boolean userCert) {
+        if (Light.ON) { https = false; userCert = false; }
         int oldPort = savedPort;
         boolean oldHttps = httpsEnabled.get(), oldUserCert = httpsUserCert.get();
         httpsUserCert.set(userCert);
@@ -1064,7 +1066,7 @@ public class MiroirService extends Service {
             ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
                 "HTTP server failed to start on port " + port + ": " + e.getMessage(), e);
         }
-        if (mdnsEnabled.get()) {
+        if (!Light.ON && mdnsEnabled.get()) {
             mdns = new MdnsResponder(this, "miroir", port, httpsEnabled.get());
             mdns.start();
         }
@@ -1267,7 +1269,8 @@ public class MiroirService extends Service {
      * nothing needs it any more.
      */
     private void syncCompositor() {
-        if (!running) return;
+        // Light has no camera, motion or date stamp: the screen goes straight into the stream
+        if (Light.ON || !running) return;
         boolean cameraWanted = cameraMode != 0;
         if (cameraWanted && !mayUseCamera() && camera == null && !warnedNoCamera) {
             warnedNoCamera = true;
@@ -2323,6 +2326,8 @@ public class MiroirService extends Service {
     /** Runs on the connection's own thread: a slow client can't hold up the next one. */
     private void route(Socket client, ServerSocket listener) {
         try {
+            // Light speaks plain HTTP alone: nothing to tell apart
+            if (Light.ON) { handleClient(client); return; }
             PortSniffer.Result r = PortSniffer.sniff(client, 5000);
             SSLSocketFactory tls = listener instanceof TlsListener ? ((TlsListener) listener).tls : null;
             switch (r.kind) {
@@ -2364,7 +2369,7 @@ public class MiroirService extends Service {
             String target = parts.length >= 2 && parts[1].startsWith("/") ? parts[1] : "/";
             Map<String, String> headers = parseHeaders(lines);
             String path = target.contains("?") ? target.substring(0, target.indexOf('?')) : target;
-            if (path.startsWith("/onvif/")) {
+            if (!Light.ON && path.startsWith("/onvif/")) {
                 serveOnvif(socket, parts[0], path, head, headers);
                 socket.close();
                 return;
@@ -2437,7 +2442,7 @@ public class MiroirService extends Service {
         // Making the HTTPS key takes a while the first time
         serverThread = new Thread(() -> {
             try {
-                if (httpsEnabled.get() && httpsUserCert.get() && UserCertificate.refresh(this)) {
+                if (!Light.ON && httpsEnabled.get() && httpsUserCert.get() && UserCertificate.refresh(this)) {
                     servedCert = certStamp();
                     sendBroadcast(new Intent(ACTION_CERT_CHANGED).setPackage(getPackageName()));
                 }
@@ -2476,7 +2481,7 @@ public class MiroirService extends Service {
     private ServerSocket openServer(int port) throws GeneralSecurityException, IOException {
         ServerSocket socket = null;
         boolean servingUserCert = false;
-        if (httpsEnabled.get() && httpsUserCert.get()) {
+        if (!Light.ON && httpsEnabled.get() && httpsUserCert.get()) {
             try {
                 socket = buildUserCertServerSocket(port);
                 servingUserCert = true;
@@ -2490,7 +2495,7 @@ public class MiroirService extends Service {
                 ensureHttpsKeyExists();
                 socket = buildSslServerSocket(port);
             }
-        } else if (httpsEnabled.get()) {
+        } else if (!Light.ON && httpsEnabled.get()) {
             try {
                 ensureHttpsKeyExists();
                 socket = buildSslServerSocket(port);
@@ -2598,7 +2603,7 @@ public class MiroirService extends Service {
                 query = rawPath.substring(qIdx + 1);
             }
             Map<String, String> headers = parseHeaders(lines);
-            if (path.startsWith("/onvif/")) {
+            if (!Light.ON && path.startsWith("/onvif/")) {
                 serveOnvif(socket, parts[0], path, request, headers);
                 return;
             }
@@ -2606,7 +2611,8 @@ public class MiroirService extends Service {
 
             if (!checkAuth(socket, path, query, headers)) return;
 
-            switch (path) {
+            // Light answers only what is on its list, and gives the viewer page for the rest
+            switch (Light.route(this, path) ? path : "/") {
                 case "/stream": serveMjpegStream(socket, headers); break;
                 case "/audio":  serveAudioStream(socket); break;
                 case "/video.mp4":  serveH264Stream(socket, false, headers); break;
@@ -2615,7 +2621,7 @@ public class MiroirService extends Service {
                 case "/events": serveSseStream(socket, headers); break;
                 case "/ping":   servePing(socket);        break;
                 case "/snapshot.jpg": serveSnapshot(socket); break;
-                case "/control": serveControl(socket, headers); break;
+                case "/control": if (!Light.ON) serveControl(socket, headers); break;
                 default:        serveHtml(socket, languageChoice(query, headers)); break;
             }
         } catch (java.net.SocketTimeoutException e) {
@@ -2869,7 +2875,8 @@ public class MiroirService extends Service {
     private void onControlAction(String action, Intent intent) {
         switch (action) {
             case ACTION_CONTROL_RIGHTS:
-                ControlSession.Rights rights = ControlSession.Rights.parse(intent.getStringExtra(EXTRA_CONTROL));
+                ControlSession.Rights rights = Light.ON ? ControlSession.Rights.NONE
+                    : ControlSession.Rights.parse(intent.getStringExtra(EXTRA_CONTROL));
                 controlRights = rights;
                 control.setRights(rights);
                 holdWireless(running ? rights : ControlSession.Rights.NONE);
@@ -3017,6 +3024,7 @@ public class MiroirService extends Service {
 
     /** Starts or stops taking RTSP on the web port, to match the settings. */
     private synchronized void syncRtsp() {
+        if (Light.ON) return;
         boolean on = running && rtspEnabled.get();
         RtspServer r = rtsp;
         if (r != null && !on) {
@@ -3030,6 +3038,7 @@ public class MiroirService extends Service {
 
     /** Starts, restarts or stops ONVIF discovery to match the settings and the address. */
     private synchronized void syncOnvif() {
+        if (Light.ON) return;
         boolean on = running && onvifEnabled.get();
         String at = httpsEnabled.get() + ":" + savedPort;
         if (discovery != null && (!on || !at.equals(discoveryAt))) {
@@ -3087,7 +3096,7 @@ public class MiroirService extends Service {
         if (shape.equals(networkShape)) return;
         networkShape = shape;
         ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Networks changed, announcing the stream on them again");
-        if (mdns != null) {
+        if (!Light.ON && mdns != null) {
             mdns.stop();
             mdns = new MdnsResponder(this, "miroir", savedPort, httpsEnabled.get());
             mdns.start();

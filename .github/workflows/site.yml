@@ -63,7 +63,7 @@ jobs:
         run: |
           keytool -genkeypair -keystore "$KEYSTORE_PATH" -storepass android -alias media -keyalg RSA -validity 30 -dname CN=media
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleFullRelease --no-daemon
 
       - name: Enable KVM
         run: |
@@ -79,7 +79,7 @@ jobs:
           arch: x86_64
           profile: pixel_7
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back virtualscene
-          script: node scripts/media/capture.mjs app/build/outputs/apk/release/app-release.apk
+          script: node scripts/media/capture.mjs app/build/outputs/apk/full/release/app-full-release.apk
 
       - name: Upload what was captured before it failed
         if: failure()

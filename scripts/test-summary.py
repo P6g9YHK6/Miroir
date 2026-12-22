@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turns the unit test and lint results into Markdown for a CI job summary.
 
-    scripts/test-summary.py [test-results dir] [lint xml] >> "$GITHUB_STEP_SUMMARY"
+    scripts/test-summary.py [test-results dir] [lint xml] [edition] >> "$GITHUB_STEP_SUMMARY"
 
 Missing inputs are reported as such rather than failing, so it can run after
 a broken build too.
@@ -12,10 +12,11 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 
-results = sys.argv[1] if len(sys.argv) > 1 else 'app/build/test-results/testDebugUnitTest'
-lint = sys.argv[2] if len(sys.argv) > 2 else 'app/build/reports/lint-results-debug.xml'
+results = sys.argv[1] if len(sys.argv) > 1 else 'app/build/test-results/testFullDebugUnitTest'
+lint = sys.argv[2] if len(sys.argv) > 2 else 'app/build/reports/lint-results-fullDebug.xml'
+edition = f', {sys.argv[3]}' if len(sys.argv) > 3 else ''
 
-print('### Unit tests\n')
+print(f'### Unit tests{edition}\n')
 suites = sorted(glob.glob(os.path.join(results, 'TEST-*.xml')))
 if not suites:
     print(f'No results in `{results}`, the tests did not run.\n')
@@ -49,7 +50,7 @@ else:
             print(f'- `{line}`')
         print()
 
-print('### Lint\n')
+print(f'### Lint{edition}\n')
 if not os.path.exists(lint):
     print(f'No report at `{lint}`, lint did not run.\n')
 else:

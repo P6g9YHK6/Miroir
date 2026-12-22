@@ -1,6 +1,4 @@
 # The default Android rules cover the manifest-declared components.
-# Started by name from outside the app
--keep class com.miroir.ControlHelper { public static void main(java.lang.String[]); }
 # Found by name by the wireless debugging library
 -keep class org.conscrypt.OpenSSLProvider { <init>(); }
 

@@ -4,7 +4,7 @@
 # built-in HTTP server through an adb port forward. It also rotates the screen and
 # changes its size to stand in for a foldable, and checks the stream follows.
 #
-#   scripts/device-smoke-test.sh [path/to/app-debug.apk]
+#   scripts/device-smoke-test.sh [path/to/app-full-debug.apk]
 #
 # Uses whatever device adb picks; set ANDROID_SERIAL to choose one, and SMOKE_PORT to
 # test two at once (local port, 18080 by default). The rotation and screen size are put
@@ -14,7 +14,7 @@
 # capture, logcat, and (if Chrome is installed) a browser screenshot.
 set -euo pipefail
 
-APK=${1:-app/build/outputs/apk/debug/app-debug.apk}
+APK=${1:-app/build/outputs/apk/full/debug/app-full-debug.apk}
 PKG=com.miroir.debug
 ACT=com.miroir.MainActivity
 PORT=8080

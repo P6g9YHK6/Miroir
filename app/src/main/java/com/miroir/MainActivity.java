@@ -168,6 +168,11 @@ public class MainActivity extends AppCompatActivity {
     // Theme setting values and their labels, in menu order
     // Material You ("you") is last so older Android versions can simply leave it off
     private static final String[] THEME_KEYS   = {"system", "light", "dark", "black", "contrast", "you"};
+    /** The first themes on offer: Light keeps System, Light and Dark; wallpaper colors need Android 12. */
+    private static int themeCount() {
+        if (Light.ON) return 3;
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? THEME_KEYS.length : THEME_KEYS.length - 1;
+    }
     private static final int[]    THEME_LABELS = {R.string.theme_system, R.string.theme_light, R.string.theme_dark,
         R.string.theme_black, R.string.theme_contrast, R.string.theme_you};
 
@@ -267,12 +272,12 @@ public class MainActivity extends AppCompatActivity {
     // Needed for playback capture too, not just the microphone
     private final ActivityResultLauncher<String[]> certPicker =
         registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
-            if (uri != null) askCertPassword(uri, false);
+            if (!Light.ON && uri != null) askCertPassword(uri, false);
         });
 
     private final ActivityResultLauncher<String[]> certFilePicker =
         registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
-            if (uri != null) askCertPassword(uri, true);
+            if (!Light.ON && uri != null) askCertPassword(uri, true);
         });
 
     private androidx.core.util.Consumer<Boolean> cameraAnswer;
@@ -311,6 +316,7 @@ public class MainActivity extends AppCompatActivity {
         layout = new AdaptiveLayout(this, savedInstanceState, this::onPageChanged);
         bindViewsAndListeners();
         onPageChanged();
+        Light.hideUnlisted(getWindow().getDecorView());
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ActivityCompat.requestPermissions(this,
@@ -369,6 +375,8 @@ public class MainActivity extends AppCompatActivity {
         if (intent == null) return;
         String action = intent.getAction();
         if (action == null || !action.startsWith("com.miroir.")) return;
+        // Light does only what is on its list, and ignores the rest
+        if (!Light.action(this, action.substring("com.miroir.".length()))) return;
 
         switch (action.substring("com.miroir.".length())) {
             case "SET":
@@ -394,13 +402,13 @@ public class MainActivity extends AppCompatActivity {
                 else { qrWhenUp = true; startIfStopped(); }
                 break;
             case "CAMERA_INSTEAD":
-                cameraPage.fromIntent(Compositor.INSTEAD, intent, this::startIfStopped);
+                if (!Light.ON) cameraPage.fromIntent(Compositor.INSTEAD, intent, this::startIfStopped);
                 break;
             case "CAMERA_OVER":
-                cameraPage.fromIntent(Compositor.OVER, intent, this::startIfStopped);
+                if (!Light.ON) cameraPage.fromIntent(Compositor.OVER, intent, this::startIfStopped);
                 break;
             case "CAMERA_OFF":
-                cameraPage.fromIntent(0, intent, null);
+                if (!Light.ON) cameraPage.fromIntent(0, intent, null);
                 break;
             case "AUTO_QUALITY":
                 switchAutoQuality.setChecked(intent.getBooleanExtra("on", true));
@@ -450,6 +458,11 @@ public class MainActivity extends AppCompatActivity {
         for (String key : new java.util.TreeSet<>(extras.keySet())) {
             Object raw = extras.get(key);
             String v = raw == null ? "" : String.valueOf(raw).trim().toLowerCase(Locale.ROOT);
+            // Light takes only the settings on its list, as if the others didn't exist
+            if (!Light.key(this, key)) {
+                refused.add(key + "=" + (raw == null ? "" : raw));
+                continue;
+            }
             if (Arrays.asList(PROTECTION_KEYS).contains(key) && !protectionAllowed) {
                 Toast.makeText(this, getString(R.string.adb_only, key), Toast.LENGTH_LONG).show();
                 ErrorReporter.get().warn(ErrorReporter.Source.SYSTEM, key + " not changed: protection settings are locked in the app");
@@ -602,8 +615,7 @@ public class MainActivity extends AppCompatActivity {
                     break;
                 }
                 case "theme": {
-                    int count = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? THEME_KEYS.length : THEME_KEYS.length - 1;
-                    ok = Arrays.asList(THEME_KEYS).subList(0, count).contains(v);
+                    ok = Arrays.asList(THEME_KEYS).subList(0, themeCount()).contains(v);
                     if (ok) theme = v;
                     break;
                 }
@@ -662,7 +674,7 @@ public class MainActivity extends AppCompatActivity {
             }
             if (!ok) refused.add(key + "=" + (raw == null ? "" : raw));
         }
-        if (cameraChanged || cameraMode >= 0) cameraPage.fromIntent(cameraMode >= 0 ? cameraMode : cameraPage.mode(), camera, null);
+        if (!Light.ON && (cameraChanged || cameraMode >= 0)) cameraPage.fromIntent(cameraMode >= 0 ? cameraMode : cameraPage.mode(), camera, null);
         if (!refused.isEmpty()) {
             String what = android.text.TextUtils.join(", ", refused);
             Toast.makeText(this, getString(R.string.adb_refused, what), Toast.LENGTH_LONG).show();
@@ -956,7 +968,7 @@ public class MainActivity extends AppCompatActivity {
         setupControl();
         setupKeepAwake();
         setupAutoQuality();
-        cameraPage = new CameraPage(this, settings, new CameraPage.Host() {
+        if (!Light.ON) cameraPage = new CameraPage(this, settings, new CameraPage.Host() {
             @Override public void askCamera(androidx.core.util.Consumer<Boolean> then) {
                 if (ActivityCompat.checkSelfPermission(MainActivity.this, android.Manifest.permission.CAMERA)
                         == android.content.pm.PackageManager.PERMISSION_GRANTED) { then.accept(true); return; }
@@ -1118,7 +1130,7 @@ public class MainActivity extends AppCompatActivity {
     private void setupHttps() {
         // Kept between launches. A phone whose keystore can't serve the built-in certificate
         // streams over HTTP instead, and the switch turns off to match
-        httpsEnabled = settings.getBoolean(Settings.KEY_HTTPS_ENABLED, false);
+        httpsEnabled = !Light.ON && settings.getBoolean(Settings.KEY_HTTPS_ENABLED, false);
         switchHttps.setChecked(httpsEnabled);
         layoutCert.setVisibility(httpsEnabled ? View.VISIBLE : View.GONE);
         switchHttps.setOnCheckedChangeListener((btn, checked) -> {
@@ -1133,6 +1145,7 @@ public class MainActivity extends AppCompatActivity {
             refreshControlViews();
         });
 
+        if (Light.ON) return;
         // Some file managers label .p12/.pfx files with no or a generic type
         String[] types = {"application/x-pkcs12", "application/pkcs12", "application/octet-stream", "*/*"};
         btnCertImport.setOnClickListener(v -> certPicker.launch(types));
@@ -1202,6 +1215,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshCertViews() {
+        if (Light.ON) return;
         UserCertificate.Info info = UserCertificate.installedInfo(this);
         if (info == null) {
             tvCertStatus.setText(R.string.cert_self_signed);
@@ -1229,6 +1243,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** A followed file can have changed while nothing was looking. */
     private void checkCertFile() {
+        if (Light.ON) return;
         if (UserCertificate.followedName(this) == null) return;
         new Thread(() -> {
             boolean changed = UserCertificate.refresh(this);
@@ -1481,7 +1496,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean h264Now() { return rtspEnabled || MiroirService.CODEC_H264.equals(videoCodec); }
 
     private void setupMdns() {
-        mdnsEnabled = settings.getBoolean(Settings.KEY_MDNS, true);
+        mdnsEnabled = !Light.ON && settings.getBoolean(Settings.KEY_MDNS, true);
         switchMdns.setChecked(mdnsEnabled);
         switchMdns.setOnCheckedChangeListener((btn, checked) -> {
             mdnsEnabled = checked;
@@ -1507,12 +1522,12 @@ public class MainActivity extends AppCompatActivity {
             Map<String, String> kinds = getLocalIpKinds();
             List<String> ips = new ArrayList<>(kinds.keySet());
             // With an imported certificate, its host names give a warning-free URL
-            for (String n : certHostNames()) {
+            for (String n : Light.ON ? new ArrayList<String>() : certHostNames()) {
                 if (!ips.contains(n)) ips.add(0, n);
                 kinds.put(n, getString(R.string.ip_kind_cert));
             }
             // Claimed a moment after the stream starts, and may be miroir-2.local if the name was taken
-            String local = MdnsResponder.claimedHost();
+            String local = Light.ON ? null : MdnsResponder.claimedHost();
             if (local != null && !ips.contains(local)) {
                 ips.add(local);
                 kinds.put(local, getString(R.string.ip_kind_mdns));
@@ -1593,6 +1608,7 @@ public class MainActivity extends AppCompatActivity {
             == Configuration.UI_MODE_NIGHT_YES;
         // Wallpaper colors only exist from Android 12, earlier ones fall back to following the system
         if (theme.equals("you") && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) theme = "system";
+        if (!Arrays.asList(THEME_KEYS).subList(0, themeCount()).contains(theme)) theme = "system";
         if (theme.equals("system")) theme = night ? "dark" : "light";
         switch (theme) {
             case "you":
@@ -1614,7 +1630,7 @@ public class MainActivity extends AppCompatActivity {
         {
             String current = settings.getString(Settings.KEY_THEME, "system");
             PopupMenu popup = new PopupMenu(this, v);
-            int count = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? THEME_KEYS.length : THEME_KEYS.length - 1;
+            int count = themeCount();
             for (int i = 0; i < count; i++) {
                 popup.getMenu().add(0, i, i, getString(THEME_LABELS[i])).setChecked(THEME_KEYS[i].equals(current));
             }
@@ -1771,6 +1787,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** Who is watching: what with, from where, in which format and for how long. */
     private void openViewers() {
+        if (Light.ON) return;
         float dp = getResources().getDisplayMetrics().density;
         viewersText = new TextView(this);
         viewersText.setTextColor(themeColor(R.attr.appText));
@@ -2317,7 +2334,7 @@ public class MainActivity extends AppCompatActivity {
         tvControlHttp        = findViewById(R.id.tv_control_http);
         btnAccessibility     = findViewById(R.id.btn_accessibility);
         btnWireless          = findViewById(R.id.btn_wireless);
-        boolean supported = getResources().getBoolean(R.bool.control_supported);
+        boolean supported = !Light.ON && getResources().getBoolean(R.bool.control_supported);
         findViewById(R.id.header_control).setVisibility(supported ? View.VISIBLE : View.GONE);
         controlRights = supported ? ControlSession.Rights.parse(settings.getString(Settings.KEY_CONTROL, null))
             : ControlSession.Rights.NONE;
@@ -2338,7 +2355,7 @@ public class MainActivity extends AppCompatActivity {
             else setControlRights(picked);
         });
         btnAccessibility.setOnClickListener(v -> explainControl());
-        btnWireless.setOnClickListener(v -> startActivity(new Intent(this, ControlSetupActivity.class)));
+        if (!Light.ON) btnWireless.setOnClickListener(v -> startActivity(new Intent(this, ControlSetupActivity.class)));
         refreshControlViews();
     }
 
@@ -2360,8 +2377,8 @@ public class MainActivity extends AppCompatActivity {
         if (on && groupControl.getCheckedRadioButtonId() != radio) groupControl.check(radio);
         refreshSummaries();
         controlSources.setVisibility(on ? View.VISIBLE : View.GONE);
-        boolean accessibility = InputSources.accessibilityEnabled(this);
-        boolean wireless = WirelessDebugging.isSetUp(this);
+        boolean accessibility = !Light.ON && InputSources.accessibilityEnabled(this);
+        boolean wireless = !Light.ON && WirelessDebugging.isSetUp(this);
         tvControlEither.setText(accessibility || wireless ? R.string.control_ready : R.string.control_needs);
         tvControlEither.setTextColor(themeColor(accessibility || wireless ? R.attr.appGood : R.attr.appBad));
         tvControlEither.setVisibility(on ? View.VISIBLE : View.GONE);
@@ -2406,6 +2423,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void explainControl() {
+        if (Light.ON) return;
         String message = getString(R.string.control_why);
         // Only apps installed from a file are restricted, but there's no way to tell beforehand
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -2482,7 +2500,7 @@ public class MainActivity extends AppCompatActivity {
             : authMode == MiroirService.AuthMode.BASIC ? R.string.who_password : R.string.who_anyone));
         String network = getString(R.string.port_summary, selectedPort);
         if (httpsEnabled) network = getString(R.string.summary_pair, network, getString(R.string.https_label));
-        if (mdnsEnabled) network = getString(R.string.summary_pair, network, MdnsResponder.claimedHost() != null
+        if (!Light.ON && mdnsEnabled) network = getString(R.string.summary_pair, network, MdnsResponder.claimedHost() != null
             ? MdnsResponder.claimedHost() : "miroir.local");
         layout.setSummary(AdaptiveLayout.NETWORK, network);
         String nvr = null;
@@ -2626,7 +2644,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_FPS, selectedFps);
         svc.putExtra(MiroirService.EXTRA_AUDIO, audioEnabled);
         svc.putExtra(MiroirService.EXTRA_HTTPS, httpsEnabled);
-        svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, httpsEnabled && UserCertificate.isInstalled(this));
+        svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, !Light.ON && httpsEnabled && UserCertificate.isInstalled(this));
         svc.putExtra(MiroirService.EXTRA_KEEP_AWAKE, keepAwake);
         svc.putExtra(MiroirService.EXTRA_MDNS, mdnsEnabled);
         svc.putExtra(MiroirService.EXTRA_RTSP, rtspEnabled);
@@ -2817,8 +2835,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         isResumed = true;
-        InputSources.setScreenListener(this::refreshControlViews);
-        checkWireless();
+        if (!Light.ON) InputSources.setScreenListener(this::refreshControlViews);
+        if (!Light.ON) checkWireless();
         // Another copy of this screen may have started the stream, such as from a shortcut
         if (!isStreaming && MiroirService.isStreamActive()) showActiveStream();
         checkCertFile();

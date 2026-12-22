@@ -998,7 +998,7 @@
                                     tools:text="8080"/>
                             </LinearLayout>
                             <View style="@style/Divider"/>
-                            <LinearLayout style="@style/Row">
+                            <LinearLayout android:id="@+id/row_https" style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_https" android:text="@string/https_label"/>
                                     <TextView style="@style/Hint" android:text="@string/https_hint"/>
@@ -1048,7 +1048,7 @@
                                 </LinearLayout>
                             </LinearLayout>
                             <View style="@style/Divider"/>
-                            <LinearLayout style="@style/Row">
+                            <LinearLayout android:id="@+id/row_mdns" style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_mdns" android:text="@string/mdns_label"/>
                                     <TextView style="@style/Hint" android:text="@string/mdns_hint"/>

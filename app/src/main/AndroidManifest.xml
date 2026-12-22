@@ -88,16 +88,6 @@
                 android:resource="@xml/accessibility_input" />
         </service>
 
-        <!-- The other way to remote control, set up by the user once -->
-        <activity
-            android:name=".ControlSetupActivity"
-            android:exported="false"
-            android:parentActivityName=".MainActivity" />
-        <service
-            android:name=".PairingService"
-            android:exported="false"
-            android:foregroundServiceType="shortService" />
-
         <receiver
             android:name=".CopyErrorReceiver"
             android:exported="false" />

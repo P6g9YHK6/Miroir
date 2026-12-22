@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Miroir Light</string>
+    <string name="adb_protection_hint">Lets ADB and other apps change the PIN, password and shared data. Off, only this screen can.</string>
+</resources>
