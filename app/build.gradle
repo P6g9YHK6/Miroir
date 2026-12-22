@@ -24,8 +24,8 @@ android {
         applicationId = "com.miroir"
         minSdk = 23
         targetSdk = 36
-        versionCode = 15
-        versionName = "3.0"
+        versionCode = 16
+        versionName = "3.1"
         // Vectors stay vectors: drawn by AppCompat on Android 6, not shipped as PNGs at every density
         vectorDrawables.useSupportLibrary = true
     }
