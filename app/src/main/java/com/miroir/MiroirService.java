@@ -210,6 +210,10 @@ public class MiroirService extends Service {
     // For scripts/perf-test.sh, through dump(): what the app does, viewers or not
     private final AtomicLong perfCaptured = new AtomicLong(), perfCodecFrames = new AtomicLong(),
         perfAccepted = new AtomicLong(), perfAudioReads = new AtomicLong();
+    /** Requests by path, viewers hung up on, and pages let go for not reading their events. */
+    private final java.util.concurrent.ConcurrentHashMap<String, AtomicLong> perfRequests =
+        new java.util.concurrent.ConcurrentHashMap<>();
+    private final AtomicLong perfHungUp = new AtomicLong(), perfSseDropped = new AtomicLong(), perfRefused = new AtomicLong();
     private long encodeNanosSeen, lookedAt;
     private int  framesSeen;
     private static volatile boolean     exactSize, sizePx;
@@ -1258,6 +1262,7 @@ public class MiroirService extends Service {
      */
     private void lookAtViewers() {
         int stuck = DeadlineStream.sweep(android.os.SystemClock.uptimeMillis());
+        perfHungUp.addAndGet(stuck);
         if (stuck > 0) ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
             "Hung up on " + stuck + " viewer" + (stuck > 1 ? "s" : "") + " that stopped taking data");
         if (!running) return;
@@ -2760,6 +2765,7 @@ public class MiroirService extends Service {
     }
 
     private void refuse(Socket client, String why) {
+        perfRefused.incrementAndGet();
         try { client.close(); } catch (IOException ignored) {}
         long now = android.os.SystemClock.uptimeMillis();
         // Said once a minute at most: a flood would fill the log
@@ -2822,6 +2828,11 @@ public class MiroirService extends Service {
                 query = rawPath.substring(qIdx + 1);
             }
             Map<String, String> headers = parseHeaders(lines);
+            String counted = path.length() > 1 && path.indexOf('/', 1) < 0 ? path.substring(1).replaceAll("\\W", "_") : "other";
+            if (path.equals("/")) counted = "page";
+            AtomicLong n = perfRequests.get(counted);
+            if (n == null) { perfRequests.putIfAbsent(counted, new AtomicLong()); n = perfRequests.get(counted); }
+            n.incrementAndGet();
             if (!Light.ON && path.startsWith("/onvif/")) {
                 serveOnvif(socket, parts[0], path, request, headers);
                 return;
@@ -3782,6 +3793,7 @@ public class MiroirService extends Service {
         for (SseClient c : sseClients) {
             if (!c.queue.offer(msg)) {
                 // 64 events behind: it isn't reading. The page reconnects and gets the state anew
+                perfSseDropped.incrementAndGet();
                 sseClients.remove(c);
                 hangUp(java.util.Collections.singletonList(c.os));
             }
@@ -3931,6 +3943,12 @@ public class MiroirService extends Service {
         w.println("perf.bytes_sent=" + bytesSent.get());
         w.println("perf.accepted=" + perfAccepted.get());
         w.println("perf.audio_reads=" + perfAudioReads.get());
+        w.println("perf.hung_up=" + perfHungUp.get());
+        w.println("perf.sse_dropped=" + perfSseDropped.get());
+        w.println("perf.refused=" + perfRefused.get());
+        for (Map.Entry<String, AtomicLong> e : perfRequests.entrySet()) {
+            w.println("perf.req_" + e.getKey() + "=" + e.getValue().get());
+        }
         w.println("perf.threads=" + Thread.activeCount());
         w.println("perf.heap_used=" + (rt.totalMemory() - rt.freeMemory()));
         for (String stat : new String[]{"art.gc.gc-count", "art.gc.gc-time", "art.gc.bytes-allocated",

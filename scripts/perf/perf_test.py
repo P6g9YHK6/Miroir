@@ -66,25 +66,31 @@ class Phone:
     def keep_moving(self):
         """Settings in front and scrolling, or the numbers that follow are a still screen's."""
         for attempt in range(4):
-            shell('am start -a android.settings.SETTINGS')
-            time.sleep(2)
+            # In a task of its own: reopened, an old one comes back with whatever a stray tap opened
+            shell('am start -W -f 0x10008000 -a android.settings.SETTINGS')
             if self.mover.poll() is not None:
                 self.mover = self._swipe()
-            # Asked of Android, not of Miroir: with nobody watching, Miroir rightly captures nothing
-            focus = shell('dumpsys window | grep mCurrentFocus').strip()
-            if 'com.android.settings' in focus:
-                self.still = False
-                return
+            # Asked of Android, not of Miroir: with nobody watching, Miroir rightly captures nothing.
+            # A slow emulator can take seconds to give it the focus
+            for _ in range(8):
+                time.sleep(1)
+                focus = shell('dumpsys window | grep mCurrentFocus').strip()
+                if 'com.android.settings' in focus:
+                    self.still = False
+                    return
             print(f'warning: the screen isn\'t moving (try {attempt + 1}), in front: {focus}', file=sys.stderr)
-            # A system dialog (an app not responding, a crash) can sit in front of everything
+            # A system dialog (an app not responding, a crash) can sit in front of everything,
+            # and a swipe taken as a tap can open Settings' search
             shell('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS')
+            shell('am force-stop com.google.android.settings.intelligence')
             shell('input keyevent KEYCODE_HOME')
         print('warning: the screen is still: what needs it moving is left out', file=sys.stderr)
         self.still = True
 
     def _swipe(self):
         w, h = (int(x) for x in shell('wm size').strip().split()[-1].split('x'))
-        x, top, bottom = w // 2, h // 4, h * 3 // 4
+        # Clear of the search bar at the top, which a swipe taken as a tap would open
+        x, top, bottom = w // 2, h * 2 // 5, h * 3 // 4
         return subprocess.Popen(
             ['adb', 'shell', f'while true; do input swipe {x} {bottom} {x} {top} 300; input swipe {x} {top} {x} {bottom} 300; done'],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -152,6 +158,9 @@ class Phone:
             'alloc_mb_s': round(d('bytes_allocated') / s / 1e6, 2),
             'gc_min': round(d('gc_count') / s * 60, 1),
             'accepted_min': round(d('accepted') / s * 60, 1),
+            # What the connections were for, and who was hung up on: per minute
+            **{f'{k}_min': round(d(k) / s * 60, 1) for k in after
+               if k.startswith('req_') or k in ('hung_up', 'sse_dropped', 'refused')},
             'threads': self.threads(),
             'pss_mb': self.pss_mb(),
         }

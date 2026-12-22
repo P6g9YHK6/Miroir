@@ -254,15 +254,15 @@ jobs:
         run: |
           ks="$RUNNER_TEMP/perf.jks"
           keytool -genkeypair -keystore "$ks" -storepass android -alias perf -keyalg RSA -validity 30 -dname CN=perf
-          signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          signer=$(find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -name apksigner | sort -V | tail -1)
           for flavor in ${{ matrix.sign }}; do
             dir=app/build/outputs/apk/$flavor/release
             "$signer" sign --ks "$ks" --ks-pass pass:android --out "$dir/app-$flavor-release.apk" \
               "$dir/app-$flavor-release-unsigned.apk"
-            # Only the signed one, the size the report compares
-            rm -f "$dir/app-$flavor-release-unsigned.apk" "$dir/app-$flavor-release.apk.idsig"
+            rm -f "$dir/app-$flavor-release.apk.idsig"
           done
-          rm -rf app/build/outputs/apk/*/debug
+          # Only the signed ones go on to the report, which compares signed sizes
+          rm -rf app/build/outputs/apk/*/debug app/build/outputs/apk/*/release/*-unsigned.apk
 
       - name: Enable KVM
         run: |
