@@ -75,9 +75,6 @@ final class PortSniffer {
 
     /** Waits up to {@code timeoutMs} for enough of the connection to tell. Silence counts as HTTP. */
     static Result sniff(Socket socket, int timeoutMs) throws IOException {
-        // Before Android 10, fromSocket() wraps the socket's own descriptor instead of a copy, and
-        // closing it closes the connection: read there instead (11, to stay clear of the edge)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return read(socket, timeoutMs);
         try {
             Kind k = peek(socket, timeoutMs);
             return new Result(k, socket, new byte[0]);
@@ -90,9 +87,16 @@ final class PortSniffer {
     }
 
     private static Kind peek(Socket socket, int timeoutMs) throws Exception {
-        ParcelFileDescriptor pfd = ParcelFileDescriptor.fromSocket(socket);
+        // Before Android 10, fromSocket() wraps the socket's own descriptor instead of a copy, and
+        // closing it closes the connection; left open, the garbage collector closes it later. The
+        // socket hands over its descriptor there (11, to stay clear of the edge). Reading instead
+        // isn't an option: TLS on those versions works on the descriptor, not on what was read.
+        ParcelFileDescriptor pfd = Build.VERSION.SDK_INT < Build.VERSION_CODES.R ? null
+            : ParcelFileDescriptor.fromSocket(socket);
         try {
-            FileDescriptor fd = pfd.getFileDescriptor();
+            FileDescriptor fd = pfd != null ? pfd.getFileDescriptor()
+                : (FileDescriptor) Socket.class.getMethod("getFileDescriptor$").invoke(socket);
+            if (fd == null || !fd.valid()) throw new IllegalStateException("no descriptor");
             byte[] buf = new byte[LOOK];
             long deadline = System.currentTimeMillis() + timeoutMs;
             int last = -1;
@@ -112,7 +116,7 @@ final class PortSniffer {
                 last = n;
             }
         } finally {
-            pfd.close();
+            if (pfd != null) pfd.close();
         }
     }
 
