@@ -180,7 +180,7 @@ nodes = [n for n in re.findall("<node[^>]*>", sys.stdin.read()) if "com.android.
 for n in nodes:
     if re.search("text=\"%s\"" % sys.argv[1], n, re.I): sys.exit(print("press", middle(n)))
 # Not shown yet: our notification, or the arrow that unfolds it
-ours = [i for i, n in enumerate(nodes) if re.search("text=\"[^\"]*(Miroir|:%s)" % sys.argv[2], n)]
+ours = [i for i, n in enumerate(nodes) if re.search("text=\"[^\"]*(Miroir|:%s|Port %s)" % (sys.argv[2], sys.argv[2]), n)]
 arrows = [i for i, n in enumerate(nodes) if "expand_button" in n]
 if ours and arrows: print("unfold", middle(nodes[min(arrows, key=lambda i: abs(i - ours[0]))]))
 ' "$1" "$PORT") || true
