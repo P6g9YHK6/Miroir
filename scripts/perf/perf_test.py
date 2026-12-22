@@ -59,19 +59,38 @@ class Phone:
         shell(f'am start -W -n {self.pkg}/{ACT} -a com.miroir.{name} ' + ' '.join(extras))
         # Actions bring Miroir's screen forward: back to the moving one
         if self.mover:
+            self.keep_moving()
+
+    def frames(self):
+        c = self.counters()
+        return int(c.get('captured', 0)) + int(c.get('codec_frames', 0))
+
+    def keep_moving(self):
+        """Settings in front and scrolling, or the numbers that follow are a still screen's."""
+        for attempt in range(4):
             shell('am start -a android.settings.SETTINGS')
             time.sleep(2)
+            if self.mover.poll() is not None:
+                self.mover = self._swipe()
+            before = self.frames()
+            time.sleep(2)
+            if self.frames() - before >= 5:
+                return
+            print(f'warning: the screen isn\'t moving (try {attempt + 1})', file=sys.stderr)
+        print('warning: carrying on with a screen that may be still', file=sys.stderr)
+
+    def _swipe(self):
+        w, h = (int(x) for x in shell('wm size').strip().split()[-1].split('x'))
+        x, top, bottom = w // 2, h // 4, h * 3 // 4
+        return subprocess.Popen(
+            ['adb', 'shell', f'while true; do input swipe {x} {bottom} {x} {top} 300; input swipe {x} {top} {x} {bottom} 300; done'],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def move(self, on):
         """A moving screen: Android's settings scrolled up and down, on the phone itself."""
         if on and not self.mover:
-            shell('am start -a android.settings.SETTINGS')
-            time.sleep(2)
-            w, h = (int(x) for x in shell('wm size').strip().split()[-1].split('x'))
-            x, top, bottom = w // 2, h // 4, h * 3 // 4
-            self.mover = subprocess.Popen(
-                ['adb', 'shell', f'while true; do input swipe {x} {bottom} {x} {top} 300; input swipe {x} {top} {x} {bottom} 300; done'],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.mover = self._swipe()
+            self.keep_moving()
         elif not on and self.mover:
             self.mover.kill()
             self.mover = None

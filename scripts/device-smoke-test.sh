@@ -612,7 +612,8 @@ for _ in 1 2 3; do
     scroll_down
     scroll_down
     read -r vx vy <<<"$(spot_of "$PKG:id/tv_version")"
-    [ -n "$vy" ] || fail "the version isn't on screen"
+    # A slow emulator may still be scrolling: look again after the next swipes
+    [ -n "$vy" ] || continue
     size=$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')
     read -r px py <<<"$(python3 -c 'import sys; x, y, s = sys.argv[1:]; w, h = map(int, s.split("x")); print(int(float(x) * w), int(float(y) * h))' "$vx" "$vy" "$size")"
     adb shell "for i in 1 2 3 4 5 6 7; do input tap $px $py; done"
