@@ -351,7 +351,7 @@ jobs:
       - name: Post it on the pull request
         if: github.event_name == 'pull_request'
         continue-on-error: true
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: perf
           path: perf.md
