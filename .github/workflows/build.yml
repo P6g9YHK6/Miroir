@@ -462,9 +462,13 @@ jobs:
             echo "$tag is already released"
             exit 0
           fi
-          # Only the newest main: an older run finishing late mustn't tag a commit main has moved past
+          # Only the newest main: an older run finishing late mustn't tag a commit main has moved past.
+          # Commits CI makes itself (screenshots, the F-Droid recipe) don't count: they start no run
+          # of their own, and change nothing in the APK
           git fetch -q origin main
-          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+          other=$(git diff --name-only "$GITHUB_SHA" origin/main -- . \
+            ':!graphics' ':!fastlane/metadata/android/en-US/images' ':!metadata/com.miroir.yml')
+          if [ -n "$other" ]; then
             echo "main moved on: its own run decides"
             exit 0
           fi
