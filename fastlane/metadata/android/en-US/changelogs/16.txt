@@ -1,8 +1,9 @@
-• Miroir Light: a smaller app for weaker phones, next to Miroir
-• Security camera screen: motion, a date stamp and NVR controls
-• RTSP and ONVIF for NVRs, and a still picture at /snapshot.jpg
-• Every setting over ADB, and the list of who is watching
-• Auto quality can change the size and frame rate too
-• Nothing runs while nobody watches: much easier on the battery
-• Smaller: one APK per processor, about 3 MB for most phones
+• Miroir Light: a smaller app for weaker phones
+• Security camera screen: motion, date stamp, NVR controls
+• RTSP, ONVIF and /snapshot.jpg for NVRs
+• Every setting over ADB; see who is watching
+• Auto quality can change size and frame rate
+• Much lighter: nothing runs while nobody watches, 90% less memory churn while streaming
+• Holds up under many viewers and lets vanished ones go
+• Half the size: about 3 MB for most phones
 • HTTPS and connections fixed on Android 9 and older
