@@ -449,9 +449,9 @@ public class MiroirServiceStreamingTest {
         throw new AssertionError("server did not start");
     }
 
-    /** With the camera alone, the page says so instead of sending the viewer to a setting that's already on. */
+    /** With the camera alone, control needs nothing more than the setting: the camera is what is controlled. */
     @Test
-    public void controlOffForTheCameraSaysSo() throws Exception {
+    public void theCameraAloneNeedsOnlyTheSetting() throws Exception {
         service = org.robolectric.Robolectric.buildService(MiroirService.class).create().get();
         setField("controlRights", ControlSession.Rights.UNLIMITED);
         java.lang.reflect.Method why = MiroirService.class.getDeclaredMethod("controlWhy");
@@ -460,7 +460,7 @@ public class MiroirServiceStreamingTest {
         mode.setAccessible(true);
         try {
             mode.set(null, Compositor.INSTEAD);
-            assertEquals("camera", why.invoke(service));
+            assertEquals("", why.invoke(service));
             setField("controlRights", ControlSession.Rights.NONE);
             assertEquals("disabled", why.invoke(service));
         } finally {

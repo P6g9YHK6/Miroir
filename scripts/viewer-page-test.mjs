@@ -34,7 +34,7 @@ const login = readFileSync(new URL('../app/src/main/assets/login.html', import.m
   .replace(/\{\{(\w+)\}\}/g, (m, name) => name.toLowerCase());
 
 const FEATURES = ['touch', 'text', 'keys', 'back', 'home', 'recents', 'notifications', 'volume_down', 'volume_up', 'rotate', 'screen', 'power'];
-let jpeg = null, got = [], control = null, locked = false, probed = false;
+let jpeg = null, got = [], control = null, locked = false, probed = false, features = FEATURES;
 const events = new Set();
 const session = {type: 'session', id: 1, w: 1280, h: 720, sw: 1080, sh: 1920, video: 'mjpeg', audio: 'none'};
 const push = event => { for (const r of events) r.write('data:' + JSON.stringify(event) + '\n\n'); };
@@ -78,7 +78,7 @@ function phone() {
         data = data.subarray(at + 4 + n);
         if (op !== 1) continue;
         const m = JSON.parse(Buffer.from(body).toString());
-        if (m.t === 'start') say({state: 'on', grant: 'g', features: FEATURES}); else got.push(m);
+        if (m.t === 'start') say({state: 'on', grant: 'g', features}); else got.push(m);
       }
     });
   });
@@ -345,6 +345,45 @@ try {
 
   await letter('c', ALT_SHIFT);
   same('Alt+Shift+C ends control', [await js('ctl.state'), await js('$("btn-kbd").getAttribute("aria-pressed")')], ['off', 'false']);
+
+  // The camera instead of the screen: control is the camera menu, and nothing else
+  features = ['camera'];
+  const camera = {type: 'camera', on: true, torch: false, light: true, focus: true, zoom: 0, zmin: 1, zmax: 8, stamp: false};
+  push(camera);
+  await until('cam.on');
+  same('the camera menu waits for control', await js('camWrap.offsetParent===null'), true);
+  await letter('c');
+  check('taking control shows the camera button', await until('ctl.state==="on"&&camWrap.offsetParent!==null'));
+  same('and no phone buttons', await js('[...document.querySelectorAll("#nav [data-btn]")].filter(b=>b.offsetParent).length'), 0);
+  await letter('v', ALT_SHIFT);
+  check('Alt+Shift+V opens the camera menu', await until('camMenu.classList.contains("open")'));
+  await accessible('with the camera menu open');
+  got = [];
+  await click(...await middle('#cam-torch'));
+  await click(...await middle('#cam-stamp'));
+  await click(...await middle('#cam-in'));
+  same('the menu asks the phone', got.map(m => JSON.stringify(m)), ['{"torch":true,"t":"camera"}', '{"stamp":true,"t":"camera"}', '{"zoom":0.1,"t":"camera"}']);
+  same('and shows what the phone says, not what it asked', await js('$("cam-torch").getAttribute("aria-pressed")'), 'false');
+  push({...camera, torch: true, zoom: 0.5});
+  check('the phone\'s answer shows', await until('$("cam-torch").getAttribute("aria-pressed")==="true"'));
+  same('with the zoom as a ratio', await js('$("cam-x").textContent'), '2.8\u00d7');
+  push({...camera, light: false});
+  check('a lens without a light says so', await until('$("cam-torch").disabled&&$("cam-torch").querySelector("small").textContent==="cam_no_torch"'));
+  got = [];
+  await click(...await middle('#cam-restart'));
+  same('restart asks first', [got.length, await js('camRestart.querySelector("span").textContent')], [0, 'cam_restart_confirm']);
+  await click(...await middle('#cam-restart'));
+  same('then does it', got.map(m => m.restart), [true]);
+  got = [];
+  await js('$("btn-cam").click()');
+  await click(...await middle('#cam-pause'));
+  same('the privacy pause too', got.map(m => m.pause), [true]);
+  push({type: 'pause', on: true});
+  check('and the menu stays to lift it', await until('paused&&$("cam-pause").getAttribute("aria-pressed")==="true"&&camWrap.offsetParent!==null'));
+  push({type: 'pause', on: false});
+  await letter('c', ALT_SHIFT);
+  check('giving control back hides the camera button', await until('ctl.state==="off"&&camWrap.offsetParent===null'));
+  features = FEATURES;
 
   push({type: 'moved', from: server.address().port, port: other.address().port, https: false});
   check('the page follows the phone to a new port', await until(`location.port==="${other.address().port}"&&typeof live!=="undefined"&&live`, 10000));

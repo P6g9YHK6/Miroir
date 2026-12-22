@@ -86,6 +86,8 @@ Open **Remote control** in the app, turn on **Let viewers control this phone** a
 
 Then click **Control** on the stream page. If control isn't available, the button says what's missing.
 
+With a camera in the stream, taking control also shows a **Camera** button in the dock: torch, autofocus, the date stamp, the privacy pause, zoom and restarting the stream, the same controls an NVR has. With the camera instead of the screen, it is all there is to control, and it needs neither accessibility nor wireless debugging.
+
 - If Android calls the accessibility setting restricted, open Miroir's App info, tap ⋮ and choose **Allow restricted settings**
 - Wireless debugging gives Miroir the same access as a computer connected over ADB. It's only used on the setup screen and while a stream with remote control runs, the key stays on the phone, and **Unpair Miroir** deletes it
 - Over plain HTTP, what viewers type can be read on the network. Turn on HTTPS before typing passwords
@@ -107,7 +109,7 @@ The keys on the left also take Alt+Shift while controlling, since plain letters 
 
 ## Camera
 
-**Camera** in the settings: **Instead of the screen**, or **On top of the screen** in a corner and size of your choice. **Turn the picture** keeps it upright as the phone turns, or fixes it at 0°, 90°, 180° or 270° for a phone on a stand or a mount. Tap **Back** or **Front** to pick a side, and long press it for every lens on that side (ultra wide, main, telephoto) where the phone lets apps use them. Changes reach viewers right away. Remote control is off while the camera replaces the screen.
+**Camera** in the settings: **Instead of the screen**, or **On top of the screen** in a corner and size of your choice. **Turn the picture** keeps it upright as the phone turns, or fixes it at 0°, 90°, 180° or 270° for a phone on a stand or a mount. Tap **Back** or **Front** to pick a side, and long press it for every lens on that side (ultra wide, main, telephoto) where the phone lets apps use them. Changes reach viewers right away. While the camera replaces the screen, remote control is the camera menu alone.
 
 An old phone makes a good IP camera, for a room or a 3D printer. Give your tool the MJPEG address, with `?pin=` and the PIN if you set one:
 
@@ -250,8 +252,8 @@ node scripts/media/compose.mjs                    # writes build/media/repo and 
 ## To do
 
 - Web terminal: a shell on the phone from the viewer page, when wireless debugging is set up
-- Camera controls on the viewer page: torch, zoom and focus
 - Code optimisation: as light as possible on the APK size, memory, battery and the phone's CPU
+- Light version: a separate APK for older devices, built by CI, with only the features from before 3.0
 
 ## Contributing
 

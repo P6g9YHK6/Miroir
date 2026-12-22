@@ -318,7 +318,6 @@
     <string name="viewer_why_unsupported">원격 제어에는 Android 7 이상의 휴대전화가 필요합니다.</string>
     <string name="viewer_why_framed">휴대전화를 제어하려면 이 페이지를 별도의 탭에서 여세요.</string>
     <string name="viewer_why_paused">방송이 일시중지되었습니다. 다시 시작되면 휴대전화를 제어할 수 있습니다.</string>
-    <string name="viewer_why_camera">카메라가 화면을 대신하고 있어 제어할 화면이 없습니다. 제어하려면 Miroir에서 카메라를 끄거나 화면 위로 설정하세요.</string>
     <string name="licenses">라이선스</string>
     <!-- Redesigned screens -->
     <string name="settings">설정</string>
@@ -372,7 +371,7 @@
     <string name="camera_instead">화면 대신</string>
     <string name="camera_over">화면 위에</string>
     <string name="camera_off_hint">시청자는 화면만 봅니다.</string>
-    <string name="camera_instead_hint">시청자는 카메라만 봅니다. 그동안 원격 제어는 꺼집니다.</string>
+    <string name="camera_instead_hint">시청자는 카메라만 봅니다. 그동안 원격 제어는 카메라만 조작합니다.</string>
     <string name="camera_over_hint">화면 모서리에 작은 그림으로 표시합니다.</string>
     <string name="camera_lens">렌즈</string>
     <string name="lens_back">후면</string>
@@ -476,6 +475,17 @@
     <string name="viewers_none">지금 시청하는 사람이 없습니다</string>
     <string name="viewer_has_control">원격 제어 중</string>
     <string name="viewer_via">%1$s(%2$s 경유)</string>
+    <string name="viewer_camera">카메라</string>
+    <string name="viewer_cam_torch">손전등</string>
+    <string name="viewer_cam_no_torch">이 렌즈에는 조명이 없습니다</string>
+    <string name="viewer_cam_focus">자동 초점</string>
+    <string name="viewer_cam_stamp">날짜 스탬프</string>
+    <string name="viewer_cam_pause">개인정보 보호 일시정지</string>
+    <string name="viewer_cam_zoom">확대/축소</string>
+    <string name="viewer_cam_zoom_in">확대</string>
+    <string name="viewer_cam_zoom_out">축소</string>
+    <string name="viewer_cam_restart">스트림 다시 시작</string>
+    <string name="viewer_cam_restart_confirm">모든 시청자의 화면이 잠시 끊깁니다. 다시 시작하려면 한 번 더 클릭하세요.</string>
     <string name="viewer_watching">시청 중</string>
     <string name="viewer_you">나</string>
     <string name="adb_only">%1$s 항목이 잠겨 있습니다. 바꾸려면 네트워크에서 ADB로 보호 설정을 켜세요</string>

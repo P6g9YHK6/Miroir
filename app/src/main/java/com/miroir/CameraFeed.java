@@ -318,6 +318,24 @@ final class CameraFeed {
         b.set(CaptureRequest.SCALER_CROP_REGION, cropFor(active.width(), active.height(), zoomRatio(1, max, z)));
     }
 
+    /** The ratios at zoom 0 and 1, as {@link #setZoom} uses them, for viewers to show. */
+    float[] zoomRange() {
+        try {
+            CameraCharacteristics c = manager.getCameraCharacteristics(lens.cameraId);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.util.Range<Float> range = c.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
+                if (range != null) {
+                    float low = Math.max(1f, range.getLower());
+                    return new float[]{low, Math.max(low, range.getUpper())};
+                }
+            }
+            Float max = c.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
+            return new float[]{1, max != null ? Math.max(1f, max) : 1};
+        } catch (Exception e) {
+            return new float[]{1, 1};
+        }
+    }
+
     /**
      * The ratio for a zoom of {@code z} (0 to 1): each step multiplies, so 0.1 zooms as much at
      * the wide end as at the long one (on a 30x phone, 0.1 is 1.4x and 0.5 is 5.5x).

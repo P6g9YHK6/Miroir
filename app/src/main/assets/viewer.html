@@ -117,9 +117,28 @@ button{cursor:pointer;border:0;background:none}
 #dock .btn{width:auto;min-width:52px;height:54px;padding:5px 6px 4px;grid-template-rows:24px auto;gap:3px;justify-items:center}
 .lbl{font-size:11px;line-height:1.1;color:var(--pewter);white-space:nowrap}
 .btn[aria-pressed="true"] .lbl,.btn[aria-expanded="true"] .lbl{color:currentColor}
-.more-wrap{position:relative}
+.more-wrap,#cam-wrap{position:relative}
 #more{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);display:none;flex-direction:column;gap:2px;padding:6px;border-radius:12px;min-width:200px}
 #more.open{display:flex}
+/* Camera menu: torch, focus, stamp and pause, zoom, restart */
+#cam-wrap[hidden]{display:none}
+#cam{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));padding:14px;border-radius:14px;display:none;flex-direction:column;gap:12px;background:var(--glass-hi)}
+#cam.open{display:flex}
+#cam h2{font-size:13px;font-weight:600;color:var(--pewter)}
+#cam .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#cam .tile{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.05);text-align:left;line-height:1.2}
+#cam .tile:hover{background:rgba(255,255,255,.09)}
+#cam .tile[aria-pressed="true"]{color:var(--blue);background:rgba(79,142,247,.16)}
+#cam .tile:disabled{color:var(--dim);cursor:default;background:rgba(255,255,255,.03)}
+#cam .tile b{display:block;font-weight:600}
+#cam .tile small{display:block;font-size:12px;opacity:.8}
+#cam svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#cam .zoom{display:flex;align-items:center;gap:6px}
+#cam .zoom input{flex:1 1 auto;min-width:0;accent-color:var(--blue);cursor:pointer}
+#cam .zoom output{width:48px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#cam-restart{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;text-align:left;border-radius:12px;background:rgba(255,255,255,.05)}
+#cam-restart:hover{background:rgba(255,255,255,.09)}
+#cam-restart.ask{color:#ffd48a;background:rgba(245,165,36,.14)}
 #more .btn{width:100%;height:44px;grid-template-columns:24px auto;grid-template-rows:none;justify-content:start;gap:12px;padding:0 10px}
 #more .lbl{font-size:13px;color:var(--silver)}
 #kbd{position:absolute;left:50%;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px;z-index:-1}
@@ -212,6 +231,25 @@ button{cursor:pointer;border:0;background:none}
           <button class="btn" data-btn="power"><svg viewBox="0 0 24 24"><path d="M12 4v8M7.5 7a7 7 0 1 0 9 0"/></svg></button>
         </div>
       </div>
+      <div id="cam-wrap" hidden>
+        <button class="btn" id="btn-cam" aria-expanded="false" aria-controls="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3"/></svg></button>
+        <div id="cam" class="glass">
+          <h2 data-t="camera"></h2>
+          <div class="tiles">
+            <button class="tile" id="cam-torch" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1.5 6v11.5h-5V9z"/><path d="M12 13v2"/></svg><span><b></b><small></small></span></button>
+            <button class="tile" id="cam-focus" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><circle cx="12" cy="12" r="3"/></svg><span><b></b><small></small></span></button>
+            <button class="tile" id="cam-stamp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span><b></b><small></small></span></button>
+            <button class="tile" id="cam-pause" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg><span><b></b><small></small></span></button>
+          </div>
+          <div class="zoom">
+            <button class="btn" id="cam-out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <input type="range" id="cam-zoom" min="0" max="1000" value="0">
+            <button class="btn" id="cam-in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+            <output id="cam-x" for="cam-zoom">1.0×</output>
+          </div>
+          <button id="cam-restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg><span></span></button>
+        </div>
+      </div>
     </div>
     <span class="sep ctl-only"></span>
     <button class="btn off" id="btn-ctl" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4l12 7-5.2 1.4L10.5 18z"/></svg></button>
@@ -284,7 +322,7 @@ $("kbd").setAttribute("aria-label",t("keyboard"));
 // Alt+Shift too, or Ctrl+Option on a Mac, where Option types characters.
 var isMac=/^(Mac|iP)/.test(navigator.platform||""),controlling=false;
 var SHORTCUTS={c:"btn-ctl",m:"btn-sound",s:"btn-snap",f:"btn-fs",o:"btn-settings",d:"open-log",
-  b:"back",h:"home",a:"recents",n:"notifications",arrowdown:"volume_down",arrowup:"volume_up",r:"rotate",x:"screen",p:"power",k:"btn-kbd",e:"btn-more"};
+  b:"back",h:"home",a:"recents",n:"notifications",arrowdown:"volume_down",arrowup:"volume_up",r:"rotate",x:"screen",p:"power",k:"btn-kbd",e:"btn-more",v:"btn-cam"};
 function shortcutButton(name){return $(name)||document.querySelector('#nav [data-btn="'+name+'"]');}
 // Off for those whose speech input or shaky hands press letters by accident
 var letters=store("miroir.letters")!=="0";
@@ -802,6 +840,7 @@ function sse(){
     if(d.type==="pause"){setPaused(d.on);return;}
     if(d.type==="screen"){setScreenOff(d.off);return;}
     if(d.type==="control"){ctlOffered(d.on,d.why);return;}
+    if(d.type==="camera"){camState(d);return;}
     if(d.type==="moved"){moved(d);return;}
     if(d.sw&&d.sh)phoneRatio=d.sw/d.sh;
     if(d.w&&d.h){shape={w:d.w,h:d.h,sw:d.sw,sh:d.sh};}
@@ -844,6 +883,7 @@ function setPaused(on){
   if(paused===on)return;
   paused=on;
   $("btn-snap").disabled=on;
+  camTiles();
   if(on){setStatus("paused",t("paused"));showVeil("paused",t("paused"),t("paused_body"));wake();}
   else{if(screenOff)showVeil("solid",t("screen_off"),t("screen_off_body"));else hideVeil();setStatus(live?"":"dead",live?t("live"):t("connecting"));if(session.video==="h264"&&!h264Pipe)connectVideo();}
 }
@@ -1086,6 +1126,7 @@ function ctlState(state){
     wake();fitDock();
   }
   btnCtl.classList.toggle("wait",state==="wait");
+  camShow();
   btnCtl.setAttribute("aria-pressed",String(on));
   label(btnCtl,on?t("control_stop"):t("control"));short(btnCtl,on?t("short_control_stop"):t("short_control"));
 }
@@ -1176,6 +1217,67 @@ function fitDock(){
 }
 window.addEventListener("resize",fitDock);
 if(window.ResizeObserver)new ResizeObserver(fitDock).observe(dock);
+
+/* ---------- Camera ---------- */
+// Torch, focus, the date stamp, the privacy pause, zoom and restart, as an NVR has them, for whoever
+// took control while a camera is in the stream
+var cam={on:false,torch:false,light:false,focus:true,zoom:0,zmin:1,zmax:1,stamp:false};
+var camWrap=$("cam-wrap"),btnCam=$("btn-cam"),camMenu=$("cam"),camZoom=$("cam-zoom"),camRestart=$("cam-restart");
+var camAsked=0,camDragging=false,camRaf=0;
+label(btnCam,t("camera"));short(btnCam,t("camera"));
+label($("cam-out"),t("cam_zoom_out"));label($("cam-in"),t("cam_zoom_in"));camZoom.setAttribute("aria-label",t("cam_zoom"));
+[["torch","cam_torch"],["focus","cam_focus"],["stamp","cam_stamp"],["pause","cam_pause"]].forEach(function(p){$("cam-"+p[0]).querySelector("b").textContent=t(p[1]);});
+function camOpen(open){camMenu.classList.toggle("open",open);btnCam.setAttribute("aria-expanded",String(open));if(!open)camAsk(false);}
+function camShow(){
+  if(!camWrap)return; // Control settles before this part of the page has run
+  camWrap.hidden=!(cam.on&&ctl.state==="on"&&ctlHas("camera"));
+  if(camWrap.hidden)camOpen(false);
+}
+function camRatio(z){return cam.zmin*Math.pow(cam.zmax/cam.zmin,z);}
+function camTile(id,on,disabled,note){
+  var b=$("cam-"+id);
+  b.setAttribute("aria-pressed",String(on));b.disabled=!!disabled;
+  b.querySelector("small").textContent=note||t(on?"on":"off");
+}
+function camTiles(){
+  if(!camWrap)return;
+  camTile("torch",cam.torch,!cam.light,cam.light?"":t("cam_no_torch"));
+  camTile("focus",cam.focus);camTile("stamp",cam.stamp);camTile("pause",paused);
+  if(!camDragging)camZoom.value=Math.round(cam.zoom*1000);
+  $("cam-x").textContent=camRatio(camDragging?camZoom.value/1000:cam.zoom).toFixed(1)+"\u00d7";
+  // Nothing to zoom on a lens with one ratio
+  var fixed=cam.zmax<=cam.zmin;
+  camZoom.disabled=$("cam-in").disabled=$("cam-out").disabled=fixed;
+}
+function camState(d){cam=d;camTiles();camShow();}
+function camSend(m){m.t="camera";ctlSend(m);}
+$("cam-torch").onclick=function(){camSend({torch:!cam.torch});};
+$("cam-focus").onclick=function(){camSend({focus:!cam.focus});};
+$("cam-stamp").onclick=function(){camSend({stamp:!cam.stamp});};
+$("cam-pause").onclick=function(){camSend({pause:!paused});};
+// Each step multiplies the zoom by the same amount, at the wide end as at the long one
+function camStep(d){camSend({zoom:Math.max(0,Math.min(1,Math.round((cam.zoom+d)*1e4)/1e4))});}
+$("cam-in").onclick=function(){camStep(0.1);};
+$("cam-out").onclick=function(){camStep(-0.1);};
+camZoom.oninput=function(){
+  camDragging=true;camTiles();
+  if(!camRaf)camRaf=requestAnimationFrame(function(){camRaf=0;camSend({zoom:camZoom.value/1000});});
+};
+camZoom.onchange=function(){camDragging=false;camSend({zoom:camZoom.value/1000});};
+// Every viewer loses the picture for a moment, so that takes a second click
+function camAsk(on){
+  camAsked=on?Date.now():0;camRestart.classList.toggle("ask",on);
+  camRestart.querySelector("span").textContent=t(on?"cam_restart_confirm":"cam_restart");
+}
+camRestart.onclick=function(){
+  if(!camAsked||Date.now()-camAsked>6000){camAsk(true);return;}
+  camAsk(false);camSend({restart:true});camOpen(false);
+};
+camAsk(false);
+btnCam.onclick=function(){camOpen(!camMenu.classList.contains("open"));};
+document.addEventListener("click",function(e){if(!e.target.closest("#cam-wrap"))camOpen(false);});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&camMenu.classList.contains("open")){camOpen(false);btnCam.focus();}});
+camTiles();
 
 // Where a point is on the phone's screen, 0 to 1, leaving out the bars around the picture and
 // those inside it, when the stream has its own shape

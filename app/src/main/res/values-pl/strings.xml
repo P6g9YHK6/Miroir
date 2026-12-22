@@ -321,7 +321,6 @@
     <string name="viewer_why_unsupported">Zdalne sterowanie wymaga Androida 7 lub nowszego w telefonie.</string>
     <string name="viewer_why_framed">Otwórz tę stronę w osobnej karcie, aby sterować telefonem.</string>
     <string name="viewer_why_paused">Transmisja jest wstrzymana. Telefonem można będzie sterować po jej wznowieniu.</string>
-    <string name="viewer_why_camera">Kamera zastępuje ekran, więc nie ma ekranu do sterowania. Aby sterować, ustaw w Miroir kamerę na wyłączoną lub nad ekranem.</string>
     <string name="licenses">Licencje</string>
     <!-- Redesigned screens -->
     <string name="settings">Ustawienia</string>
@@ -375,7 +374,7 @@
     <string name="camera_instead">Zamiast ekranu</string>
     <string name="camera_over">Na ekranie</string>
     <string name="camera_off_hint">Widzowie widzą tylko ekran.</string>
-    <string name="camera_instead_hint">Widzowie widzą tylko aparat. Zdalne sterowanie jest w tym czasie wyłączone.</string>
+    <string name="camera_instead_hint">Widzowie widzą tylko aparat. Zdalne sterowanie obsługuje w tym czasie tylko aparat.</string>
     <string name="camera_over_hint">Mały obraz w rogu ekranu.</string>
     <string name="camera_lens">Obiektyw</string>
     <string name="lens_back">Tylny</string>
@@ -479,6 +478,17 @@
     <string name="viewers_none">Nikt teraz nie ogląda</string>
     <string name="viewer_has_control">ma zdalne sterowanie</string>
     <string name="viewer_via">%1$s przez %2$s</string>
+    <string name="viewer_camera">Kamera</string>
+    <string name="viewer_cam_torch">Latarka</string>
+    <string name="viewer_cam_no_torch">Ten obiektyw nie ma lampy</string>
+    <string name="viewer_cam_focus">Autofokus</string>
+    <string name="viewer_cam_stamp">Data i godzina</string>
+    <string name="viewer_cam_pause">Pauza prywatności</string>
+    <string name="viewer_cam_zoom">Zoom</string>
+    <string name="viewer_cam_zoom_in">Przybliż</string>
+    <string name="viewer_cam_zoom_out">Oddal</string>
+    <string name="viewer_cam_restart">Uruchom transmisję ponownie</string>
+    <string name="viewer_cam_restart_confirm">Wszyscy widzowie na chwilę stracą obraz. Kliknij ponownie, aby uruchomić od nowa.</string>
     <string name="viewer_watching">Oglądający</string>
     <string name="viewer_you">ty</string>
     <string name="adb_only">%1$s jest zablokowane: włącz Zabezpieczenia przez ADB w sekcji Sieć, aby to zmienić</string>

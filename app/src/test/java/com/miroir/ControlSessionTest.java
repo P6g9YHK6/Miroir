@@ -98,11 +98,18 @@ public class ControlSessionTest {
     private InputBackend backend = input;
     private volatile int askId;
     private volatile boolean asking;
+    // The camera in the stream: off unless a test turns it on
+    private volatile boolean cameraOn, cameraOnly;
+    private final List<String> cameraLog = Collections.synchronizedList(new ArrayList<>());
     private final ControlSession session = new ControlSession(new ControlSession.Host() {
         @Override public void ask(int id, String who) { askId = id; asking = true; }
         @Override public void askOver() { asking = false; }
         @Override public void changed() {}
-    }, () -> backend, () -> now);
+    }, () -> backend, new ControlSession.Camera() {
+        @Override public boolean on() { return cameraOn; }
+        @Override public boolean only() { return cameraOnly; }
+        @Override public void command(JSONObject m) { cameraLog.add(m.toString()); }
+    }, () -> now);
 
     @After public void tearDown() { session.shutdown(); }
 
@@ -330,5 +337,95 @@ public class ControlSessionTest {
         assertFalse(sameSite("http://1.2.3.4.evil.example:8080", "1.2.3.4.evil.example:8080", false));
         assertFalse(sameSite("http://evil.example#.local", "evil.example#.local", false));
         assertFalse(sameSite("http://x@evil.example", "x@evil.example", false));
+    }
+
+    @Test
+    public void theCameraAloneCanBeControlledButNotTheScreen() throws Exception {
+        cameraOn = true;
+        cameraOnly = true;
+        session.open(ControlSession.Rights.UNLIMITED);
+        assertTrue(session.available());
+        Viewer v = new Viewer("a").start();
+        assertEquals("[\"camera\"]", v.next().getJSONArray("features").toString());
+        v.send("{\"t\":\"touch\",\"a\":0,\"p\":1,\"x\":0.5,\"y\":0.5}")
+            .send("{\"t\":\"camera\",\"torch\":true,\"zoom\":7,\"other\":1}");
+        settle();
+        assertTrue(input.log.isEmpty());
+        assertEquals(1, cameraLog.size());
+        JSONObject got = new JSONObject(cameraLog.get(0));
+        assertTrue(got.getBoolean("torch"));
+        // Kept between 0 and 1, and nothing the session doesn't know passes
+        assertEquals(1.0, got.getDouble("zoom"), 0);
+        assertFalse(got.has("other"));
+    }
+
+    @Test
+    public void theCameraNeedsNoWayToTouchTheScreen() throws Exception {
+        backend = null;
+        cameraOn = true;
+        session.open(ControlSession.Rights.UNLIMITED);
+        assertTrue(session.available());
+        Viewer v = new Viewer("a").start();
+        assertEquals("[\"camera\"]", v.next().getJSONArray("features").toString());
+    }
+
+    @Test
+    public void theCameraOnTopComesWithTheScreen() throws Exception {
+        cameraOn = true;
+        session.open(ControlSession.Rights.UNLIMITED);
+        Viewer v = new Viewer("a").start();
+        assertEquals(4, v.next().getJSONArray("features").length());
+        v.send("{\"t\":\"text\",\"text\":\"x\"}").send("{\"t\":\"camera\",\"focus\":false}");
+        settle();
+        assertEquals(Collections.singletonList("text x"), input.log);
+        assertEquals(1, cameraLog.size());
+    }
+
+    @Test
+    public void thePrivacyPauseCanBeLiftedWhilePaused() throws Exception {
+        cameraOn = true;
+        session.open(ControlSession.Rights.UNLIMITED);
+        Viewer v = new Viewer("a").start();
+        v.next();
+        session.setPaused(true);
+        v.send("{\"t\":\"text\",\"text\":\"x\"}").send("{\"t\":\"camera\",\"pause\":false}");
+        settle();
+        assertFalse(input.log.contains("text x"));
+        assertEquals(Collections.singletonList("{\"pause\":false}"), cameraLog);
+    }
+
+    @Test
+    public void onlyTheControllerReachesTheCamera() throws Exception {
+        cameraOn = true;
+        session.open(ControlSession.Rights.REQUEST);
+        Viewer v = new Viewer("a");
+        v.send("{\"t\":\"camera\",\"restart\":true}");
+        settle();
+        assertTrue(cameraLog.isEmpty());
+    }
+
+    @Test
+    public void controlEndsWhenTheCameraAloneGoesAway() throws Exception {
+        backend = null;
+        cameraOn = true;
+        session.open(ControlSession.Rights.UNLIMITED);
+        Viewer v = new Viewer("a").start();
+        v.next();
+        cameraOn = false;
+        session.backendChanged();
+        v.expect("unavailable");
+        assertFalse(session.available());
+    }
+
+    @Test
+    public void aBadCameraMessageEndsTheConnection() throws Exception {
+        cameraOn = true;
+        session.open(ControlSession.Rights.UNLIMITED);
+        Viewer v = new Viewer("a").start();
+        v.next();
+        v.send("{\"t\":\"camera\",\"torch\":\"maybe\"}");
+        v.thread.join(3000);
+        assertTrue(v.closed || !v.thread.isAlive());
+        assertTrue(cameraLog.isEmpty());
     }
 }

@@ -319,7 +319,6 @@
     <string name="viewer_why_unsupported">Afstandsbediening heeft Android 7 of nieuwer nodig op de telefoon.</string>
     <string name="viewer_why_framed">Open deze pagina in een eigen tabblad om de telefoon te bedienen.</string>
     <string name="viewer_why_paused">De stream is gepauzeerd. Je kunt de telefoon bedienen zodra hij verdergaat.</string>
-    <string name="viewer_why_camera">De camera vervangt het scherm, dus er is geen scherm om te bedienen. Zet de camera in Miroir op uit of boven het scherm om het te bedienen.</string>
     <string name="licenses">Licenties</string>
     <!-- Redesigned screens -->
     <string name="settings">Instellingen</string>
@@ -373,7 +372,7 @@
     <string name="camera_instead">In plaats van het scherm</string>
     <string name="camera_over">Over het scherm</string>
     <string name="camera_off_hint">Kijkers zien alleen het scherm.</string>
-    <string name="camera_instead_hint">Kijkers zien alleen de camera. Bediening op afstand staat zolang uit.</string>
+    <string name="camera_instead_hint">Kijkers zien alleen de camera. Bediening op afstand bedient zolang alleen de camera.</string>
     <string name="camera_over_hint">Een klein beeld in een hoek van het scherm.</string>
     <string name="camera_lens">Lens</string>
     <string name="lens_back">Achter</string>
@@ -477,6 +476,17 @@
     <string name="viewers_none">Er kijkt nu niemand</string>
     <string name="viewer_has_control">heeft de bediening op afstand</string>
     <string name="viewer_via">%1$s via %2$s</string>
+    <string name="viewer_camera">Camera</string>
+    <string name="viewer_cam_torch">Zaklamp</string>
+    <string name="viewer_cam_no_torch">Deze lens heeft geen lamp</string>
+    <string name="viewer_cam_focus">Autofocus</string>
+    <string name="viewer_cam_stamp">Datumstempel</string>
+    <string name="viewer_cam_pause">Privacypauze</string>
+    <string name="viewer_cam_zoom">Zoom</string>
+    <string name="viewer_cam_zoom_in">Inzoomen</string>
+    <string name="viewer_cam_zoom_out">Uitzoomen</string>
+    <string name="viewer_cam_restart">Stream herstarten</string>
+    <string name="viewer_cam_restart_confirm">Alle kijkers verliezen even het beeld. Klik nogmaals om te herstarten.</string>
     <string name="viewer_watching">Kijkers</string>
     <string name="viewer_you">jij</string>
     <string name="adb_only">%1$s is vergrendeld: zet Beveiliging via ADB aan onder Netwerk om het te wijzigen</string>

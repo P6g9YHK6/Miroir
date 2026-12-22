@@ -321,7 +321,6 @@
     <string name="viewer_why_unsupported">Для віддаленого керування на телефоні потрібен Android 7 або новіший.</string>
     <string name="viewer_why_framed">Відкрийте цю сторінку в окремій вкладці, щоб керувати телефоном.</string>
     <string name="viewer_why_paused">Трансляцію призупинено. Керувати телефоном можна буде, коли вона продовжиться.</string>
-    <string name="viewer_why_camera">Камера замінює екран, тому керувати немає чим. Щоб керувати, вимкніть камеру в Miroir або поставте її поверх екрана.</string>
     <string name="licenses">Ліцензії</string>
     <!-- Redesigned screens -->
     <string name="settings">Налаштування</string>
@@ -375,7 +374,7 @@
     <string name="camera_instead">Замість екрана</string>
     <string name="camera_over">Поверх екрана</string>
     <string name="camera_off_hint">Глядачі бачать лише екран.</string>
-    <string name="camera_instead_hint">Глядачі бачать лише камеру. Віддалене керування на цей час вимкнене.</string>
+    <string name="camera_instead_hint">Глядачі бачать лише камеру. Віддалене керування на цей час керує лише камерою.</string>
     <string name="camera_over_hint">Невелике зображення в куті екрана.</string>
     <string name="camera_lens">Об’єктив</string>
     <string name="lens_back">Задня</string>
@@ -479,6 +478,17 @@
     <string name="viewers_none">Зараз ніхто не дивиться</string>
     <string name="viewer_has_control">керує віддалено</string>
     <string name="viewer_via">%1$s через %2$s</string>
+    <string name="viewer_camera">Камера</string>
+    <string name="viewer_cam_torch">Ліхтарик</string>
+    <string name="viewer_cam_no_torch">У цього об\'єктива немає спалаху</string>
+    <string name="viewer_cam_focus">Автофокус</string>
+    <string name="viewer_cam_stamp">Дата й час</string>
+    <string name="viewer_cam_pause">Пауза для приватності</string>
+    <string name="viewer_cam_zoom">Масштаб</string>
+    <string name="viewer_cam_zoom_in">Наблизити</string>
+    <string name="viewer_cam_zoom_out">Віддалити</string>
+    <string name="viewer_cam_restart">Перезапустити трансляцію</string>
+    <string name="viewer_cam_restart_confirm">Усі глядачі на мить втратять зображення. Натисніть ще раз, щоб перезапустити.</string>
     <string name="viewer_watching">Дивляться</string>
     <string name="viewer_you">ви</string>
     <string name="adb_only">%1$s заблоковано: увімкніть «Захист через ADB» у розділі «Мережа», щоб змінити</string>

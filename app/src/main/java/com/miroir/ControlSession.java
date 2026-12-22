@@ -11,6 +11,7 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.net.URI;
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -38,6 +39,26 @@ final class ControlSession {
 
     interface Backends { InputBackend get(); }
 
+    /** The camera in the stream, which a viewer controls without touching the screen. */
+    interface Camera {
+        /** A camera is in the stream. */
+        boolean on();
+        /** It replaces the screen, so there is no screen to touch. */
+        boolean only();
+        /** Runs on the main thread, with only the keys {@link #CAMERA_KEYS} checked. */
+        void command(JSONObject m);
+    }
+
+    /** What a controlling viewer gets with a camera in the stream. */
+    static final String CAMERA = "camera";
+    static final String[] CAMERA_KEYS = {"torch", "focus", "stamp", "pause", "restart"};
+
+    private static final Camera NO_CAMERA = new Camera() {
+        @Override public boolean on() { return false; }
+        @Override public boolean only() { return false; }
+        @Override public void command(JSONObject m) {}
+    };
+
     interface Host {
         /** Ask the person holding the phone; the reply goes to {@link #answer}. */
         void ask(int id, String who);
@@ -63,6 +84,7 @@ final class ControlSession {
 
     private final Host host;
     private final Backends backends;
+    private final Camera camera;
     private final AuthLimiter.Clock clock;
     private final Handler main = new Handler(Looper.getMainLooper());
     // Answers come from the main thread, which mustn't touch sockets
@@ -87,9 +109,26 @@ final class ControlSession {
     private final Runnable askTimeout = () -> endAsk("no_answer", true);
 
     ControlSession(Host host, Backends backends, AuthLimiter.Clock clock) {
+        this(host, backends, NO_CAMERA, clock);
+    }
+
+    ControlSession(Host host, Backends backends, Camera camera, AuthLimiter.Clock clock) {
         this.host = host;
         this.backends = backends;
+        this.camera = camera;
         this.clock = clock;
+    }
+
+    /** How the screen is controlled, or null if it can't be or isn't in the stream. */
+    private InputBackend screen() { return camera.only() ? null : backends.get(); }
+
+    /** What a controlling viewer may do now, or null if nothing. */
+    private List<String> features() {
+        InputBackend b = screen();
+        List<String> f = new ArrayList<>();
+        if (b != null) f.addAll(b.features());
+        if (camera.on()) f.add(CAMERA);
+        return b == null && f.isEmpty() ? null : f;
     }
 
     // ---- From the service ----
@@ -134,12 +173,13 @@ final class ControlSession {
         if (on) releaseInput();
     }
 
+    /** The way to control the screen, or the camera in the stream, came or went. */
     synchronized void backendChanged() {
-        InputBackend b = backends.get();
-        if (b == null) {
+        List<String> f = features();
+        if (f == null) {
             endAsk("unavailable", false);
             endControl("unavailable");
-        } else if (controller != null && !b.features().equals(offered)) {
+        } else if (controller != null && !f.equals(offered)) {
             // Another way to control took over: nothing may stay pressed, and the page shows what works now
             releaseInput();
             give(controller);
@@ -157,7 +197,7 @@ final class ControlSession {
 
     synchronized Rights rights() { return rights; }
 
-    synchronized boolean available() { return open && rights != Rights.NONE && backends.get() != null; }
+    synchronized boolean available() { return open && rights != Rights.NONE && features() != null; }
 
     /** The address of whoever is controlling, or null. */
     String controllerName() {
@@ -246,6 +286,14 @@ final class ControlSession {
                 input(c, b -> { if (b.features().contains(name)) b.button(name); });
                 break;
             }
+            case CAMERA: {
+                // Only what is known, checked here, where a bad message can still end the connection
+                JSONObject cmd = new JSONObject();
+                for (String k : CAMERA_KEYS) if (m.has(k)) cmd.put(k, m.getBoolean(k));
+                if (m.has("zoom")) cmd.put("zoom", fraction(m, "zoom"));
+                camera(c, cmd);
+                break;
+            }
             default: break;
         }
     }
@@ -264,15 +312,23 @@ final class ControlSession {
 
     private void input(Client c, Input i) {
         main.post(() -> {
-            InputBackend b = backends.get();
+            InputBackend b = screen();
             synchronized (this) { if (b == null || paused || controller != c) return; }
             i.on(b);
         });
     }
 
+    /** Not held back by a pause: lifting the privacy pause is one of them. */
+    private void camera(Client c, JSONObject cmd) {
+        main.post(() -> {
+            synchronized (this) { if (controller != c || offered == null || !offered.contains(CAMERA)) return; }
+            camera.command(cmd);
+        });
+    }
+
     private void releaseInput() {
         main.post(() -> {
-            InputBackend b = backends.get();
+            InputBackend b = screen();
             if (b != null) b.release();
         });
     }
@@ -299,13 +355,19 @@ final class ControlSession {
     }
 
     private void give(Client c) {
+        List<String> f = features();
+        if (f == null) {
+            // The backend or the camera went away just now
+            controller = null;
+            send(c, state("unavailable"));
+            return;
+        }
         controller = c;
         JSONObject m = new JSONObject();
         try {
-            m.put("state", "on").put("features", new JSONArray(offered = backends.get().features()));
+            m.put("state", "on").put("features", new JSONArray(offered = f));
             if (grant != null) m.put("grant", grant);
-        } catch (JSONException | NullPointerException e) {
-            // The backend went away just now
+        } catch (JSONException e) {
             controller = null;
             send(c, state("unavailable"));
             return;

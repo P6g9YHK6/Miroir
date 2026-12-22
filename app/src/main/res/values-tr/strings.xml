@@ -319,7 +319,6 @@
     <string name="viewer_why_unsupported">Uzaktan kontrol için telefonda Android 7 veya üstü gerekir.</string>
     <string name="viewer_why_framed">Telefonu kontrol etmek için bu sayfayı kendi sekmesinde açın.</string>
     <string name="viewer_why_paused">Yayın duraklatıldı. Devam ettiğinde telefonu kontrol edebilirsiniz.</string>
-    <string name="viewer_why_camera">Kamera ekranın yerini alıyor, bu yüzden kontrol edilecek bir ekran yok. Kontrol etmek için Miroir\'da kamerayı kapalı veya ekranın üstünde olarak ayarlayın.</string>
     <string name="licenses">Lisanslar</string>
     <!-- Redesigned screens -->
     <string name="settings">Ayarlar</string>
@@ -373,7 +372,7 @@
     <string name="camera_instead">Ekranın yerine</string>
     <string name="camera_over">Ekranın üstünde</string>
     <string name="camera_off_hint">İzleyenler yalnızca ekranı görür.</string>
-    <string name="camera_instead_hint">İzleyenler yalnızca kamerayı görür. Bu sırada uzaktan kontrol kapalıdır.</string>
+    <string name="camera_instead_hint">İzleyenler yalnızca kamerayı görür. Bu sırada uzaktan kontrol yalnızca kamerayı yönetir.</string>
     <string name="camera_over_hint">Ekranın bir köşesinde küçük bir görüntü.</string>
     <string name="camera_lens">Lens</string>
     <string name="lens_back">Arka</string>
@@ -477,6 +476,17 @@
     <string name="viewers_none">Şu an kimse izlemiyor</string>
     <string name="viewer_has_control">uzaktan kontrol ediyor</string>
     <string name="viewer_via">%1$s, %2$s üzerinden</string>
+    <string name="viewer_camera">Kamera</string>
+    <string name="viewer_cam_torch">El feneri</string>
+    <string name="viewer_cam_no_torch">Bu lenste ışık yok</string>
+    <string name="viewer_cam_focus">Otomatik odak</string>
+    <string name="viewer_cam_stamp">Tarih damgası</string>
+    <string name="viewer_cam_pause">Gizlilik duraklatması</string>
+    <string name="viewer_cam_zoom">Yakınlaştırma</string>
+    <string name="viewer_cam_zoom_in">Yakınlaştır</string>
+    <string name="viewer_cam_zoom_out">Uzaklaştır</string>
+    <string name="viewer_cam_restart">Yayını yeniden başlat</string>
+    <string name="viewer_cam_restart_confirm">Tüm izleyiciler görüntüyü bir an kaybeder. Yeniden başlatmak için tekrar tıklayın.</string>
     <string name="viewer_watching">İzleyenler</string>
     <string name="viewer_you">sen</string>
     <string name="adb_only">%1$s kilitli: değiştirmek için Ağ bölümünde ADB ile koruma\'yı açın</string>

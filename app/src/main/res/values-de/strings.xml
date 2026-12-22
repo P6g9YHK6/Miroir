@@ -319,7 +319,6 @@
     <string name="viewer_why_unsupported">Die Fernsteuerung braucht Android 7 oder neuer auf dem Handy.</string>
     <string name="viewer_why_framed">Öffne diese Seite in einem eigenen Tab, um das Handy zu steuern.</string>
     <string name="viewer_why_paused">Die Übertragung ist pausiert. Du kannst das Handy steuern, sobald sie weiterläuft.</string>
-    <string name="viewer_why_camera">Die Kamera ersetzt den Bildschirm, es gibt also keinen Bildschirm zu steuern. Stelle die Kamera in Miroir auf Aus oder über den Bildschirm, um ihn zu steuern.</string>
     <string name="licenses">Lizenzen</string>
     <!-- Redesigned screens -->
     <string name="settings">Einstellungen</string>
@@ -373,7 +372,7 @@
     <string name="camera_instead">Statt des Bildschirms</string>
     <string name="camera_over">Über dem Bildschirm</string>
     <string name="camera_off_hint">Zuschauer sehen nur den Bildschirm.</string>
-    <string name="camera_instead_hint">Zuschauer sehen nur die Kamera. Die Fernsteuerung ist so lange aus.</string>
+    <string name="camera_instead_hint">Zuschauer sehen nur die Kamera. Die Fernsteuerung reicht so lange nur bis zur Kamera.</string>
     <string name="camera_over_hint">Ein kleines Bild in einer Ecke des Bildschirms.</string>
     <string name="camera_lens">Objektiv</string>
     <string name="lens_back">Hinten</string>
@@ -477,6 +476,17 @@
     <string name="viewers_none">Gerade schaut niemand zu</string>
     <string name="viewer_has_control">steuert das Telefon</string>
     <string name="viewer_via">%1$s über %2$s</string>
+    <string name="viewer_camera">Kamera</string>
+    <string name="viewer_cam_torch">Taschenlampe</string>
+    <string name="viewer_cam_no_torch">Kein Licht an diesem Objektiv</string>
+    <string name="viewer_cam_focus">Autofokus</string>
+    <string name="viewer_cam_stamp">Datumsstempel</string>
+    <string name="viewer_cam_pause">Privatsphäre-Pause</string>
+    <string name="viewer_cam_zoom">Zoom</string>
+    <string name="viewer_cam_zoom_in">Vergrößern</string>
+    <string name="viewer_cam_zoom_out">Verkleinern</string>
+    <string name="viewer_cam_restart">Stream neu starten</string>
+    <string name="viewer_cam_restart_confirm">Alle Zuschauer verlieren kurz das Bild. Zum Neustarten erneut klicken.</string>
     <string name="viewer_watching">Zuschauer</string>
     <string name="viewer_you">du</string>
     <string name="adb_only">%1$s ist gesperrt: Schutz über ADB unter Netzwerk einschalten, um es zu ändern</string>

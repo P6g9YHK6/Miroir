@@ -55,7 +55,7 @@
     <string name="camera_instead">Instead of the screen</string>
     <string name="camera_over">On top of the screen</string>
     <string name="camera_off_hint">Viewers see the screen alone.</string>
-    <string name="camera_instead_hint">Viewers see the camera alone. Remote control is off meanwhile.</string>
+    <string name="camera_instead_hint">Viewers see the camera alone. Remote control only reaches the camera meanwhile.</string>
     <string name="camera_over_hint">A small picture in a corner of the screen.</string>
     <string name="camera_lens">Lens</string>
     <string name="lens_back">Back</string>
@@ -393,7 +393,6 @@
     <string name="viewer_why_unsupported">Remote control needs Android 7 or newer on the phone.</string>
     <string name="viewer_why_framed">Open this page in its own tab to control the phone.</string>
     <string name="viewer_why_paused">The stream is paused. You can control the phone once it resumes.</string>
-    <string name="viewer_why_camera">The camera replaces the screen, so there is no screen to control. To control it, set the camera back to off or on top of the screen in Miroir.</string>
     <string name="licenses">Licences</string>
     <!-- Redesigned screens -->
     <string name="settings">Settings</string>
@@ -510,6 +509,17 @@
     <string name="viewers_none">Nobody is watching right now</string>
     <string name="viewer_has_control">has remote control</string>
     <string name="viewer_via">%1$s via %2$s</string>
+    <string name="viewer_camera">Camera</string>
+    <string name="viewer_cam_torch">Torch</string>
+    <string name="viewer_cam_no_torch">No light on this lens</string>
+    <string name="viewer_cam_focus">Autofocus</string>
+    <string name="viewer_cam_stamp">Date stamp</string>
+    <string name="viewer_cam_pause">Privacy pause</string>
+    <string name="viewer_cam_zoom">Zoom</string>
+    <string name="viewer_cam_zoom_in">Zoom in</string>
+    <string name="viewer_cam_zoom_out">Zoom out</string>
+    <string name="viewer_cam_restart">Restart stream</string>
+    <string name="viewer_cam_restart_confirm">Every viewer loses the picture for a moment. Click again to restart.</string>
     <string name="viewer_watching">Watching</string>
     <string name="viewer_you">you</string>
     <string name="adb_only">%1$s is locked: turn on Protection over ADB in Network to change it</string>

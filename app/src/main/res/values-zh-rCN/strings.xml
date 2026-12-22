@@ -318,7 +318,6 @@
     <string name="viewer_why_unsupported">远程控制需要手机运行 Android 7 或更高版本。</string>
     <string name="viewer_why_framed">请在单独的标签页中打开此页面以控制手机。</string>
     <string name="viewer_why_paused">投屏已暂停。恢复后即可控制手机。</string>
-    <string name="viewer_why_camera">摄像头取代了屏幕，因此没有可控制的屏幕。要控制，请在 Miroir 中将摄像头关闭或设为叠加在屏幕上。</string>
     <string name="licenses">许可证</string>
     <!-- Redesigned screens -->
     <string name="settings">设置</string>
@@ -372,7 +371,7 @@
     <string name="camera_instead">代替屏幕</string>
     <string name="camera_over">叠加在屏幕上</string>
     <string name="camera_off_hint">观看者只看到屏幕。</string>
-    <string name="camera_instead_hint">观看者只看到相机画面。在此期间远程控制关闭。</string>
+    <string name="camera_instead_hint">观看者只看到相机画面。在此期间远程控制只能操作相机。</string>
     <string name="camera_over_hint">屏幕角落的小画面。</string>
     <string name="camera_lens">镜头</string>
     <string name="lens_back">后置</string>
@@ -476,6 +475,17 @@
     <string name="viewers_none">现在没有人在观看</string>
     <string name="viewer_has_control">正在远程控制</string>
     <string name="viewer_via">%1$s（经由 %2$s）</string>
+    <string name="viewer_camera">摄像头</string>
+    <string name="viewer_cam_torch">手电筒</string>
+    <string name="viewer_cam_no_torch">此镜头没有闪光灯</string>
+    <string name="viewer_cam_focus">自动对焦</string>
+    <string name="viewer_cam_stamp">日期时间</string>
+    <string name="viewer_cam_pause">隐私暂停</string>
+    <string name="viewer_cam_zoom">缩放</string>
+    <string name="viewer_cam_zoom_in">放大</string>
+    <string name="viewer_cam_zoom_out">缩小</string>
+    <string name="viewer_cam_restart">重新开始串流</string>
+    <string name="viewer_cam_restart_confirm">所有观看者都会短暂失去画面。再次点击即可重新开始。</string>
     <string name="viewer_watching">观看者</string>
     <string name="viewer_you">你</string>
     <string name="adb_only">%1$s 已锁定：在“网络”中打开“通过 ADB 更改保护设置”后才能更改</string>

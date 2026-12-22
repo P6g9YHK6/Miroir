@@ -318,7 +318,6 @@
     <string name="viewer_why_unsupported">リモート操作にはスマホの Android 7 以降が必要です。</string>
     <string name="viewer_why_framed">スマホを操作するには、このページを単独のタブで開いてください。</string>
     <string name="viewer_why_paused">配信は一時停止中です。再開するとスマホを操作できます。</string>
-    <string name="viewer_why_camera">カメラが画面の代わりに表示されているため、操作できる画面がありません。操作するには、Miroir でカメラをオフまたは画面の上に戻してください。</string>
     <string name="licenses">ライセンス</string>
     <!-- Redesigned screens -->
     <string name="settings">設定</string>
@@ -372,7 +371,7 @@
     <string name="camera_instead">画面の代わりに</string>
     <string name="camera_over">画面の上に</string>
     <string name="camera_off_hint">視聴者には画面だけが見えます。</string>
-    <string name="camera_instead_hint">視聴者にはカメラだけが見えます。その間リモート操作はオフになります。</string>
+    <string name="camera_instead_hint">視聴者にはカメラだけが見えます。その間リモート操作はカメラだけを操作します。</string>
     <string name="camera_over_hint">画面の隅に小さく表示します。</string>
     <string name="camera_lens">レンズ</string>
     <string name="lens_back">背面</string>
@@ -476,6 +475,17 @@
     <string name="viewers_none">今は誰も視聴していません</string>
     <string name="viewer_has_control">リモート操作中</string>
     <string name="viewer_via">%1$s（%2$s 経由）</string>
+    <string name="viewer_camera">カメラ</string>
+    <string name="viewer_cam_torch">ライト</string>
+    <string name="viewer_cam_no_torch">このレンズにはライトがありません</string>
+    <string name="viewer_cam_focus">オートフォーカス</string>
+    <string name="viewer_cam_stamp">日付スタンプ</string>
+    <string name="viewer_cam_pause">プライバシー一時停止</string>
+    <string name="viewer_cam_zoom">ズーム</string>
+    <string name="viewer_cam_zoom_in">ズームイン</string>
+    <string name="viewer_cam_zoom_out">ズームアウト</string>
+    <string name="viewer_cam_restart">ストリームを再起動</string>
+    <string name="viewer_cam_restart_confirm">すべての視聴者の映像が一瞬途切れます。もう一度クリックすると再起動します。</string>
     <string name="viewer_watching">視聴中</string>
     <string name="viewer_you">あなた</string>
     <string name="adb_only">%1$s はロックされています。変更するには「ネットワーク」で「ADB からの保護設定」をオンにしてください</string>

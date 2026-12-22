@@ -320,7 +320,6 @@
     <string name="viewer_why_unsupported">El control remoto necesita Android 7 o posterior en el teléfono.</string>
     <string name="viewer_why_framed">Abre esta página en su propia pestaña para controlar el teléfono.</string>
     <string name="viewer_why_paused">La transmisión está en pausa. Podrás controlar el teléfono cuando se reanude.</string>
-    <string name="viewer_why_camera">La cámara sustituye a la pantalla, así que no hay pantalla que controlar. Para controlarla, pon la cámara en desactivada o sobre la pantalla en Miroir.</string>
     <string name="licenses">Licencias</string>
     <!-- Redesigned screens -->
     <string name="settings">Ajustes</string>
@@ -374,7 +373,7 @@
     <string name="camera_instead">En lugar de la pantalla</string>
     <string name="camera_over">Sobre la pantalla</string>
     <string name="camera_off_hint">Se ve solo la pantalla.</string>
-    <string name="camera_instead_hint">Se ve solo la cámara. El control remoto queda desactivado mientras tanto.</string>
+    <string name="camera_instead_hint">Se ve solo la cámara. Mientras tanto, el control remoto solo maneja la cámara.</string>
     <string name="camera_over_hint">Una imagen pequeña en una esquina de la pantalla.</string>
     <string name="camera_lens">Lente</string>
     <string name="lens_back">Trasera</string>
@@ -478,6 +477,17 @@
     <string name="viewers_none">Nadie está mirando ahora</string>
     <string name="viewer_has_control">tiene el control remoto</string>
     <string name="viewer_via">%1$s a través de %2$s</string>
+    <string name="viewer_camera">Cámara</string>
+    <string name="viewer_cam_torch">Linterna</string>
+    <string name="viewer_cam_no_torch">Este objetivo no tiene luz</string>
+    <string name="viewer_cam_focus">Autoenfoque</string>
+    <string name="viewer_cam_stamp">Fecha y hora</string>
+    <string name="viewer_cam_pause">Pausa de privacidad</string>
+    <string name="viewer_cam_zoom">Zoom</string>
+    <string name="viewer_cam_zoom_in">Acercar</string>
+    <string name="viewer_cam_zoom_out">Alejar</string>
+    <string name="viewer_cam_restart">Reiniciar la transmisión</string>
+    <string name="viewer_cam_restart_confirm">Todos los espectadores pierden la imagen un momento. Vuelve a hacer clic para reiniciar.</string>
     <string name="viewer_watching">Viendo</string>
     <string name="viewer_you">tú</string>
     <string name="adb_only">%1$s está bloqueado: activa Protección por ADB en Red para cambiarlo</string>
