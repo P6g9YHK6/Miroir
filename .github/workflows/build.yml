@@ -522,7 +522,7 @@ jobs:
       - name: Write release notes
         # The store changelog for this versionCode, with its bullets turned into a Markdown list
         run: |
-          CODE=$(sed -n 's/^ *versionCode \([0-9]*\) *$/\1/p' app/build.gradle)
+          CODE=$(sed -n 's/^ *versionCode *=\{0,1\} *\([0-9]*\) *$/\1/p' app/build.gradle)
           {
             echo "## Miroir ${GITHUB_REF_NAME}"
             echo

@@ -5,7 +5,7 @@ plugins {
 // A debug build says which commit it was built from, rather than the last release's number
 def gitCommit = providers.exec {
     commandLine 'git', 'rev-parse', '--short', 'HEAD'
-    ignoreExitValue true
+    ignoreExitValue = true
 }.standardOutput.asText.map { it.trim() }
 
 androidComponents {
@@ -17,16 +17,15 @@ androidComponents {
 }
 
 android {
-    namespace 'com.miroir'
-    compileSdk 36
+    namespace = 'com.miroir'
+    compileSdk = 36
 
     defaultConfig {
-        applicationId "com.miroir"
-        minSdk 23
-        targetSdk 36
-        versionCode 15
-        versionName "3.0"
-        resConfigs "en", "fr", "de", "es", "it", "pt-rBR", "nl", "pl", "ru", "uk", "tr", "zh-rCN", "ja", "ko"
+        applicationId = "com.miroir"
+        minSdk = 23
+        targetSdk = 36
+        versionCode = 15
+        versionName = "3.0"
         // Vectors stay vectors: drawn by AppCompat on Android 6, not shipped as PNGs at every density
         vectorDrawables.useSupportLibrary = true
     }
@@ -36,10 +35,10 @@ android {
     if (project.hasProperty('abiSplits')) {
         splits {
             abi {
-                enable true
+                enable = true
                 reset()
                 include 'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'
-                universalApk false
+                universalApk = false
             }
         }
     }
@@ -47,24 +46,24 @@ android {
     signingConfigs {
         release {
             if (System.getenv("KEYSTORE_PATH")) {
-                storeFile     file(System.getenv("KEYSTORE_PATH"))
-                storePassword System.getenv("KEYSTORE_PASSWORD")
-                keyAlias      System.getenv("KEY_ALIAS")
-                keyPassword   System.getenv("KEY_PASSWORD")
+                storeFile = file(System.getenv("KEYSTORE_PATH"))
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
             }
         }
     }
 
     buildTypes {
         debug {
-            applicationIdSuffix ".debug"
+            applicationIdSuffix = ".debug"
         }
         release {
-            minifyEnabled true
-            shrinkResources true
+            minifyEnabled = true
+            shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (System.getenv("KEYSTORE_PATH")) {
-                signingConfig signingConfigs.release
+                signingConfig = signingConfigs.release
             }
             // Both embed machine-specific data and would break reproducible builds
             vcsInfo {
@@ -74,8 +73,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
 
     // Force deterministic resource compilation
@@ -90,7 +89,9 @@ android {
 
     // Lists the translations in Android 13+'s per-app language setting
     androidResources {
-        generateLocaleConfig true
+        generateLocaleConfig = true
+        // Only the app's own languages, not every one its libraries come with
+        localeFilters += ["en", "fr", "de", "es", "it", "pt-rBR", "nl", "pl", "ru", "uk", "tr", "zh-rCN", "ja", "ko"]
     }
 
     // The viewer page is served in the browser's language, so every language must ship
@@ -106,26 +107,26 @@ android {
     flavorDimensions = ["edition"]
     productFlavors {
         full {
-            dimension "edition"
+            dimension = "edition"
             buildConfigField "boolean", "LIGHT", "false"
             isDefault = true
             proguardFiles 'proguard-full.pro'
         }
         light {
-            dimension "edition"
-            applicationIdSuffix ".light"
+            dimension = "edition"
+            applicationIdSuffix = ".light"
             buildConfigField "boolean", "LIGHT", "true"
         }
     }
 
     buildFeatures {
-        viewBinding true
-        buildConfig true
+        viewBinding = true
+        buildConfig = true
     }
 
     dependenciesInfo {
-        includeInApk false
-        includeInBundle false
+        includeInApk = false
+        includeInBundle = false
     }
 
     // Conscrypt's native code is large, so it's worth compressing

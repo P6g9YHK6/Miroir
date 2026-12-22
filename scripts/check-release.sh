@@ -32,7 +32,8 @@ pass() { echo "ok   $*"; }
 # Characters, not bytes (the bullets are multi-byte), ignoring the trailing newline
 chars() { printf '%s' "$(cat "$1")" | wc -m; }
 
-gradle_value() { sed -n "s/^ *$1 \"\{0,1\}\([^\"]*\)\"\{0,1\} *$/\1/p" | head -1; }
+# "versionCode 15" in older commits, "versionCode = 15" since AGP 9
+gradle_value() { sed -n "s/^ *$1 *=\{0,1\} *\"\{0,1\}\([^\"]*\)\"\{0,1\} *$/\1/p" | head -1; }
 
 version_code=$(gradle_value versionCode < app/build.gradle)
 version_name=$(gradle_value versionName < app/build.gradle)
