@@ -285,9 +285,19 @@ def main():
             v.close()
 
             # A browser on the page: what the page asks of the phone, connections included
+            before = phone.counters()
             b = browser_session(a.port, WINDOW)
             if b:
-                time.sleep(8)
+                # What the page asks for once loaded, not its loading: a slow runner can take
+                # many seconds to start the browser
+                for _ in range(60):
+                    now = phone.counters()
+                    if all(now.get(k, 0) > before.get(k, 0) for k in ('req_events', 'req_ping')):
+                        break
+                    time.sleep(1)
+                else:
+                    print('warning: the page never connected', file=sys.stderr)
+                time.sleep(4)
                 scenario('browser')
                 b[0].kill()
                 shutil.rmtree(b[1], ignore_errors=True)
