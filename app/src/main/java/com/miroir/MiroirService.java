@@ -207,6 +207,9 @@ public class MiroirService extends Service {
     private volatile CameraFeed         camera;
     // Time spent turning frames into JPEGs, and the frame count, as of the last look
     private final AtomicLong encodeNanos = new AtomicLong();
+    // For scripts/perf-test.sh, through dump(): what the app does, viewers or not
+    private final AtomicLong perfCaptured = new AtomicLong(), perfCodecFrames = new AtomicLong(),
+        perfAccepted = new AtomicLong(), perfAudioReads = new AtomicLong();
     private long encodeNanosSeen, lookedAt;
     private int  framesSeen;
     private static volatile boolean     exactSize, sizePx;
@@ -1185,6 +1188,7 @@ public class MiroirService extends Service {
         H264Streamer s = new H264Streamer(w, h, fps, H264Streamer.bitrateFor(w, h, fps, quality()),
             new H264Streamer.FrameSink() {
                 @Override public void onFragment(byte[] fragment, boolean key) {
+                    perfCodecFrames.incrementAndGet();
                     if (paused.get()) return;
                     framesEncoded.incrementAndGet();
                     frameBytes.addAndGet(fragment.length);
@@ -1804,6 +1808,7 @@ public class MiroirService extends Service {
 
     /** Runs on imageHandler. Keeps only the newest image and hands off to the encoder. */
     private void onImageAvailable(ImageReader reader, int w, int h) {
+        perfCaptured.incrementAndGet();
         if (!running || paused.get() || rebuilding.get() || blank()) {
             // Keep the reader drained, but nothing from the screen goes out while stopping, paused,
             // changing size, or with the screen off. The camera's compositor waits for a free slot to draw, and would
@@ -2187,6 +2192,7 @@ public class MiroirService extends Service {
                             samples, 0, samples.length), true);
                     }
                     if (read > 0) pcmFrames[0] += read / (bitsPerSample / 8 * finalCh);
+                    if (read > 0) perfAudioReads.incrementAndGet();
                     if (read > 0 && !audioClients.isEmpty() && !paused.get()) {
                         for (OutputStream os : audioClients) {
                             try { os.write(buf, 0, read); os.flush(); }
@@ -2542,6 +2548,7 @@ public class MiroirService extends Service {
             while (!Thread.currentThread().isInterrupted()) {
                 try {
                     Socket client = socket.accept();
+                    perfAccepted.incrementAndGet();
                     new Thread(() -> route(client, socket), "HttpClient").start();
                 } catch (IOException e) {
                     if (socket.isClosed()) break;
@@ -3596,6 +3603,31 @@ public class MiroirService extends Service {
             }
         } catch (RuntimeException e) {
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Notification update failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Counters for scripts/perf-test.sh: {@code adb shell dumpsys activity service <package>/com.miroir.MiroirService}.
+     * Only adb (with the DUMP permission) can ask; nothing of it goes over the network.
+     */
+    @Override
+    protected void dump(java.io.FileDescriptor fd, java.io.PrintWriter w, String[] args) {
+        Runtime rt = Runtime.getRuntime();
+        w.println("perf.running=" + running);
+        w.println("perf.paused=" + paused.get());
+        w.println("perf.viewers=" + viewerCount());
+        w.println("perf.captured=" + perfCaptured.get());
+        w.println("perf.encoded=" + framesEncoded.get());
+        w.println("perf.encode_ns=" + encodeNanos.get());
+        w.println("perf.codec_frames=" + perfCodecFrames.get());
+        w.println("perf.bytes_sent=" + bytesSent.get());
+        w.println("perf.accepted=" + perfAccepted.get());
+        w.println("perf.audio_reads=" + perfAudioReads.get());
+        w.println("perf.threads=" + Thread.activeCount());
+        w.println("perf.heap_used=" + (rt.totalMemory() - rt.freeMemory()));
+        for (String stat : new String[]{"art.gc.gc-count", "art.gc.gc-time", "art.gc.bytes-allocated",
+                "art.gc.blocking-gc-count"}) {
+            w.println("perf." + stat.substring(7).replace('-', '_') + "=" + android.os.Debug.getRuntimeStat(stat));
         }
     }
 

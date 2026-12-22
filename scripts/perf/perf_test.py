@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""Measures Miroir on a device or emulator and writes the numbers as JSON.
+
+    scripts/perf/perf_test.py APK OUT.json [--light] [--port 18100]
+
+Installs the APK (a release build, signed), streams with fixed settings and runs scenarios:
+cold start, the page and the first frame, nobody watching, one and two MJPEG viewers on a still
+and a moving screen, H.264, paused, a real browser for a while, and theme switches (leaks).
+For each it reads the phone's own counters (MiroirService.dump, through dumpsys), the app's CPU
+time and memory, and what the viewers received. scripts/perf/report.py turns it into a report.
+
+Emulator numbers are noisy: compare runs on the same kind of machine.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import probe  # noqa: E402
+
+ACT = 'com.miroir.MainActivity'
+SERVICE = 'com.miroir.MiroirService'
+PHONE_PORT = 8080
+WINDOW = int(os.environ.get('PERF_WINDOW', '30'))
+
+
+def adb(*args, check=False, timeout=60):
+    r = subprocess.run(['adb', *args], capture_output=True, text=True, timeout=timeout)
+    if check and r.returncode:
+        raise RuntimeError(f'adb {" ".join(args)}: {r.stderr.strip()}')
+    return r.stdout
+
+
+def shell(cmd, timeout=60):
+    return adb('shell', cmd, timeout=timeout)
+
+
+class Phone:
+    def __init__(self, pkg, port):
+        self.pkg, self.port = pkg, port
+        self.mover = None
+        self.ticks = int(shell('getconf CLK_TCK').strip() or 100)
+
+    def action(self, name, *extras):
+        shell(f'am start -W -n {self.pkg}/{ACT} -a com.miroir.{name} ' + ' '.join(extras))
+        # Actions bring Miroir's screen forward: back to the moving one
+        if self.mover:
+            shell('am start -W -a android.settings.SETTINGS')
+
+    def move(self, on):
+        """A moving screen: Android's settings scrolled up and down, on the phone itself."""
+        if on and not self.mover:
+            shell('am start -W -a android.settings.SETTINGS')
+            time.sleep(2)
+            w, h = (int(x) for x in shell('wm size').strip().split()[-1].split('x'))
+            x, top, bottom = w // 2, h // 4, h * 3 // 4
+            self.mover = subprocess.Popen(
+                ['adb', 'shell', f'while true; do input swipe {x} {bottom} {x} {top} 300; input swipe {x} {top} {x} {bottom} 300; done'],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif not on and self.mover:
+            self.mover.kill()
+            self.mover = None
+            shell('pkill -f "input swipe"')
+
+    def set(self, **values):
+        self.action('SET', *[f'--es {k} {v}' for k, v in values.items()])
+
+    def pid(self):
+        return shell(f'pidof {self.pkg}').strip().split(' ')[0]
+
+    def counters(self):
+        out = shell(f'dumpsys activity service {self.pkg}/{SERVICE}')
+        c = {}
+        for k, v in re.findall(r'perf\.(\w+)=(\S+)', out):
+            try:
+                c[k] = int(v)
+            except ValueError:
+                c[k] = v
+        return c
+
+    def cpu_ticks(self):
+        stat = shell(f'cat /proc/{self.pid()}/stat').split(')')[-1].split()
+        # utime and stime: fields 14 and 15, 12 and 13 after the name
+        return int(stat[11]) + int(stat[12])
+
+    def threads(self):
+        return int(shell(f'ls /proc/{self.pid()}/task | wc -l').strip() or 0)
+
+    def pss_mb(self):
+        out = shell(f'dumpsys meminfo {self.pkg}')
+        m = re.search(r'TOTAL PSS:\s+(\d+)', out) or re.search(r'^\s*TOTAL\s+(\d+)', out, re.M)
+        return round(int(m.group(1)) / 1024, 1) if m else None
+
+    def activities(self):
+        m = re.search(r'Activities:\s+(\d+)', shell(f'dumpsys meminfo {self.pkg}'))
+        return int(m.group(1)) if m else None
+
+    def snapshot(self):
+        return {'t': time.monotonic(), 'cpu': self.cpu_ticks(), **self.counters()}
+
+    def window(self, before, after):
+        """What happened between two snapshots, per second."""
+        s = max(0.001, after['t'] - before['t'])
+        d = lambda k: after.get(k, 0) - before.get(k, 0)
+        encoded = d('encoded')
+        return {
+            'cpu_pct': round(d('cpu') / self.ticks / s * 100, 1),
+            'captured_fps': round(d('captured') / s, 1),
+            'encoded_fps': round(encoded / s, 1),
+            'codec_fps': round(d('codec_frames') / s, 1),
+            'audio_reads_s': round(d('audio_reads') / s, 1),
+            'encode_ms': round(d('encode_ns') / encoded / 1e6, 1) if encoded > 0 else None,
+            'alloc_mb_s': round(d('bytes_allocated') / s / 1e6, 2),
+            'gc_min': round(d('gc_count') / s * 60, 1),
+            'accepted_min': round(d('accepted') / s * 60, 1),
+            'threads': self.threads(),
+            'pss_mb': self.pss_mb(),
+        }
+
+
+def measure(phone, viewers=None, seconds=WINDOW):
+    if viewers:
+        time.sleep(2)
+        viewers.mark()
+    before = phone.snapshot()
+    time.sleep(seconds)
+    after = phone.snapshot()
+    got = phone.window(before, after)
+    if viewers:
+        seen = viewers.result()
+        got['viewer_fps'], got['viewer_kbps'] = seen['fps'], seen['kbps']
+    return got
+
+
+def wait_up(port, tries=40):
+    for _ in range(tries):
+        try:
+            if probe.page(port)['status'] == 200:
+                return True
+        except OSError:
+            pass
+        time.sleep(1)
+    return False
+
+
+def browser_session(port, seconds):
+    """A real browser on the viewer page, for what the page itself asks of the phone."""
+    chrome = os.environ.get('CHROME') or next(
+        (c for c in ('google-chrome', 'chromium', 'chromium-browser') if shutil.which(c)), None)
+    if not chrome:
+        return None
+    profile = tempfile.mkdtemp()
+    p = subprocess.Popen([chrome, '--headless=new', '--no-sandbox', '--disable-gpu', '--mute-audio',
+                          f'--user-data-dir={profile}', '--remote-debugging-port=0',
+                          f'http://127.0.0.1:{port}/'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return p, profile
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('apk')
+    ap.add_argument('out')
+    ap.add_argument('--light', action='store_true')
+    ap.add_argument('--port', type=int, default=18100)
+    a = ap.parse_args()
+    pkg = 'com.miroir.light' if a.light else 'com.miroir'
+    m = {}
+    sdk = int(shell('getprop ro.build.version.sdk').strip())
+    size = shell('wm size').strip().split()[-1]
+
+    adb('install', '-r', '-g', a.apk, check=True, timeout=180)
+    shell(f'pm clear {pkg}')
+    for other in ('com.miroir', 'com.miroir.debug', 'com.miroir.light', 'com.miroir.light.debug'):
+        if other != pkg:
+            shell(f'am force-stop {other}')
+    shell(f'pm grant {pkg} android.permission.RECORD_AUDIO')
+    shell(f'pm grant {pkg} android.permission.POST_NOTIFICATIONS')
+    shell(f'appops set {pkg} PROJECT_MEDIA allow')
+    shell('input keyevent KEYCODE_WAKEUP')
+    shell('wm dismiss-keyguard')
+    shell('settings put system screen_off_timeout 1800000')
+    phone = Phone(pkg, a.port)
+
+    # Cold start: process killed each time, the screen measured until its first frame
+    # TotalTime is Miroir's own first frame. While it asks for a permission on start, a system
+    # prompt opens first and only WaitTime comes back: the whole launch, prompt included
+    starts = []
+    for _ in range(10):
+        shell(f'am force-stop {pkg}')
+        time.sleep(1)
+        out = shell(f'am start -W -n {pkg}/{ACT}')
+        t = re.search(r'TotalTime:\s+(\d+)', out) or re.search(r'WaitTime:\s+(\d+)', out)
+        if t:
+            starts.append(int(t.group(1)))
+        shell('input keyevent KEYCODE_BACK')
+    m['start.cold_ms'] = round(statistics.median(starts)) if starts else None
+
+    # Fixed settings, so runs compare: MJPEG, the whole screen, 30 fps, quality 70, no auto quality
+    phone.set(codec='mjpeg', fps=30, quality=70, percent=100, auto_quality='false')
+    phone.action('START_STREAM')
+    adb('forward', f'tcp:{a.port}', f'tcp:{PHONE_PORT}')
+    if not wait_up(a.port):
+        sys.exit('the stream did not come up')
+    time.sleep(3)
+
+    pg = probe.page(a.port)
+    m['page.wire_kb'] = round(pg['wire'] / 1024, 1)
+    m['page.cached'] = pg['cached']
+    m['stream.first_frame_ms'] = probe.first_frame_ms(a.port)
+
+    def scenario(name, viewers=None, seconds=WINDOW):
+        for k, v in measure(phone, viewers, seconds).items():
+            m[f'{name}.{k}'] = v
+
+    # One viewer, still screen (the app's own start page): nothing new to send
+    v = probe.Viewers(a.port, '/stream', 1)
+    scenario('mjpeg1_still', v)
+    v.close()
+
+    # From here the screen moves, the costly case: someone using the phone
+    phone.move(True)
+    try:
+        # Nobody watching: ideally nothing runs
+        time.sleep(3)
+        scenario('idle')
+
+        v = probe.Viewers(a.port, '/stream', 1)
+        scenario('mjpeg1', v)
+        v.close()
+        if not a.light:
+            v = probe.Viewers(a.port, '/stream', 2)
+            scenario('mjpeg2', v)
+            v.close()
+
+            # A browser on the page: what the page asks of the phone, connections included
+            b = browser_session(a.port, WINDOW)
+            if b:
+                time.sleep(8)
+                scenario('browser')
+                b[0].kill()
+                shutil.rmtree(b[1], ignore_errors=True)
+
+            # H.264: the same picture through the encoder, nobody watching then one viewer
+            phone.action('STOP_STREAM')
+            time.sleep(2)
+            phone.set(codec='h264')
+            phone.action('START_STREAM')
+            if wait_up(a.port):
+                time.sleep(3)
+                scenario('h264_idle')
+                v = probe.Viewers(a.port, '/video.h264', 1)
+                scenario('h264_1', v)
+                v.close()
+            phone.action('STOP_STREAM')
+            time.sleep(2)
+            phone.set(codec='mjpeg')
+            phone.action('START_STREAM')
+            wait_up(a.port)
+            time.sleep(3)
+
+        # Paused: ideally nothing runs either
+        phone.action('PAUSE_STREAM')
+        time.sleep(2)
+        scenario('paused', seconds=min(WINDOW, 20))
+        phone.action('RESUME_STREAM')
+    finally:
+        phone.move(False)
+
+    # Leaks: switching themes starts the screen again each time; nothing should keep the old ones
+    if not a.light:
+        for theme in ('dark', 'light', 'dark', 'light', 'system'):
+            phone.set(theme=theme)
+            time.sleep(2)
+        if sdk >= 29:
+            shell(f'am dumpheap -g {pkg} /data/local/tmp/miroir-perf.hprof', timeout=120)
+            shell('rm -f /data/local/tmp/miroir-perf.hprof')
+        time.sleep(2)
+        m['leak.activities'] = phone.activities()
+
+    phone.action('STOP_STREAM')
+    adb('forward', '--remove', f'tcp:{a.port}')
+    out = {'edition': 'light' if a.light else 'full', 'sdk': sdk, 'screen': size, 'window_s': WINDOW,
+           'metrics': m}
+    with open(a.out, 'w') as f:
+        json.dump(out, f, indent=1)
+    print(json.dumps(out, indent=1))
+
+
+if __name__ == '__main__':
+    main()
