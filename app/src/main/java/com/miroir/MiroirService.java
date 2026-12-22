@@ -1144,8 +1144,15 @@ public class MiroirService extends Service {
     private boolean screenWanted() {
         if (!running || paused.get()) return false;
         // Motion detection watches the picture as it would be streamed, viewers or not
-        return viewerCount() > 0 || snapshotWaiters.get() > 0 || motionActive();
+        return viewerCount() > 0 || snapshotWaiters.get() > 0 || motionActive()
+            || android.os.SystemClock.uptimeMillis() < pictureWantedUntil;
     }
+
+    /**
+     * Someone is about to watch but isn't counted yet: a viewer or an RTSP client waiting for
+     * the stream's first frame. Keeps the capture awake for a few seconds.
+     */
+    private volatile long pictureWantedUntil;
 
     private volatile boolean screenDetached;
 
@@ -1299,6 +1306,9 @@ public class MiroirService extends Service {
 
     /** Runs on imageHandler. Re-attaching the surface makes the system render a fresh frame. */
     private void requestH264Frame() {
+        // A suspended encoder makes nothing, keyframe or not: wake it first
+        pictureWantedUntil = android.os.SystemClock.uptimeMillis() + 5000;
+        syncCapture();
         VirtualDisplay vd = virtualDisplay;
         H264Streamer s = h264;
         if (vd == null || s == null || rebuilding.get()) return;
@@ -3456,6 +3466,11 @@ public class MiroirService extends Service {
                 s = h264;
             }
             if (!running || s == null) { sendHttpError(socket, 503, "H.264 mode is off"); return; }
+            // Resting with nobody watching: wake it now, the header needs a first frame
+            if (s.suspended()) {
+                Handler h = imageHandler;
+                if (h != null) h.post(this::requestH264Frame);
+            }
             byte[] init = s.awaitInitSegment(500);
             if (init == null) {
                 // A fully static screen never draws a frame, so the encoder has nothing to start from

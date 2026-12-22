@@ -72,6 +72,10 @@ def judge(now, prev, spec):
             marks.append('❌ regression' if failed else '⚠️ worse')
         elif beyond:
             marks.append('🟢 better')
+    # A floor, whatever the runner: below it something is broken, not slow
+    if 'min' in spec and now < spec['min']:
+        marks.insert(0, f'❌ below {spec["min"]:g}')
+        failed = True
     target = spec.get('target')
     if target is not None:
         met = now <= target if lower else now >= target
@@ -112,7 +116,8 @@ def main():
             label = spec['label'] + (f' ({EDITION_NAMES[ed]})' if EDITION_NAMES.get(ed) and pattern.startswith('*') else '')
             status, failed = judge(now[key], prev.get(key), spec)
             if failed:
-                failures.append(f'{label}: {fmt(prev.get(key), spec["unit"])} → {fmt(now[key], spec["unit"])}')
+                was = f'{fmt(prev.get(key), spec["unit"])} → ' if key in prev else ''
+                failures.append(f'{label}: {was}{fmt(now[key], spec["unit"])}')
             target = spec.get('target')
             areas.setdefault(spec['area'], []).append(
                 f'| {label} | **{fmt(now[key], spec["unit"])}** | {fmt(prev.get(key), spec["unit"]) if key in prev else ""} '
