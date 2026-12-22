@@ -1,5 +1,6 @@
 package com.miroir;
 
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.system.Os;
 import android.system.OsConstants;
@@ -74,6 +75,9 @@ final class PortSniffer {
 
     /** Waits up to {@code timeoutMs} for enough of the connection to tell. Silence counts as HTTP. */
     static Result sniff(Socket socket, int timeoutMs) throws IOException {
+        // Before Android 10, fromSocket() wraps the socket's own descriptor instead of a copy, and
+        // closing it closes the connection: read there instead (11, to stay clear of the edge)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return read(socket, timeoutMs);
         try {
             Kind k = peek(socket, timeoutMs);
             return new Result(k, socket, new byte[0]);
