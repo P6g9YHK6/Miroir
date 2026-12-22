@@ -20,11 +20,12 @@ The device test needs a phone or emulator on `adb`. CI runs it on Android 9 and 
 
 ## Releases
 
-`scripts/check-release.sh` enforces this in CI, so only touch it when a version bump is part of the change:
+A release is one commit on `main` (`scripts/check-release.sh` checks it in CI):
 
 1. Bump `versionCode` and `versionName` in `app/build.gradle`
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`
-3. Add the build to `metadata/com.miroir.yml` (F-Droid recipe)
+
+Once everything passes on that commit, CI does the rest: it tags it `v<versionName>`, builds and signs the APKs, publishes the GitHub release with the changelog as its notes, and points the F-Droid recipe (`metadata/com.miroir.yml`) at the tagged commit. Pushing a `v*` tag by hand still works the same way.
 
 ## Style
 

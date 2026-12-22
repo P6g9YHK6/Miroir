@@ -393,25 +393,6 @@ jobs:
           mkdir -p artifacts
           cp app/build/outputs/apk/full/debug/app-full-debug.apk \
              "artifacts/Miroir-debug-${SHORT}.apk"
-          # Also create version-named copy for tags
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            cp app/build/outputs/apk/full/debug/app-full-debug.apk \
-               "artifacts/Miroir-${GITHUB_REF_NAME}-debug.apk"
-          fi
-
-      - name: Prepare versioned debug APK artifact (for release)
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          cp app/build/outputs/apk/full/debug/app-full-debug.apk \
-             artifacts/Miroir-${{ github.ref_name }}-debug.apk
-
-      - name: Upload versioned debug APK
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-artifact@v7
-        with:
-          name: Miroir-${{ github.ref_name }}-debug
-          path: artifacts/Miroir-${{ github.ref_name }}-debug.apk
-          retention-days: 30
 
       - name: Prepare release APK artifact
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
@@ -455,16 +436,60 @@ jobs:
           path: artifacts/Miroir-Light-release-unsigned-*.apk
           retention-days: 30
 
-  release:
-    name: GitHub release
+  # A version on main that has no tag yet is a release: CI tags it once everything passed.
+  # Its own tag can't start another run, so the release is made in this one
+  tag:
+    name: Tag a new version
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Tag it if its version is new
+        id: tag
+        run: |
+          name=$(sed -n 's/^ *versionName *=\{0,1\} *"\([^"]*\)" *$/\1/p' app/build.gradle)
+          tag="v$name"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag is already released"
+            exit 0
+          fi
+          # Only the newest main: an older run finishing late mustn't tag a commit main has moved past
+          git fetch -q origin main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "main moved on: its own run decides"
+            exit 0
+          fi
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Tagged $tag" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: GitHub release
+    runs-on: ubuntu-latest
+    needs: [ build, tag ]
+    # A tag pushed by hand, or one the tag job just made
+    if: always() && needs.build.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || needs.tag.outputs.tag != '')
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || needs.tag.outputs.tag }}
+    outputs:
+      tag: ${{ env.TAG }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6
@@ -495,8 +520,8 @@ jobs:
         run: |
           mkdir -p release
           cp app/build/outputs/apk/full/release/app-full-release.apk release/app-release.apk
-          cp app/build/outputs/apk/full/release/app-full-release.apk "release/Miroir-${GITHUB_REF_NAME}.apk"
-          cp app/build/outputs/apk/light/release/app-light-release.apk "release/Miroir-Light-${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/full/release/app-full-release.apk "release/Miroir-${TAG}.apk"
+          cp app/build/outputs/apk/light/release/app-light-release.apk "release/Miroir-Light-${TAG}.apk"
 
       - name: Build one APK per processor
         # After the universal one is copied: this build replaces the release folder's contents
@@ -510,21 +535,26 @@ jobs:
       - name: Name the per-processor APKs
         run: |
           for abi in arm64-v8a armeabi-v7a x86_64 x86; do
-            cp "app/build/outputs/apk/full/release/app-full-${abi}-release.apk" "release/Miroir-${GITHUB_REF_NAME}-${abi}.apk"
+            cp "app/build/outputs/apk/full/release/app-full-${abi}-release.apk" "release/Miroir-${TAG}-${abi}.apk"
           done
 
-      - name: Download versioned debug APK from build job
+      - name: Get the debug APK this run built
         uses: actions/download-artifact@v8
         with:
-          name: Miroir-${{ github.ref_name }}-debug
-          path: artifacts
+          name: apks
+          path: built
+
+      - name: Name the debug APK
+        run: |
+          mkdir -p artifacts
+          cp built/apk/full/debug/app-full-debug.apk "artifacts/Miroir-${TAG}-debug.apk"
 
       - name: Write release notes
         # The store changelog for this versionCode, with its bullets turned into a Markdown list
         run: |
           CODE=$(sed -n 's/^ *versionCode *=\{0,1\} *\([0-9]*\) *$/\1/p' app/build.gradle)
           {
-            echo "## Miroir ${GITHUB_REF_NAME}"
+            echo "## Miroir ${TAG}"
             echo
             echo "*Le tap. Le stream. Le voilà.*"
             echo
@@ -533,21 +563,21 @@ jobs:
             echo
             cat <<EOF
           ### Install
-          Download \`Miroir-${GITHUB_REF_NAME}-arm64-v8a.apk\` and sideload it: it fits almost every
+          Download \`Miroir-${TAG}-arm64-v8a.apk\` and sideload it: it fits almost every
           phone from the last 8 years, at half the size of the one for all phones.
           \`\`\`
-          adb install Miroir-${GITHUB_REF_NAME}-arm64-v8a.apk
+          adb install Miroir-${TAG}-arm64-v8a.apk
           \`\`\`
           Older 32-bit phones take \`-armeabi-v7a\`, emulators and Intel tablets \`-x86_64\` or \`-x86\`.
-          Unsure? \`Miroir-${GITHUB_REF_NAME}.apk\` works on every phone. All of them update one another.
+          Unsure? \`Miroir-${TAG}.apk\` works on every phone. All of them update one another.
 
           \`app-release.apk\` is the identical APK under the filename F-Droid's
           reproducible build verification for this release expects.
 
-          Debug APK (\`Miroir-${GITHUB_REF_NAME}-debug.apk\`) is also available for testing.
+          Debug APK (\`Miroir-${TAG}-debug.apk\`) is also available for testing.
 
           ### Miroir Light
-          \`Miroir-Light-${GITHUB_REF_NAME}.apk\`: for weaker phones, without the camera, NVR features,
+          \`Miroir-Light-${TAG}.apk\`: for weaker phones, without the camera, NVR features,
           remote control and HTTPS. It installs next to Miroir.
           EOF
           } > release-notes.md
@@ -555,16 +585,50 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          name: Miroir ${{ github.ref_name }}
+          # Not the run's own ref: that is main when the tag job made the tag
+          tag_name: ${{ env.TAG }}
+          name: Miroir ${{ env.TAG }}
           files: |
             release/app-release.apk
-            release/Miroir-${{ github.ref_name }}.apk
-            release/Miroir-Light-${{ github.ref_name }}.apk
-            release/Miroir-${{ github.ref_name }}-arm64-v8a.apk
-            release/Miroir-${{ github.ref_name }}-armeabi-v7a.apk
-            release/Miroir-${{ github.ref_name }}-x86_64.apk
-            release/Miroir-${{ github.ref_name }}-x86.apk
-            artifacts/Miroir-${{ github.ref_name }}-debug.apk
+            release/Miroir-${{ env.TAG }}.apk
+            release/Miroir-Light-${{ env.TAG }}.apk
+            release/Miroir-${{ env.TAG }}-arm64-v8a.apk
+            release/Miroir-${{ env.TAG }}-armeabi-v7a.apk
+            release/Miroir-${{ env.TAG }}-x86_64.apk
+            release/Miroir-${{ env.TAG }}-x86.apk
+            artifacts/Miroir-${{ env.TAG }}-debug.apk
           body_path: release-notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The F-Droid recipe follows the release: a build for its commit, and Current* set to it
+  fdroid-recipe:
+    name: Point the F-Droid recipe at the release
+    runs-on: ubuntu-latest
+    needs: release
+    if: always() && needs.release.result == 'success'
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Point it and push
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          git fetch -q --tags
+          python3 scripts/point-fdroid-recipe.py "$TAG"
+          if git diff --quiet metadata/; then exit 0; fi
+          git config user.name "P6g9YHK6"
+          git config user.email "17877371+P6g9YHK6@users.noreply.github.com"
+          git commit -q -m "Point the F-Droid recipe at ${TAG#v}" metadata/com.miroir.yml
+          # main may have moved while the release was built
+          for _ in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

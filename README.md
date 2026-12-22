@@ -249,7 +249,7 @@ scripts/device-smoke-test.sh             # end-to-end on a connected phone or em
 scripts/light-smoke-test.sh              # the same for Miroir Light
 ```
 
-CI runs both on every push (the device test on emulators), and a `v*` tag publishes a signed release.
+CI runs both on every push (the device test on emulators). A new version on `main` is released by CI once everything passes: tagged, signed, published, and the F-Droid recipe pointed at it (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 Every push also measures both editions (start, idle work, streaming, memory, leaks, sizes) and reports the numbers against `main` and the targets: see [PERFORMANCE.md](PERFORMANCE.md).
 
