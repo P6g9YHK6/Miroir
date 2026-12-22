@@ -263,7 +263,6 @@ node scripts/media/compose.mjs                    # writes build/media/repo and 
 ## To do
 
 - Web terminal: a shell on the phone from the viewer page, when wireless debugging is set up
-- Code optimisation: as light as possible on the APK size, memory, battery and the phone's CPU
 
 ## Contributing
 

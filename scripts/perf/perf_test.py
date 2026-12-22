@@ -53,6 +53,8 @@ class Phone:
     def __init__(self, pkg, port):
         self.pkg, self.port = pkg, port
         self.mover = None
+        # Settings wouldn't come forward: what is measured meanwhile is a still screen's
+        self.still = False
         self.ticks = int(shell('getconf CLK_TCK').strip() or 100)
 
     def action(self, name, *extras):
@@ -69,10 +71,16 @@ class Phone:
             if self.mover.poll() is not None:
                 self.mover = self._swipe()
             # Asked of Android, not of Miroir: with nobody watching, Miroir rightly captures nothing
-            if 'com.android.settings' in shell('dumpsys window | grep mCurrentFocus'):
+            focus = shell('dumpsys window | grep mCurrentFocus').strip()
+            if 'com.android.settings' in focus:
+                self.still = False
                 return
-            print(f'warning: the screen isn\'t moving (try {attempt + 1})', file=sys.stderr)
-        print('warning: carrying on with a screen that may be still', file=sys.stderr)
+            print(f'warning: the screen isn\'t moving (try {attempt + 1}), in front: {focus}', file=sys.stderr)
+            # A system dialog (an app not responding, a crash) can sit in front of everything
+            shell('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS')
+            shell('input keyevent KEYCODE_HOME')
+        print('warning: the screen is still: what needs it moving is left out', file=sys.stderr)
+        self.still = True
 
     def _swipe(self):
         w, h = (int(x) for x in shell('wm size').strip().split()[-1].split('x'))
@@ -240,7 +248,11 @@ def main():
     m['stream.first_frame_ms'] = probe.first_frame_ms(a.port)
 
     def scenario(name, viewers=None, seconds=WINDOW):
-        for k, v in measure(phone, viewers, seconds).items():
+        got = measure(phone, viewers, seconds)
+        # Numbers from a screen meant to move that didn't would read as the app's fault
+        if phone.mover and phone.still:
+            got = {k: None for k in got}
+        for k, v in got.items():
             m[f'{name}.{k}'] = v
 
     # One viewer, still screen (the app's own start page): nothing new to send
