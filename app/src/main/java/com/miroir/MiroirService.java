@@ -249,7 +249,14 @@ public class MiroirService extends Service {
 
     private final Object                             frameLock    = new Object();
     private final CopyOnWriteArrayList<OutputStream> videoClients = new CopyOnWriteArrayList<>();
-    private final CopyOnWriteArrayList<OutputStream> sseClients   = new CopyOnWriteArrayList<>();
+    private final CopyOnWriteArrayList<SseClient> sseClients = new CopyOnWriteArrayList<>();
+
+    /** A page's events: queued by whoever has news, written by the connection's own thread. */
+    static final class SseClient {
+        final OutputStream os;
+        final java.util.concurrent.ArrayBlockingQueue<byte[]> queue = new java.util.concurrent.ArrayBlockingQueue<>(64);
+        SseClient(OutputStream os) { this.os = os; }
+    }
     private final AtomicBoolean                      rebuilding   = new AtomicBoolean(false);
     // Snapshots waiting for a JPEG: the encoder works for them as it does for a viewer
     private final AtomicInteger                      snapshotWaiters = new AtomicInteger();
@@ -446,12 +453,6 @@ public class MiroirService extends Service {
 
     private ExecutorService     rebuildExecutor;
     private ExecutorService     captureExecutor;
-    // Events can be pushed from any thread, the main one included, which mustn't touch sockets
-    private final ExecutorService sseWriter = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "SseWriter");
-        t.setDaemon(true);
-        return t;
-    });
     private final AtomicBoolean rebuildPending = new AtomicBoolean(false);
     private volatile int        lastKnownW = 0, lastKnownH = 0;
     private DisplayManager      displayManager;
@@ -848,15 +849,73 @@ public class MiroirService extends Service {
      * Closing hangs up at once. Sending what's left first, as streams normally do, would wait for a
      * slow viewer, and crashes on the main thread, where Android allows no network use.
      */
-    private static final class ViewerStream extends BufferedOutputStream {
-        private final Socket socket;
+    /**
+     * A viewer's connection that gives up on a write making no progress for {@link #DEADLINE_MS}:
+     * a phone or laptop that vanished from the Wi-Fi leaves no error, and its write would block
+     * for many minutes with its thread and buffers. {@link #sweep} runs every few seconds.
+     */
+    static class DeadlineStream extends BufferedOutputStream {
+        static final long DEADLINE_MS = 10_000;
+        private static final java.util.Set<DeadlineStream> open =
+            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+        final Socket socket;
+        /** When the write going on began, 0 between writes. */
+        private volatile long writingSince;
+
+        DeadlineStream(Socket socket, int size) throws IOException {
+            super(socket.getOutputStream(), size);
+            this.socket = socket;
+            open.add(this);
+        }
+
+        private boolean begin() {
+            if (writingSince != 0) return false;
+            writingSince = android.os.SystemClock.uptimeMillis();
+            return true;
+        }
+
+        @Override public synchronized void write(byte[] b, int off, int len) throws IOException {
+            boolean mine = begin();
+            try { super.write(b, off, len); } finally { if (mine) writingSince = 0; }
+        }
+        @Override public synchronized void write(int b) throws IOException {
+            boolean mine = begin();
+            try { super.write(b); } finally { if (mine) writingSince = 0; }
+        }
+        @Override public synchronized void flush() throws IOException {
+            boolean mine = begin();
+            try { super.flush(); } finally { if (mine) writingSince = 0; }
+        }
+        @Override public void close() throws IOException {
+            open.remove(this);
+            socket.close();
+        }
+
+        /** Hangs up the connections stuck in one write too long; returns how many. */
+        static int sweep(long now) {
+            int stuck = 0;
+            for (DeadlineStream d : open) {
+                if (d.socket.isClosed()) { open.remove(d); continue; }
+                long since = d.writingSince;
+                if (since == 0 || now - since < DEADLINE_MS) continue;
+                open.remove(d);
+                stuck++;
+                // Not here: closing a TLS connection says goodbye, which can block too
+                Thread t = new Thread(() -> { try { d.socket.close(); } catch (IOException ignored) {} }, "HangUp");
+                t.setDaemon(true);
+                t.start();
+            }
+            return stuck;
+        }
+    }
+
+    private static final class ViewerStream extends DeadlineStream {
         /** New frames written, and how many of them the last look at the viewers saw. */
         volatile int sent;
         int sentSeen;
         boolean seen;
         ViewerStream(Socket socket, int size) throws IOException {
-            super(socket.getOutputStream(), size);
-            this.socket = socket;
+            super(socket, size);
         }
         @Override public synchronized void write(byte[] b, int off, int len) throws IOException {
             super.write(b, off, len);
@@ -866,12 +925,11 @@ public class MiroirService extends Service {
             super.write(b);
             bytesSent.incrementAndGet();
         }
-        @Override public void close() throws IOException { socket.close(); }
     }
 
     private void closeClients() {
         hangUp(videoClients);
-        hangUp(sseClients);
+        for (SseClient c : sseClients) hangUp(java.util.Collections.singletonList(c.os));
         pcmFanOut.closeAll();
         videoClients.clear(); sseClients.clear();
         Viewers.clear();
@@ -1199,6 +1257,9 @@ public class MiroirService extends Service {
      * later starts from a fresh window.
      */
     private void lookAtViewers() {
+        int stuck = DeadlineStream.sweep(android.os.SystemClock.uptimeMillis());
+        if (stuck > 0) ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
+            "Hung up on " + stuck + " viewer" + (stuck > 1 ? "s" : "") + " that stopped taking data");
         if (!running) return;
         wakeCapture();
         long nowNs = System.nanoTime(), spent = encodeNanos.get();
@@ -2652,7 +2713,21 @@ public class MiroirService extends Service {
                 try {
                     Socket client = socket.accept();
                     perfAccepted.incrementAndGet();
-                    new Thread(() -> route(client, socket), "HttpClient").start();
+                    java.net.InetAddress from = client.getInetAddress();
+                    // A page uses a handful of connections; far more from one address is a loop or a flood
+                    if (connectionsFrom(from, 1) > MAX_CONNECTIONS_PER_ADDRESS) {
+                        connectionsFrom(from, -1);
+                        refuse(client, "too many connections from " + from.getHostAddress());
+                        continue;
+                    }
+                    try {
+                        httpPool.execute(() -> {
+                            try { route(client, socket); } finally { connectionsFrom(from, -1); }
+                        });
+                    } catch (java.util.concurrent.RejectedExecutionException full) {
+                        connectionsFrom(from, -1);
+                        refuse(client, "too many connections");
+                    }
                 } catch (IOException e) {
                     if (socket.isClosed()) break;
                     ErrorReporter.get().warn(ErrorReporter.Source.HTTP_SERVER, "Accept error: " + e.getMessage());
@@ -2661,6 +2736,37 @@ public class MiroirService extends Service {
         }, "HttpAccept");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    static final int MAX_CONNECTIONS = 96, MAX_CONNECTIONS_PER_ADDRESS = 32;
+    // Threads are reused for the short requests; streams keep theirs. Past the cap, new ones are refused
+    private final java.util.concurrent.ThreadPoolExecutor httpPool = new java.util.concurrent.ThreadPoolExecutor(
+        0, MAX_CONNECTIONS, 30, TimeUnit.SECONDS, new java.util.concurrent.SynchronousQueue<>(), r -> {
+            Thread t = new Thread(r, "HttpClient");
+            t.setDaemon(true);
+            return t;
+        });
+    private final Map<java.net.InetAddress, Integer> openFrom = new HashMap<>();
+    private long refusedLoggedAt;
+
+    /** Adds {@code change} to the connections open from {@code from} and returns the new count. */
+    private int connectionsFrom(java.net.InetAddress from, int change) {
+        synchronized (openFrom) {
+            Integer was = openFrom.get(from);
+            int next = (was == null ? 0 : was) + change;
+            if (next > 0) openFrom.put(from, next); else openFrom.remove(from);
+            return Math.max(next, 0);
+        }
+    }
+
+    private void refuse(Socket client, String why) {
+        try { client.close(); } catch (IOException ignored) {}
+        long now = android.os.SystemClock.uptimeMillis();
+        // Said once a minute at most: a flood would fill the log
+        if (now - refusedLoggedAt > 60_000) {
+            refusedLoggedAt = now;
+            ErrorReporter.get().warn(ErrorReporter.Source.HTTP_SERVER, "Refused a connection: " + why);
+        }
     }
 
     static String serverFailureMessage(int port, Exception e) {
@@ -2697,8 +2803,11 @@ public class MiroirService extends Service {
         "/snapshot.jpg"));
 
     private void handleClient(Socket socket) {
+        boolean kept = false;
         try {
-            socket.setSoTimeout(5000);
+          // A connection kept open after a quick answer (the page's /ping) takes its next request here
+          while (true) {
+            socket.setSoTimeout(kept ? KEEP_ALIVE_MS : 5000);
             String request = readRequestHead(socket.getInputStream());
             if (request == null) { socket.close(); return; }
             String[] lines = request.split("\r\n");
@@ -2729,13 +2838,20 @@ public class MiroirService extends Service {
                 case "/video.h264": serveH264Stream(socket, true, headers); break;
                 case "/audio.webm": serveOpusStream(socket); break;
                 case "/events": serveSseStream(socket, headers); break;
-                case "/ping":   servePing(socket);        break;
+                case "/ping":
+                    String connection = headers.get("connection");
+                    boolean keep = connection == null || !connection.toLowerCase(Locale.ROOT).contains("close");
+                    if (servePing(socket, keep)) { kept = true; continue; }
+                    break;
                 case "/snapshot.jpg": serveSnapshot(socket); break;
                 case "/control": if (!Light.ON) serveControl(socket, headers); break;
                 default:        serveHtml(socket, languageChoice(query, headers), headers); break;
             }
+            return;
+          }
         } catch (java.net.SocketTimeoutException e) {
-            ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
+            // A kept connection the browser didn't use again is no news
+            if (!kept) ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
                 "Client request timed out: " + socket.getRemoteSocketAddress());
             try { socket.close(); } catch (IOException ignored) {}
         } catch (Exception e) {
@@ -2936,16 +3052,25 @@ public class MiroirService extends Service {
     }
 
     /** Empty reply the page times to show the round trip to the phone. */
-    private void servePing(Socket socket) {
+    /** How long a connection kept open waits for its next request. The page asks every 2 seconds. */
+    static final int KEEP_ALIVE_MS = 10_000;
+
+    /**
+     * Answers and keeps the connection for the next request: a new one every 2 seconds per page
+     * was a TCP (and with HTTPS a TLS) handshake each time. Returns false if the connection is gone.
+     */
+    private boolean servePing(Socket socket, boolean keep) {
         try {
             OutputStream os = socket.getOutputStream();
-            os.write(("HTTP/1.1 204 No Content\r\nCache-Control: no-store\r\n"
-                + "Timing-Allow-Origin: *\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            os.write(("HTTP/1.1 204 No Content\r\nCache-Control: no-store\r\nTiming-Allow-Origin: *\r\n"
+                + (keep ? "Connection: keep-alive\r\nKeep-Alive: timeout=" + KEEP_ALIVE_MS / 1000 : "Connection: close")
+                + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
             os.flush();
+            if (keep) return true;
         } catch (IOException ignored) {
-        } finally {
-            try { socket.close(); } catch (IOException ignored) {}
         }
+        try { socket.close(); } catch (IOException ignored) {}
+        return false;
     }
 
     /** The WebSocket a viewer controls the phone through, while control is on. */
@@ -3459,7 +3584,7 @@ public class MiroirService extends Service {
             int sr   = currentAudioRate;
             int ch   = audioChannels.get();
             int bits = currentAudioBits;
-            OutputStream bos = new BufferedOutputStream(socket.getOutputStream(), 16 * 1024);
+            OutputStream bos = new DeadlineStream(socket, 16 * 1024);
             PrintStream ps = new PrintStream(bos);
             ps.print("HTTP/1.1 200 OK\r\n");
             ps.print("Content-Type: audio/raw\r\n");
@@ -3505,7 +3630,7 @@ public class MiroirService extends Service {
             if (init == null) { sendHttpError(socket, 503, "Encoder not ready"); return; }
             // Send the end of each frame right away instead of waiting for an acknowledgement
             socket.setTcpNoDelay(true);
-            OutputStream os = new BufferedOutputStream(socket.getOutputStream(), 64 * 1024);
+            OutputStream os = new DeadlineStream(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: " + (raw ? "application/octet-stream" : "video/mp4") + "\r\n"
                 + "X-Video-Codec: " + s.codecString() + "\r\nAccess-Control-Expose-Headers: X-Video-Codec\r\n"
                 + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
@@ -3533,7 +3658,7 @@ public class MiroirService extends Service {
                 sendHttpError(socket, 503, "Opus audio is off");
                 return;
             }
-            OutputStream os = new BufferedOutputStream(socket.getOutputStream(), 16 * 1024);
+            OutputStream os = new DeadlineStream(socket, 16 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/webm\r\n"
                 + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
@@ -3547,6 +3672,7 @@ public class MiroirService extends Service {
 
     private void serveSseStream(Socket socket, Map<String, String> headers) {
         OutputStream os = null;
+        SseClient client = null;
         try {
             socket.setTcpNoDelay(true);
             os = new ViewerStream(socket, 8 * 1024);
@@ -3561,18 +3687,27 @@ public class MiroirService extends Service {
             for (ErrorReporter.AppError err : ErrorReporter.get().getRecentErrors()) {
                 head.append("data:{\"type\":\"error\",\"error\":").append(err.toJson()).append("}\n\n");
             }
-            synchronized (os) {
-                os.write(head.toString().getBytes(StandardCharsets.UTF_8));
-                os.flush();
-            }
-            sseClients.add(os);
+            os.write(head.toString().getBytes(StandardCharsets.UTF_8));
+            os.flush();
+            client = new SseClient(os);
+            sseClients.add(client);
             // Heartbeat carrying the real fps: lets the viewer detect a dead connection, and
             // browsers don't report individual MJPEG frames
             int lastCount = framesEncoded.get();
             long lastBytes = bytesSent.get(), lastFrameBytes = frameBytes.get();
             String forwarded = Viewers.forwardedFor(headers), you = forwarded != null ? forwarded : socket.getInetAddress().getHostAddress();
+            long nextPing = android.os.SystemClock.uptimeMillis() + SSE_PING_MS;
             while (!socket.isClosed()) {
-                Thread.sleep(SSE_PING_MS);
+                // News as it comes, and the heartbeat in between
+                long wait = nextPing - android.os.SystemClock.uptimeMillis();
+                byte[] news = wait > 0 ? client.queue.poll(wait, TimeUnit.MILLISECONDS) : null;
+                if (news != null) {
+                    os.write(news);
+                    os.flush();
+                    continue;
+                }
+                if (android.os.SystemClock.uptimeMillis() < nextPing) continue;
+                nextPing += SSE_PING_MS;
                 int count = framesEncoded.get();
                 long sent = bytesSent.get(), framed = frameBytes.get();
                 float fps = (count - lastCount) * 1000f / SSE_PING_MS;
@@ -3582,7 +3717,8 @@ public class MiroirService extends Service {
                 lastCount = count;
                 lastBytes = sent;
                 lastFrameBytes = framed;
-                synchronized (os) { os.write(ping); os.flush(); }
+                os.write(ping);
+                os.flush();
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -3591,7 +3727,7 @@ public class MiroirService extends Service {
         } catch (Exception e) {
             ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "SSE stream error: " + e.getMessage(), e);
         } finally {
-            if (os != null) sseClients.remove(os);
+            if (client != null) sseClients.remove(client);
             try { socket.close(); } catch (IOException ignored) {}
         }
     }
@@ -3639,24 +3775,19 @@ public class MiroirService extends Service {
         } catch (Exception ignored) {}
     }
 
+    /** Any thread may call it, the main one included: the writing happens on each page's own thread. */
     private void pushSseEvent(String json) {
         if (sseClients.isEmpty()) return;
         byte[] msg = ("data:" + json + "\n\n").getBytes(StandardCharsets.UTF_8);
-        try {
-            sseWriter.execute(() -> {
-                for (OutputStream os : sseClients) {
-                    try {
-                        synchronized (os) { os.write(msg); os.flush(); }
-                    } catch (IOException e) {
-                        sseClients.remove(os);
-                        try { os.close(); } catch (IOException ignored) {}
-                    }
-                }
-            });
-        } catch (java.util.concurrent.RejectedExecutionException ignored) {
-            // service destroyed
+        for (SseClient c : sseClients) {
+            if (!c.queue.offer(msg)) {
+                // 64 events behind: it isn't reading. The page reconnects and gets the state anew
+                sseClients.remove(c);
+                hangUp(java.util.Collections.singletonList(c.os));
+            }
         }
     }
+
 
     /** The last page rendered, as is and gzipped: the same PIN and language give the same bytes. */
     private volatile Object[] pageCache;
@@ -3822,6 +3953,6 @@ public class MiroirService extends Service {
         if (ticker     != null) ticker.shutdownNow();
         if (rebuildExecutor != null) rebuildExecutor.shutdownNow();
         if (captureExecutor != null) captureExecutor.shutdownNow();
-        sseWriter.shutdownNow();
+        httpPool.shutdownNow();
     }
 }

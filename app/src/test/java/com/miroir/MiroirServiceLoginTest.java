@@ -99,6 +99,21 @@ public class MiroirServiceLoginTest {
         }
     }
 
+    /** The page's ping every 2 seconds reuses one connection instead of opening a new one each time. */
+    @Test
+    public void pingsShareOneConnection() throws Exception {
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(5000);
+            InputStream in = s.getInputStream();
+            for (int i = 0; i < 3; i++) {
+                s.getOutputStream().write("GET /ping?pin=123456 HTTP/1.1\r\nHost: x\r\n\r\n".getBytes(StandardCharsets.UTF_8));
+                String head = MiroirService.readRequestHead(in);
+                assertTrue(head, head.startsWith("HTTP/1.1 204 "));
+                assertTrue(head, head.contains("Connection: keep-alive"));
+            }
+        }
+    }
+
     @Test
     public void tenWrongPinsBlockEvenTheRightOne() throws Exception {
         assertTrue(get("/?pin=123456").startsWith("HTTP/1.1 200 "));
@@ -126,7 +141,7 @@ public class MiroirServiceLoginTest {
     private String get(String target, String... headers) throws Exception {
         try (Socket s = new Socket("127.0.0.1", port)) {
             s.setSoTimeout(5000);
-            StringBuilder req = new StringBuilder("GET " + target + " HTTP/1.1\r\nHost: x\r\n");
+            StringBuilder req = new StringBuilder("GET " + target + " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n");
             for (String h : headers) req.append(h).append("\r\n");
             s.getOutputStream().write(req.append("\r\n").toString().getBytes(StandardCharsets.UTF_8));
             InputStream in = s.getInputStream();
