@@ -27,6 +27,21 @@ android {
         versionCode 15
         versionName "3.0"
         resConfigs "en", "fr", "de", "es", "it", "pt-rBR", "nl", "pl", "ru", "uk", "tr", "zh-rCN", "ja", "ko"
+        // Vectors stay vectors: drawn by AppCompat on Android 6, not shipped as PNGs at every density
+        vectorDrawables.useSupportLibrary = true
+    }
+
+    // One APK per processor as well, with only its native code (-PabiSplits, for releases).
+    // The universal APK is built as before: F-Droid builds and checks that one.
+    if (project.hasProperty('abiSplits')) {
+        splits {
+            abi {
+                enable true
+                reset()
+                include 'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'
+                universalApk false
+            }
+        }
     }
 
     signingConfigs {
@@ -115,6 +130,11 @@ android {
 
     // Conscrypt's native code is large, so it's worth compressing
     packaging {
+        resources {
+            // Error texts of a BouncyCastle class the app never uses, Kotlin reflection data
+            // (no Kotlin here) and library version stamps
+            excludes += ['org/bouncycastle/x509/*.properties', 'kotlin/**', 'META-INF/*.version']
+        }
         jniLibs {
             useLegacyPackaging = true
             // Stripped only where the NDK is installed, which would break reproducible builds

@@ -489,6 +489,21 @@ jobs:
           cp app/build/outputs/apk/full/release/app-full-release.apk "release/Miroir-${GITHUB_REF_NAME}.apk"
           cp app/build/outputs/apk/light/release/app-light-release.apk "release/Miroir-Light-${GITHUB_REF_NAME}.apk"
 
+      - name: Build one APK per processor
+        # After the universal one is copied: this build replaces the release folder's contents
+        run: ./gradlew assembleFullRelease -PabiSplits --no-daemon
+        env:
+          KEYSTORE_PATH:     ${{ github.workspace }}/keystore.jks
+          KEY_ALIAS:         ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD:      ${{ secrets.KEY_PASSWORD }}
+
+      - name: Name the per-processor APKs
+        run: |
+          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+            cp "app/build/outputs/apk/full/release/app-full-${abi}-release.apk" "release/Miroir-${GITHUB_REF_NAME}-${abi}.apk"
+          done
+
       - name: Download versioned debug APK from build job
         uses: actions/download-artifact@v8
         with:
@@ -509,10 +524,13 @@ jobs:
             echo
             cat <<EOF
           ### Install
-          Download \`Miroir-${GITHUB_REF_NAME}.apk\` and sideload it:
+          Download \`Miroir-${GITHUB_REF_NAME}-arm64-v8a.apk\` and sideload it: it fits almost every
+          phone from the last 8 years, at half the size of the one for all phones.
           \`\`\`
-          adb install Miroir-${GITHUB_REF_NAME}.apk
+          adb install Miroir-${GITHUB_REF_NAME}-arm64-v8a.apk
           \`\`\`
+          Older 32-bit phones take \`-armeabi-v7a\`, emulators and Intel tablets \`-x86_64\` or \`-x86\`.
+          Unsure? \`Miroir-${GITHUB_REF_NAME}.apk\` works on every phone. All of them update one another.
 
           \`app-release.apk\` is the identical APK under the filename F-Droid's
           reproducible build verification for this release expects.
@@ -533,6 +551,10 @@ jobs:
             release/app-release.apk
             release/Miroir-${{ github.ref_name }}.apk
             release/Miroir-Light-${{ github.ref_name }}.apk
+            release/Miroir-${{ github.ref_name }}-arm64-v8a.apk
+            release/Miroir-${{ github.ref_name }}-armeabi-v7a.apk
+            release/Miroir-${{ github.ref_name }}-x86_64.apk
+            release/Miroir-${{ github.ref_name }}-x86.apk
             artifacts/Miroir-${{ github.ref_name }}-debug.apk
           body_path: release-notes.md
         env:

@@ -60,10 +60,18 @@ def main():
     for name, apk in (('full', a.full or find('full')), ('light', a.light or find('light'))):
         if apk and os.path.exists(apk):
             apk_parts(apk, name, m)
-    # With per-ABI APKs, the one almost every phone takes
+    # The per-processor APK almost every phone takes. Built only for releases, so worked out
+    # from the universal one: the same APK without the other processors' native code
     arm64 = glob.glob(os.path.join(ROOT, 'app/build/outputs/apk/full/release/*arm64*.apk'))
+    full = a.full or find('full')
     if arm64:
         m['size.full_arm64_kb'] = kb(os.path.getsize(arm64[0]))
+    elif full and os.path.exists(full):
+        with zipfile.ZipFile(full) as z:
+            others = sum(i.compress_size + 30 + len(i.filename) + 46 + len(i.filename)
+                         for i in z.infolist()
+                         if i.filename.startswith('lib/') and not i.filename.startswith('lib/arm64-v8a/'))
+        m['size.full_arm64_kb'] = kb(os.path.getsize(full) - others)
     page = open(os.path.join(ROOT, 'app/src/main/assets/viewer.html'), 'rb').read()
     m['page.viewer_raw_kb'] = kb(len(page))
     m['page.viewer_gzip_kb'] = kb(len(gzip.compress(page, 9)))

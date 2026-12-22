@@ -43,6 +43,8 @@ Stream your Android screen and sound to any browser on the same Wi-Fi, and contr
 
 Requires Android 6.0+. Choose who can watch under **Who can watch**: anyone on the Wi-Fi, people with the PIN, or people with a password.
 
+On a [release](https://github.com/P6g9YHK6/Miroir/releases), `Miroir-<version>-arm64-v8a.apk` fits almost every phone from the last 8 years and is half the size; `Miroir-<version>.apk` works on every phone, and they update one another.
+
 ### Miroir Light
 
 For weaker phones, every [release](https://github.com/P6g9YHK6/Miroir/releases) also has `Miroir-Light-<version>.apk`: the screen, sound, PIN or password, presets, auto quality, `/snapshot.jpg` and settings over ADB, without the camera, RTSP, ONVIF and NVR control, motion, the date stamp, remote control, HTTPS, `miroir.local` or the list of viewers. It is about a third of the size, asks for fewer permissions and installs next to Miroir; only one of them can stream on a port at a time.
