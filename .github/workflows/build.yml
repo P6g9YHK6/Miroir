@@ -45,8 +45,7 @@ jobs:
       # Both editions: Miroir, and Miroir Light with its own tests (what it shows, serves and takes)
       - name: Compile, unit test and lint
         run: |
-          ./gradlew compileFullReleaseSources compileLightReleaseSources \
-            testFullDebugUnitTest testLightDebugUnitTest lintFullDebug lintLightDebug --no-daemon
+          ./gradlew testFullDebugUnitTest testLightDebugUnitTest lintFullDebug lintLightDebug --no-daemon
 
       - name: Summarize tests and lint
         if: always()
@@ -68,6 +67,39 @@ jobs:
             app/build/reports/lint-results-*Debug.html
             app/build/reports/lint-results-*Debug.xml
           retention-days: 14
+
+  # Every APK the other jobs use, built once. Release ones unsigned, as F-Droid builds them
+  apks:
+    name: Build APKs once
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Build debug and release APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleFullDebug assembleLightDebug assembleFullRelease assembleLightRelease --no-daemon
+
+      - name: Keep them for the other jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: apks
+          path: |
+            app/build/outputs/apk/*/debug/*.apk
+            app/build/outputs/apk/*/release/*.apk
+            app/build/outputs/mapping/lightRelease/mapping.txt
+          retention-days: 3
 
   viewer-page:
     name: Viewer page in Chrome
@@ -113,6 +145,7 @@ jobs:
   device-test:
     name: Device test (${{ matrix.name }})
     runs-on: ubuntu-latest
+    needs: apks
     strategy:
       fail-fast: false
       matrix:
@@ -137,21 +170,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
+      - name: Get the APKs
+        uses: actions/download-artifact@v8
         with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: gradle
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Grant execute permission
-        run: chmod +x gradlew
-
-      - name: Build debug APK
-        run: ./gradlew assemble${{ matrix.flavor == 'light' && 'Light' || 'Full' }}Debug --no-daemon
+          name: apks
+          path: app/build/outputs
 
       # Hardware acceleration for the emulator on GitHub's Linux runners
       - name: Enable KVM
@@ -197,6 +220,7 @@ jobs:
   perf:
     name: Performance (${{ matrix.name }})
     runs-on: ubuntu-latest
+    needs: apks
     strategy:
       fail-fast: false
       matrix:
@@ -205,41 +229,40 @@ jobs:
             id: full
             api-level: 34
             profile: pixel_7
-            gradle: assembleFullRelease assembleLightRelease
+            sign: full light
             apk: app/build/outputs/apk/full/release/app-full-release.apk
             args: ''
           - name: Miroir Light, Android 9
             id: light
             api-level: 28
             profile: pixel
-            gradle: assembleLightRelease
+            sign: light
             apk: app/build/outputs/apk/light/release/app-light-release.apk
             args: --light
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
+      - name: Get the APKs
+        uses: actions/download-artifact@v8
         with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: gradle
+          name: apks
+          path: app/build/outputs
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      # The release build, minified like the real one. The key is made up on the spot
-      - name: Build release APKs
-        env:
-          KEYSTORE_PATH: ${{ runner.temp }}/perf.jks
-          KEYSTORE_PASSWORD: android
-          KEY_ALIAS: perf
-          KEY_PASSWORD: android
+      # The release build, minified like the real one, signed with a key made up on the spot
+      - name: Sign the release APKs
         run: |
-          keytool -genkeypair -keystore "$KEYSTORE_PATH" -storepass android -alias perf -keyalg RSA -validity 30 -dname CN=perf
-          chmod +x gradlew
-          ./gradlew ${{ matrix.gradle }} --no-daemon
+          ks="$RUNNER_TEMP/perf.jks"
+          keytool -genkeypair -keystore "$ks" -storepass android -alias perf -keyalg RSA -validity 30 -dname CN=perf
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          for flavor in ${{ matrix.sign }}; do
+            dir=app/build/outputs/apk/$flavor/release
+            "$signer" sign --ks "$ks" --ks-pass pass:android --out "$dir/app-$flavor-release.apk" \
+              "$dir/app-$flavor-release-unsigned.apk"
+            # Only the signed one, the size the report compares
+            rm -f "$dir/app-$flavor-release-unsigned.apk" "$dir/app-$flavor-release.apk.idsig"
+          done
+          rm -rf app/build/outputs/apk/*/debug
 
       - name: Enable KVM
         run: |
@@ -342,33 +365,19 @@ jobs:
   build:
     name: Build APKs
     runs-on: ubuntu-latest
-    needs: [ checks, viewer-page, device-test, release-checks, perf-report ]
+    needs: [ apks, checks, viewer-page, device-test, release-checks, perf-report ]
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
+      - name: Get the APKs
+        uses: actions/download-artifact@v8
         with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: gradle
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Grant execute permission
-        run: chmod +x gradlew
-
-      - name: Build debug APK
-        run: ./gradlew assembleFullDebug --no-daemon
+          name: apks
+          path: app/build/outputs
 
       - name: Check the native libraries
         run: scripts/check-native-libs.py app/build/outputs/apk/full/debug/app-full-debug.apk
-
-      - name: Build release APKs (unsigned)
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
-        run: ./gradlew assembleFullRelease assembleLightRelease --no-daemon
 
       # What Light leaves out must be gone from its APK, not just hidden; the sizes go to the summary
       - name: Check Miroir Light

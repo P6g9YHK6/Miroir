@@ -23,6 +23,10 @@ updates:
           - "minor"
           - "patch"
     open-pull-requests-limit: 10
+    ignore:
+      # The Android Gradle Plugin's major versions are moved to by hand (see build.gradle)
+      - dependency-name: "com.android.application"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
