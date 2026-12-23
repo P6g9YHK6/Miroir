@@ -570,4 +570,14 @@
     <string name="crop_bottom">Bas %</string>
     <string name="crop_invalid">Les bords sont en pourcentage, et au moins 10 % de l\'écran doit rester en largeur et en hauteur</string>
     <string name="video_codec_hint_rtsp">H.264 tant que RTSP est actif, le seul format qu\'il envoie. /stream est coupé</string>
+    <string name="grayscale_label">Niveaux de gris</string>
+    <string name="grayscale_hint">Ce qu\'un écran gris comme l\'encre électronique affiche, et moins de données</string>
+    <string name="flip_label">Retourner</string>
+    <string name="flip_none">Non</string>
+    <string name="flip_h">Miroir</string>
+    <string name="flip_v">À l\'envers</string>
+    <string name="flip_hint">Pour un affichage tête haute reflété dans le pare-brise. Le contrôle à distance suit</string>
+    <string name="gray_summary">gris</string>
+    <string name="preset_eink">Liseuse e-ink</string>
+    <string name="preset_eink_hint">Gris, une image toutes les 2 s</string>
 </resources>

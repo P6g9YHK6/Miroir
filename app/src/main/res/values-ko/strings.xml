@@ -568,4 +568,14 @@
     <string name="crop_bottom">아래 %</string>
     <string name="crop_invalid">가장자리는 퍼센트이며, 가로와 세로 모두 화면의 10% 이상이 남아야 합니다</string>
     <string name="video_codec_hint_rtsp">RTSP가 켜져 있는 동안 H.264, RTSP가 보내는 유일한 형식입니다. /stream은 꺼집니다</string>
+    <string name="grayscale_label">흑백</string>
+    <string name="grayscale_hint">전자잉크처럼 회색 화면에 보이는 그대로, 데이터도 적게</string>
+    <string name="flip_label">뒤집기</string>
+    <string name="flip_none">끔</string>
+    <string name="flip_h">좌우 반전</string>
+    <string name="flip_v">상하 반전</string>
+    <string name="flip_hint">앞유리에 비치는 헤드업 디스플레이용. 원격 제어도 따라갑니다</string>
+    <string name="gray_summary">흑백</string>
+    <string name="preset_eink">전자잉크 리더</string>
+    <string name="preset_eink_hint">흑백, 2초에 한 장</string>
 </resources>

@@ -327,6 +327,10 @@
                                 android:layout_marginBottom="10dp"/>
                         </LinearLayout>
                     </LinearLayout>
+                    <!-- Across the width under the others: not in Light, which can't draw gray -->
+                    <include android:id="@+id/btn_preset_eink" layout="@layout/item_preset"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"/>
                 </LinearLayout>
 
                 <!-- While streaming: what is being shared, one tap from changing it -->
@@ -711,6 +715,30 @@
                                             tools:text="0"/>
                                     </LinearLayout>
                                 </LinearLayout>
+                            </LinearLayout>
+                        </androidx.cardview.widget.CardView>
+                        <!-- The whole picture in gray (e-ink), mirrored or upside down (a head-up display): not in Light, which has no compositor -->
+                        <androidx.cardview.widget.CardView android:id="@+id/card_look" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                                        android:layout_weight="1" android:orientation="vertical">
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_grayscale" android:text="@string/grayscale_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/grayscale_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_grayscale" style="@style/Toggle"/>
+                                </LinearLayout>
+                                <View style="@style/Divider"/>
+                                <TextView style="@style/Label" android:text="@string/flip_label"/>
+                                <LinearLayout android:id="@+id/row_flip" style="@style/Row" android:layout_marginTop="8dp">
+                                    <Button android:id="@+id/btn_flip_none" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/flip_none"/>
+                                    <Button android:id="@+id/btn_flip_h" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/flip_h"/>
+                                    <Button android:id="@+id/btn_flip_v" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:text="@string/flip_v"/>
+                                </LinearLayout>
+                                <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/flip_hint"/>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
                         <androidx.cardview.widget.CardView style="@style/Card">

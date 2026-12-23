@@ -267,7 +267,8 @@ final class ControlSession {
             }
             case "scroll": {
                 float x = screenX(fraction(m, "x")), y = screenY(fraction(m, "y"));
-                float dx = number(m, "dx"), dy = number(m, "dy");
+                // A mirrored picture scrolls the other way on the screen
+                float dx = flipX ? -number(m, "dx") : number(m, "dx"), dy = flipY ? -number(m, "dy") : number(m, "dy");
                 input(c, b -> b.scroll(x, y, dx, dy));
                 break;
             }
@@ -322,9 +323,14 @@ final class ControlSession {
             top - r[1] / r[3] * keptH, outH / r[3] * keptH, top, top + keptH};
     }
 
+    // The stream mirrored left to right, or upside down: a spot on it is on the other side of the screen
+    private static volatile boolean flipX, flipY;
+
+    static void setFlip(boolean x, boolean y) { flipX = x; flipY = y; }
+
     /** A spot on the stream, as a share of it, as a share of the whole screen. */
-    static float screenX(float x) { return map(picture, 0, x); }
-    static float screenY(float y) { return map(picture, 4, y); }
+    static float screenX(float x) { return map(picture, 0, flipX ? 1 - x : x); }
+    static float screenY(float y) { return map(picture, 4, flipY ? 1 - y : y); }
 
     private static float map(float[] p, int at, float v) {
         return Math.max(p[at + 2], Math.min(p[at + 3], p[at] + v * p[at + 1]));

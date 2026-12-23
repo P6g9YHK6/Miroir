@@ -569,4 +569,14 @@
     <string name="crop_bottom">Unten %</string>
     <string name="crop_invalid">Ränder in Prozent, und mindestens 10 % des Bildschirms müssen in Breite und Höhe übrig bleiben</string>
     <string name="video_codec_hint_rtsp">H.264, solange RTSP an ist, das einzige Format, das es sendet. /stream ist aus</string>
+    <string name="grayscale_label">Graustufen</string>
+    <string name="grayscale_hint">Was ein grauer Bildschirm wie E-Ink zeigt, und weniger Daten</string>
+    <string name="flip_label">Spiegeln</string>
+    <string name="flip_none">Aus</string>
+    <string name="flip_h">Gespiegelt</string>
+    <string name="flip_v">Kopfüber</string>
+    <string name="flip_hint">Für ein Head-up-Display, das sich in der Windschutzscheibe spiegelt. Die Fernsteuerung folgt</string>
+    <string name="gray_summary">grau</string>
+    <string name="preset_eink">E-Ink-Reader</string>
+    <string name="preset_eink_hint">Grau, ein Bild alle 2 s</string>
 </resources>

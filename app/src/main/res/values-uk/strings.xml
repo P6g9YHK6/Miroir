@@ -571,4 +571,14 @@
     <string name="crop_bottom">Знизу %</string>
     <string name="crop_invalid">Краї задаються у відсотках, і за шириною та висотою має лишитися щонайменше 10% екрана</string>
     <string name="video_codec_hint_rtsp">H.264, поки ввімкнено RTSP: це єдиний формат, який він передає. /stream вимкнено</string>
+    <string name="grayscale_label">Відтінки сірого</string>
+    <string name="grayscale_hint">Як на сірому екрані, наприклад e-ink, і менше даних</string>
+    <string name="flip_label">Віддзеркалення</string>
+    <string name="flip_none">Ні</string>
+    <string name="flip_h">Дзеркально</string>
+    <string name="flip_v">Догори дриґом</string>
+    <string name="flip_hint">Для проєкції на лобове скло. Віддалене керування це враховує</string>
+    <string name="gray_summary">сіре</string>
+    <string name="preset_eink">Електронна книга</string>
+    <string name="preset_eink_hint">Сіре, кадр раз на 2 с</string>
 </resources>

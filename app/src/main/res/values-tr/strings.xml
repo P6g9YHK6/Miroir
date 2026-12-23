@@ -569,4 +569,14 @@
     <string name="crop_bottom">Alt %</string>
     <string name="crop_invalid">Kenarlar yüzde olarak verilir ve ekranın enine ve boyuna en az %10\'u kalmalıdır</string>
     <string name="video_codec_hint_rtsp">RTSP açıkken H.264, gönderdiği tek biçim. /stream kapalı</string>
+    <string name="grayscale_label">Gri tonlama</string>
+    <string name="grayscale_hint">E-ink gibi gri bir ekranın gösterdiği, daha az veriyle</string>
+    <string name="flip_label">Çevir</string>
+    <string name="flip_none">Kapalı</string>
+    <string name="flip_h">Ayna</string>
+    <string name="flip_v">Ters</string>
+    <string name="flip_hint">Ön camda yansıyan bir head-up ekran için. Uzaktan kontrol de uyar</string>
+    <string name="gray_summary">gri</string>
+    <string name="preset_eink">E-ink okuyucu</string>
+    <string name="preset_eink_hint">Gri, 2 sn\'de bir kare</string>
 </resources>

@@ -568,4 +568,14 @@
     <string name="crop_bottom">下 %</string>
     <string name="crop_invalid">各辺は割合（%）で指定し、横と縦それぞれ画面の 10% 以上を残してください</string>
     <string name="video_codec_hint_rtsp">RTSP がオンの間は H.264（RTSP が送る唯一の形式）。/stream はオフです</string>
+    <string name="grayscale_label">グレースケール</string>
+    <string name="grayscale_hint">電子ペーパーのような灰色の画面に見えるとおりに、データも少なく</string>
+    <string name="flip_label">反転</string>
+    <string name="flip_none">なし</string>
+    <string name="flip_h">左右反転</string>
+    <string name="flip_v">上下反転</string>
+    <string name="flip_hint">フロントガラスに映すヘッドアップディスプレイ用。リモート操作も合わせて反転</string>
+    <string name="gray_summary">グレー</string>
+    <string name="preset_eink">電子ペーパー</string>
+    <string name="preset_eink_hint">グレー、2 秒に 1 枚</string>
 </resources>

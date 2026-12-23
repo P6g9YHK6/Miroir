@@ -569,4 +569,14 @@
     <string name="crop_bottom">Onder %</string>
     <string name="crop_invalid">Randen zijn in procent, en er moet minstens 10% van het scherm overblijven in breedte en hoogte</string>
     <string name="video_codec_hint_rtsp">H.264 zolang RTSP aan staat, het enige formaat dat het verstuurt. /stream staat uit</string>
+    <string name="grayscale_label">Grijstinten</string>
+    <string name="grayscale_hint">Wat een grijs scherm zoals e-ink toont, en minder data</string>
+    <string name="flip_label">Spiegelen</string>
+    <string name="flip_none">Uit</string>
+    <string name="flip_h">Gespiegeld</string>
+    <string name="flip_v">Omgekeerd</string>
+    <string name="flip_hint">Voor een head-up display dat in de voorruit weerspiegelt. Bediening op afstand volgt</string>
+    <string name="gray_summary">grijs</string>
+    <string name="preset_eink">E-ink-lezer</string>
+    <string name="preset_eink_hint">Grijs, een beeld per 2 s</string>
 </resources>

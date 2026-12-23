@@ -570,4 +570,14 @@
     <string name="crop_bottom">Basso %</string>
     <string name="crop_invalid">I bordi sono in percentuale, e deve restare almeno il 10% dello schermo in larghezza e in altezza</string>
     <string name="video_codec_hint_rtsp">H.264 finché RTSP è attivo, l\'unico formato che invia. /stream è spento</string>
+    <string name="grayscale_label">Scala di grigi</string>
+    <string name="grayscale_hint">Ciò che mostra uno schermo grigio come l\'e-ink, e meno dati</string>
+    <string name="flip_label">Capovolgi</string>
+    <string name="flip_none">No</string>
+    <string name="flip_h">Specchio</string>
+    <string name="flip_v">Sottosopra</string>
+    <string name="flip_hint">Per un head-up display riflesso nel parabrezza. Il controllo remoto lo segue</string>
+    <string name="gray_summary">grigio</string>
+    <string name="preset_eink">Lettore e-ink</string>
+    <string name="preset_eink_hint">Grigio, un\'immagine ogni 2 s</string>
 </resources>

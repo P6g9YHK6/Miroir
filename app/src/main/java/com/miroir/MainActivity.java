@@ -101,15 +101,21 @@ public class MainActivity extends AppCompatActivity {
         PRESENTATION (15, 70, false, true,  75,  44100),
         GAMING       (60, 85, true,  true,  100, 48000),
         DASHBOARD    (5,  50, false, true,  75,  44100),
-        LOW_BANDWIDTH(10, 40, false, false, 50,  44100);
+        LOW_BANDWIDTH(10, 40, false, false, 50,  44100),
+        // A gray screen that changes now and then: MJPEG, since below a frame a second is MJPEG's
+        EINK         (1,  60, false, true,  75,  44100, 2000, true);
 
-        /** {@code percent}: the share of the screen streamed. */
-        final int fps, quality, percent, sampleRate;
-        final boolean audio, keepAwake;
+        /** {@code percent}: the share of the screen streamed. {@code frameMs}: a frame every so long, below one a second. */
+        final int fps, quality, percent, sampleRate, frameMs;
+        final boolean audio, keepAwake, gray;
 
         Preset(int fps, int quality, boolean audio, boolean keepAwake, int percent, int sampleRate) {
+            this(fps, quality, audio, keepAwake, percent, sampleRate, 0, false);
+        }
+
+        Preset(int fps, int quality, boolean audio, boolean keepAwake, int percent, int sampleRate, int frameMs, boolean gray) {
             this.fps = fps; this.quality = quality; this.audio = audio; this.keepAwake = keepAwake;
-            this.percent = percent; this.sampleRate = sampleRate;
+            this.percent = percent; this.sampleRate = sampleRate; this.frameMs = frameMs; this.gray = gray;
         }
     }
 
@@ -148,7 +154,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int[] MOTION_HOLD_STOPS = {2, 3, 5, 10, 15, 20, 30, 45, 60};
     /** Set while the service's own change is shown, so it isn't sent back. */
     private boolean showingServiceChange;
-    private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW;
+    private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW, btnPresetEink;
     private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding;
     private RadioGroup groupAuth, groupControl;
     private View     btnIpDropdown;
@@ -158,6 +164,12 @@ public class MainActivity extends AppCompatActivity {
     private EditText editPort, editBasicUser, editBasicPass;
     private EditText[] editCrop;
     private Crop cropPref = Crop.NONE;
+    // The whole picture in gray, and flipped: MiroirService.FLIP_NONE, FLIP_H or FLIP_V
+    private boolean grayscale;
+    private String flip = MiroirService.FLIP_NONE;
+    private SwitchCompat switchGrayscale;
+    private Button[] btnFlips;
+    private static final String[] FLIPS = {MiroirService.FLIP_NONE, MiroirService.FLIP_H, MiroirService.FLIP_V};
     private View     layoutPinRow, layoutBasicRow, rowUrlActions;
     private ImageView ivQrInline;
     private AdaptiveLayout layout;
@@ -391,7 +403,7 @@ public class MainActivity extends AppCompatActivity {
     // SET's PROTECTION_KEYS wait for a switch only the app has.
     static final String[] ACTIONS = {"SET", "START_STREAM", "STOP_STREAM", "PAUSE_STREAM", "RESUME_STREAM", "TOGGLE_PAUSE",
         "SHOW_QR", "CAMERA_INSTEAD", "CAMERA_OVER", "CAMERA_OFF", "AUTO_QUALITY", "CONTROL_OFF",
-        "PRESET_PRESENTATION", "PRESET_GAMING", "PRESET_DASHBOARD", "PRESET_LOW_BANDWIDTH"};
+        "PRESET_PRESENTATION", "PRESET_GAMING", "PRESET_DASHBOARD", "PRESET_LOW_BANDWIDTH", "PRESET_EINK"};
 
     private void handleShortcutIntent(Intent intent) {
         if (intent == null) return;
@@ -457,6 +469,10 @@ public class MainActivity extends AppCompatActivity {
                 applyPreset(Preset.LOW_BANDWIDTH);
                 startIfStopped();
                 break;
+            case "PRESET_EINK":
+                applyPreset(Preset.EINK);
+                startIfStopped();
+                break;
         }
     }
 
@@ -464,7 +480,7 @@ public class MainActivity extends AppCompatActivity {
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
         "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
-        "crop", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
+        "crop", "grayscale", "flip", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
         "networks", "internet"};
@@ -633,6 +649,18 @@ public class MainActivity extends AppCompatActivity {
                     if (ok) setCrop(c);
                     break;
                 }
+                case "grayscale": {
+                    Boolean b = parseBool(v);
+                    ok = b != null;
+                    if (ok) setGrayscale(b);
+                    break;
+                }
+                case "flip": {
+                    String f = MiroirService.parseFlip(v);
+                    ok = f != null;
+                    if (ok) setFlip(f);
+                    break;
+                }
                 case "motion_sensitivity": {
                     int n = parseInt(v);
                     ok = n >= 1 && n <= 100;
@@ -770,8 +798,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void applyPreset(Preset preset) {
-        setFps(preset.fps);
+        if (preset.frameMs > 0) setFrameRate(FrameRate.centi(preset.frameMs)); else setFps(preset.fps);
         setQuality(preset.quality);
+        // Not in Light, which has no compositor to draw gray with
+        if (!Light.ON) setGrayscale(preset.gray);
+        if (preset.frameMs > 0 && !MiroirService.CODEC_MJPEG.equals(videoCodec)) btnCodecMjpeg.performClick();
         switchAudio.setChecked(preset.audio);
         switchKeepAwake.setChecked(preset.keepAwake);
 
@@ -799,7 +830,9 @@ public class MainActivity extends AppCompatActivity {
     /** The preset the settings now match, or null when they're someone's own. */
     private Preset currentPreset() {
         for (Preset p : Preset.values()) {
-            if (frameMs == 0 && p.fps == selectedFps && p.quality == selectedQuality && p.audio == audioEnabled
+            boolean rate = p.frameMs > 0 ? frameMs == p.frameMs && MiroirService.CODEC_MJPEG.equals(videoCodec)
+                : frameMs == 0 && p.fps == selectedFps;
+            if (rate && p.quality == selectedQuality && p.audio == audioEnabled && p.gray == grayscale
                 && !sizePx && p.percent == sizePercent) return p;
         }
         return null;
@@ -810,6 +843,7 @@ public class MainActivity extends AppCompatActivity {
             case GAMING:        return R.string.preset_gaming;
             case DASHBOARD:     return R.string.preset_dashboard;
             case LOW_BANDWIDTH: return R.string.preset_low_bw;
+            case EINK:          return R.string.preset_eink;
             default:            return R.string.preset_presentation;
         }
     }
@@ -819,6 +853,7 @@ public class MainActivity extends AppCompatActivity {
             case GAMING:        return R.string.preset_gaming_hint;
             case DASHBOARD:     return R.string.preset_dashboard_hint;
             case LOW_BANDWIDTH: return R.string.preset_low_bw_hint;
+            case EINK:          return R.string.preset_eink_hint;
             default:            return R.string.preset_presentation_hint;
         }
     }
@@ -838,6 +873,7 @@ public class MainActivity extends AppCompatActivity {
             case GAMING:        return btnPresetGaming;
             case DASHBOARD:     return btnPresetDashboard;
             case LOW_BANDWIDTH: return btnPresetLowBW;
+            case EINK:          return btnPresetEink;
             default:            return btnPresetPres;
         }
     }
@@ -847,7 +883,11 @@ public class MainActivity extends AppCompatActivity {
             View card = presetCard(p);
             ((TextView) card.findViewById(R.id.preset_name)).setText(presetName(p));
             ((TextView) card.findViewById(R.id.preset_hint)).setText(presetHint(p));
-            ((TextView) card.findViewById(R.id.preset_spec)).setText(spec(getString(R.string.percent, p.percent), p.fps, p.audio));
+            String fps = p.frameMs > 0 ? getString(R.string.fps_decimal, FrameRate.text(FrameRate.centi(p.frameMs), Locale.getDefault()))
+                : getString(R.string.fps_value, p.fps);
+            String spec = spec(getString(R.string.percent, p.percent), fps, p.audio);
+            if (p.gray) spec = getString(R.string.summary_pair, spec, getString(R.string.gray_summary));
+            ((TextView) card.findViewById(R.id.preset_spec)).setText(spec);
             card.setOnClickListener(v -> applyPreset(p));
         }
     }
@@ -999,6 +1039,9 @@ public class MainActivity extends AppCompatActivity {
         btnPresetGaming    = findViewById(R.id.btn_preset_gaming);
         btnPresetDashboard = findViewById(R.id.btn_preset_dashboard);
         btnPresetLowBW     = findViewById(R.id.btn_preset_low_bandwidth);
+        btnPresetEink      = findViewById(R.id.btn_preset_eink);
+        switchGrayscale    = findViewById(R.id.switch_grayscale);
+        btnFlips           = new Button[]{findViewById(R.id.btn_flip_none), findViewById(R.id.btn_flip_h), findViewById(R.id.btn_flip_v)};
         spinnerAudioCodec  = findViewById(R.id.spinner_audio_codec);
         tvQualityLabel     = findViewById(R.id.tv_quality_label);
         tvVideoCodecHint   = findViewById(R.id.tv_video_codec_hint);
@@ -1036,6 +1079,7 @@ public class MainActivity extends AppCompatActivity {
         setupCodecs();
         setupPort();
         setupCrop();
+        setupLook();
         setupAutoRestart();
         setupAuth();
         setupHttps();
@@ -2549,6 +2593,41 @@ public class MainActivity extends AppCompatActivity {
         setCrop(c);
     }
 
+    private void setupLook() {
+        grayscale = settings.getBoolean(Settings.KEY_GRAYSCALE, false);
+        String f = MiroirService.parseFlip(settings.getString(Settings.KEY_FLIP, MiroirService.FLIP_NONE));
+        flip = f != null ? f : MiroirService.FLIP_NONE;
+        switchGrayscale.setChecked(grayscale);
+        switchGrayscale.setOnCheckedChangeListener((btn, checked) -> setGrayscale(checked));
+        for (int i = 0; i < FLIPS.length; i++) {
+            String which = FLIPS[i];
+            btnFlips[i].setOnClickListener(v -> setFlip(which));
+        }
+        refreshLookViews();
+    }
+
+    private void setGrayscale(boolean on) {
+        if (switchGrayscale.isChecked() != on) switchGrayscale.setChecked(on);
+        if (grayscale == on) return;
+        grayscale = on;
+        settings.putBoolean(Settings.KEY_GRAYSCALE, on);
+        applyToStream();
+        refreshSummaries();
+    }
+
+    private void setFlip(String f) {
+        if (flip.equals(f)) return;
+        flip = f;
+        settings.putString(Settings.KEY_FLIP, f);
+        refreshLookViews();
+        applyToStream();
+        refreshSummaries();
+    }
+
+    private void refreshLookViews() {
+        for (int i = 0; i < FLIPS.length; i++) highlight(btnFlips[i], FLIPS[i].equals(flip));
+    }
+
     private void setCrop(Crop c) {
         boolean changed = !c.equals(cropPref);
         cropPref = c;
@@ -2861,8 +2940,11 @@ public class MainActivity extends AppCompatActivity {
         // What the encoder makes shows once it has settled, a moment after the stream starts
         refreshProfileViews(h264Now());
         refreshHome();
-        layout.setSummary(AdaptiveLayout.PICTURE, getString(R.string.summary_pair, sizeName(),
-            fpsText()));
+        String picture = getString(R.string.summary_pair, sizeName(), fpsText());
+        if (grayscale) picture = getString(R.string.summary_pair, picture, getString(R.string.gray_summary));
+        if (!MiroirService.FLIP_NONE.equals(flip)) picture = getString(R.string.summary_pair, picture,
+            getString(MiroirService.FLIP_H.equals(flip) ? R.string.flip_h : R.string.flip_v));
+        layout.setSummary(AdaptiveLayout.PICTURE, picture);
         layout.setSummary(AdaptiveLayout.SOUND, getString(!audioEnabled ? R.string.sound_off
             : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm));
         layout.setSummary(AdaptiveLayout.ACCESS, getString(authMode == MiroirService.AuthMode.PIN ? R.string.who_pin
@@ -3079,6 +3161,8 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_NVR_CONTROL, nvrControlEnabled);
         svc.putExtra(MiroirService.EXTRA_TIMESTAMP, timestampEnabled);
         svc.putExtra(MiroirService.EXTRA_CROP, cropPref.toString());
+        svc.putExtra(MiroirService.EXTRA_GRAYSCALE, grayscale);
+        svc.putExtra(MiroirService.EXTRA_FLIP, flip);
         svc.putExtra(MiroirService.EXTRA_SHARE_DIAGNOSTICS, shareDiagnostics);
         svc.putExtra(MiroirService.EXTRA_VIDEO_CODEC, videoCodec);
         svc.putExtra(MiroirService.EXTRA_AUDIO_CODEC, audioCodec);

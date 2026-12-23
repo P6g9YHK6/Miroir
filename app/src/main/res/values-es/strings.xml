@@ -570,4 +570,14 @@
     <string name="crop_bottom">Abajo %</string>
     <string name="crop_invalid">Los bordes van en porcentaje, y debe quedar al menos un 10 % de la pantalla a lo ancho y a lo alto</string>
     <string name="video_codec_hint_rtsp">H.264 mientras RTSP está activo, el único formato que envía. /stream está desactivado</string>
+    <string name="grayscale_label">Escala de grises</string>
+    <string name="grayscale_hint">Lo que muestra una pantalla gris como la de tinta electrónica, y menos datos</string>
+    <string name="flip_label">Voltear</string>
+    <string name="flip_none">No</string>
+    <string name="flip_h">Espejo</string>
+    <string name="flip_v">Al revés</string>
+    <string name="flip_hint">Para un head-up display reflejado en el parabrisas. El control remoto lo sigue</string>
+    <string name="gray_summary">gris</string>
+    <string name="preset_eink">Lector de tinta electrónica</string>
+    <string name="preset_eink_hint">Gris, una imagen cada 2 s</string>
 </resources>

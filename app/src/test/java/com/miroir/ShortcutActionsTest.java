@@ -122,6 +122,34 @@ public class ShortcutActionsTest {
     }
 
     @Test
+    public void theEInkPresetIsGraySlowAndMjpeg() {
+        settings().putString(Settings.KEY_VIDEO_CODEC, MiroirService.CODEC_H264);
+        ActivityController<MainActivity> c = launch("PRESET_EINK");
+        Settings s = settings();
+        assertEquals(2000, s.getInt(Settings.KEY_FRAME_MS, 0));
+        assertTrue(s.getBoolean(Settings.KEY_GRAYSCALE, false));
+        assertEquals(MiroirService.CODEC_MJPEG, s.getString(Settings.KEY_VIDEO_CODEC, ""));
+        assertEquals(75, s.getInt(Settings.KEY_SIZE_PERCENT, 0));
+        assertEquals(c.get().getString(R.string.preset_eink), ((TextView) c.get().findViewById(R.id.tv_live_preset)).getText().toString());
+        c.destroy();
+        // Another preset brings the colors and whole frame rates back
+        c = launch("PRESET_DASHBOARD");
+        assertFalse(s.getBoolean(Settings.KEY_GRAYSCALE, true));
+        assertEquals(0, s.getInt(Settings.KEY_FRAME_MS, -1));
+        c.destroy();
+    }
+
+    @Test
+    public void flipTakesItsThreeWays() {
+        ActivityController<MainActivity> c = launch(set().putExtra("flip", "Horizontal"));
+        assertEquals(MiroirService.FLIP_H, settings().getString(Settings.KEY_FLIP, ""));
+        c.destroy();
+        c = launch(set().putExtra("flip", "diagonal"));
+        assertEquals(MiroirService.FLIP_H, settings().getString(Settings.KEY_FLIP, ""));
+        c.destroy();
+    }
+
+    @Test
     public void wrongValuesAreRefusedAndTheRestIsSet() {
         ActivityController<MainActivity> c = launch(set().putExtra("fps", 500).putExtra("codec", "vp9")
             .putExtra("colour", "red").putExtra("quality", 60));
@@ -189,7 +217,8 @@ public class ShortcutActionsTest {
             .putExtra("https", "true").putExtra("control", "ask").putExtra("share_diagnostics", "true").putExtra("theme", "black")
             .putExtra("rtsp", "true").putExtra("onvif", "true").putExtra("motion", "true").putExtra("motion_sensitivity", "80")
             .putExtra("motion_hold", "20").putExtra("nvr_control", "false").putExtra("timestamp", "true")
-            .putExtra("crop", "0,4,0,6").putExtra("networks", "wifi,mobile").putExtra("internet", "true").putExtra("boot", "true").putExtra("h264_profile", "baseline")));
+            .putExtra("crop", "0,4,0,6").putExtra("networks", "wifi,mobile").putExtra("internet", "true").putExtra("boot", "true").putExtra("h264_profile", "baseline")
+            .putExtra("grayscale", "true").putExtra("flip", "vertical")));
         java.util.Map<String, ?> after = prefs.getAll();
         java.util.Set<String> untouched = new java.util.TreeSet<>();
         for (String k : kept) if (java.util.Objects.equals(before.get(k), after.get(k))) untouched.add(k);

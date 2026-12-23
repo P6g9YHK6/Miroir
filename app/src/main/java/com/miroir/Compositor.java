@@ -55,11 +55,12 @@ final class Compositor {
         + "uniform vec4 uRect;\n"     // x, y, width, height in pixels, from the top left
         + "uniform vec2 uOut;\n"
         + "uniform mat4 uTex;\n"
+        + "uniform vec2 uFlip;\n"   // -1 to mirror an axis of the whole picture, 1 to leave it
         + "varying vec2 vUv;\n"
         + "varying vec2 vLocal;\n"
         + "void main() {\n"
         + "  vec2 p = uRect.xy + aPos * uRect.zw;\n"
-        + "  gl_Position = vec4(p.x / uOut.x * 2.0 - 1.0, 1.0 - p.y / uOut.y * 2.0, 0.0, 1.0);\n"
+        + "  gl_Position = vec4((p.x / uOut.x * 2.0 - 1.0) * uFlip.x, (1.0 - p.y / uOut.y * 2.0) * uFlip.y, 0.0, 1.0);\n"
         + "  vUv = (uTex * vec4(aPos.x, 1.0 - aPos.y, 0.0, 1.0)).xy;\n"
         + "  vLocal = aPos;\n"
         + "}\n";
@@ -88,10 +89,12 @@ final class Compositor {
         + "uniform samplerExternalOES uImage;\n"
         + "uniform vec2 uSize;\n"
         + "uniform float uRadius;\n"
+        + "uniform float uGray;\n"   // 1 for gray, 0 for the colors
         + "varying vec2 vUv;\n"
         + "varying vec2 vLocal;\n"
         + "void main() {\n"
         + "  vec4 c = texture2D(uImage, vUv);\n"
+        + "  c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114))), uGray);\n"
         + "  if (uRadius > 0.0) {\n"
         + "    vec2 q = abs(vLocal * uSize - uSize * 0.5) - (uSize * 0.5 - uRadius);\n"
         + "    float d = length(max(q, 0.0)) - uRadius;\n"
@@ -110,8 +113,11 @@ final class Compositor {
     private EGLSurface out = EGL14.EGL_NO_SURFACE, spare = EGL14.EGL_NO_SURFACE;
     private int outW, outH;
 
-    private int program, aPos, uRect, uOut, uTex, uSize, uRadius;
-    private int program2d, aPos2d, uRect2d, uOut2d, uTex2d;
+    private int program, aPos, uRect, uOut, uTex, uSize, uRadius, uFlip, uGray;
+    private int program2d, aPos2d, uRect2d, uOut2d, uTex2d, uFlip2d;
+
+    // How the whole picture looks: gray, mirrored left to right, upside down. The date stamp isn't flipped
+    private volatile boolean gray, flipX, flipY;
     private final float[] flip = new float[16];
 
     private volatile boolean stamp;
@@ -268,6 +274,15 @@ final class Compositor {
         if (stamp || detector != null) handler.postDelayed(tick, TICK_MS);
     }
 
+    /** Gray, and mirrored left to right ({@code flipX}) or upside down ({@code flipY}), for the whole picture. */
+    void setLook(boolean gray, boolean flipX, boolean flipY) {
+        if (this.gray == gray && this.flipX == flipX && this.flipY == flipY) return;
+        this.gray = gray;
+        this.flipX = flipX;
+        this.flipY = flipY;
+        handler.post(draw);
+    }
+
     void setLayout(int mode, int corner, int size) {
         this.mode = mode;
         this.corner = corner;
@@ -345,6 +360,8 @@ final class Compositor {
         uTex = GLES20.glGetUniformLocation(program, "uTex");
         uSize = GLES20.glGetUniformLocation(program, "uSize");
         uRadius = GLES20.glGetUniformLocation(program, "uRadius");
+        uFlip = GLES20.glGetUniformLocation(program, "uFlip");
+        uGray = GLES20.glGetUniformLocation(program, "uGray");
         program2d = GLES20.glCreateProgram();
         GLES20.glAttachShader(program2d, shader(GLES20.GL_VERTEX_SHADER, VERTEX));
         GLES20.glAttachShader(program2d, shader(GLES20.GL_FRAGMENT_SHADER, FRAGMENT_2D));
@@ -355,6 +372,7 @@ final class Compositor {
         uRect2d = GLES20.glGetUniformLocation(program2d, "uRect");
         uOut2d = GLES20.glGetUniformLocation(program2d, "uOut");
         uTex2d = GLES20.glGetUniformLocation(program2d, "uTex");
+        uFlip2d = GLES20.glGetUniformLocation(program2d, "uFlip");
         // A bitmap's first row is its top: undo the flip the vertex shader makes for camera pictures
         Matrix.setIdentityM(flip, 0);
         Matrix.translateM(flip, 0, 0, 1, 0);
@@ -456,6 +474,7 @@ final class Compositor {
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
             GLES20.glUseProgram(program);
             GLES20.glUniform2f(uOut, outW, outH);
+            look();
             GLES20.glEnableVertexAttribArray(aPos);
             GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad);
             GLES20.glEnable(GLES20.GL_BLEND);
@@ -467,6 +486,7 @@ final class Compositor {
             sampleMotion(m, camera);
             GLES20.glUseProgram(program);
             GLES20.glUniform2f(uOut, outW, outH);
+            look();
             if (m != INSTEAD && haveScreen) drawScreen();
             if (camera) {
                 float[] r = m == INSTEAD ? new float[]{0, 0, outW, outH} : bubble(outW, outH, corner, size);
@@ -510,6 +530,7 @@ final class Compositor {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         GLES20.glUseProgram(program);
         GLES20.glUniform2f(uOut, outW, outH);
+        look();
         if (m != INSTEAD && haveScreen) drawScreen();
         if (camera) {
             float[] r = m == INSTEAD ? new float[]{0, 0, outW, outH} : bubble(outW, outH, corner, size);
@@ -527,6 +548,12 @@ final class Compositor {
         boolean changed = d.update(sampleLuma, SAMPLE_W, SAMPLE_H, now);
         MotionListener l = motionListener;
         if (l != null) l.motion(d.motion(), changed, d.level(), d.threshold());
+    }
+
+    /** The look's uniforms for {@code program}, which must be in use. */
+    private void look() {
+        GLES20.glUniform2f(uFlip, flipX ? -1f : 1f, flipY ? -1f : 1f);
+        GLES20.glUniform1f(uGray, gray ? 1f : 0f);
     }
 
     /** The date and time, drawn again when the second changes. */
@@ -553,6 +580,8 @@ final class Compositor {
         float margin = Math.min(outW, outH) * .03f;
         GLES20.glUseProgram(program2d);
         GLES20.glUniform2f(uOut2d, outW, outH);
+        // The stamp stays readable whatever the flip
+        GLES20.glUniform2f(uFlip2d, 1f, 1f);
         GLES20.glEnableVertexAttribArray(aPos2d);
         GLES20.glVertexAttribPointer(aPos2d, 2, GLES20.GL_FLOAT, false, 0, quad);
         GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);

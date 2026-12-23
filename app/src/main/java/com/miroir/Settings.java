@@ -55,6 +55,8 @@ public class Settings {
     public static final String KEY_TIMESTAMP            = "timestamp";
     // What is cut off the screen's edges, in percent: "off" or "left,top,right,bottom"
     public static final String KEY_CROP                 = "crop";
+    public static final String KEY_GRAYSCALE            = "grayscale";
+    public static final String KEY_FLIP                 = "flip";
     // Made once: how NVRs know the phone again after a restart or a new address
     static final String KEY_DEVICE_ID                   = "device_id";
     public static final String KEY_VIDEO_CODEC          = "video_codec";

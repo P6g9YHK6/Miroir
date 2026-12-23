@@ -128,6 +128,8 @@ final class AdaptiveLayout {
         ((TextView) find(R.id.tv_url)).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, wideCard ? 18 : 22);
         // Big text puts Share and Copy one above the other anyway
         stack(find(R.id.row_url_actions), wideCard || activity.getResources().getConfiguration().fontScale >= 1.3f);
+        // Three across split their words with big text
+        stack(find(R.id.row_flip), activity.getResources().getConfiguration().fontScale >= 1.3f);
         LinearLayout.LayoutParams qrParams = new LinearLayout.LayoutParams(qr, qr);
         if (wideCard) qrParams.setMarginEnd(px(18)); else qrParams.bottomMargin = px(14);
         find(R.id.iv_qr_inline).setLayoutParams(qrParams);
@@ -206,7 +208,7 @@ final class AdaptiveLayout {
                 ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
             if (vertical && i > 0) lp.topMargin = px(4);
-            if (!vertical && i == 0) lp.setMarginEnd(px(10));
+            if (!vertical && i < row.getChildCount() - 1) lp.setMarginEnd(px(10));
             row.getChildAt(i).setLayoutParams(lp);
         }
     }

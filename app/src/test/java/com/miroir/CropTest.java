@@ -29,6 +29,7 @@ public class CropTest {
         field("sizePx").set(null, oldSizePx);
         field("sizePercent").set(null, oldPercent);
         ControlSession.setPicture(Crop.NONE, 1, 1, 1, 1);
+        ControlSession.setFlip(false, false);
     }
 
     private static Field field(String name) throws Exception {
@@ -94,6 +95,21 @@ public class CropTest {
         assertEquals(.45f, ControlSession.screenX(.5f), 1e-4);
         assertEquals(.05f, ControlSession.screenY(0), 1e-4);
         assertEquals(.85f, ControlSession.screenY(1), 1e-4);
+    }
+
+    @Test
+    public void touchesOnAFlippedPictureLandWhereTheyShow() {
+        ControlSession.setFlip(true, false);
+        assertEquals(.9f, ControlSession.screenX(.1f), 1e-4);
+        assertEquals(.1f, ControlSession.screenY(.1f), 1e-4);
+        ControlSession.setFlip(false, true);
+        assertEquals(.1f, ControlSession.screenX(.1f), 1e-4);
+        assertEquals(.9f, ControlSession.screenY(.1f), 1e-4);
+        // With a crop: the flipped picture is still the part shown
+        ControlSession.setPicture(Crop.parse("10,5,20,15"), 700, 1600, 1000, 2000);
+        ControlSession.setFlip(true, false);
+        assertEquals(.80f, ControlSession.screenX(0), 1e-4);
+        assertEquals(.10f, ControlSession.screenX(1), 1e-4);
     }
 
     @Test

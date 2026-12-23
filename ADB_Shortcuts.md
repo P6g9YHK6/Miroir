@@ -40,6 +40,7 @@ adb shell appops set com.miroir PROJECT_MEDIA allow
 | `AUTO_QUALITY` | Adjust the quality to the viewers; `--ez on false` turns it off | |
 | `CONTROL_OFF` | Take remote control away | |
 | `PRESET_PRESENTATION` / `PRESET_GAMING` / `PRESET_DASHBOARD` / `PRESET_LOW_BANDWIDTH` | Apply a preset and start | yes |
+| `PRESET_EINK` | The E-ink reader preset (gray, MJPEG, a frame every 2 s, 75%, muted) and start; not in Light | yes |
 
 ## Settings: `com.miroir.SET`
 
@@ -100,6 +101,8 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `nvr_control` | `true`, `false` | Let the NVR control flashlight, zoom, focus, date stamp and restart. Default `true` |
 | `timestamp` | `true`, `false` | Date and time in the picture |
 | `crop` | `off`, or `LEFT,TOP,RIGHT,BOTTOM` in percent, such as `0,4,0,6`, or `0,0,50,0` for the left half | Leave out the screen's edges, as the phone is turned now; at least 10% stays across and down. Not in Light |
+| `grayscale` | `true`, `false` | The whole picture in gray, as an e-ink screen shows it, with less data. Not in Light |
+| `flip` | `none`, `horizontal`, `vertical` | Mirror the picture left to right, or turn it upside down, for a head-up display reflected in a windshield. Remote control follows it; the date stamp stays readable. Not in Light |
 | `keep_awake` | `true`, `false` | Keep the phone awake while streaming |
 | `auto_restart` | `true`, `false` | Start again when the system ends the stream |
 | `theme` | `system`, `light`, `dark`, `black`, `contrast`, `you` | `you` needs Android 12 |

@@ -606,4 +606,14 @@
     <string name="crop_zero" translatable="false">0</string>
     <string name="crop_invalid">Edges are in percent, and at least 10% of the screen must be left across and down</string>
     <string name="video_codec_hint_rtsp">H.264 while RTSP is on, the one format it sends. /stream is off</string>
+    <string name="grayscale_label">Grayscale</string>
+    <string name="grayscale_hint">What a gray screen such as e-ink shows, and less data</string>
+    <string name="flip_label">Flip</string>
+    <string name="flip_none">Off</string>
+    <string name="flip_h">Mirror</string>
+    <string name="flip_v">Upside down</string>
+    <string name="flip_hint">For a head-up display reflected in a windshield. Remote control follows it</string>
+    <string name="gray_summary">gray</string>
+    <string name="preset_eink">E-ink reader</string>
+    <string name="preset_eink_hint">Gray, a frame every 2 s</string>
 </resources>

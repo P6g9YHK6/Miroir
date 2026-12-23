@@ -570,4 +570,14 @@
     <string name="crop_bottom">Base %</string>
     <string name="crop_invalid">As bordas são em porcentagem, e pelo menos 10% da tela precisa sobrar na largura e na altura</string>
     <string name="video_codec_hint_rtsp">H.264 enquanto o RTSP estiver ligado, o único formato que ele envia. /stream fica desligado</string>
+    <string name="grayscale_label">Tons de cinza</string>
+    <string name="grayscale_hint">O que uma tela cinza como e-ink mostra, e menos dados</string>
+    <string name="flip_label">Espelhar</string>
+    <string name="flip_none">Não</string>
+    <string name="flip_h">Espelho</string>
+    <string name="flip_v">De cabeça para baixo</string>
+    <string name="flip_hint">Para um head-up display refletido no para-brisa. O controle remoto acompanha</string>
+    <string name="gray_summary">cinza</string>
+    <string name="preset_eink">Leitor e-ink</string>
+    <string name="preset_eink_hint">Cinza, uma imagem a cada 2 s</string>
 </resources>

@@ -571,4 +571,14 @@
     <string name="crop_bottom">Dół %</string>
     <string name="crop_invalid" formatted="false">Krawędzie podaje się w procentach, a w poziomie i w pionie musi zostać co najmniej 10% ekranu</string>
     <string name="video_codec_hint_rtsp">H.264, dopóki RTSP jest włączone, to jedyny format, który wysyła. /stream jest wyłączony</string>
+    <string name="grayscale_label">Skala szarości</string>
+    <string name="grayscale_hint">To, co pokazuje szary ekran, np. e-ink, i mniej danych</string>
+    <string name="flip_label">Odbicie</string>
+    <string name="flip_none">Wył.</string>
+    <string name="flip_h">Lustro</string>
+    <string name="flip_v">Do góry nogami</string>
+    <string name="flip_hint">Do wyświetlacza HUD odbitego w przedniej szybie. Zdalne sterowanie się dostosowuje</string>
+    <string name="gray_summary">szarość</string>
+    <string name="preset_eink">Czytnik e-ink</string>
+    <string name="preset_eink_hint">Szarość, klatka co 2 s</string>
 </resources>

@@ -163,6 +163,10 @@ public class MiroirService extends Service {
     public static final String EXTRA_TIMESTAMP   = "EXTRA_TIMESTAMP";
     /** What is cut off the screen's edges, as {@link Crop#parse} takes it. */
     public static final String EXTRA_CROP        = "EXTRA_CROP";
+    // The whole picture in gray, and FLIP_NONE, FLIP_H (mirrored left to right) or FLIP_V (upside down)
+    public static final String EXTRA_GRAYSCALE   = "EXTRA_GRAYSCALE";
+    public static final String EXTRA_FLIP        = "EXTRA_FLIP";
+    public static final String FLIP_NONE = "none", FLIP_H = "horizontal", FLIP_V = "vertical";
     public static final String EXTRA_VIDEO_CODEC = "EXTRA_VIDEO_CODEC";
     public static final String EXTRA_AUDIO_CODEC = "EXTRA_AUDIO_CODEC";
     /** The quality follows the viewers and the phone, up to EXTRA_QUALITY. */
@@ -248,6 +252,8 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  timestampOn     = new AtomicBoolean(false);
     private static volatile int         motionSensitivity = 50, motionHoldS = 5;
     private static volatile Crop        crop = Crop.NONE;
+    private static volatile boolean     grayscale;
+    private static volatile String      flip = FLIP_NONE;
     // Privacy pause: viewers get a "Paused" card and no audio until resumed
     private static final AtomicBoolean  paused          = new AtomicBoolean(false);
     // Opt-in codecs; /stream (MJPEG) and /audio (PCM) stay the defaults
@@ -769,6 +775,11 @@ public class MiroirService extends Service {
         // Light streams the screen straight, without the compositor a crop needs
         Crop c = Light.ON ? null : Crop.parse(i.getStringExtra(EXTRA_CROP));
         crop = c != null ? c : Crop.NONE;
+        // Light has no compositor to draw them with
+        grayscale = !Light.ON && i.getBooleanExtra(EXTRA_GRAYSCALE, false);
+        String f = Light.ON ? null : parseFlip(i.getStringExtra(EXTRA_FLIP));
+        flip = f != null ? f : FLIP_NONE;
+        ControlSession.setFlip(FLIP_H.equals(flip), FLIP_V.equals(flip));
         rtspEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTSP, false));
         // RTSP only carries H.264, so it takes the whole stream there
         videoCodec.set(CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC)) || rtspEnabled.get() ? CODEC_H264 : CODEC_MJPEG);
@@ -1512,7 +1523,7 @@ public class MiroirService extends Service {
         boolean motionWanted = motionActive();
         // Paused for privacy: nothing is watched either
         boolean motion = motionWanted && !paused.get();
-        if (!camera && !timestampOn.get() && !motionWanted && crop.none()) {
+        if (!camera && !timestampOn.get() && !motionWanted && crop.none() && !grayscale && FLIP_NONE.equals(flip)) {
             if (compositor != null) stopCamera();
             onvifEvents.motion(false, System.currentTimeMillis());
             return;
@@ -1522,6 +1533,7 @@ public class MiroirService extends Service {
         if (c == null) return;
         c.setLayout(cameraMode, cameraCorner, cameraSize);
         c.setStamp(timestampOn.get());
+        c.setLook(grayscale, FLIP_H.equals(flip), FLIP_V.equals(flip));
         motionDetector.setSensitivity(motionSensitivity);
         motionDetector.setHoldMs(motionHoldS * 1000L);
         c.setMotion(motion ? motionDetector : null, motionListener);
@@ -1979,6 +1991,13 @@ public class MiroirService extends Service {
     /** Remote control lands where the viewer touched, wherever that part of the screen is now. */
     private void pictureChanged() {
         ControlSession.setPicture(crop, capWidth, capHeight, screenW, screenH);
+    }
+
+    /** "none", "horizontal" or "vertical" for what was given, or null if it's none of them. */
+    static String parseFlip(String s) {
+        if (s == null) return null;
+        String v = s.trim().toLowerCase(Locale.ROOT);
+        return FLIP_NONE.equals(v) || FLIP_H.equals(v) || FLIP_V.equals(v) ? v : null;
     }
 
     static int[] computeCapSize(int rawW, int rawH) {

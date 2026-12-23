@@ -568,4 +568,14 @@
     <string name="crop_bottom">下 %</string>
     <string name="crop_invalid">边缘以百分比表示，横向和纵向都至少要保留屏幕的 10%</string>
     <string name="video_codec_hint_rtsp">RTSP 开启时使用 H.264，这是它唯一发送的格式。/stream 已关闭</string>
+    <string name="grayscale_label">灰度</string>
+    <string name="grayscale_hint">像电子墨水这样的灰色屏幕所显示的样子，数据也更少</string>
+    <string name="flip_label">翻转</string>
+    <string name="flip_none">关</string>
+    <string name="flip_h">镜像</string>
+    <string name="flip_v">上下颠倒</string>
+    <string name="flip_hint">用于映在挡风玻璃上的抬头显示。远程控制会随之调整</string>
+    <string name="gray_summary">灰度</string>
+    <string name="preset_eink">电子墨水阅读器</string>
+    <string name="preset_eink_hint">灰度，每 2 秒一帧</string>
 </resources>

@@ -47,7 +47,7 @@ On a [release](https://github.com/P6g9YHK6/Miroir/releases), `Miroir-<version>-a
 
 ### Miroir Light
 
-For weaker phones, every [release](https://github.com/P6g9YHK6/Miroir/releases) also has `Miroir-Light-<version>.apk`: the screen, sound, PIN or password, the networks that can watch, presets, auto quality, `/snapshot.jpg` and settings over ADB, without the camera, RTSP, ONVIF and NVR control, motion, the date stamp, remote control, HTTPS, `miroir.local`, start at boot or the list of viewers. It is about a third of the size, asks for fewer permissions and installs next to Miroir; only one of them can stream on a port at a time.
+For weaker phones, every [release](https://github.com/P6g9YHK6/Miroir/releases) also has `Miroir-Light-<version>.apk`: the screen, sound, PIN or password, the networks that can watch, presets, auto quality, `/snapshot.jpg` and settings over ADB, without the camera, RTSP, ONVIF and NVR control, motion, the date stamp, remote control, HTTPS, `miroir.local`, start at boot, grayscale, flip and the E-ink preset, or the list of viewers. It is about a third of the size, asks for fewer permissions and installs next to Miroir; only one of them can stream on a port at a time.
 
 Light is built from the same code. Anything added to Miroir later stays out of Light until it is put on its list, `app/src/light/assets/light-allowlist.txt`, and CI checks what Light shows (`app/src/testLight/resources/light-ui.txt`) and that the code it leaves out is really gone from its APK.
 
@@ -60,10 +60,11 @@ Light is built from the same code. Anything added to Miroir later stays out of L
 - **Remote control** from the browser: touch, typing and the phone's buttons. Off by default
 - **Any size, any speed**: 50% to 100% of the phone's resolution, which follows it as it turns or unfolds, or 480p to 1080p and any exact size in pixels, up to 120 fps, or down to a frame every few seconds for an e-ink reader (type 0.2 for one every 5 s)
 - **H.264 and Opus** when Wi-Fi is tight, MJPEG and PCM by default because they play everywhere
-- **Presets**: Presentation, Gaming, Dashboard and Save data
+- **Presets**: Presentation, Gaming, Dashboard, Save data and E-ink reader
 - **PIN or Basic Auth**, blocked for 5 minutes after 10 wrong tries, and **HTTPS** with a self-signed certificate or your own
 - **Follows rotation and foldables**, restarts and reconnects on its own
 - **Crop the edges**: leave out the status bar, a notch or half of a foldable, and stream only the rest, at its full sharpness
+- **Grayscale and flip**: stream in gray, as an e-ink screen shows it and with less data, or mirrored or upside down for a head-up display reflected in a windshield. Remote control follows the flip
 - **Quick Settings tile and launcher shortcuts** to start, stop, pause, show the QR code, switch the camera or pick a preset
 - **Every setting over ADB**: start, stop and change anything from a computer or a script, see **[ADB_Shortcuts.md](ADB_Shortcuts.md)**
 - **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers. It stays upright as the phone turns, or keeps a fixed turn on a stand or a mount
@@ -224,7 +225,7 @@ Apps on the phone can send the same commands. The PIN, password, HTTPS and remot
 - A VPN on the phone may block local viewers; exclude Miroir in the VPN app. Viewers on the same VPN can use the phone's VPN address, listed in the address picker
 - Some Android and car browsers don't resolve `.local` names; use the IP address there
 - "Keep this screen on" on the viewer page needs HTTPS, as browsers only allow it on secure pages
-- **E-ink readers**: tap the frame rate and type a number below 1, such as 0.2 for a frame every 5 s, and use MJPEG (H.264 stays at a frame a second, as players need a steady stream). A still screen is then sent again only as often as that, so the reader repaints less. The phone still captures the screen at Android's pace, so the battery saved is mostly in encoding and Wi-Fi
+- **E-ink readers**: the **E-ink reader** preset sends gray MJPEG at a frame every 2 s. Or tap the frame rate and type a number below 1, such as 0.2 for a frame every 5 s, and use MJPEG (H.264 stays at a frame a second, as players need a steady stream). A still screen is then sent again only as often as that, so the reader repaints less. The phone still captures the screen at Android's pace, so the battery saved is mostly in encoding and Wi-Fi
 - **Tesla**: the car browser refuses private IPs (`10.x`, `172.16-31.x`, `192.168.x`), so the phone needs an address outside those ranges
 
 ## Permissions
