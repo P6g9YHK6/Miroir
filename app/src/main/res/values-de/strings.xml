@@ -579,4 +579,13 @@
     <string name="gray_summary">grau</string>
     <string name="preset_eink">E-Ink-Reader</string>
     <string name="preset_eink_hint">Grau, ein Bild alle 2 s</string>
+    <string name="sound_only_label">Nur Ton, ohne Bild</string>
+    <string name="sound_only_hint">Auf anderen Geräten hören, wie mit Lautsprechern. Fragt trotzdem nach der Bildschirmaufnahme, die Android für den Ton verlangt</string>
+    <string name="sound_only_needs_10">Braucht Android 10 oder neuer, das Apps den Ton des Telefons aufnehmen lässt</string>
+    <string name="sound_only_summary">Nur Ton</string>
+    <string name="preset_music">Musik</string>
+    <string name="preset_music_hint">Nur Ton, auf andere Geräte</string>
+    <string name="preset_music_spec">Opus, 48 kHz, Stereo</string>
+    <string name="viewer_sound_only">Nur Ton</string>
+    <string name="viewer_sound_only_body">Das Telefon sendet seinen Ton, ohne Bild</string>
 </resources>

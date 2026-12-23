@@ -580,4 +580,13 @@
     <string name="gray_summary">cinza</string>
     <string name="preset_eink">Leitor e-ink</string>
     <string name="preset_eink_hint">Cinza, uma imagem a cada 2 s</string>
+    <string name="sound_only_label">Só som, sem imagem</string>
+    <string name="sound_only_hint">Ouça em outros dispositivos, como com alto-falantes. Ainda pede para gravar a tela, como o Android exige para o som</string>
+    <string name="sound_only_needs_10">Precisa do Android 10 ou mais recente, que deixa os apps gravar o som do celular</string>
+    <string name="sound_only_summary">Só som</string>
+    <string name="preset_music">Música</string>
+    <string name="preset_music_hint">Só som, para outros dispositivos</string>
+    <string name="preset_music_spec">Opus, 48 kHz, estéreo</string>
+    <string name="viewer_sound_only">Só som</string>
+    <string name="viewer_sound_only_body">O celular envia o som, sem a imagem</string>
 </resources>

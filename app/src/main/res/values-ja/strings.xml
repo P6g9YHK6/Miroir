@@ -578,4 +578,13 @@
     <string name="gray_summary">グレー</string>
     <string name="preset_eink">電子ペーパー</string>
     <string name="preset_eink_hint">グレー、2 秒に 1 枚</string>
+    <string name="sound_only_label">音声のみ（映像なし）</string>
+    <string name="sound_only_hint">スピーカーのようにほかの端末で聴けます。Android が音声に必要とするため、画面の記録の許可は求められます</string>
+    <string name="sound_only_needs_10">スマホの音声を録音できる Android 10 以降が必要です</string>
+    <string name="sound_only_summary">音声のみ</string>
+    <string name="preset_music">音楽</string>
+    <string name="preset_music_hint">音声のみ、ほかの端末へ</string>
+    <string name="preset_music_spec">Opus、48 kHz、ステレオ</string>
+    <string name="viewer_sound_only">音声のみ</string>
+    <string name="viewer_sound_only_body">スマホが映像なしで音声を送っています</string>
 </resources>

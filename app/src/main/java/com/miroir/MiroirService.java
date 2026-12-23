@@ -165,6 +165,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_CROP        = "EXTRA_CROP";
     // The whole picture in gray, and FLIP_NONE, FLIP_H (mirrored left to right) or FLIP_V (upside down)
     public static final String EXTRA_GRAYSCALE   = "EXTRA_GRAYSCALE";
+    // The phone's sound alone: no picture is drawn or encoded (Android 10+, which can record it)
+    public static final String EXTRA_SOUND_ONLY  = "EXTRA_SOUND_ONLY";
     public static final String EXTRA_FLIP        = "EXTRA_FLIP";
     public static final String FLIP_NONE = "none", FLIP_H = "horizontal", FLIP_V = "vertical";
     public static final String EXTRA_VIDEO_CODEC = "EXTRA_VIDEO_CODEC";
@@ -253,6 +255,7 @@ public class MiroirService extends Service {
     private static volatile int         motionSensitivity = 50, motionHoldS = 5;
     private static volatile Crop        crop = Crop.NONE;
     private static volatile boolean     grayscale;
+    private static volatile boolean     soundOnly;
     private static volatile String      flip = FLIP_NONE;
     // Privacy pause: viewers get a "Paused" card and no audio until resumed
     private static final AtomicBoolean  paused          = new AtomicBoolean(false);
@@ -432,6 +435,7 @@ public class MiroirService extends Service {
             updateNotification();
             sendBroadcast(new Intent(ACTION_VIEWERS_CHANGED).setPackage(getPackageName()));
         }
+        @Override public boolean soundOnly() { return soundOnly; }
     };
     private volatile boolean running = false;
     // Lets a newly created MainActivity see that a stream is already running
@@ -747,6 +751,7 @@ public class MiroirService extends Service {
 
     private static void readPicture(Intent i) {
         jpegQuality.set(i.getIntExtra(EXTRA_QUALITY, 70));
+        soundOnly = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && i.getBooleanExtra(EXTRA_SOUND_ONLY, false);
         autoQuality.set(i.getBooleanExtra(EXTRA_AUTO_QUALITY, false));
         autoLocks = i.getIntExtra(EXTRA_AUTO_LOCKS, 0);
         shareDiagnostics = i.getBooleanExtra(EXTRA_SHARE_DIAGNOSTICS, false);
@@ -795,7 +800,7 @@ public class MiroirService extends Service {
 
     private static String pictureShape() {
         return (sizePx ? maxWidth + "x" + maxHeight : percentNow() + "%") + (exactSize ? " exact " : " ") + videoCodec
-            + " crop " + crop;
+            + " crop " + crop + (soundOnly ? " sound only" : "");
     }
 
     private static String sound() {
@@ -833,6 +838,7 @@ public class MiroirService extends Service {
         if (!running) return;
 
         String oldShape = pictureShape();
+        boolean wasSoundOnly = soundOnly;
         int oldFps = fps(), oldQuality = quality();
         String oldProfile = h264Profile.get();
         int oldCamera = cameraMode;
@@ -855,6 +861,8 @@ public class MiroirService extends Service {
         }
         boolean lensChanged = cameraMode != 0 && oldCamera != 0 && !oldLens.equals(cameraLens + cameraFront);
         syncCompositor();
+        // The viewer page swaps the picture for its player, or back
+        if (soundOnly != wasSoundOnly) pushSseEvent(sessionJson(sessionId.get()));
         if (lensChanged && camera != null) openCamera();
         if ((oldCamera == 0) != (cameraMode == 0) && screenOff) screenChanged();
         Compositor c = compositor;
@@ -1161,7 +1169,7 @@ public class MiroirService extends Service {
         // The tile class can't even load before Android 7, so check here rather than inside it
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) MiroirTileService.requestUpdate(this);
         int sid = sessionId.incrementAndGet();
-        sessionH264 = CODEC_H264.equals(videoCodec.get());
+        sessionH264 = CODEC_H264.equals(videoCodec.get()) && !soundOnly;
         synchronized (auto) {
             autoLimits();
             auto.reset();
@@ -1263,7 +1271,7 @@ public class MiroirService extends Service {
     /** Session details for the viewer page, including which endpoints to use. */
     private String sessionJson(int sid) {
         return "{\"type\":\"session\",\"id\":" + sid + "," + sizeJson()
-            + ",\"video\":\"" + (sessionH264 ? CODEC_H264 : CODEC_MJPEG) + "\""
+            + ",\"video\":\"" + (soundOnly ? "none" : sessionH264 ? CODEC_H264 : CODEC_MJPEG) + "\""
             + ",\"audio\":\"" + (opus != null ? CODEC_OPUS : audioRecord != null ? CODEC_PCM : "none") + "\"}";
     }
 
@@ -1481,6 +1489,8 @@ public class MiroirService extends Service {
 
     /** Where the virtual display draws: the compositor while a camera is on, else the stream itself. */
     private android.view.Surface displaySurface() {
+        // Sound only: the display stays, for the sound to come back to a picture, but draws nowhere
+        if (soundOnly) return null;
         Compositor c = compositor;
         return c != null ? c.screenInput() : captureSurface();
     }
@@ -1543,7 +1553,8 @@ public class MiroirService extends Service {
         boolean motionWanted = motionActive();
         // Paused for privacy: nothing is watched either
         boolean motion = motionWanted && !paused.get();
-        if (!camera && !timestampOn.get() && !motionWanted && crop.none() && !grayscale && FLIP_NONE.equals(flip)) {
+        // Sound only, there's no picture to draw anything into
+        if (soundOnly || (!camera && !timestampOn.get() && !motionWanted && crop.none() && !grayscale && FLIP_NONE.equals(flip))) {
             if (compositor != null) stopCamera();
             onvifEvents.motion(false, System.currentTimeMillis());
             return;
@@ -1771,7 +1782,7 @@ public class MiroirService extends Service {
             c.release();
         }
         if (vd != null && running) {
-            try { vd.setSurface(captureSurface()); } catch (Exception ignored) {}
+            try { vd.setSurface(displaySurface()); } catch (Exception ignored) {}
         }
         if (running) goForeground(savedPort);
         if (f != null) cameraChanged();
@@ -1836,7 +1847,7 @@ public class MiroirService extends Service {
                 }
             }
             if (sessionH264) stopH264();
-            if (newSettings) sessionH264 = CODEC_H264.equals(videoCodec.get());
+            if (newSettings) sessionH264 = CODEC_H264.equals(videoCodec.get()) && !soundOnly;
 
             Display display = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
             if (display == null) {
@@ -2012,6 +2023,16 @@ public class MiroirService extends Service {
     private void pictureChanged() {
         ControlSession.setPicture(crop, capWidth, capHeight, screenW, screenH);
     }
+
+    /** The paths that serve the picture, which sound only has none of. */
+    static boolean isPicturePath(String path) {
+        return "/stream".equals(path) || "/video.mp4".equals(path) || "/video.h264".equals(path) || "/snapshot.jpg".equals(path);
+    }
+
+    static boolean isSoundOnly() { return soundOnly && streamActive; }
+
+    /** Android lets an app record the sound other apps play from 10 on. */
+    static boolean canRecordSound() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q; }
 
     /** "none", "horizontal" or "vertical" for what was given, or null if it's none of them. */
     static String parseFlip(String s) {
@@ -2209,7 +2230,7 @@ public class MiroirService extends Service {
     private void buildVirtualDisplay() {
         if (mediaProjection == null) throw new IllegalStateException("MediaProjection is null");
         android.view.Surface surface = displaySurface();
-        if (surface == null)         throw new IllegalStateException("No capture surface");
+        if (surface == null && !soundOnly) throw new IllegalStateException("No capture surface");
         virtualDisplay = mediaProjection.createVirtualDisplay(
             "Miroir", screenW, screenH, capDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
@@ -3037,6 +3058,10 @@ public class MiroirService extends Service {
             if (!checkAuth(socket, path, query, headers)) return;
 
             // Light answers only what is on its list, and gives the viewer page for the rest
+            if (soundOnly && running && isPicturePath(path)) {
+                sendHttpError(socket, 503, "Sound only: no picture is streamed, see /audio");
+                return;
+            }
             switch (Light.route(this, path) ? path : "/") {
                 case "/stream": serveMjpegStream(socket, headers); break;
                 case "/audio":  serveAudioStream(socket); break;

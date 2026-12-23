@@ -143,7 +143,7 @@ final class AdaptiveLayout {
         presetRow(R.id.row_presets_2, fourPresets, true);
         // With big text, two cards side by side split their names
         boolean onePerLine = !fourPresets && activity.getResources().getConfiguration().fontScale >= 1.3f;
-        for (int row : new int[]{R.id.row_presets_1, R.id.row_presets_2}) {
+        for (int row : new int[]{R.id.row_presets_1, R.id.row_presets_2, R.id.row_presets_3}) {
             LinearLayout r = find(row);
             r.setOrientation(onePerLine ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
             for (int i = 0; i < r.getChildCount(); i++) {

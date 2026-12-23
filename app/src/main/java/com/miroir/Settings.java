@@ -57,6 +57,7 @@ public class Settings {
     public static final String KEY_CROP                 = "crop";
     public static final String KEY_GRAYSCALE            = "grayscale";
     public static final String KEY_FLIP                 = "flip";
+    public static final String KEY_SOUND_ONLY           = "sound_only";
     // Made once: how NVRs know the phone again after a restart or a new address
     static final String KEY_DEVICE_ID                   = "device_id";
     public static final String KEY_VIDEO_CODEC          = "video_codec";

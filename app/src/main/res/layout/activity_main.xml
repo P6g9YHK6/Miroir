@@ -327,10 +327,20 @@
                                 android:layout_marginBottom="10dp"/>
                         </LinearLayout>
                     </LinearLayout>
-                    <!-- Across the width under the others: not in Light, which can't draw gray -->
-                    <include android:id="@+id/btn_preset_eink" layout="@layout/item_preset"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"/>
+                    <!-- E-ink isn't in Light, which can't draw gray: Music then takes the whole row -->
+                    <LinearLayout
+                        android:id="@+id/row_presets_3"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+                        <include android:id="@+id/btn_preset_eink" layout="@layout/item_preset"
+                            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                            android:layout_marginEnd="10dp" android:layout_marginBottom="10dp"/>
+                        <include android:id="@+id/btn_preset_music" layout="@layout/item_preset"
+                            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                            android:layout_marginBottom="10dp"/>
+                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- While streaming: what is being shared, one tap from changing it -->
@@ -800,6 +810,15 @@
                     <!-- Sound -->
                     <androidx.cardview.widget.CardView android:id="@+id/section_sound" style="@style/Card">
                         <LinearLayout android:id="@+id/body_sound" style="@style/SectionBody" android:paddingTop="14dp">
+                            <!-- The phone's sound without the picture, to listen on other devices -->
+                            <LinearLayout android:id="@+id/row_sound_only" style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_sound_only" android:text="@string/sound_only_label"/>
+                                    <TextView android:id="@+id/tv_sound_only_hint" style="@style/Hint" android:text="@string/sound_only_hint"/>
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_sound_only" style="@style/Toggle"/>
+                            </LinearLayout>
+                            <View android:id="@+id/divider_sound_only" style="@style/Divider"/>
                             <LinearLayout style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_audio" android:text="@string/audio_label"/>

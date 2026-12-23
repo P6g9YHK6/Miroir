@@ -22,6 +22,7 @@ home btn_add_pin "Add a PIN"
 home btn_preset_dashboard
 home btn_preset_gaming
 home btn_preset_low_bandwidth
+home btn_preset_music
 home btn_preset_presentation
 home btn_settings
 home btn_theme
@@ -38,17 +39,21 @@ home preset_hint "Left on all day"
 home preset_hint "Slides, documents"
 home preset_hint "Slow or busy Wi-Fi"
 home preset_hint "Smooth, with sound"
+home preset_hint "Sound only, to other devices"
 home preset_name "Dashboard"
 home preset_name "Gaming"
+home preset_name "Music"
 home preset_name "Presentation"
 home preset_name "Save data"
 home preset_spec "100%, 60 fps"
 home preset_spec "50%, 10 fps, muted"
 home preset_spec "75%, 15 fps, muted"
 home preset_spec "75%, 5 fps, muted"
+home preset_spec "Opus, 48 kHz, stereo"
 home row_home_access
 home row_presets_1
 home row_presets_2
+home row_presets_3
 home scroll_settings
 home tv_home_access "Anyone on this Wi-Fi can watch"
 home tv_home_access_summary "No PIN set"
@@ -153,12 +158,15 @@ sound - "Encoding"
 sound - "Sample rate"
 sound - "Send sound"
 sound - "Sound format"
+sound - "Sound only, no picture"
 sound body_sound
 sound btn_detail_back
+sound divider_sound_only
 sound layout_root
 sound layout_settings
 sound page_detail
 sound pane_main
+sound row_sound_only
 sound scroll_settings
 sound section_sound
 sound slot_detail
@@ -167,7 +175,9 @@ sound spinner_channels
 sound spinner_encoding
 sound spinner_sample_rate
 sound switch_audio
+sound switch_sound_only
 sound tv_detail_title "Sound"
+sound tv_sound_only_hint "Listen on other devices, as with speakers. Still asks to record the screen, as Android requires for its sound"
 tablet - "Adjust to the viewers"
 tablet - "If the stream is interrupted"
 tablet - "Keep the screen on"
@@ -194,6 +204,7 @@ tablet btn_codec_mjpeg "MJPEG"
 tablet btn_preset_dashboard
 tablet btn_preset_gaming
 tablet btn_preset_low_bandwidth
+tablet btn_preset_music
 tablet btn_preset_presentation
 tablet btn_theme
 tablet btn_toggle "Start streaming"
@@ -221,17 +232,21 @@ tablet preset_hint "Left on all day"
 tablet preset_hint "Slides, documents"
 tablet preset_hint "Slow or busy Wi-Fi"
 tablet preset_hint "Smooth, with sound"
+tablet preset_hint "Sound only, to other devices"
 tablet preset_name "Dashboard"
 tablet preset_name "Gaming"
+tablet preset_name "Music"
 tablet preset_name "Presentation"
 tablet preset_name "Save data"
 tablet preset_spec "100%, 60 fps"
 tablet preset_spec "50%, 10 fps, muted"
 tablet preset_spec "75%, 15 fps, muted"
 tablet preset_spec "75%, 5 fps, muted"
+tablet preset_spec "Opus, 48 kHz, stereo"
 tablet row_footer
 tablet row_presets_1
 tablet row_presets_2
+tablet row_presets_3
 tablet scroll_settings
 tablet section_picture
 tablet slot_stream

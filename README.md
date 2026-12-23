@@ -47,7 +47,7 @@ On a [release](https://github.com/P6g9YHK6/Miroir/releases), `Miroir-<version>-a
 
 ### Miroir Light
 
-For weaker phones, every [release](https://github.com/P6g9YHK6/Miroir/releases) also has `Miroir-Light-<version>.apk`: the screen, sound, PIN or password, the networks that can watch, presets, auto quality, `/snapshot.jpg` and settings over ADB, without the camera, RTSP, ONVIF and NVR control, motion, the date stamp, remote control, HTTPS, `miroir.local`, start at boot, grayscale, flip and the E-ink preset, or the list of viewers. It is about a third of the size, asks for fewer permissions and installs next to Miroir; only one of them can stream on a port at a time.
+For weaker phones, every [release](https://github.com/P6g9YHK6/Miroir/releases) also has `Miroir-Light-<version>.apk`: the screen, sound (also on its own), PIN or password, the networks that can watch, presets, auto quality, `/snapshot.jpg` and settings over ADB, without the camera, RTSP, ONVIF and NVR control, motion, the date stamp, remote control, HTTPS, `miroir.local`, start at boot, grayscale, flip and the E-ink preset, or the list of viewers. It is about a third of the size, asks for fewer permissions and installs next to Miroir; only one of them can stream on a port at a time.
 
 Light is built from the same code. Anything added to Miroir later stays out of Light until it is put on its list, `app/src/light/assets/light-allowlist.txt`, and CI checks what Light shows (`app/src/testLight/resources/light-ui.txt`) and that the code it leaves out is really gone from its APK.
 
@@ -60,11 +60,12 @@ Light is built from the same code. Anything added to Miroir later stays out of L
 - **Remote control** from the browser: touch, typing and the phone's buttons. Off by default
 - **Any size, any speed**: 50% to 100% of the phone's resolution, which follows it as it turns or unfolds, or 480p to 1080p and any exact size in pixels, up to 120 fps, or down to a frame every few seconds for an e-ink reader (type 0.2 for one every 5 s)
 - **H.264 and Opus** when Wi-Fi is tight, MJPEG and PCM by default because they play everywhere
-- **Presets**: Presentation, Gaming, Dashboard, Save data and E-ink reader
+- **Presets**: Presentation, Gaming, Dashboard, Save data, E-ink reader and Music
 - **PIN or Basic Auth**, blocked for 5 minutes after 10 wrong tries, and **HTTPS** with a self-signed certificate or your own
 - **Follows rotation and foldables**, restarts and reconnects on its own
 - **Crop the edges**: leave out the status bar, a notch or half of a foldable, and stream only the rest, at its full sharpness
 - **Grayscale and flip**: stream in gray, as an e-ink screen shows it and with less data, or mirrored or upside down for a head-up display reflected in a windshield. Remote control follows the flip
+- **Sound only**: stream what the phone plays without the picture, to listen on a laptop, another phone with its Bluetooth headphones, or VLC over RTSP. The viewer page shows a player with play and pause on the listener's lock screen. Android 10 and later; Android still asks to record the screen, as it does for any app that records the phone's sound
 - **Quick Settings tile and launcher shortcuts** to start, stop, pause, show the QR code, switch the camera or pick a preset
 - **Every setting over ADB**: start, stop and change anything from a computer or a script, see **[ADB_Shortcuts.md](ADB_Shortcuts.md)**
 - **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers. It stays upright as the phone turns, or keeps a fixed turn on a stand or a mount
@@ -153,7 +154,7 @@ With the camera instead of the screen, Miroir doesn't ask to capture the screen,
 
 **Settings → Security camera** turns the phone into a camera that NVRs understand:
 
-- **RTSP for NVRs**: `rtsp://miroir.local:8080/live`, on the same port as the web page, even with HTTPS on. The stream is in H.264 while it's on, with the sound when sound is on.
+- **RTSP for NVRs**: `rtsp://miroir.local:8080/live`, on the same port as the web page, even with HTTPS on. The stream is in H.264 while it's on, with the sound when sound is on. With **Sound only** it has just the audio track.
 - **Found by NVRs (ONVIF)**: NVRs and Home Assistant find the phone and add it as a camera. The screen shows the address, port and login to type in when they don't.
 - **Motion detection**: tells NVRs and Home Assistant when something moves in what is streamed, camera or screen. **Sensitivity** and **Stays on for** are sliders; while streaming, the screen shows how much moves and which sensitivity would catch it.
 - **Let the NVR control the camera** (on by default): flashlight, zoom, focus, the date stamp and restart, from the NVR. Behind the same PIN or password as the stream.

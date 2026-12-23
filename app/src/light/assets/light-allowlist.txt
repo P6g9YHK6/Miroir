@@ -47,6 +47,7 @@ view btn_pin_regen
 view btn_preset_dashboard
 view btn_preset_gaming
 view btn_preset_low_bandwidth
+view btn_preset_music
 view btn_preset_presentation
 view btn_qr_close
 view btn_qr_share
@@ -121,6 +122,8 @@ view row_live_preset
 view row_networks
 view row_presets_1
 view row_presets_2
+view row_presets_3
+view row_sound_only
 view row_status
 view row_url_actions
 view scroll_settings
@@ -141,6 +144,9 @@ view summary_sound
 view summary_theme
 view switch_adb_protection
 view switch_audio
+view switch_sound_only
+view divider_sound_only
+view tv_sound_only_hint
 view switch_auto_quality
 view switch_auto_restart
 view switch_internet
@@ -201,6 +207,7 @@ key auto_quality
 key auto_locks
 key audio
 key audio_codec
+key sound_only
 key sample_rate
 key channels
 key encoding
@@ -228,3 +235,4 @@ action PRESET_PRESENTATION
 action PRESET_GAMING
 action PRESET_DASHBOARD
 action PRESET_LOW_BANDWIDTH
+action PRESET_MUSIC

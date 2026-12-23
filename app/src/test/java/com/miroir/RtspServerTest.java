@@ -52,8 +52,10 @@ public class RtspServerTest {
         return s;
     }
 
+    private boolean soundOnly;
+
     private int start(String audioCodec) throws Exception {
-        H264Streamer enc = encoder();
+        H264Streamer enc = soundOnly ? null : encoder();
         server = new RtspServer(new RtspServer.Host() {
             @Override public boolean live() { return true; }
             @Override public H264Streamer video() { return enc; }
@@ -66,6 +68,7 @@ public class RtspServerTest {
             @Override public RtspServer.Login login() { return login; }
             @Override public AuthLimiter limiter() { return limiter; }
             @Override public void viewersChanged() {}
+            @Override public boolean soundOnly() { return soundOnly; }
         });
         // Stands in for the web port, which hands RTSP connections over
         listener = new java.net.ServerSocket(0);
@@ -171,6 +174,38 @@ public class RtspServerTest {
             assertTrue(setup, setup.startsWith("RTSP/1.0 404"));
             String multicast = ask(s, "SETUP " + url + "/trackID=0 RTSP/1.0\r\nCSeq: 3\r\nTransport: RTP/AVP;multicast\r\n\r\n");
             assertTrue(multicast, multicast.startsWith("RTSP/1.0 461"));
+        }
+    }
+
+    @Test
+    public void soundOnlyHasJustTheSound() throws Exception {
+        soundOnly = true;
+        int port = start("opus");
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(5000);
+            String url = "rtsp://127.0.0.1:" + port + "/live";
+            String sdp = ask(s, "DESCRIBE " + url + " RTSP/1.0\r\nCSeq: 1\r\n\r\n");
+            assertTrue(sdp, sdp.startsWith("RTSP/1.0 200") && sdp.contains("m=audio") && sdp.contains("opus/48000/2"));
+            assertFalse(sdp, sdp.contains("m=video"));
+            String video = ask(s, "SETUP " + url + "/trackID=0 RTSP/1.0\r\nCSeq: 2\r\nTransport: RTP/AVP/TCP;interleaved=0-1\r\n\r\n");
+            assertTrue(video, video.startsWith("RTSP/1.0 404"));
+            String audio = ask(s, "SETUP " + url + "/trackID=1 RTSP/1.0\r\nCSeq: 3\r\nTransport: RTP/AVP/TCP;interleaved=2-3\r\n\r\n");
+            assertTrue(audio, audio.startsWith("RTSP/1.0 200"));
+            java.util.regex.Matcher session = java.util.regex.Pattern.compile("Session: (\\w+)").matcher(audio);
+            assertTrue(audio, session.find());
+            String play = ask(s, "PLAY " + url + " RTSP/1.0\r\nCSeq: 4\r\nSession: " + session.group(1) + "\r\n\r\n");
+            assertTrue(play, play.startsWith("RTSP/1.0 200"));
+        }
+    }
+
+    @Test
+    public void soundOnlyWithoutSoundHasNothingToSay() throws Exception {
+        soundOnly = true;
+        int port = start(null);
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(5000);
+            String sdp = ask(s, "DESCRIBE rtsp://127.0.0.1:" + port + "/live RTSP/1.0\r\nCSeq: 1\r\n\r\n");
+            assertTrue(sdp, sdp.startsWith("RTSP/1.0 503"));
         }
     }
 

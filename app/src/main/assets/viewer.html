@@ -89,6 +89,12 @@ button{cursor:pointer;border:0;background:none}
 .switch:checked::after{transform:translateX(16px)}
 
 /* Veil: connecting, paused, unsupported */
+/* Sound only: a player where the picture was */
+#listen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;z-index:5}
+#listen[hidden]{display:none}
+#listen p{margin:0;opacity:.75}
+#listen-btn{width:96px;height:96px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:34px;line-height:1;cursor:pointer}
+#listen-level{display:block;width:180px;height:6px;border-radius:3px;background:var(--blue);transform-origin:left;transform:scaleX(0);transition:transform .08s linear}
 #veil{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:rgba(0,0,0,.78);z-index:10}
 #veil.solid{background:var(--stage)}
 #veil[hidden]{display:none}
@@ -199,6 +205,12 @@ button{cursor:pointer;border:0;background:none}
   <img id="mjpeg" class="media" alt="">
   <canvas id="h264raw" class="media"></canvas>
   <video id="h264" class="media" muted playsinline autoplay disablepictureinpicture></video>
+  <div id="listen" hidden>
+    <h1 class="sheen" data-t="sound_only"></h1>
+    <p data-t="sound_only_body"></p>
+    <button id="listen-btn" type="button"></button>
+    <span id="listen-level"></span>
+  </div>
 
   <div id="pad"></div>
   <textarea id="kbd" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" tabindex="-1"></textarea>
@@ -599,7 +611,8 @@ function lost(text){
 function setScreenOff(off){
   if(screenOff===off)return;
   screenOff=off;
-  if(paused)return;
+  // Sound only, the phone's screen is off most of the time, and nothing shows it anyway
+  if(paused||soundOnlyMode)return;
   if(off)showVeil("solid",t("screen_off"),t("screen_off_body"));
   else if(live)hideVeil();
 }
@@ -839,6 +852,19 @@ function connectH264(){
 
 function connectVideo(){
   if(sleeping)return;
+  var was=soundOnlyMode;
+  soundOnlyMode=session.video==="none";
+  $("listen").hidden=!soundOnlyMode;
+  $("btn-snap").disabled=paused||soundOnlyMode;
+  if(soundOnlyMode){
+    img.classList.remove("on");img.removeAttribute("src");video.classList.remove("on");canvas.classList.remove("on");
+    if(h264Pipe){h264Pipe.stop();h264Pipe=null;}
+    live=true;if(!paused){hideVeil();setStatus("",t("sound_only"));}
+    // The sound moves into the player, which the phone's lock screen can control
+    if(!was&&soundActive){stopSound();startSound();}
+    return;
+  }
+  if(was&&soundActive){stopSound();startSound();}
   var h=session.video==="h264";
   img.classList.toggle("on",!h);
   if(!h){video.classList.remove("on");canvas.classList.remove("on");}
@@ -920,6 +946,7 @@ function setPaused(on){
 }
 
 /* ---------- Sound ---------- */
+var soundOnlyMode=false,player=null;
 var soundWanted=true,soundOffInApp=false,soundActive=false,aRetry=0,aTimer=null,actx=null,analyser=null,levelRaf=0,pcmReader=null,opusPipe=null;
 var btnSound=$("btn-sound");
 function latency(){return parseFloat($("sel-lat").value);}
@@ -929,6 +956,11 @@ function setSoundButton(state){
   btnSound.setAttribute("aria-pressed",state==="on"?"true":"false");
   btnSound.classList.toggle("off",state!=="on");
   label(btnSound,state==="none"?t("no_sound"):state==="on"?t("mute"):t("unmute"));
+  var big=$("listen-btn");
+  big.disabled=state==="none";
+  big.textContent=state==="on"?"\u275A\u275A":"\u25B6";
+  label(big,state==="on"?t("mute"):t("unmute"));
+  if("mediaSession" in navigator)navigator.mediaSession.playbackState=!soundOnlyMode?"none":state==="on"?"playing":"paused";
 }
 setSoundButton("on");
 
@@ -938,15 +970,35 @@ function meter(){
     if(!soundActive||!analyser)return;
     analyser.getByteFrequencyData(arr);
     var s=0;for(var i=0;i<arr.length;i++)s+=arr[i];
-    $("level").style.transform="scaleX("+Math.min(1,s/arr.length/40)+")";
+    $("level").style.transform=$("listen-level").style.transform="scaleX("+Math.min(1,s/arr.length/40)+")";
     levelRaf=requestAnimationFrame(frame);
   })();
 }
 function newContext(){
   if(actx){try{actx.close();}catch(e){}}
   actx=new(window.AudioContext||window.webkitAudioContext)();
-  analyser=actx.createAnalyser();analyser.fftSize=128;analyser.connect(actx.destination);
+  analyser=actx.createAnalyser();analyser.fftSize=128;
+  // Sound only, it plays through a media element: that is what browsers keep going in the
+  // background and give lock-screen controls to
+  if(soundOnlyMode&&actx.createMediaStreamDestination){
+    var out=actx.createMediaStreamDestination();
+    analyser.connect(out);
+    if(!player){player=new Audio();player.setAttribute("playsinline","");}
+    player.srcObject=out.stream;
+    player.play().catch(function(){});
+    lockScreen();
+  }else analyser.connect(actx.destination);
   return actx.resume();
+}
+/* Play and pause on the listener's lock screen and headphones */
+function lockScreen(){
+  if(!("mediaSession" in navigator))return;
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({title:t("sound_only"),artist:"Miroir",album:location.hostname});
+    navigator.mediaSession.setActionHandler("play",function(){if(!soundWanted)toggleSound();});
+    navigator.mediaSession.setActionHandler("pause",function(){if(soundWanted)toggleSound();});
+    navigator.mediaSession.setActionHandler("stop",function(){if(soundWanted)toggleSound();});
+  }catch(e){}
 }
 
 function startSound(){
@@ -1019,7 +1071,8 @@ function stopSound(){
   if(pcmReader){try{pcmReader.cancel();}catch(e){}pcmReader=null;}
   if(opusPipe){opusPipe.stop();opusPipe=null;}
   if(actx){try{actx.close();}catch(e){}actx=null;analyser=null;}
-  $("level").style.transform="scaleX(0)";
+  if(player){player.pause();player.srcObject=null;}
+  $("level").style.transform=$("listen-level").style.transform="scaleX(0)";
 }
 function toggleSound(){
   if(btnSound.disabled)return;
@@ -1027,6 +1080,7 @@ function toggleSound(){
   else{soundWanted=true;aRetry=0;setSoundButton("on");startSound();}
 }
 btnSound.onclick=toggleSound;
+$("listen-btn").onclick=toggleSound;
 // Browsers only play sound after a click: retry on the first one
 document.addEventListener("click",function boot(){
   document.removeEventListener("click",boot);

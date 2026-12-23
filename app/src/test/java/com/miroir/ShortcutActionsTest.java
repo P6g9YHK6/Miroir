@@ -140,6 +140,34 @@ public class ShortcutActionsTest {
     }
 
     @Test
+    public void theMusicPresetIsSoundOnlyInOpus() {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.RECORD_AUDIO);
+        settings().putInt(Settings.KEY_FPS, 30);
+        ActivityController<MainActivity> c = launch("PRESET_MUSIC");
+        Settings s = settings();
+        assertTrue(s.getBoolean(Settings.KEY_SOUND_ONLY, false));
+        assertTrue(((androidx.appcompat.widget.SwitchCompat) c.get().findViewById(R.id.switch_audio)).isChecked());
+        assertEquals(MiroirService.CODEC_OPUS, s.getString(Settings.KEY_AUDIO_CODEC, ""));
+        // The picture settings wait for the picture to come back
+        assertEquals(30, s.getInt(Settings.KEY_FPS, 0));
+        assertEquals(c.get().getString(R.string.preset_music), ((TextView) c.get().findViewById(R.id.tv_live_preset)).getText().toString());
+        c.destroy();
+        c = launch("PRESET_GAMING");
+        assertFalse(s.getBoolean(Settings.KEY_SOUND_ONLY, true));
+        c.destroy();
+    }
+
+    @Test
+    public void turningTheSoundOffEndsSoundOnly() {
+        ActivityController<MainActivity> c = launch(set().putExtra("sound_only", true));
+        assertTrue(settings().getBoolean(Settings.KEY_SOUND_ONLY, false));
+        c.destroy();
+        c = launch(set().putExtra("audio", false));
+        assertFalse(settings().getBoolean(Settings.KEY_SOUND_ONLY, true));
+        c.destroy();
+    }
+
+    @Test
     public void flipTakesItsThreeWays() {
         ActivityController<MainActivity> c = launch(set().putExtra("flip", "Horizontal"));
         assertEquals(MiroirService.FLIP_H, settings().getString(Settings.KEY_FLIP, ""));
@@ -218,7 +246,7 @@ public class ShortcutActionsTest {
             .putExtra("rtsp", "true").putExtra("onvif", "true").putExtra("motion", "true").putExtra("motion_sensitivity", "80")
             .putExtra("motion_hold", "20").putExtra("nvr_control", "false").putExtra("timestamp", "true")
             .putExtra("crop", "0,4,0,6").putExtra("networks", "wifi,mobile").putExtra("internet", "true").putExtra("boot", "true").putExtra("h264_profile", "baseline")
-            .putExtra("grayscale", "true").putExtra("flip", "vertical")));
+            .putExtra("grayscale", "true").putExtra("flip", "vertical").putExtra("sound_only", "true")));
         java.util.Map<String, ?> after = prefs.getAll();
         java.util.Set<String> untouched = new java.util.TreeSet<>();
         for (String k : kept) if (java.util.Objects.equals(before.get(k), after.get(k))) untouched.add(k);

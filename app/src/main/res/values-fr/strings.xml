@@ -580,4 +580,13 @@
     <string name="gray_summary">gris</string>
     <string name="preset_eink">Liseuse e-ink</string>
     <string name="preset_eink_hint">Gris, une image toutes les 2 s</string>
+    <string name="sound_only_label">Son seul, sans image</string>
+    <string name="sound_only_hint">Écouter sur d\'autres appareils, comme avec des enceintes. Demande quand même d\'enregistrer l\'écran, comme Android l\'exige pour le son</string>
+    <string name="sound_only_needs_10">Nécessite Android 10 ou plus, qui laisse les applis enregistrer le son du téléphone</string>
+    <string name="sound_only_summary">Son seul</string>
+    <string name="preset_music">Musique</string>
+    <string name="preset_music_hint">Son seul, vers d\'autres appareils</string>
+    <string name="preset_music_spec">Opus, 48 kHz, stéréo</string>
+    <string name="viewer_sound_only">Son seul</string>
+    <string name="viewer_sound_only_body">Le téléphone envoie son son, sans l\'image</string>
 </resources>

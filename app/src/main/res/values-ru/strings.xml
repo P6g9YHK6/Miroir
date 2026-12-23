@@ -581,4 +581,13 @@
     <string name="gray_summary">серое</string>
     <string name="preset_eink">Электронная книга</string>
     <string name="preset_eink_hint">Серое, кадр раз в 2 с</string>
+    <string name="sound_only_label">Только звук, без изображения</string>
+    <string name="sound_only_hint">Слушайте на других устройствах, как через колонки. Запись экрана всё равно запрашивается: Android требует её для звука</string>
+    <string name="sound_only_needs_10">Нужен Android 10 или новее, где приложения могут записывать звук телефона</string>
+    <string name="sound_only_summary">Только звук</string>
+    <string name="preset_music">Музыка</string>
+    <string name="preset_music_hint">Только звук, на другие устройства</string>
+    <string name="preset_music_spec">Opus, 48 кГц, стерео</string>
+    <string name="viewer_sound_only">Только звук</string>
+    <string name="viewer_sound_only_body">Телефон передаёт звук без изображения</string>
 </resources>

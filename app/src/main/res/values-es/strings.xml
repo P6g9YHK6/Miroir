@@ -580,4 +580,13 @@
     <string name="gray_summary">gris</string>
     <string name="preset_eink">Lector de tinta electrónica</string>
     <string name="preset_eink_hint">Gris, una imagen cada 2 s</string>
+    <string name="sound_only_label">Solo sonido, sin imagen</string>
+    <string name="sound_only_hint">Escucha en otros dispositivos, como con altavoces. Aun así pide grabar la pantalla, como exige Android para su sonido</string>
+    <string name="sound_only_needs_10">Necesita Android 10 o posterior, que deja a las apps grabar el sonido del teléfono</string>
+    <string name="sound_only_summary">Solo sonido</string>
+    <string name="preset_music">Música</string>
+    <string name="preset_music_hint">Solo sonido, a otros dispositivos</string>
+    <string name="preset_music_spec">Opus, 48 kHz, estéreo</string>
+    <string name="viewer_sound_only">Solo sonido</string>
+    <string name="viewer_sound_only_body">El teléfono envía su sonido, sin la imagen</string>
 </resources>

@@ -579,4 +579,13 @@
     <string name="gray_summary">gri</string>
     <string name="preset_eink">E-ink okuyucu</string>
     <string name="preset_eink_hint">Gri, 2 sn\'de bir kare</string>
+    <string name="sound_only_label">Yalnızca ses, görüntü yok</string>
+    <string name="sound_only_hint">Hoparlör gibi başka cihazlarda dinleyin. Android ses için istediğinden ekran kaydı yine de sorulur</string>
+    <string name="sound_only_needs_10">Telefonun sesini kaydetmeye izin veren Android 10 veya üstü gerekir</string>
+    <string name="sound_only_summary">Yalnızca ses</string>
+    <string name="preset_music">Müzik</string>
+    <string name="preset_music_hint">Yalnızca ses, başka cihazlara</string>
+    <string name="preset_music_spec">Opus, 48 kHz, stereo</string>
+    <string name="viewer_sound_only">Yalnızca ses</string>
+    <string name="viewer_sound_only_body">Telefon sesini görüntü olmadan gönderiyor</string>
 </resources>

@@ -52,6 +52,8 @@ final class RtspServer {
         Login login();
         AuthLimiter limiter();
         void viewersChanged();
+        /** The phone's sound alone, without a picture: the stream has only the audio track. */
+        default boolean soundOnly() { return false; }
     }
 
     /** {@code user} null: any name will do, as with a PIN. {@code pin}: also accepted as ?pin= in the address. */
@@ -116,6 +118,7 @@ final class RtspServer {
         // Set at DESCRIBE time: what the client was told, so the packets match it
         String audioCodec;
         int audioRate, audioChannels;
+        boolean soundOnly;
 
         Connection(Socket socket) throws IOException {
             this.socket = socket;
@@ -296,16 +299,20 @@ final class RtspServer {
 
     private boolean describe(Connection c, Request r) throws IOException {
         if (!host.live()) { reply(c, r, 503, "Service Unavailable", "", null); return true; }
-        H264Streamer s = awaitVideo();
-        if (s == null) {
+        boolean soundOnly = host.soundOnly();
+        H264Streamer s = soundOnly ? null : awaitVideo();
+        c.audioCodec = host.audioCodec();
+        // Sound only, a stream needs its sound; else its picture
+        if (soundOnly ? c.audioCodec == null : s == null) {
             reply(c, r, 503, "Service Unavailable", "", null);
             return true;
         }
-        c.audioCodec = host.audioCodec();
+        c.soundOnly = soundOnly;
         c.audioRate = host.audioRate();
         c.audioChannels = host.audioChannels();
         String local = c.socket.getLocalAddress().getHostAddress();
-        String sdp = sdp(local, s.sps(), s.pps(), s.fps(), c.audioCodec, c.audioRate, c.audioChannels);
+        String sdp = s == null ? sdp(local, null, null, 0, c.audioCodec, c.audioRate, c.audioChannels)
+            : sdp(local, s.sps(), s.pps(), s.fps(), c.audioCodec, c.audioRate, c.audioChannels);
         String base = r.uri.endsWith("/") ? r.uri : r.uri + "/";
         reply(c, r, 200, "OK", "Content-Base: " + base + "\r\nContent-Type: application/sdp\r\n", sdp);
         return true;
@@ -342,15 +349,18 @@ final class RtspServer {
             .append("c=IN ").append(v6 ? "IP6 ::" : "IP4 0.0.0.0").append("\r\n")
             .append("t=0 0\r\n")
             .append("a=control:*\r\n")
-            .append("a=range:npt=now-\r\n")
-            .append("m=video 0 RTP/AVP ").append(VIDEO_PT).append("\r\n")
-            .append("a=rtpmap:").append(VIDEO_PT).append(" H264/90000\r\n")
-            .append("a=fmtp:").append(VIDEO_PT).append(" packetization-mode=1;profile-level-id=")
-            .append(String.format(Locale.ROOT, "%02x%02x%02x", sps[1] & 0xff, sps[2] & 0xff, sps[3] & 0xff))
-            .append(";sprop-parameter-sets=").append(Base64.encodeToString(sps, Base64.NO_WRAP))
-            .append(',').append(Base64.encodeToString(pps, Base64.NO_WRAP)).append("\r\n");
-        if (fps > 0) b.append("a=framerate:").append(fps).append("\r\n");
-        b.append("a=control:trackID=0\r\n");
+            .append("a=range:npt=now-\r\n");
+        // Without a picture (sound only) the description has just the sound
+        if (sps != null) {
+            b.append("m=video 0 RTP/AVP ").append(VIDEO_PT).append("\r\n")
+                .append("a=rtpmap:").append(VIDEO_PT).append(" H264/90000\r\n")
+                .append("a=fmtp:").append(VIDEO_PT).append(" packetization-mode=1;profile-level-id=")
+                .append(String.format(Locale.ROOT, "%02x%02x%02x", sps[1] & 0xff, sps[2] & 0xff, sps[3] & 0xff))
+                .append(";sprop-parameter-sets=").append(Base64.encodeToString(sps, Base64.NO_WRAP))
+                .append(',').append(Base64.encodeToString(pps, Base64.NO_WRAP)).append("\r\n");
+            if (fps > 0) b.append("a=framerate:").append(fps).append("\r\n");
+            b.append("a=control:trackID=0\r\n");
+        }
         if ("opus".equals(audioCodec)) {
             b.append("m=audio 0 RTP/AVP ").append(AUDIO_PT).append("\r\n")
                 // RFC 7587: always written as 48000/2, whatever is really sent
@@ -403,7 +413,7 @@ final class RtspServer {
     private boolean setup(Connection c, Request r) throws IOException {
         int index = trackOf(r.uri);
         boolean hasAudio = c.audioCodec != null;
-        if (index < 0 || index > 1 || (index == 1 && !hasAudio)) {
+        if (index < 0 || index > 1 || (index == 1 && !hasAudio) || (index == 0 && c.soundOnly)) {
             reply(c, r, 404, "Not Found", "", null);
             return true;
         }
