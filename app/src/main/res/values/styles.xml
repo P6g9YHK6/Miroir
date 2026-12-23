@@ -292,6 +292,18 @@
         <item name="android:maxLines">1</item>
         <item name="cornerRadius">14dp</item>
     </style>
+    <!-- Share and Copy side by side under the address: half a narrow column on a tablet, so less padding,
+         and the label shrinks before it gets cut -->
+    <style name="HalfTintButton" parent="TintButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="iconPadding">6dp</item>
+        <item name="autoSizeTextType">uniform</item>
+        <item name="autoSizeMinTextSize">11sp</item>
+        <item name="autoSizeMaxTextSize">16sp</item>
+    </style>
     <!-- A choice in a list: its name, and a line on what it means below -->
     <!-- One of the four corners for the camera's picture -->
     <style name="CornerButton">

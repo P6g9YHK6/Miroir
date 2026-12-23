@@ -249,17 +249,13 @@
                                 android:layout_marginTop="12dp">
                                 <com.google.android.material.button.MaterialButton
                                     android:id="@+id/btn_share"
-                                    style="@style/TintButton"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
+                                    style="@style/HalfTintButton"
                                     android:layout_marginEnd="10dp"
                                     android:text="@string/share"
                                     app:icon="@drawable/ic_share"/>
                                 <com.google.android.material.button.MaterialButton
                                     android:id="@+id/btn_copy"
-                                    style="@style/TintButton"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
+                                    style="@style/HalfTintButton"
                                     android:text="@string/copy"
                                     app:icon="@drawable/ic_copy"/>
                             </LinearLayout>
