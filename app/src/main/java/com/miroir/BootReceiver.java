@@ -69,7 +69,7 @@ public class BootReceiver extends BroadcastReceiver {
             new Intent(context, MainActivity.class).setAction(ACTION_BOOT_START), flags);
         try {
             nm.notify(NOTIFICATION_ID, new NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(context.getString(R.string.boot_notif_title))
                 .setContentText(context.getString(R.string.boot_notif_text))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

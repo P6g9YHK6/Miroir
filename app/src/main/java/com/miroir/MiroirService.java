@@ -3332,7 +3332,7 @@ public class MiroirService extends Service {
         Notification n = new NotificationCompat.Builder(this, CONTROL_CHANNEL_ID)
             .setContentTitle(getString(R.string.control_request_title))
             .setContentText(getString(R.string.control_request_text, who))
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_notification)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -4036,7 +4036,7 @@ public class MiroirService extends Service {
             .setContentTitle(getString(paused.get() ? R.string.notif_title_paused : R.string.notif_title))
             .setContentText(controller != null ? getString(R.string.notif_control, controller)
                 : getString(R.string.notif_text, port, viewerText(getResources(), viewerCount())))
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(mainPi)
             .addAction(paused.get() ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause,
                 getString(paused.get() ? R.string.resume : R.string.pause), pausePi)
