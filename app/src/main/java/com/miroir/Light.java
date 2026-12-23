@@ -27,7 +27,7 @@ final class Light {
     static final String LIST = "light-allowlist.txt";
 
     /** Miroir's own layouts: only the ids they declare are hidden, never Android's or a library's. */
-    static final int[] LAYOUTS = {R.layout.activity_main, R.layout.activity_control_setup, R.layout.dialog_ip,
+    static final int[] LAYOUTS = {R.layout.activity_main, R.layout.activity_control_setup, R.layout.dialog_ip, R.layout.dialog_networks,
         R.layout.dialog_qr, R.layout.item_ip, R.layout.item_preset};
 
     private static volatile Set<String> views, routes, keys, actions, ours;

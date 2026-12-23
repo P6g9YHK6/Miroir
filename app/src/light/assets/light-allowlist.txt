@@ -34,6 +34,8 @@ view btn_ip_mobile
 view btn_lock_fps
 view btn_lock_quality
 view btn_lock_size
+view btn_networks_cancel
+view btn_networks_done
 view btn_pause
 view btn_pin_regen
 view btn_preset_dashboard
@@ -53,6 +55,12 @@ view card_home
 view card_live_preset
 view card_pin
 view card_stream
+view check_net_ethernet
+view check_net_hotspot
+view check_net_mobile
+view check_net_other
+view check_net_vpn
+view check_net_wifi
 view chevron_home_access
 view column_end
 view column_start
@@ -101,8 +109,10 @@ view radio_auth_none
 view radio_auth_pin
 view row_footer
 view row_home_access
+view row_internet
 view row_ip
 view row_live_preset
+view row_networks
 view row_presets_1
 view row_presets_2
 view row_status
@@ -127,6 +137,7 @@ view switch_adb_protection
 view switch_audio
 view switch_auto_quality
 view switch_auto_restart
+view switch_internet
 view switch_keep_awake
 view switch_share_diagnostics
 view tv_auto_now
@@ -140,6 +151,8 @@ view tv_ip_url
 view tv_licenses
 view tv_live_preset
 view tv_live_preset_summary
+view tv_networks_none
+view tv_networks_summary
 view tv_picture_live
 view tv_pin
 view tv_pin_big
@@ -192,6 +205,8 @@ key pin
 key user
 key password
 key share_diagnostics
+key networks
+key internet
 
 action SET
 action START_STREAM

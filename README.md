@@ -47,7 +47,7 @@ On a [release](https://github.com/P6g9YHK6/Miroir/releases), `Miroir-<version>-a
 
 ### Miroir Light
 
-For weaker phones, every [release](https://github.com/P6g9YHK6/Miroir/releases) also has `Miroir-Light-<version>.apk`: the screen, sound, PIN or password, presets, auto quality, `/snapshot.jpg` and settings over ADB, without the camera, RTSP, ONVIF and NVR control, motion, the date stamp, remote control, HTTPS, `miroir.local` or the list of viewers. It is about a third of the size, asks for fewer permissions and installs next to Miroir; only one of them can stream on a port at a time.
+For weaker phones, every [release](https://github.com/P6g9YHK6/Miroir/releases) also has `Miroir-Light-<version>.apk`: the screen, sound, PIN or password, the networks that can watch, presets, auto quality, `/snapshot.jpg` and settings over ADB, without the camera, RTSP, ONVIF and NVR control, motion, the date stamp, remote control, HTTPS, `miroir.local` or the list of viewers. It is about a third of the size, asks for fewer permissions and installs next to Miroir; only one of them can stream on a port at a time.
 
 Light is built from the same code. Anything added to Miroir later stays out of Light until it is put on its list, `app/src/light/assets/light-allowlist.txt`, and CI checks what Light shows (`app/src/testLight/resources/light-ui.txt`) and that the code it leaves out is really gone from its APK.
 
@@ -55,6 +55,7 @@ Light is built from the same code. Anything added to Miroir later stays out of L
 
 - **Video and audio** in any browser, no plugins (audio needs Android 10+)
 - **Private by design**: no ads, no tracking, and the stream never leaves your network
+- **Only your own networks can watch**: pick them under **Networks that can watch**. Wi-Fi, Ethernet, hotspot and VPN by default; mobile data and anyone on the internet stay out unless you let them in
 - **Easy to join**: scan a QR code or open `miroir.local`, no IP address to type
 - **Remote control** from the browser: touch, typing and the phone's buttons. Off by default
 - **Any size, any speed**: 50% to 100% of the phone's resolution, which follows it as it turns or unfolds, or 480p to 1080p and any exact size in pixels, up to 120 fps
@@ -209,6 +210,7 @@ Apps on the phone can send the same commands. The PIN, password, HTTPS and remot
 
 - The self-signed certificate always gets a browser warning; import your own to avoid it
 - Some browsers need a click before they play sound, and some apps don't let theirs be captured
+- Can't connect from a network you expected to work? Check **Networks that can watch** under Network: the phone closes connections from networks that are off, and the log says which one it was
 - A VPN on the phone may block local viewers; exclude Miroir in the VPN app. Viewers on the same VPN can use the phone's VPN address, listed in the address picker
 - Some Android and car browsers don't resolve `.local` names; use the IP address there
 - "Keep this screen on" on the viewer page needs HTTPS, as browsers only allow it on secure pages

@@ -257,7 +257,7 @@ final class MdnsResponder {
         for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
             String name = nif.getName().toLowerCase(Locale.ROOT);
             if (!nif.isUp() || nif.isLoopback() || !nif.supportsMulticast()) continue;
-            if (MainActivity.isVirtualInterface(name) || name.startsWith("rmnet") || name.startsWith("ccmni")) continue;
+            if (NetworkGate.isVirtual(name) || NetworkGate.isMobile(name)) continue;
             Inet4Address v4 = null;
             int prefix = 0;
             List<Inet6Address> v6 = new ArrayList<>();

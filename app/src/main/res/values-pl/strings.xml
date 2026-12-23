@@ -137,6 +137,21 @@
     <string name="ip_kind_hotspot">Hotspot</string>
     <string name="ip_kind_vpn">VPN</string>
     <string name="ip_kind_other">Inna sieć (%1$s)</string>
+    <string name="ip_kind_network_off">%1$s · Wyłączona w Sieciach</string>
+    <string name="networks_label">Sieci, z których można oglądać</string>
+    <string name="networks_dialog_hint">Widzowie łączą się z telefonem tylko przez zaznaczone tu sieci. Z każdej innej strona w ogóle się nie otworzy.</string>
+    <string name="networks_hint_ethernet">Kabel przez przejściówkę USB lub stację dokującą</string>
+    <string name="networks_hint_hotspot">Urządzenia w hotspocie tego telefonu lub przez tethering USB</string>
+    <string name="networks_hint_vpn">Inni w tym samym VPN, np. Tailscale lub WireGuard</string>
+    <string name="networks_hint_mobile">Rzadko dociera do kogoś w pobliżu i może być dostępna z internetu</string>
+    <string name="networks_hint_other">Wszystko, czego Android nie nazywa, żeby nietypowe telefony dalej działały</string>
+    <string name="networks_other">Inne sieci</string>
+    <string name="networks_other_short">inne sieci</string>
+    <string name="networks_none">Zostaw co najmniej jedną sieć, inaczej nikt nie obejrzy.</string>
+    <string name="done">Gotowe</string>
+    <string name="internet_label">Widzowie z internetu</string>
+    <string name="internet_hint">Wyłączone: wchodzą tylko adresy z Twoich sieci, nawet przez sieć z dostępem do internetu</string>
+    <string name="internet_summary">Z internetu</string>
     <string name="ip_kind_cert">Objęty twoim certyfikatem, bez ostrzeżeń</string>
     <string name="no_address">Nie znaleziono adresu sieciowego</string>
     <string name="qr_title">ZESKANUJ, ABY OGLĄDAĆ</string>
@@ -534,6 +549,6 @@
     <string name="crop_top">Góra %</string>
     <string name="crop_right">Prawo %</string>
     <string name="crop_bottom">Dół %</string>
-    <string name="crop_invalid">Krawędzie podaje się w procentach, a w poziomie i w pionie musi zostać co najmniej 10% ekranu</string>
+    <string name="crop_invalid" formatted="false">Krawędzie podaje się w procentach, a w poziomie i w pionie musi zostać co najmniej 10% ekranu</string>
     <string name="video_codec_hint_rtsp">H.264, dopóki RTSP jest włączone, to jedyny format, który wysyła. /stream jest wyłączony</string>
 </resources>

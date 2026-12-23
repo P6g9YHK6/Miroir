@@ -33,6 +33,9 @@ public class Settings {
     public static final String KEY_KEEP_AWAKE           = "keep_awake";
     public static final String KEY_THEME                = "theme";
     public static final String KEY_MDNS                 = "mdns";
+    // Networks viewers may come in through, as NetworkGate's keys, and whether from the internet too
+    public static final String KEY_NETWORKS             = "networks";
+    public static final String KEY_INTERNET_VIEWERS     = "internet_viewers";
     // RTSP for NVRs, on the web port, and ONVIF so they find the phone by themselves
     public static final String KEY_RTSP                 = "rtsp";
     public static final String KEY_ONVIF                = "onvif";

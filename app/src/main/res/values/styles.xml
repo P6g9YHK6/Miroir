@@ -42,6 +42,17 @@
         <item name="android:backgroundTint">?attr/appPrimary</item>
         <item name="android:spinnerMode">dropdown</item>
     </style>
+    <style name="NetworkCheck">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:textColor">?attr/appText</item>
+        <item name="android:textSize">15sp</item>
+        <item name="buttonTint">?attr/appPrimary</item>
+    </style>
     <style name="Toggle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

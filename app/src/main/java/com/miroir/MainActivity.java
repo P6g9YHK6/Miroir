@@ -72,10 +72,12 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -130,7 +132,8 @@ public class MainActivity extends AppCompatActivity {
     /** Auto quality's locks: quality, size and frame rate. */
     private ImageButton  lockQuality, lockSize, lockFps;
     private int          autoLocks;
-    private SwitchCompat switchMdns, switchShareDiagnostics, switchAdbProtection;
+    private SwitchCompat switchMdns, switchShareDiagnostics, switchAdbProtection, switchInternet;
+    private TextView tvNetworksSummary;
     private SwitchCompat switchRtsp, switchOnvif, switchMotion, switchNvrControl, switchTimestamp;
     private TextView tvRtspAddress, tvNvrDetails, tvMotionNow, valueMotionSensitivity, valueMotionHold;
     private View blockOnvif, blockMotion;
@@ -186,6 +189,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean keepAwake          = true;
     private boolean autoQuality;
     private boolean mdnsEnabled        = true;
+    private Set<NetworkGate.Kind> networks = EnumSet.copyOf(NetworkGate.DEFAULT);
+    private boolean internetViewers;
     private boolean rtspEnabled, onvifEnabled, motionEnabled, nvrControlEnabled = true, timestampEnabled;
     private int motionSensitivity = 50, motionHold = 5;
     private boolean shareDiagnostics   = false;
@@ -450,7 +455,8 @@ public class MainActivity extends AppCompatActivity {
         "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
         "crop", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
     /** Only once the app's own switch allows it: any app can send SET. */
-    static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics"};
+    static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
+        "networks", "internet"};
 
     /**
      * Changes settings the way their controls do: checked, saved, shown and sent to a running
@@ -676,6 +682,18 @@ public class MainActivity extends AppCompatActivity {
                     }
                     refreshAuthViews();
                     applyToStream();
+                    break;
+                }
+                case "networks": {
+                    Set<NetworkGate.Kind> chosen = NetworkGate.parse(v);
+                    ok = chosen != null && !chosen.isEmpty();
+                    if (ok) setNetworks(chosen);
+                    break;
+                }
+                case "internet": {
+                    Boolean b = parseBool(v);
+                    ok = b != null;
+                    if (ok) setInternetViewers(b);
                     break;
                 }
                 case "control": {
@@ -923,6 +941,8 @@ public class MainActivity extends AppCompatActivity {
         lockSize           = findViewById(R.id.btn_lock_size);
         lockFps            = findViewById(R.id.btn_lock_fps);
         switchMdns         = findViewById(R.id.switch_mdns);
+        switchInternet     = findViewById(R.id.switch_internet);
+        tvNetworksSummary  = findViewById(R.id.tv_networks_summary);
         switchRtsp         = findViewById(R.id.switch_rtsp);
         switchOnvif        = findViewById(R.id.switch_onvif);
         tvRtspAddress      = findViewById(R.id.tv_rtsp_address);
@@ -997,6 +1017,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public int color(int attr) { return themeColor(attr); }
         });
         setupMdns();
+        setupNetworks();
         setupNvr();
         setupIps();
         setupThemePicker();
@@ -1513,6 +1534,81 @@ public class MainActivity extends AppCompatActivity {
     /** RTSP only sends H.264, so the stream is in H.264 while it's on, whatever the choice. */
     private boolean h264Now() { return rtspEnabled || MiroirService.CODEC_H264.equals(videoCodec); }
 
+    private void setupNetworks() {
+        networks = NetworkGate.parseOrDefault(settings.getString(Settings.KEY_NETWORKS, NetworkGate.DEFAULT_CSV));
+        internetViewers = settings.getBoolean(Settings.KEY_INTERNET_VIEWERS, false);
+        refreshNetworksSummary();
+        findViewById(R.id.row_networks).setOnClickListener(v -> showNetworksDialog());
+        switchInternet.setChecked(internetViewers);
+        switchInternet.setOnCheckedChangeListener((btn, checked) -> setInternetViewers(checked));
+    }
+
+    private void setNetworks(Set<NetworkGate.Kind> chosen) {
+        if (chosen.isEmpty()) return;
+        networks = EnumSet.copyOf(chosen);
+        settings.putString(Settings.KEY_NETWORKS, NetworkGate.toCsv(networks));
+        refreshNetworksSummary();
+        applyToStream();
+    }
+
+    private void setInternetViewers(boolean on) {
+        internetViewers = on;
+        settings.putBoolean(Settings.KEY_INTERNET_VIEWERS, on);
+        if (switchInternet.isChecked() != on) switchInternet.setChecked(on);
+        refreshSummaries();
+        applyToStream();
+    }
+
+    private void refreshNetworksSummary() {
+        List<String> names = new ArrayList<>();
+        for (NetworkGate.Kind k : NetworkGate.Kind.values()) {
+            if (networks.contains(k)) names.add(k == NetworkGate.Kind.OTHER ? getString(R.string.networks_other_short) : kindLabel(k));
+        }
+        tvNetworksSummary.setText(android.text.TextUtils.join(", ", names));
+    }
+
+    /** A box for each kind of network; Done stays off with none ticked, as then nobody could watch. */
+    private void showNetworksDialog() {
+        View view = getLayoutInflater().inflate(R.layout.dialog_networks, null);
+        Dialog dialog = showCardDialog(view);
+        int[] ids = {R.id.check_net_wifi, R.id.check_net_ethernet, R.id.check_net_hotspot, R.id.check_net_vpn,
+            R.id.check_net_mobile, R.id.check_net_other};
+        NetworkGate.Kind[] kinds = NetworkGate.Kind.values();
+        android.widget.CheckBox[] boxes = new android.widget.CheckBox[ids.length];
+        Button done = view.findViewById(R.id.btn_networks_done);
+        TextView none = view.findViewById(R.id.tv_networks_none);
+        Runnable check = () -> {
+            boolean any = false;
+            for (android.widget.CheckBox b : boxes) any |= b.isChecked();
+            done.setEnabled(any);
+            done.setAlpha(any ? 1f : 0.4f);
+            none.setVisibility(any ? View.GONE : View.VISIBLE);
+        };
+        int[] hints = {0, R.string.networks_hint_ethernet, R.string.networks_hint_hotspot, R.string.networks_hint_vpn,
+            R.string.networks_hint_mobile, R.string.networks_hint_other};
+        for (int i = 0; i < ids.length; i++) {
+            boxes[i] = view.findViewById(ids[i]);
+            if (hints[i] != 0) {
+                // The name, and under it in small muted type what it covers
+                String name = boxes[i].getText().toString();
+                android.text.SpannableString text = new android.text.SpannableString(name + "\n" + getString(hints[i]));
+                text.setSpan(new android.text.style.RelativeSizeSpan(0.85f), name.length(), text.length(), 0);
+                text.setSpan(new android.text.style.ForegroundColorSpan(themeColor(R.attr.appTextMuted)), name.length(), text.length(), 0);
+                boxes[i].setText(text);
+            }
+            boxes[i].setChecked(networks.contains(kinds[i]));
+            boxes[i].setOnCheckedChangeListener((b, c) -> check.run());
+        }
+        check.run();
+        view.findViewById(R.id.btn_networks_cancel).setOnClickListener(c -> dialog.dismiss());
+        done.setOnClickListener(c -> {
+            Set<NetworkGate.Kind> chosen = EnumSet.noneOf(NetworkGate.Kind.class);
+            for (int i = 0; i < ids.length; i++) if (boxes[i].isChecked()) chosen.add(kinds[i]);
+            setNetworks(chosen);
+            dialog.dismiss();
+        });
+    }
+
     private void setupMdns() {
         mdnsEnabled = !Light.ON && settings.getBoolean(Settings.KEY_MDNS, true);
         switchMdns.setChecked(mdnsEnabled);
@@ -1583,8 +1679,16 @@ public class MainActivity extends AppCompatActivity {
                 String url = buildUrl(ip);
                 boolean current = url.equals(currentUrl);
                 View row = getLayoutInflater().inflate(R.layout.item_ip, parent, false);
-                ((TextView) row.findViewById(R.id.tv_ip_kind)).setText(kinds.get(ip));
+                boolean off = !reachable(ip);
+                ((TextView) row.findViewById(R.id.tv_ip_kind)).setText(off
+                    ? getString(R.string.ip_kind_network_off, kinds.get(ip)) : kinds.get(ip));
                 ((TextView) row.findViewById(R.id.tv_ip_url)).setText(url);
+                if (off) {
+                    // Nobody gets in through it: shown so the phone's addresses all make sense, not to pick
+                    row.setAlpha(0.45f);
+                    parent.addView(row);
+                    continue;
+                }
                 if (current) {
                     ((CardView) row).setCardBackgroundColor(themeColor(R.attr.appSurfaceAlt));
                     row.findViewById(R.id.iv_ip_check).setVisibility(View.VISIBLE);
@@ -1673,16 +1777,29 @@ public class MainActivity extends AppCompatActivity {
         return tv.data;
     }
 
-    static boolean isVirtualInterface(String name) {
-        return name.contains("tun") || name.contains("tap") || name.contains("vpn")
-            || name.contains("ppp") || name.contains("docker") || name.contains("veth")
-            || name.equals("lo") || name.startsWith("lo:");
-    }
+    static boolean isVirtualInterface(String name) { return NetworkGate.isVirtual(name); }
 
     /** Tunnels a viewer on the same VPN can reach the phone through, like WireGuard's tun0. */
-    static boolean isVpnInterface(String name) {
-        return name.contains("tun") || name.contains("tap") || name.contains("vpn")
-            || name.contains("ppp") || name.startsWith("wg") || name.startsWith("ipsec");
+    static boolean isVpnInterface(String name) { return NetworkGate.isVpn(name); }
+
+    /** The network each address listed by getLocalIpKinds is on. */
+    private final Map<String, NetworkGate.Kind> ipNetworks = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether viewers can reach {@code host}: names (miroir.local, the certificate's) are on every network allowed. */
+    private boolean reachable(String host) {
+        NetworkGate.Kind k = ipNetworks.get(host);
+        return k == null || networks.contains(k);
+    }
+
+    String kindLabel(NetworkGate.Kind k) {
+        switch (k) {
+            case WIFI:     return getString(R.string.ip_kind_wifi);
+            case ETHERNET: return getString(R.string.ip_kind_ethernet);
+            case HOTSPOT:  return getString(R.string.ip_kind_hotspot);
+            case VPN:      return getString(R.string.ip_kind_vpn);
+            case MOBILE:   return getString(R.string.ip_kind_mobile);
+            default:       return getString(R.string.networks_other);
+        }
     }
 
     /** IPv4 addresses of all usable interfaces: VPN, Ethernet, Wi-Fi, mobile data, then the rest. */
@@ -1694,27 +1811,23 @@ public class MainActivity extends AppCompatActivity {
     private Map<String, String> getLocalIpKinds() {
         Map<String, String> vpn = new LinkedHashMap<>(), wired = new LinkedHashMap<>(), wifi = new LinkedHashMap<>(),
             other = new LinkedHashMap<>(), mobile = new LinkedHashMap<>();
+        ipNetworks.clear();
         try {
             for (NetworkInterface iface : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 String name = iface.getName().toLowerCase(Locale.ROOT);
-                boolean tunnel = isVpnInterface(name);
+                NetworkGate.Kind k = NetworkGate.kindOf(name);
+                boolean tunnel = k == NetworkGate.Kind.VPN;
                 if (!tunnel && isVirtualInterface(name)) continue;
-                boolean cellular = name.startsWith("rmnet") || name.startsWith("ccmni");
                 Map<String, String> bucket = tunnel ? vpn
-                    : (name.startsWith("eth") || name.startsWith("enp")) ? wired
-                    : (name.startsWith("wlan") || name.startsWith("wifi")) ? wifi
-                    : cellular ? mobile : other;
-                String kind = tunnel ? getString(R.string.ip_kind_vpn)
-                    : bucket == wired ? getString(R.string.ip_kind_ethernet)
-                    : bucket == wifi ? getString(R.string.ip_kind_wifi)
-                    : cellular ? getString(R.string.ip_kind_mobile)
-                    : (name.startsWith("ap") || name.startsWith("swlan") || name.contains("softap"))
-                        ? getString(R.string.ip_kind_hotspot)
-                    : getString(R.string.ip_kind_other, name);
+                    : k == NetworkGate.Kind.ETHERNET ? wired
+                    : k == NetworkGate.Kind.WIFI ? wifi
+                    : k == NetworkGate.Kind.MOBILE ? mobile : other;
+                String kind = k == NetworkGate.Kind.OTHER ? getString(R.string.ip_kind_other, name) : kindLabel(k);
                 for (InetAddress addr : Collections.list(iface.getInetAddresses())) {
                     String host = addr.getHostAddress();
                     if (addr.isLoopbackAddress() || host == null || host.contains(":")) continue;
                     bucket.put(host, kind);
+                    ipNetworks.put(host, k);
                 }
             }
         } catch (Exception e) {
@@ -1730,6 +1843,8 @@ public class MainActivity extends AppCompatActivity {
 
     private String getLocalIpAddress() {
         List<String> ips = getAllLocalIps();
+        // The QR code and the address shown are on a network that can watch, if there's one
+        for (String ip : ips) if (reachable(ip)) return ip;
         return ips.isEmpty() ? "0.0.0.0" : ips.get(0);
     }
 
@@ -2558,6 +2673,7 @@ public class MainActivity extends AppCompatActivity {
             : authMode == MiroirService.AuthMode.BASIC ? R.string.who_password : R.string.who_anyone));
         String network = getString(R.string.port_summary, selectedPort);
         if (httpsEnabled) network = getString(R.string.summary_pair, network, getString(R.string.https_label));
+        if (internetViewers) network = getString(R.string.summary_pair, network, getString(R.string.internet_summary));
         if (!Light.ON && mdnsEnabled) network = getString(R.string.summary_pair, network, MdnsResponder.claimedHost() != null
             ? MdnsResponder.claimedHost() : "miroir.local");
         layout.setSummary(AdaptiveLayout.NETWORK, network);
@@ -2705,6 +2821,8 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, !Light.ON && httpsEnabled && UserCertificate.isInstalled(this));
         svc.putExtra(MiroirService.EXTRA_KEEP_AWAKE, keepAwake);
         svc.putExtra(MiroirService.EXTRA_MDNS, mdnsEnabled);
+        svc.putExtra(MiroirService.EXTRA_NETWORKS, NetworkGate.toCsv(networks));
+        svc.putExtra(MiroirService.EXTRA_INTERNET, internetViewers);
         svc.putExtra(MiroirService.EXTRA_RTSP, rtspEnabled);
         svc.putExtra(MiroirService.EXTRA_ONVIF, onvifEnabled);
         svc.putExtra(MiroirService.EXTRA_MOTION, motionEnabled);

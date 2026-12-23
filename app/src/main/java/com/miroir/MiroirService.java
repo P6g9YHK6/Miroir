@@ -136,6 +136,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_HTTPS_USER_CERT = "EXTRA_HTTPS_USER_CERT";
     public static final String EXTRA_KEEP_AWAKE  = "EXTRA_KEEP_AWAKE";
     public static final String EXTRA_MDNS        = "EXTRA_MDNS";
+    public static final String EXTRA_NETWORKS    = "EXTRA_NETWORKS";
+    public static final String EXTRA_INTERNET    = "EXTRA_INTERNET";
     /** RTSP for NVRs, on the web port. Forces H.264, the one format RTSP is sent in. */
     public static final String EXTRA_RTSP        = "EXTRA_RTSP";
     /** ONVIF: NVRs find the phone on the network and learn its stream by themselves. */
@@ -663,6 +665,7 @@ public class MiroirService extends Service {
             httpsEnabled.set(!Light.ON && intent.getBooleanExtra(EXTRA_HTTPS, false));
             httpsUserCert.set(!Light.ON && intent.getBooleanExtra(EXTRA_HTTPS_USER_CERT, false));
             mdnsEnabled.set(!Light.ON && intent.getBooleanExtra(EXTRA_MDNS, true));
+            readNetworks(intent);
             onvifEnabled.set(!Light.ON && intent.getBooleanExtra(EXTRA_ONVIF, false));
             servedPort = savedPort;
             servedCert = certStamp();
@@ -826,6 +829,9 @@ public class MiroirService extends Service {
         // Whoever is watching got in with the old PIN or login, or without any
         if (!logins().equals(oldLogins) && authMode.get() != AuthMode.NONE) disconnectViewers();
 
+        // Viewers who came in through a network that's now off go; the rest come back by themselves
+        if (readNetworks(i)) disconnectViewers();
+
         boolean moved = moveServer(i.getIntExtra(EXTRA_PORT, savedPort), i.getBooleanExtra(EXTRA_HTTPS, false),
             i.getBooleanExtra(EXTRA_HTTPS_USER_CERT, false));
         if (!running) return;
@@ -844,6 +850,11 @@ public class MiroirService extends Service {
         updateNotification();
         // Stopped meanwhile: nothing started above may outlive the stream
         if (!running) stopCapture();
+    }
+
+    /** Takes the networks viewers may use from the app. Returns whether that turns away anyone it let in before. */
+    private boolean readNetworks(Intent i) {
+        return gate.set(NetworkGate.parseOrDefault(i.getStringExtra(EXTRA_NETWORKS)), i.getBooleanExtra(EXTRA_INTERNET, false));
     }
 
     /** Ends every viewer's connections, control included. Pages come back by themselves if they still may. */
@@ -2759,6 +2770,11 @@ public class MiroirService extends Service {
                     Socket client = socket.accept();
                     perfAccepted.incrementAndGet();
                     java.net.InetAddress from = client.getInetAddress();
+                    NetworkGate.Verdict verdict = gate.check(client.getLocalAddress(), from);
+                    if (verdict != NetworkGate.Verdict.ALLOWED) {
+                        turnAway(client, from, verdict);
+                        continue;
+                    }
                     // A page uses a handful of connections; far more from one address is a loop or a flood
                     if (connectionsFrom(from, 1) > MAX_CONNECTIONS_PER_ADDRESS) {
                         connectionsFrom(from, -1);
@@ -2803,6 +2819,38 @@ public class MiroirService extends Service {
             return Math.max(next, 0);
         }
     }
+
+    /** Closed at once, as if the phone weren't there; the log says why, once a minute for each address. */
+    private void turnAway(Socket client, java.net.InetAddress from, NetworkGate.Verdict verdict) {
+        perfRefused.incrementAndGet();
+        try { client.close(); } catch (IOException ignored) {}
+        long now = android.os.SystemClock.uptimeMillis();
+        synchronized (turnedAway) {
+            Long last = turnedAway.get(from);
+            if (last != null && now - last < 60_000) return;
+            if (turnedAway.size() > 256) turnedAway.clear();
+            turnedAway.put(from, now);
+        }
+        ErrorReporter.get().warn(ErrorReporter.Source.HTTP_SERVER, turnAwayMessage(from, verdict, gate.kindFor(client.getLocalAddress())));
+    }
+
+    static String turnAwayMessage(java.net.InetAddress from, NetworkGate.Verdict verdict, NetworkGate.Kind kind) {
+        String who = "Turned away " + from.getHostAddress() + ": ";
+        if (verdict == NetworkGate.Verdict.INTERNET) return who + "it's from the internet, which is off under Networks";
+        String over;
+        switch (kind) {
+            case WIFI:     over = "Wi-Fi"; break;
+            case ETHERNET: over = "Ethernet"; break;
+            case HOTSPOT:  over = "the hotspot"; break;
+            case VPN:      over = "a VPN"; break;
+            case MOBILE:   over = "mobile data"; break;
+            default:       over = "another network"; break;
+        }
+        return who + "it came in over " + over + ", which is off under Networks";
+    }
+
+    private final NetworkGate gate = new NetworkGate();
+    private final Map<java.net.InetAddress, Long> turnedAway = new HashMap<>();
 
     private void refuse(Socket client, String why) {
         perfRefused.incrementAndGet();

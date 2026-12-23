@@ -1071,6 +1071,26 @@
                                     tools:text="8080"/>
                             </LinearLayout>
                             <View style="@style/Divider"/>
+                            <LinearLayout
+                                android:id="@+id/row_networks"
+                                style="@style/Row"
+                                android:background="?attr/selectableItemBackground"
+                                android:minHeight="48dp">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:text="@string/networks_label"/>
+                                    <TextView android:id="@+id/tv_networks_summary" style="@style/Hint" tools:text="Wi-Fi, Ethernet, Hotspot, VPN"/>
+                                </LinearLayout>
+                                <ImageView style="@style/Chevron"/>
+                            </LinearLayout>
+                            <View style="@style/Divider"/>
+                            <LinearLayout android:id="@+id/row_internet" style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_internet" android:text="@string/internet_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/internet_hint"/>
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_internet" style="@style/Toggle"/>
+                            </LinearLayout>
+                            <View style="@style/Divider"/>
                             <LinearLayout android:id="@+id/row_https" style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_https" android:text="@string/https_label"/>

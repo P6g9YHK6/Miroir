@@ -56,9 +56,12 @@ home tv_tagline "Others watch in their browser, on the same Wi-Fi."
 network - "1 to 65535"
 network - "Battery, heat and Wi-Fi signal in the viewer page's Diagnostics. None of it is needed to watch."
 network - "Lets ADB and other apps change the PIN, password and shared data. Off, only this screen can."
+network - "Networks that can watch"
+network - "Off: only addresses on your own networks get in, even through a network that reaches the internet"
 network - "Port"
 network - "Protection over ADB"
 network - "Send optional diagnostic data to viewers"
+network - "Viewers from the internet"
 network body_network
 network btn_detail_back
 network edit_port
@@ -66,12 +69,16 @@ network layout_root
 network layout_settings
 network page_detail
 network pane_main
+network row_internet
+network row_networks
 network scroll_settings
 network section_network
 network slot_detail
 network switch_adb_protection
+network switch_internet
 network switch_share_diagnostics
 network tv_detail_title "Network"
+network tv_networks_summary "Wi-Fi, Ethernet, Hotspot, VPN, other networks"
 picture - "Adjust to the viewers"
 picture - "Lowers the quality, size or frame rate when a viewer or this phone can't keep up, and raises them again. Never above your settings. Lock any of them to keep it as set."
 picture - "Video format"
