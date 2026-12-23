@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Turns performance measurements into a Markdown report, compared with the last main run and the targets.
 
-    scripts/perf/report.py CURRENT.json... [--previous PREVIOUS.json] [--md OUT.md] [--json OUT.json]
+    scripts/perf/report.py CURRENT.json... [--previous PREVIOUS.json] [--md OUT.md] [--json OUT.json] [--size-ok WHY]
 
 CURRENT files come from perf_static.py and perf_test.py (one per edition). OUT.json is all of them
 merged: keep it, it is next run's PREVIOUS. Exits 1 when a gated metric (perf/targets.json) got
 worse than PREVIOUS beyond its tolerance, so CI fails on a real regression; the rest only warns.
+--size-ok carries the reason a commit gave for growing the APKs (a "Size:" line in its message):
+the size rows then say so instead of failing. Floors and everything else still fail.
 """
 import argparse
 import fnmatch
@@ -53,8 +55,8 @@ def fmt(v, unit):
     return f'{v:,}{" " + unit if unit and unit not in ("%",) else unit}'.replace(',', ' ')
 
 
-def judge(now, prev, spec):
-    """(status text, regression that fails CI)"""
+def judge(now, prev, spec, accepted=False):
+    """(status text, regression that fails CI). accepted: worse, but a commit said why."""
     if now is None or isinstance(now, bool):
         return '', False
     lower = spec.get('better', 'lower') == 'lower'
@@ -67,7 +69,9 @@ def judge(now, prev, spec):
             beyond = abs(diff) > spec['tol_abs']
         else:
             beyond = abs(diff) > abs(prev) * spec.get('tol', 0.15) and abs(diff) > 1e-9
-        if beyond and worse:
+        if beyond and worse and accepted and spec.get('gate'):
+            marks.append('⚠️ worse, accepted')
+        elif beyond and worse:
             failed = bool(spec.get('gate'))
             marks.append('❌ regression' if failed else '⚠️ worse')
         elif beyond:
@@ -99,6 +103,7 @@ def main():
     ap.add_argument('--md')
     ap.add_argument('--json')
     ap.add_argument('--title', default='Performance')
+    ap.add_argument('--size-ok', action='append', default=[], help='why the APKs may grow this time')
     a = ap.parse_args()
 
     specs = json.load(open(os.path.join(ROOT, 'perf/targets.json')))['metrics']
@@ -114,7 +119,7 @@ def main():
             seen.add(key)
             ed = key.split('.')[0]
             label = spec['label'] + (f' ({EDITION_NAMES[ed]})' if EDITION_NAMES.get(ed) and pattern.startswith('*') else '')
-            status, failed = judge(now[key], prev.get(key), spec)
+            status, failed = judge(now[key], prev.get(key), spec, accepted=bool(a.size_ok) and key.startswith('static.size.'))
             if failed:
                 was = f'{fmt(prev.get(key), spec["unit"])} → ' if key in prev else ''
                 failures.append(f'{label}: {was}{fmt(now[key], spec["unit"])}')
@@ -134,6 +139,8 @@ def main():
         out += ['No earlier main run to compare with: this is the baseline.', '']
     if failures:
         out += ['**Regressions that fail the build:**', ''] + [f'- {f}' for f in failures] + ['']
+    if a.size_ok:
+        out += ['**APK growth accepted:** ' + '; '.join(a.size_ok), '']
     for area, rows in areas.items():
         out += [f'### {area}', '', '| Metric | Now | Last main | Change | Target | |',
                 '| --- | ---: | ---: | ---: | ---: | --- |', *rows, '']

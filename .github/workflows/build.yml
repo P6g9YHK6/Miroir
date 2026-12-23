@@ -326,17 +326,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --branch main --status success --limit 1 \
-            --json databaseId --jq '.[0].databaseId // empty')
+          id='' sha=''
+          read -r id sha < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --branch main --status success --limit 1 \
+            --json databaseId,headSha --jq '.[0] // empty | "\(.databaseId) \(.headSha)"' || true) || true
           if [ -n "$id" ]; then gh run download "$id" --repo "$GITHUB_REPOSITORY" --name perf --dir previous || true; fi
+          # A commit since then may say why the APKs grow, with a line like "Size: networks in 14 languages"
+          if [ -n "$sha" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/compare/$sha...$GITHUB_SHA" --jq '.commits[].commit.message' \
+              | sed -n 's/^Size: *//p' > size-ok.txt || true
+          fi
 
       - name: Write the report
         id: report
         run: |
           python3 scripts/perf/perf_static.py perf-static.json
           set +e
+          size_ok=()
+          if [ -s size-ok.txt ]; then while IFS= read -r why; do size_ok+=(--size-ok "$why"); done < size-ok.txt; fi
           python3 scripts/perf/report.py perf-static.json perf-*.json --previous previous/perf.json \
-            --md perf.md --json perf.json --title "Performance, ${GITHUB_SHA:0:7}"
+            --md perf.md --json perf.json --title "Performance, ${GITHUB_SHA:0:7}" "${size_ok[@]}"
           echo "code=$?" >> "$GITHUB_OUTPUT"
           cat perf.md >> "$GITHUB_STEP_SUMMARY"
 
