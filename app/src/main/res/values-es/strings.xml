@@ -85,6 +85,11 @@
     <string name="video_codec_label">Formato de vídeo</string>
     <string name="video_codec_hint_mjpeg">Se ve en cualquier navegador y en programas que leen la dirección /stream</string>
     <string name="video_codec_hint_h264">Mucho más ligero para el Wi-Fi. Necesita un navegador reciente; /stream se desactiva en este modo</string>
+    <string name="profile_label">Perfil</string>
+    <string name="profile_auto">Auto</string>
+    <string name="profile_hint">Con Auto elige el teléfono. Elige Baseline si un NVR o un reproductor no muestra nada</string>
+    <string name="profile_missing">El codificador de este teléfono no ofrece %1$s</string>
+    <string name="profile_now">Ahora: %1$s</string>
     <string name="bitrate_label">Tasa de bits</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">Formato de sonido</string>

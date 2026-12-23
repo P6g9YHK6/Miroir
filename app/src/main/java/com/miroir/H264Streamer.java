@@ -33,8 +33,8 @@ final class H264Streamer {
     static final int RAW_HEADER = 13;
 
     private final int width, height, fps, bitrate;
-    // Below one a second too: how often a new picture is taken in, the last one repeated in between
-    private final float maxFps;
+    // The H.264 profile asked for (H264Profiles), auto for the phone's own
+    private volatile String profile = H264Profiles.AUTO;
     private final FrameSink sink;
     private final Object initLock = new Object();
     private MediaCodec codec;
@@ -51,11 +51,6 @@ final class H264Streamer {
     private long lastKeyAt;
 
     H264Streamer(int width, int height, int fps, int bitrate, FrameSink sink) {
-        this(width, height, fps, fps, bitrate, sink);
-    }
-
-    H264Streamer(int width, int height, int fps, float maxFps, int bitrate, FrameSink sink) {
-        this.maxFps = maxFps > 0 ? Math.min(maxFps, fps) : fps;
         this.width = width;
         this.height = height;
         this.fps = fps;
@@ -70,8 +65,8 @@ final class H264Streamer {
         return (int) Math.max(500_000, Math.min(20_000_000, bps));
     }
 
-    /** Starts the encoder and returns the surface the virtual display should draw into. */
-    Surface start() throws Exception {
+    /** The encoder's format, with the profile asked for at {@code level}, or the phone's own when 0. */
+    private MediaFormat format(String asked, int level) {
         MediaFormat f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height);
         f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         f.setInteger(MediaFormat.KEY_BIT_RATE, bitrate);
@@ -82,10 +77,31 @@ final class H264Streamer {
         f.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, REPEAT_US);
         f.setInteger(MediaFormat.KEY_PRIORITY, 0); // realtime
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            f.setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, maxFps);
+            f.setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps);
         }
+        if (level > 0) {
+            f.setInteger(MediaFormat.KEY_PROFILE, H264Profiles.codecProfile(asked));
+            f.setInteger(MediaFormat.KEY_LEVEL, level);
+        }
+        return f;
+    }
+
+    /** Starts the encoder and returns the surface the virtual display should draw into. */
+    Surface start() throws Exception {
+        String asked = profile;
+        int level = H264Profiles.askLevel(H264Profiles.encoderLevels(), asked);
         codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
-        codec.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        try {
+            codec.configure(format(asked, level), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        } catch (RuntimeException e) {
+            if (level == 0) throw e;
+            // Listed but refused: the phone's own profile rather than no stream
+            ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE,
+                "The encoder refused the " + asked + " profile, using its own: " + e.getMessage());
+            codec.release();
+            codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
+            codec.configure(format(asked, 0), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        }
         surface = codec.createInputSurface();
         codec.start();
         running = true;
@@ -101,6 +117,10 @@ final class H264Streamer {
     int height() { return height; }
     int fps()    { return fps; }
     int bitrate() { return bitrate; }
+    /** Before start(): the profile to ask for, from H264Profiles. */
+    void setProfile(String p) { profile = p != null ? p : H264Profiles.AUTO; }
+    /** The profile the encoder makes, from its SPS, or null before it settled or if it's another. */
+    String profileNow() { return H264Profiles.ofSps(sps); }
     /** The parameter sets without start codes, or null before the encoder settled on its format. */
     byte[] sps() { return sps; }
     byte[] pps() { return pps; }
@@ -307,6 +327,10 @@ final class H264Streamer {
         }
         this.sps = sps;
         this.pps = pps;
+        String made = H264Profiles.ofSps(sps), asked = profile;
+        if (!H264Profiles.AUTO.equals(asked) && !asked.equals(made))
+            ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE,
+                "Asked for the " + asked + " profile, the encoder makes " + (made != null ? made : "profile " + (sps[1] & 0xff)));
         parameterSets = withStartCodes(sps, pps);
         Fmp4Muxer m = new Fmp4Muxer(sps, pps, width, height);
         muxer = m;

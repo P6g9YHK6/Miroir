@@ -150,6 +150,14 @@
     <string name="video_codec_label">Video format</string>
     <string name="video_codec_hint_mjpeg">Plays in any browser, and in tools that read the /stream address</string>
     <string name="video_codec_hint_h264">Much lighter on Wi-Fi. Needs a recent browser; /stream is off in this mode</string>
+    <string name="profile_label">Profile</string>
+    <string name="profile_auto">Auto</string>
+    <string name="profile_hint">Auto lets the phone choose. Pick Baseline if an NVR or a player shows nothing</string>
+    <string name="profile_missing">This phone\'s encoder doesn\'t offer %1$s</string>
+    <string name="profile_now">Now: %1$s</string>
+    <string name="profile_baseline" translatable="false">Baseline</string>
+    <string name="profile_main" translatable="false">Main</string>
+    <string name="profile_high" translatable="false">High</string>
     <string name="bitrate_label">Bitrate</string>
     <string name="auto_quality_label">Adjust to the viewers</string>
     <string name="auto_quality_hint">Lowers the quality, size or frame rate when a viewer or this phone can\'t keep up, and raises them again. Never above your settings. Lock any of them to keep it as set.</string>

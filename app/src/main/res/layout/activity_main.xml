@@ -727,6 +727,37 @@
                                     style="@style/Hint"
                                     android:layout_marginTop="6dp"
                                     android:text="@string/video_codec_hint_mjpeg"/>
+                                <!-- H.264's profile, for NVRs and players that only take some: shown while H.264 is on -->
+                                <LinearLayout
+                                    android:id="@+id/block_profile"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:visibility="gone">
+                                    <View style="@style/Divider"/>
+                                    <TextView style="@style/Label" android:text="@string/profile_label"/>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                        <Button android:id="@+id/btn_profile_auto" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp"
+                                            android:layout_marginEnd="6dp" android:text="@string/profile_auto"/>
+                                        <Button android:id="@+id/btn_profile_baseline" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp"
+                                            android:text="@string/profile_baseline"/>
+                                    </LinearLayout>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="6dp">
+                                        <Button android:id="@+id/btn_profile_main" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp"
+                                            android:layout_marginEnd="6dp" android:text="@string/profile_main"/>
+                                        <Button android:id="@+id/btn_profile_high" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp"
+                                            android:text="@string/profile_high"/>
+                                    </LinearLayout>
+                                    <TextView
+                                        android:id="@+id/tv_profile_hint"
+                                        style="@style/Hint"
+                                        android:layout_marginTop="6dp"
+                                        android:text="@string/profile_hint"/>
+                                </LinearLayout>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
                         <TextView

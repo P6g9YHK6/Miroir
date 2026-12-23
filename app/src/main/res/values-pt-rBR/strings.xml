@@ -85,6 +85,11 @@
     <string name="video_codec_label">Formato de vídeo</string>
     <string name="video_codec_hint_mjpeg">Funciona em qualquer navegador e em programas que leem o endereço /stream</string>
     <string name="video_codec_hint_h264">Muito mais leve para o Wi-Fi. Precisa de um navegador recente; /stream fica desligado neste modo</string>
+    <string name="profile_label">Perfil</string>
+    <string name="profile_auto">Auto</string>
+    <string name="profile_hint">No Auto, o celular escolhe. Escolha Baseline se um NVR ou player não mostrar nada</string>
+    <string name="profile_missing">O codificador deste celular não oferece %1$s</string>
+    <string name="profile_now">Agora: %1$s</string>
     <string name="bitrate_label">Taxa de bits</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">Formato do som</string>

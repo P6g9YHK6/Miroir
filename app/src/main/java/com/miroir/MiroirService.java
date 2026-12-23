@@ -131,6 +131,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_FPS         = "EXTRA_FPS";
     // Below one frame a second: the time between frames in ms, 0 when EXTRA_FPS rules
     public static final String EXTRA_FRAME_MS    = "EXTRA_FRAME_MS";
+    // The H.264 profile to ask the encoder for: H264Profiles.AUTO, BASELINE, MAIN or HIGH
+    public static final String EXTRA_H264_PROFILE = "EXTRA_H264_PROFILE";
     public static final String EXTRA_AUDIO       = "EXTRA_AUDIO";
     public static final String EXTRA_AUDIO_SR    = "EXTRA_AUDIO_SR";
     public static final String EXTRA_AUDIO_CH    = "EXTRA_AUDIO_CH";
@@ -199,6 +201,9 @@ public class MiroirService extends Service {
     private static final AtomicInteger  jpegQuality     = new AtomicInteger(70);
     private static final AtomicInteger  targetFps       = new AtomicInteger(24);
     private static final AtomicInteger  slowFrameMs     = new AtomicInteger(0);
+    private static final AtomicReference<String> h264Profile = new AtomicReference<>(H264Profiles.AUTO);
+    // The streaming service, for what only it knows (the profile its encoder makes)
+    private static volatile MiroirService live;
     private static final AtomicBoolean  autoQuality     = new AtomicBoolean(false);
     // What the stream uses right now when it adjusts by itself
     private static final AtomicInteger  liveQuality     = new AtomicInteger(70);
@@ -557,6 +562,12 @@ public class MiroirService extends Service {
     /** While auto quality runs: the share of the screen and the frame rate it uses now, or -1. */
     static int autoPercentNow()                     { return streamActive && autoQuality.get() && !sizePx ? livePercent.get() : -1; }
     static int autoFpsNow()                         { return streamActive && autoQuality.get() ? liveFps.get() : -1; }
+    /** The H.264 profile the encoder makes now, or null when it isn't running or hasn't settled. */
+    static String h264ProfileNow() {
+        MiroirService m = live;
+        H264Streamer s = m != null && streamActive ? m.h264 : null;
+        return s != null ? s.profileNow() : null;
+    }
     private static int quality()                    { return autoQuality.get() ? liveQuality.get() : jpegQuality.get(); }
     private static int fps()                        { return autoQuality.get() ? liveFps.get() : targetFps.get(); }
     /**
@@ -606,6 +617,7 @@ public class MiroirService extends Service {
     public void onCreate() {
         super.onCreate();
         liveControl = control;
+        live = this;
         ErrorReporter.get().init(this);
         ErrorReporter.get().setSsePusher(this::pushSseEvent);
         createNotificationChannel();
@@ -741,6 +753,8 @@ public class MiroirService extends Service {
         cameraTurn   = i.getIntExtra(EXTRA_CAMERA_TURN, -1);
         targetFps.set(i.getIntExtra(EXTRA_FPS, 24));
         slowFrameMs.set(Math.max(0, Math.min(100_000, i.getIntExtra(EXTRA_FRAME_MS, 0))));
+        String profile = H264Profiles.parse(i.getStringExtra(EXTRA_H264_PROFILE));
+        h264Profile.set(profile != null ? profile : H264Profiles.AUTO);
         maxWidth.set(i.getIntExtra(EXTRA_MAX_WIDTH, 1280));
         maxHeight.set(i.getIntExtra(EXTRA_MAX_HEIGHT, 720));
         sizePx = i.getBooleanExtra(EXTRA_SIZE_PX, false);
@@ -809,6 +823,7 @@ public class MiroirService extends Service {
 
         String oldShape = pictureShape();
         int oldFps = fps(), oldQuality = quality();
+        String oldProfile = h264Profile.get();
         int oldCamera = cameraMode;
         String oldLens = cameraLens + cameraFront;
         readPicture(i);
@@ -816,7 +831,7 @@ public class MiroirService extends Service {
             autoLimits();
         }
         // H.264 encoders take their frame rate when they start; a new quality they take any time
-        if (!pictureShape().equals(oldShape) || (sessionH264 && fps() != oldFps)) {
+        if (!pictureShape().equals(oldShape) || (sessionH264 && (fps() != oldFps || !h264Profile.get().equals(oldProfile)))) {
             DisplayMetrics m = new DisplayMetrics();
             Display d = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
             if (d != null) {
@@ -1406,6 +1421,7 @@ public class MiroirService extends Service {
                 @Override public boolean wantsFragments() { return videoFanOut.size() > 0; }
                 @Override public boolean wantsRaw() { return rawFanOut.size() > 0 || rtspVideo.size() > 0; }
             });
+        s.setProfile(h264Profile.get());
         s.start();
         h264 = s;
     }
@@ -4113,6 +4129,7 @@ public class MiroirService extends Service {
     public void onDestroy() {
         super.onDestroy();
         liveControl = null;
+        if (live == this) live = null;
         stopCapture();
         InputSources.setListener(null);
         InputSources.setCopyListener(null);

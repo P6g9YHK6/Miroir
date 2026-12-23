@@ -26,6 +26,12 @@ view btn_add_pin
 view btn_basic_regen
 view btn_codec_h264
 view btn_codec_mjpeg
+view block_profile
+view btn_profile_auto
+view btn_profile_baseline
+view btn_profile_main
+view btn_profile_high
+view tv_profile_hint
 view btn_copy
 view btn_detail_back
 view btn_ip_close
@@ -185,6 +191,7 @@ route /ping
 route /snapshot.jpg
 
 key codec
+key h264_profile
 key fps
 key quality
 key percent

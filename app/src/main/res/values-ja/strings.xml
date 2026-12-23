@@ -85,6 +85,11 @@
     <string name="video_codec_label">映像の形式</string>
     <string name="video_codec_hint_mjpeg">どのブラウザでも、/stream を読み込むツールでも再生できます</string>
     <string name="video_codec_hint_h264">Wi-Fi への負荷がずっと軽くなります。新しめのブラウザが必要で、このモードでは /stream は使えません</string>
+    <string name="profile_label">プロファイル</string>
+    <string name="profile_auto">自動</string>
+    <string name="profile_hint">自動ではスマホが選びます。NVRやプレーヤーで映らないときはBaselineを選んでください</string>
+    <string name="profile_missing">このスマホのエンコーダーは%1$sに対応していません</string>
+    <string name="profile_now">現在: %1$s</string>
     <string name="bitrate_label">ビットレート</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">音声の形式</string>

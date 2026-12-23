@@ -85,6 +85,11 @@
     <string name="video_codec_label">Videoformat</string>
     <string name="video_codec_hint_mjpeg">Läuft in jedem Browser und in Programmen, die die Adresse /stream lesen</string>
     <string name="video_codec_hint_h264">Viel schonender fürs WLAN. Braucht einen aktuellen Browser; /stream ist in diesem Modus aus</string>
+    <string name="profile_label">Profil</string>
+    <string name="profile_auto">Auto</string>
+    <string name="profile_hint">Bei Auto wählt das Handy. Nimm Baseline, wenn ein NVR oder Player nichts zeigt</string>
+    <string name="profile_missing">Der Encoder dieses Handys bietet %1$s nicht an</string>
+    <string name="profile_now">Jetzt: %1$s</string>
     <string name="bitrate_label">Bitrate</string>
     <string name="mbps">%1$.1f Mbit/s</string>
     <string name="audio_codec_label">Tonformat</string>

@@ -118,6 +118,11 @@ public class MainActivity extends AppCompatActivity {
     private ValueBar barQuality, barSize, barFps;
     private TextView tvSizeHint;
     private Button   btnUnitPercent, btnUnitPx, btnCodecMjpeg, btnCodecH264;
+    // Auto, Baseline, Main, High, in H264Profiles.ALL's order
+    private final Button[] btnProfiles = new Button[H264Profiles.ALL.length];
+    private View     blockProfile;
+    private TextView tvProfileHint;
+    private String   h264Profile = H264Profiles.AUTO;
     private Button   btnToggle, btnPause;
     private Button   btnPinRegen, btnBasicRegen, btnShare;
     private int          selectedQuality = 70;
@@ -459,7 +464,7 @@ public class MainActivity extends AppCompatActivity {
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
         "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
-        "crop", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
+        "crop", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
         "networks", "internet"};
@@ -494,6 +499,12 @@ public class MainActivity extends AppCompatActivity {
                 case "codec": {
                     ok = v.equals(MiroirService.CODEC_MJPEG) || v.equals(MiroirService.CODEC_H264);
                     if (ok && !v.equals(videoCodec)) (v.equals(MiroirService.CODEC_H264) ? btnCodecH264 : btnCodecMjpeg).performClick();
+                    break;
+                }
+                case "h264_profile": {
+                    String p = H264Profiles.parse(v);
+                    ok = p != null && H264Profiles.offers(H264Profiles.encoderLevels(), p);
+                    if (ok) setH264Profile(p);
                     break;
                 }
                 case "fps": {
@@ -914,6 +925,12 @@ public class MainActivity extends AppCompatActivity {
         barFps           = findViewById(R.id.bar_fps);
         btnCodecMjpeg    = findViewById(R.id.btn_codec_mjpeg);
         btnCodecH264     = findViewById(R.id.btn_codec_h264);
+        btnProfiles[0]   = findViewById(R.id.btn_profile_auto);
+        btnProfiles[1]   = findViewById(R.id.btn_profile_baseline);
+        btnProfiles[2]   = findViewById(R.id.btn_profile_main);
+        btnProfiles[3]   = findViewById(R.id.btn_profile_high);
+        blockProfile     = findViewById(R.id.block_profile);
+        tvProfileHint    = findViewById(R.id.tv_profile_hint);
         tvSizeHint       = findViewById(R.id.tv_size_hint);
         btnUnitPercent   = findViewById(R.id.btn_unit_percent);
         btnUnitPx        = findViewById(R.id.btn_unit_px);
@@ -2346,6 +2363,12 @@ public class MainActivity extends AppCompatActivity {
                 refreshCodecViews();
             });
         }
+        String profile = H264Profiles.parse(settings.getString(Settings.KEY_H264_PROFILE, H264Profiles.AUTO));
+        h264Profile = profile != null ? profile : H264Profiles.AUTO;
+        for (int i = 0; i < btnProfiles.length; i++) {
+            String p = H264Profiles.ALL[i];
+            btnProfiles[i].setOnClickListener(v -> setH264Profile(p));
+        }
         bindCodecSpinner(spinnerAudioCodec, R.array.audio_codec_labels, AUDIO_CODECS, audioCodec, picked -> {
             audioCodec = picked;
             settings.putString(Settings.KEY_AUDIO_CODEC, picked);
@@ -2355,6 +2378,40 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private interface CodecPicked { void on(String codec); }
+
+    private void setH264Profile(String p) {
+        if (p.equals(h264Profile)) return;
+        h264Profile = p;
+        settings.putString(Settings.KEY_H264_PROFILE, p);
+        applyToStream();
+        refreshCodecViews();
+    }
+
+    /** The profile row: what the encoder offers, and while streaming what it makes. */
+    private void refreshProfileViews(boolean h264) {
+        if (blockProfile == null) return;
+        blockProfile.setVisibility(h264 ? View.VISIBLE : View.GONE);
+        if (!h264) return;
+        int[][] levels = H264Profiles.encoderLevels();
+        StringBuilder missing = new StringBuilder();
+        for (int i = 0; i < btnProfiles.length; i++) {
+            String p = H264Profiles.ALL[i];
+            boolean offered = H264Profiles.offers(levels, p);
+            highlight(btnProfiles[i], p.equals(h264Profile));
+            btnProfiles[i].setEnabled(offered);
+            if (!offered) missing.append(missing.length() > 0 ? ", " : "").append(btnProfiles[i].getText());
+        }
+        String hint = getString(R.string.profile_hint);
+        if (missing.length() > 0) hint += "\n" + getString(R.string.profile_missing, missing);
+        String now = isStreaming ? MiroirService.h264ProfileNow() : null;
+        if (now != null) hint += "\n" + getString(R.string.profile_now, profileName(now));
+        setIfChanged(tvProfileHint, hint);
+    }
+
+    private String profileName(String p) {
+        for (int i = 0; i < btnProfiles.length; i++) if (H264Profiles.ALL[i].equals(p)) return btnProfiles[i].getText().toString();
+        return p;
+    }
 
     private void bindCodecSpinner(Spinner spinner, int labels, String[] values, String current, CodecPicked picked) {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
@@ -2380,6 +2437,7 @@ public class MainActivity extends AppCompatActivity {
         highlight(btnCodecMjpeg, !h264);
         highlight(btnCodecH264, h264);
         btnCodecMjpeg.setEnabled(!rtspEnabled);
+        refreshProfileViews(h264);
         refreshPictureViews();
         boolean pcmOptions = !MiroirService.CODEC_OPUS.equals(audioCodec);
         spinnerSampleRate.setEnabled(pcmOptions);
@@ -2798,6 +2856,8 @@ public class MainActivity extends AppCompatActivity {
 
     /** The current choices, shown under each setting's name in the list. */
     private void refreshSummaries() {
+        // What the encoder makes shows once it has settled, a moment after the stream starts
+        refreshProfileViews(h264Now());
         refreshHome();
         layout.setSummary(AdaptiveLayout.PICTURE, getString(R.string.summary_pair, sizeName(),
             fpsText()));
@@ -3001,6 +3061,7 @@ public class MainActivity extends AppCompatActivity {
         if (cameraPage != null) cameraPage.putExtras(svc);
         svc.putExtra(MiroirService.EXTRA_FPS, fpsNow());
         svc.putExtra(MiroirService.EXTRA_FRAME_MS, frameMs);
+        svc.putExtra(MiroirService.EXTRA_H264_PROFILE, h264Profile);
         svc.putExtra(MiroirService.EXTRA_AUDIO, audioEnabled);
         svc.putExtra(MiroirService.EXTRA_HTTPS, httpsEnabled);
         svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, !Light.ON && httpsEnabled && UserCertificate.isInstalled(this));

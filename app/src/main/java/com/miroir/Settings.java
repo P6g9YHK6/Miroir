@@ -17,6 +17,8 @@ public class Settings {
     public static final String KEY_FPS                 = "fps";
     // Below one frame a second, typed in for e-ink viewers: the time between frames, 0 when KEY_FPS rules
     public static final String KEY_FRAME_MS            = "frame_ms";
+    // The H.264 profile asked of the encoder: H264Profiles.AUTO, BASELINE, MAIN or HIGH
+    public static final String KEY_H264_PROFILE        = "h264_profile";
     public static final String KEY_AUDIO_ENABLED        = "audio_enabled";
     public static final String KEY_AUDIO_SAMPLE_RATE    = "audio_sample_rate";
     public static final String KEY_AUDIO_CHANNELS       = "audio_channels";

@@ -85,6 +85,11 @@
     <string name="video_codec_label">Videoformaat</string>
     <string name="video_codec_hint_mjpeg">Speelt af in elke browser en in programma\'s die het adres /stream lezen</string>
     <string name="video_codec_hint_h264">Veel lichter voor de wifi. Vereist een recente browser; /stream staat uit in deze modus</string>
+    <string name="profile_label">Profiel</string>
+    <string name="profile_auto">Auto</string>
+    <string name="profile_hint">Bij Auto kiest de telefoon. Kies Baseline als een NVR of speler niets toont</string>
+    <string name="profile_missing">De encoder van deze telefoon biedt %1$s niet</string>
+    <string name="profile_now">Nu: %1$s</string>
     <string name="bitrate_label">Bitrate</string>
     <string name="mbps">%1$.1f Mbit/s</string>
     <string name="audio_codec_label">Geluidsformaat</string>

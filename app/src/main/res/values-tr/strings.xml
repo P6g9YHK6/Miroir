@@ -85,6 +85,11 @@
     <string name="video_codec_label">Video biçimi</string>
     <string name="video_codec_hint_mjpeg">Her tarayıcıda ve /stream adresini okuyan programlarda oynar</string>
     <string name="video_codec_hint_h264">Wi-Fi için çok daha hafif. Güncel bir tarayıcı gerekir; bu modda /stream kapalıdır</string>
+    <string name="profile_label">Profil</string>
+    <string name="profile_auto">Otomatik</string>
+    <string name="profile_hint">Otomatikte telefon seçer. Bir NVR veya oynatıcı hiçbir şey göstermiyorsa Baseline\'ı seçin</string>
+    <string name="profile_missing">Bu telefonun kodlayıcısı %1$s sunmuyor</string>
+    <string name="profile_now">Şu an: %1$s</string>
     <string name="bitrate_label">Bit hızı</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">Ses biçimi</string>

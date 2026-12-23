@@ -189,7 +189,7 @@ public class ShortcutActionsTest {
             .putExtra("https", "true").putExtra("control", "ask").putExtra("share_diagnostics", "true").putExtra("theme", "black")
             .putExtra("rtsp", "true").putExtra("onvif", "true").putExtra("motion", "true").putExtra("motion_sensitivity", "80")
             .putExtra("motion_hold", "20").putExtra("nvr_control", "false").putExtra("timestamp", "true")
-            .putExtra("crop", "0,4,0,6").putExtra("networks", "wifi,mobile").putExtra("internet", "true").putExtra("boot", "true")));
+            .putExtra("crop", "0,4,0,6").putExtra("networks", "wifi,mobile").putExtra("internet", "true").putExtra("boot", "true").putExtra("h264_profile", "baseline")));
         java.util.Map<String, ?> after = prefs.getAll();
         java.util.Set<String> untouched = new java.util.TreeSet<>();
         for (String k : kept) if (java.util.Objects.equals(before.get(k), after.get(k))) untouched.add(k);

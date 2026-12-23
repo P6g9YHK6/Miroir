@@ -219,6 +219,7 @@ Apps on the phone can send the same commands. The PIN, password, HTTPS and remot
 
 - The self-signed certificate always gets a browser warning; import your own to avoid it
 - Some browsers need a click before they play sound, and some apps don't let theirs be captured
+- An NVR or player shows nothing over RTSP? Some phones make H.264 in High profile, which older ones can't decode: pick **Baseline** under **Profile**, below the codec in Picture
 - Can't connect from a network you expected to work? Check **Networks that can watch** under Network: the phone closes connections from networks that are off, and the log says which one it was
 - A VPN on the phone may block local viewers; exclude Miroir in the VPN app. Viewers on the same VPN can use the phone's VPN address, listed in the address picker
 - Some Android and car browsers don't resolve `.local` names; use the IP address there

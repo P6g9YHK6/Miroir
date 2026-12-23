@@ -85,6 +85,11 @@
     <string name="video_codec_label">视频格式</string>
     <string name="video_codec_hint_mjpeg">可在任何浏览器以及读取 /stream 地址的工具中播放</string>
     <string name="video_codec_hint_h264">大幅减轻 Wi-Fi 负担。需要较新的浏览器；此模式下 /stream 关闭</string>
+    <string name="profile_label">配置文件</string>
+    <string name="profile_auto">自动</string>
+    <string name="profile_hint">自动时由手机选择。如果 NVR 或播放器没有画面，请选 Baseline</string>
+    <string name="profile_missing">这台手机的编码器不支持 %1$s</string>
+    <string name="profile_now">当前：%1$s</string>
     <string name="bitrate_label">码率</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">声音格式</string>

@@ -85,6 +85,11 @@
     <string name="video_codec_label">Формат відео</string>
     <string name="video_codec_hint_mjpeg">Працює в будь-якому браузері та в програмах, що читають адресу /stream</string>
     <string name="video_codec_hint_h264">Набагато легше для Wi-Fi. Потрібен сучасний браузер; /stream у цьому режимі вимкнено</string>
+    <string name="profile_label">Профіль</string>
+    <string name="profile_auto">Авто</string>
+    <string name="profile_hint">У режимі «Авто» обирає телефон. Оберіть Baseline, якщо NVR або плеєр нічого не показує</string>
+    <string name="profile_missing">Кодувальник цього телефона не підтримує %1$s</string>
+    <string name="profile_now">Зараз: %1$s</string>
     <string name="bitrate_label">Бітрейт</string>
     <string name="mbps">%1$.1f Мбіт/с</string>
     <string name="audio_codec_label">Формат звуку</string>

@@ -85,6 +85,11 @@
     <string name="video_codec_label">영상 형식</string>
     <string name="video_codec_hint_mjpeg">모든 브라우저와 /stream 주소를 읽는 도구에서 재생됩니다</string>
     <string name="video_codec_hint_h264">Wi-Fi 부담이 훨씬 적습니다. 최신 브라우저가 필요하며 이 모드에서는 /stream이 꺼집니다</string>
+    <string name="profile_label">프로필</string>
+    <string name="profile_auto">자동</string>
+    <string name="profile_hint">자동이면 휴대폰이 고릅니다. NVR이나 플레이어에 아무것도 안 나오면 Baseline을 고르세요</string>
+    <string name="profile_missing">이 휴대폰의 인코더는 %1$s을(를) 지원하지 않습니다</string>
+    <string name="profile_now">현재: %1$s</string>
     <string name="bitrate_label">비트레이트</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">소리 형식</string>

@@ -56,6 +56,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | Key | Values | Note |
 | --- | --- | --- |
 | `codec` | `mjpeg`, `h264` | The video format |
+| `h264_profile` | `auto`, `baseline`, `main`, `high` | The H.264 profile asked of the encoder. `auto` is the phone's own; one its encoder doesn't offer is refused. Pick `baseline` for an NVR or player that shows nothing |
 | `fps` | `0.01` to `120` | Frames a second. Below 1 is for e-ink with MJPEG: `--es fps 0.2` sends a frame every 5 s. H.264 stays at 1, as players and NVRs need a steady stream. Auto quality leaves it as set |
 | `quality` | `10` to `100` | MJPEG's sharpness; for H.264, its bitrate |
 | `percent` | `10` to `100` | Size as a share of the screen (also switches to %) |
