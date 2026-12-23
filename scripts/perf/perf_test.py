@@ -51,15 +51,17 @@ def shell(cmd, timeout=60):
 
 
 class Phone:
-    def __init__(self, pkg, port):
-        self.pkg, self.port = pkg, port
+    def __init__(self, pkg, port, act=ACT):
+        self.pkg, self.port, self.act = pkg, port, act
+        # Actions are named after the app's own package: com.miroir, or com.screenstream before it
         self.mover = None
         # Settings wouldn't come forward: what is measured meanwhile is a still screen's
         self.still = False
         self.ticks = int(shell('getconf CLK_TCK').strip() or 100)
 
     def action(self, name, *extras):
-        shell(f'am start -W -n {self.pkg}/{ACT} -a com.miroir.{name} ' + ' '.join(extras))
+        ns = self.act.rsplit('.', 1)[0]
+        shell(f'am start -W -n {self.pkg}/{self.act} -a {ns}.{name} ' + ' '.join(extras))
         # Actions bring Miroir's screen forward: back to the moving one
         if self.mover:
             self.keep_moving()
@@ -115,7 +117,7 @@ class Phone:
         return shell(f'pidof {self.pkg}').strip().split(' ')[0]
 
     def counters(self):
-        out = shell(f'dumpsys activity service {self.pkg}/{SERVICE}')
+        out = shell(f'dumpsys activity service {self.pkg}/{self.act.rsplit(".", 1)[0]}.{SERVICE.rsplit(".", 1)[1]}')
         c = {}
         for k, v in re.findall(r'perf\.(\w+)=(\S+)', out):
             try:
@@ -144,11 +146,29 @@ class Phone:
     def snapshot(self):
         return {'t': time.monotonic(), 'cpu': self.cpu_ticks(), **self.counters()}
 
+    def tap(self, pattern):
+        """Taps the first thing on screen whose text matches: how builds that take no actions over
+        adb are started. Scrolls down to find it."""
+        for _ in range(6):
+            shell('uiautomator dump /data/local/tmp/ui.xml')
+            for node in re.findall(r'<node [^>]*>', shell('cat /data/local/tmp/ui.xml')):
+                text = re.search(r' text="([^"]*)"', node)
+                if text and re.search(pattern, text.group(1), re.I):
+                    x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+                    shell(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}')
+                    return True
+            shell('input swipe 540 1800 540 500 300')
+            time.sleep(1)
+        return False
+
     def window(self, before, after):
-        """What happened between two snapshots, per second."""
+        """What happened between two snapshots, per second. Builds older than the counters only
+        give processor, threads and memory: the rest is None, not zero."""
         s = max(0.001, after['t'] - before['t'])
         d = lambda k: after.get(k, 0) - before.get(k, 0)
         encoded = d('encoded')
+        if 'captured' not in after:
+            return {'cpu_pct': round(d('cpu') / self.ticks / s * 100, 1), 'threads': self.threads(), 'pss_mb': self.pss_mb()}
         return {
             'cpu_pct': round(d('cpu') / self.ticks / s * 100, 1),
             'captured_fps': round(d('captured') / s, 1),
@@ -250,15 +270,19 @@ def main():
     ap.add_argument('out')
     ap.add_argument('--light', action='store_true')
     ap.add_argument('--port', type=int, default=18100)
+    # Old builds: another package or activity (com.screenstream before 2.0)
+    ap.add_argument('--pkg')
+    ap.add_argument('--activity', default=ACT)
     a = ap.parse_args()
-    pkg = 'com.miroir.light' if a.light else 'com.miroir'
+    pkg = a.pkg or ('com.miroir.light' if a.light else 'com.miroir')
     m = {}
     sdk = int(shell('getprop ro.build.version.sdk').strip())
     size = shell('wm size').strip().split()[-1]
 
-    adb('install', '-r', '-g', a.apk, check=True, timeout=180)
+    # -d: an old build is measured after a newer one
+    adb('install', '-r', '-d', '-g', a.apk, check=True, timeout=180)
     shell(f'pm clear {pkg}')
-    for other in ('com.miroir', 'com.miroir.debug', 'com.miroir.light', 'com.miroir.light.debug'):
+    for other in ('com.miroir', 'com.miroir.debug', 'com.miroir.light', 'com.miroir.light.debug', 'com.screenstream'):
         if other != pkg:
             shell(f'am force-stop {other}')
     shell(f'pm grant {pkg} android.permission.RECORD_AUDIO')
@@ -267,7 +291,7 @@ def main():
     shell('input keyevent KEYCODE_WAKEUP')
     shell('wm dismiss-keyguard')
     shell('settings put system screen_off_timeout 1800000')
-    phone = Phone(pkg, a.port)
+    phone = Phone(pkg, a.port, a.activity)
 
     # Cold start: process killed each time, the screen measured until its first frame
     # TotalTime is Miroir's own first frame. While it asks for a permission on start, a system
@@ -276,7 +300,7 @@ def main():
     for _ in range(10):
         shell(f'am force-stop {pkg}')
         time.sleep(1)
-        out = shell(f'am start -W -n {pkg}/{ACT}')
+        out = shell(f'am start -W -n {pkg}/{a.activity}')
         t = re.search(r'TotalTime:\s+(\d+)', out) or re.search(r'WaitTime:\s+(\d+)', out)
         if t:
             starts.append(int(t.group(1)))
@@ -287,9 +311,17 @@ def main():
     phone.set(codec='mjpeg', fps=30, quality=70, percent=100, auto_quality='false')
     phone.action('START_STREAM')
     adb('forward', f'tcp:{a.port}', f'tcp:{PHONE_PORT}')
+    # Builds that take no action over adb: their own Start button
+    if not wait_up(a.port, 10):
+        shell(f'am start -W -n {pkg}/{a.activity}')
+        time.sleep(2)
+        phone.tap(r'^start')
     if not wait_up(a.port):
         sys.exit('the stream did not come up')
     time.sleep(3)
+    counted = 'captured' in phone.counters()
+    if not counted:
+        print('warning: no counters in this build: processor, threads and memory only', file=sys.stderr)
 
     pg = probe.page(a.port)
     m['page.wire_kb'] = round(pg['wire'] / 1024, 1)
@@ -302,7 +334,7 @@ def main():
         m['latency.mjpeg_ms'], tries = probe.latency_ms(a.port, '/stream', change)
         print(f'latency, MJPEG: {tries}', file=sys.stderr)
         m['latency.page_mjpeg_ms'] = page_latency(a.port).get('page')
-        if not a.light:
+        if not a.light and counted:
             phone.action('STOP_STREAM')
             time.sleep(2)
             phone.set(codec='h264')
@@ -353,7 +385,7 @@ def main():
 
             # A browser on the page: what the page asks of the phone, connections included
             before = phone.counters()
-            b = browser_session(a.port, WINDOW)
+            b = browser_session(a.port, WINDOW) if counted else None
             if b:
                 # What the page asks for once loaded, not its loading: a slow runner can take
                 # many seconds to start the browser
@@ -369,7 +401,8 @@ def main():
                 b[0].kill()
                 shutil.rmtree(b[1], ignore_errors=True)
 
-            # H.264: the same picture through the encoder, nobody watching then one viewer
+        # H.264: the same picture through the encoder, nobody watching then one viewer
+        if not a.light and counted:
             phone.action('STOP_STREAM')
             time.sleep(2)
             phone.set(codec='h264')
@@ -387,16 +420,17 @@ def main():
             wait_up(a.port)
             time.sleep(3)
 
-        # Paused: ideally nothing runs either
-        phone.action('PAUSE_STREAM')
-        time.sleep(2)
-        scenario('paused', seconds=min(WINDOW, 20))
-        phone.action('RESUME_STREAM')
+        # Paused: ideally nothing runs either. Builds without counters may not take the action
+        if counted:
+            phone.action('PAUSE_STREAM')
+            time.sleep(2)
+            scenario('paused', seconds=min(WINDOW, 20))
+            phone.action('RESUME_STREAM')
     finally:
         phone.move(False)
 
     # Leaks: switching themes starts the screen again each time; nothing should keep the old ones
-    if not a.light:
+    if not a.light and counted:
         for theme in ('dark', 'light', 'dark', 'light', 'system'):
             phone.set(theme=theme)
             time.sleep(2)

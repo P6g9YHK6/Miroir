@@ -48,6 +48,10 @@ const TILES = [
 ];
 
 const shortCommit = c => c.slice(0, 7);
+// Measured afterwards by scripts/perf/backfill.py, not by CI at the time: a release's own line
+// (later: true), or a CI run's numbers it lacked (later: [keys])
+const later = (r, key) => r.later === true || (Array.isArray(r.later) && r.later.includes(key));
+const runName = r => `${r.version} · ${shortCommit(r.commit)} · ${day(r.date)}`;
 const day = d => d.slice(0, 10);
 
 function lineChart(c, runs) {
@@ -74,12 +78,12 @@ function lineChart(c, runs) {
     svg += `<circle cx="${xs(lx)}" cy="${ys(lv)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`;
   }
   svg += `<line class="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/></svg>`;
-  const data = {x: runs.map(r => `${r.version} · ${shortCommit(r.commit)} · ${day(r.date)}`), left: L, right: R, width: W, unit: c.unit,
-    series: series.map(s => ({name: s.name, color: s.color, v: runs.map(r => r.values[s.key] ?? null)}))};
+  const data = {x: runs.map(r => runName(r) + (series.some(s => r.values[s.key] != null && later(r, s.key)) ? ' · measured later' : '')),
+    left: L, right: R, width: W, unit: c.unit, series: series.map(s => ({name: s.name, color: s.color, v: runs.map(r => r.values[s.key] ?? null)}))};
   const legend = series.length > 1 ? `<ul class="legend">${series.map(s => `<li><i style="background:${s.color}"></i>${esc(s.name)}</li>`).join('')}</ul>` : '';
   const last = runs[runs.length - 1].values;
   const table = `<details class="data"><summary>The numbers</summary><div class="scroll"><table><thead><tr><th scope="col">Run</th>${series.map(s => `<th scope="col">${esc(s.name)}</th>`).join('')}</tr></thead><tbody>${
-    runs.map(r => `<tr><th scope="row">${esc(r.version)} <code>${shortCommit(r.commit)}</code> ${esc(day(r.date))}</th>${series.map(s => `<td>${fmt(r.values[s.key], '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+    runs.map(r => `<tr><th scope="row">${esc(r.version)} <code>${shortCommit(r.commit)}</code> ${esc(day(r.date))}</th>${series.map(s => `<td>${fmt(r.values[s.key], '')}${r.values[s.key] != null && later(r, s.key) ? '<sup title="Measured later">L</sup>' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
   return `<figure class="chart" id="${c.id}"><figcaption><h3 id="${c.id}-t">${esc(c.title)} <span>${esc(c.unit)}, ${c.better} is better</span></h3>
 <p>${esc(c.note)} Now: ${series.map(s => `${esc(s.name)} ${fmt(last[s.key], c.unit)}`).join('; ')}.</p></figcaption>
 ${legend}<div class="frame" tabindex="0" data-chart='${esc(JSON.stringify(data))}'>${svg}<div class="tip" hidden></div></div>${table}</figure>`;
@@ -133,7 +137,7 @@ function compareTable(compare, latest, {short, order, at}) {
   const cell = (s, r) => {
     const v = s.values[r.id];
     if (v?.measured) return mine.length ? `${mine.map(m => `${Math.round(m.ms)} ms (${esc(m.label)})`).join('; ')}<sup><a href="performance.html#how" aria-label="How it is measured">*</a></sup>` : '<span class="none">Not measured yet</span>';
-    if (!v) return '<span class="none">Not published</span>';
+    if (!v) return '<span class="none">No source</span>';
     return esc(v.text) + cite(v.source, compare, order, at);
   };
   return `<div class="scroll"><table class="vs"><thead><tr><td></td>${shown.map(s => `<th scope="col"${s.id === 'miroir' ? ' class="us"' : ''}>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>${
@@ -163,7 +167,7 @@ function sourceList(compare, order) {
 
 export function build(history, compare) {
   // Runs with a device measurement; one that only got the static numbers has too little to draw
-  const runs = history.filter(r => Object.keys(r.values).length > 20);
+  const runs = history.filter(r => Object.keys(r.values).some(k => k.startsWith('full.')));
   const latest = runs[runs.length - 1];
   const order = [];
   const out = {};
@@ -174,7 +178,7 @@ export function build(history, compare) {
   out.COMPARE_FULL = compareTable(compare, latest, {short: false, order: order2});
   out.COMPARE_SOURCES = sourceList(compare, order2);
   if (!latest) {
-    Object.assign(out, {PERF_TILES: '<p>No measurements yet.</p>', PERF_CHARTS: '', PERF_SHIFT: '', PERF_RUNS: '0', PERF_LATEST: 'none', PERF_FIRST: 'none'});
+    Object.assign(out, {PERF_TILES: '<p>No measurements yet.</p>', PERF_CHARTS: '', PERF_SHIFT: '', PERF_RUNS: '0', PERF_LATER: '', PERF_LATEST: 'none', PERF_FIRST: 'none'});
     return out;
   }
   out.PERF_TILES = `<dl class="stats">${TILES.filter(([k]) => latest.values[k] != null)
@@ -182,6 +186,12 @@ export function build(history, compare) {
   out.PERF_CHARTS = CHARTS.map(c => lineChart(c, runs)).join('\n');
   out.PERF_SHIFT = beforeAfter(runs);
   out.PERF_RUNS = String(runs.length);
+  // Said where the numbers come from: what was measured afterwards, and since when
+  const old = runs.filter(r => r.later === true), patched = runs.filter(r => Array.isArray(r.later) && r.later.length);
+  out.PERF_LATER = [
+    old.length ? ` Older releases, ${esc(old[0].version)} to ${esc(old[old.length - 1].version)}, came before these runs: each was built again from its source and measured the same way afterwards, on a developer’s emulator.` : '',
+    patched.length ? ` Numbers added to the measurements since, such as the delay, were also measured afterwards for the earlier runs.` : '',
+    old.length || patched.length ? ' The tables mark these with an L. Builds older than 3.0 count less, so some curves start later.' : ''].join('');
   out.PERF_LATEST = `${esc(latest.version)}, <code>${shortCommit(latest.commit)}</code>, ${esc(day(latest.date))}`;
   out.PERF_FIRST = `${esc(runs[0].version)}, <code>${shortCommit(runs[0].commit)}</code>, ${esc(day(runs[0].date))}`;
   return out;

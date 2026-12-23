@@ -104,7 +104,7 @@
     {
       "id": "screenstream", "name": "ScreenStream", "published": false,
       "values": {
-        "latency": {"text": "Not published: depends on mode, device and network", "source": ["ss"]},
+        "latency": {"text": "No figure: depends on mode, device and network", "source": ["ss"]},
         "watch": {"text": "A web browser (MJPEG or WebRTC), or an RTSP player", "source": ["ss"]},
         "android": {"text": "Android 7 or newer; sound from Android 10, not in the MJPEG mode", "source": ["ss"]},
         "network": {"text": "Local: no internet. Global (WebRTC): internet, Google Play version only", "source": ["ss"]},
