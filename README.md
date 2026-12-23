@@ -238,6 +238,8 @@ Apps on the phone can send the same commands. The PIN, password, HTTPS and remot
 | `CHANGE_WIFI_MULTICAST_STATE` | Answer `miroir.local` lookups (can be turned off under Network), and NVRs looking for ONVIF cameras when that is on |
 | `POST_NOTIFICATIONS` | The stream's controls, control requests and errors (Android 13+) |
 | `WAKE_LOCK` | Keep the screen awake while streaming (**Keep the screen on** in Settings) |
+| `RECEIVE_BOOT_COMPLETED` | Start the stream when the phone starts, only with **Start when the phone starts** on (not in Light) |
+| `SYSTEM_ALERT_WINDOW` (Display over other apps) | Lets Miroir open itself after a restart to start the camera; only once you allow it in Android's settings, otherwise a notification asks for a tap (not in Light) |
 | Accessibility service (`BIND_ACCESSIBILITY_SERVICE`) | Remote control, only once you turn it on in Android's settings. It sends touches and types into the focused text field; it asks for no events and sends nothing anywhere ([more](ACCESSIBILITY.md#the-accessibility-permission)) |
 | Wireless debugging pairing | The other way to remote control, set up once under Remote control. It adds copying to the browser, rotation, turning the screen off and more; either way is enough on its own |
 | `WRITE_SECURE_SETTINGS` | Only if you ask Miroir to turn wireless debugging back on by itself; granted through the pairing, never by Android |

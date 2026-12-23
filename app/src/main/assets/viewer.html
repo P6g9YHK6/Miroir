@@ -516,7 +516,7 @@ function rows(id,list){
   });
 }
 var BLUE="#4f8ef7",AMBER="#f5a524",GREEN="#3ddc84",DIM="#8a90a2";
-function fpsText(v){return v.toFixed(v<10?1:0)+" "+t("fps_unit");}
+function fpsText(v){return (v>0&&v<0.95?String(+v.toFixed(2)):v.toFixed(v<10?1:0))+" "+t("fps_unit");}
 function clock(ms){var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60;s%=60;return(h?h+":"+(m<10?"0":""):"")+m+":"+(s<10?"0":"")+s;}
 function drawDiag(){
   if(!$("drawer").classList.contains("open"))return;

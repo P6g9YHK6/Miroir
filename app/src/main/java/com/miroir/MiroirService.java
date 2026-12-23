@@ -3893,13 +3893,19 @@ public class MiroirService extends Service {
      * The heartbeat, with what the page's Diagnostics draw: frames, data, what auto quality uses.
      * The phone's own state (battery, heat, Wi-Fi) only when it's shared in the settings.
      */
+    /** The frame rate aimed at for the page, "0.2" below one a second, else the whole {@code fps}. */
+    private static String targetText(int fps) {
+        long ms = frameMs();
+        return ms > 1000 ? String.format(Locale.ROOT, "%.2f", 1000.0 / ms) : String.valueOf(fps);
+    }
+
     private String pingJson(float fps, long kbps, long bytesPerFrame, Socket socket, String you) {
         StringBuilder b = new StringBuilder(String.format(Locale.ROOT,
-            "{\"type\":\"ping\",\"fps\":%.1f,\"viewers\":%d,\"target\":%d,\"kbps\":%d,\"frameBytes\":%d,"
-                + "\"auto\":%b,\"quality\":%d,\"setQuality\":%d,\"percent\":%d,\"setPercent\":%d,\"setFps\":%d,"
+            "{\"type\":\"ping\",\"fps\":%.1f,\"viewers\":%d,\"target\":%s,\"kbps\":%d,\"frameBytes\":%d,"
+                + "\"auto\":%b,\"quality\":%d,\"setQuality\":%d,\"percent\":%d,\"setPercent\":%d,\"setFps\":%s,"
                 + "\"busy\":%d,\"locks\":%d",
-            fps, viewerCount(), fps(), kbps, bytesPerFrame, autoQuality.get(), quality(), jpegQuality.get(),
-            sizePx ? -1 : percentNow(), sizePx ? -1 : sizePercent, targetFps.get(), Math.round(lastLoad * 100),
+            fps, viewerCount(), targetText(fps()), kbps, bytesPerFrame, autoQuality.get(), quality(), jpegQuality.get(),
+            sizePx ? -1 : percentNow(), sizePx ? -1 : sizePercent, targetText(targetFps.get()), Math.round(lastLoad * 100),
             autoLocks | forcedLocks(sizePx, sessionH264, slowFrameMs.get() > 0)));
         if (shareDiagnostics) {
             b.append(",\"phone\":").append(PhoneHealth.json(this, socket));
