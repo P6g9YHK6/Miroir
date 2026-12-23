@@ -112,28 +112,34 @@
                         android:textSize="16sp"/>
                 </LinearLayout>
 
+                <!-- Live, then who is watching under it: side by side, a narrow column squeezed "Live" to a letter a line -->
                 <LinearLayout
                     android:id="@+id/row_status"
-                    style="@style/Row"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:minHeight="40dp"
+                    android:orientation="vertical"
                     android:visibility="gone">
-                    <View
-                        android:id="@+id/dot_status"
-                        android:layout_width="12dp"
-                        android:layout_height="12dp"
-                        android:layout_marginEnd="10dp"
-                        android:background="@drawable/bg_dot"/>
-                    <TextView
-                        android:id="@+id/tv_status"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:accessibilityLiveRegion="polite"
-                        android:textColor="?attr/appGood"
-                        android:textSize="22sp"
-                        android:textStyle="bold"
-                        tools:text="Live"/>
+                    <LinearLayout
+                        style="@style/Row"
+                        android:minHeight="40dp">
+                        <View
+                            android:id="@+id/dot_status"
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_marginEnd="10dp"
+                            android:background="@drawable/bg_dot"/>
+                        <TextView
+                            android:id="@+id/tv_status"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:accessibilityLiveRegion="polite"
+                            android:textColor="?attr/appGood"
+                            android:textSize="22sp"
+                            android:textStyle="bold"
+                            tools:text="Live"/>
+                    </LinearLayout>
                     <TextView
                         android:id="@+id/tv_viewers"
                         android:layout_width="wrap_content"
@@ -141,7 +147,7 @@
                         android:minHeight="48dp"
                         android:minWidth="48dp"
                         android:visibility="gone"
-                        android:paddingStart="8dp"
+                        android:paddingStart="0dp"
                         android:paddingEnd="8dp"
                         android:background="?attr/selectableItemBackground"
                         android:clickable="true"
