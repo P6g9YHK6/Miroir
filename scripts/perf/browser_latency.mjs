@@ -6,12 +6,12 @@
 // Miroir must be streaming on 127.0.0.1:PORT (an adb port forward) with a still screen. The change
 // is Android's pointer location overlay, a bar along the top, turned on and off through a shell
 // kept open. The page samples the top of the picture on every frame it draws.
-// Prints JSON: the median and every try, for the codec the phone is sending and, for H.264, both
+// Prints JSON: the median and every try (perf_test.py keeps the best 5%), for the codec the phone is sending and, for H.264, both
 // ways the page plays it: WebCodecs (HTTPS, or this computer) and the media element (plain HTTP).
 import {spawn} from 'node:child_process';
 import {openChrome, sleep} from '../media/chrome.mjs';
 
-const port = +process.argv[2], tries = +(process.argv[3] || 10);
+const port = +process.argv[2], tries = +(process.argv[3] || 20);
 const now = () => performance.timeOrigin + performance.now();
 
 // The shell that changes the screen: returns when the setting is written, as seen from here

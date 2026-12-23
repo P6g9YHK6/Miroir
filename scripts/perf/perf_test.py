@@ -10,6 +10,13 @@ a real browser for a while, and theme switches (leaks).
 For each it reads the phone's own counters (MiroirService.dump, through dumpsys), the app's CPU
 time and memory, and what the viewers received. scripts/perf/report.py turns it into a report.
 
+Every number is the best 5% of many samples (probe.best): starts and delays are tried 20 times,
+and a scenario's window is cut into slices, each a sample of its rates: one second for the
+processor and the frames viewers get, five for the app's own counters (each read costs the app
+some memory). Threads are read every few seconds, memory three times after the window. Counts of
+rare events (garbage collections, connections) and bandwidth are over the whole window: in one
+slice they are often zero, so their best would always be zero.
+
 Emulator numbers are noisy: compare runs on the same kind of machine.
 """
 import argparse
@@ -17,7 +24,6 @@ import json
 import os
 import re
 import shutil
-import statistics
 import subprocess
 import sys
 import tempfile
@@ -161,14 +167,18 @@ class Phone:
             time.sleep(1)
         return False
 
-    def window(self, before, after):
+    def rates(self, before, after):
+        """The window below without memory and threads, which are read on their own."""
+        return self.window(before, after, False)
+
+    def window(self, before, after, mem=True):
         """What happened between two snapshots, per second. Builds older than the counters only
         give processor, threads and memory: the rest is None, not zero."""
         s = max(0.001, after['t'] - before['t'])
         d = lambda k: after.get(k, 0) - before.get(k, 0)
         encoded = d('encoded')
         if 'captured' not in after:
-            return {'cpu_pct': round(d('cpu') / self.ticks / s * 100, 1), 'threads': self.threads(), 'pss_mb': self.pss_mb()}
+            return {'cpu_pct': round(d('cpu') / self.ticks / s * 100, 1), **({'threads': self.threads(), 'pss_mb': self.pss_mb()} if mem else {})}
         return {
             'cpu_pct': round(d('cpu') / self.ticks / s * 100, 1),
             'captured_fps': round(d('captured') / s, 1),
@@ -182,8 +192,7 @@ class Phone:
             # What the connections were for, and who was hung up on: per minute
             **{f'{k}_min': round(d(k) / s * 60, 1) for k in after
                if k.startswith('req_') or k in ('hung_up', 'sse_dropped', 'refused')},
-            'threads': self.threads(),
-            'pss_mb': self.pss_mb(),
+            **({'threads': self.threads(), 'pss_mb': self.pss_mb()} if mem else {}),
         }
 
 
@@ -216,27 +225,79 @@ def page_latency(port, h264=False):
     if not shutil.which('node'):
         return {}
     try:
-        out = subprocess.run(['node', script, str(port), '10'] + (['--h264'] if h264 else []),
+        out = subprocess.run(['node', script, str(port), str(probe.TRIES)] + (['--h264'] if h264 else []),
                              capture_output=True, text=True, timeout=300)
         got = json.loads(out.stdout.strip().splitlines()[-1])
     except (subprocess.TimeoutExpired, ValueError, IndexError) as e:
         print(f'warning: no latency from the browser: {e}', file=sys.stderr)
         return {}
     print(f'latency in the page: {got}', file=sys.stderr)
-    return {k: v['median'] for k, v in got.items()}
+    return {k: (round(probe.best(v['tries'])) if v['tries'] else None) for k, v in got.items()}
+
+
+# Rates sampled per slice, and the ones where more is better
+SLICED = ('captured_fps', 'encoded_fps', 'codec_fps', 'audio_reads_s', 'encode_ms', 'alloc_mb_s')
+# Captured beyond what is sent is wasted work: fewer is better there
+HIGHER = ('encoded_fps', 'codec_fps', 'viewer_fps')
+# Each read of the app's counters costs it about 33 KB of allocations: every few seconds, not each
+COUNTERS_EVERY = 5
+# Readings that go up and down; the other counters only grow, unless ART resets them
+GAUGES = ('t', 'cpu', 'threads', 'heap_used')
 
 
 def measure(phone, viewers=None, seconds=WINDOW):
+    """A scenario's numbers, each the best 5% of its slices: the processor and what viewers get
+    from one-second slices, read from outside the app; the app's own rates from five-second ones.
+    Events (garbage collections, connections) and bandwidth over the whole window."""
     if viewers:
         time.sleep(2)
-        viewers.mark()
-    before = phone.snapshot()
-    time.sleep(seconds)
-    after = phone.snapshot()
-    got = phone.window(before, after)
+    full = [phone.snapshot()]
+    start = full[0]['t']
+    cpu, seen, threads = [(start, full[0]['cpu'])], [viewers.sample()] if viewers else [], []
+    i = 0
+    while cpu[-1][0] - start < seconds:
+        i += 1
+        time.sleep(max(0.0, start + i - time.monotonic()))
+        if i % COUNTERS_EVERY == 0 or i >= seconds:
+            full.append(phone.snapshot())
+            cpu.append((full[-1]['t'], full[-1]['cpu']))
+        else:
+            cpu.append((time.monotonic(), phone.cpu_ticks()))
+        if viewers:
+            seen.append(viewers.sample())
+        if i % 4 == 1:
+            threads.append(phone.threads())
+    # ART's counters go back to zero now and then: a slice where any went down is left out, and
+    # the whole window adds up only the steps forward
+    pairs = list(zip(full, full[1:]))
+    counted = lambda k, v: isinstance(v, int) and k not in GAUGES
+    steady = lambda a, b: all(v >= a.get(k, 0) for k, v in b.items() if counted(k, v))
+    total = dict(full[0])
+    for a, b in pairs:
+        for k, v in b.items():
+            if counted(k, v):
+                total[k] = total.get(k, 0) + max(0, v - a.get(k, 0))
+    total['t'], total['cpu'] = full[-1]['t'], full[-1]['cpu']
+    got = phone.window(full[0], total, False)
+    slices = [phone.rates(a, b) for a, b in pairs if steady(a, b)]
+    for k in SLICED:
+        if k in got:
+            v = probe.best([sl.get(k) for sl in slices], k in HIGHER)
+            got[k] = None if v is None else round(v, 2 if k == 'alloc_mb_s' else 1)
+    got['cpu_pct'] = round(probe.best([(c2 - c1) / phone.ticks / (t2 - t1) * 100
+                                       for (t1, c1), (t2, c2) in zip(cpu, cpu[1:])]), 1)
+    got['threads'] = round(probe.best(threads)) if threads else None
+    # Memory only once the window is over: dumpsys meminfo makes the app collect its garbage and
+    # resets ART's counters, which would count against the window
+    pss = probe.best([phone.pss_mb() for _ in range(3)])
+    got['pss_mb'] = None if pss is None else round(pss, 1)
     if viewers:
-        seen = viewers.result()
-        got['viewer_fps'], got['viewer_kbps'] = seen['fps'], seen['kbps']
+        fps = probe.best([(b[2] - a[2]) / (b[0] - a[0]) / a[3] for a, b in zip(seen, seen[1:])], True)
+        got['viewer_fps'] = None if fps is None else round(fps, 1)
+        # Bandwidth is an amount, not a performance: over the whole window, as its best second on
+        # a still screen is nothing at all
+        a, b = seen[0], seen[-1]
+        got['viewer_kbps'] = round((b[1] - a[1]) * 8 / 1000 / (b[0] - a[0]) / a[3])
     return got
 
 
@@ -279,8 +340,14 @@ def main():
     sdk = int(shell('getprop ro.build.version.sdk').strip())
     size = shell('wm size').strip().split()[-1]
 
-    # -d: an old build is measured after a newer one
-    adb('install', '-r', '-d', '-g', a.apk, check=True, timeout=180)
+    # -d: an old build is measured after a newer one. Signed by another key: out with it first
+    try:
+        adb('install', '-r', '-d', '-g', a.apk, check=True, timeout=180)
+    except RuntimeError as e:
+        if 'INSTALL_FAILED_UPDATE_INCOMPATIBLE' not in str(e):
+            raise
+        adb('uninstall', pkg)
+        adb('install', '-g', a.apk, check=True, timeout=180)
     shell(f'pm clear {pkg}')
     for other in ('com.miroir', 'com.miroir.debug', 'com.miroir.light', 'com.miroir.light.debug', 'com.screenstream'):
         if other != pkg:
@@ -297,7 +364,7 @@ def main():
     # TotalTime is Miroir's own first frame. While it asks for a permission on start, a system
     # prompt opens first and only WaitTime comes back: the whole launch, prompt included
     starts = []
-    for _ in range(10):
+    for _ in range(probe.TRIES):
         shell(f'am force-stop {pkg}')
         time.sleep(1)
         out = shell(f'am start -W -n {pkg}/{a.activity}')
@@ -305,7 +372,7 @@ def main():
         if t:
             starts.append(int(t.group(1)))
         shell('input keyevent KEYCODE_BACK')
-    m['start.cold_ms'] = round(statistics.median(starts)) if starts else None
+    m['start.cold_ms'] = round(probe.best(starts)) if starts else None
 
     # Fixed settings, so runs compare: MJPEG, the whole screen, 30 fps, quality 70, no auto quality
     phone.set(codec='mjpeg', fps=30, quality=70, percent=100, auto_quality='false')

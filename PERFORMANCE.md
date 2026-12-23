@@ -6,8 +6,10 @@ Every push measures Miroir and Miroir Light, and the job summary of CI's **Perfo
 
 The release build, minified like the real one, on an emulator (`scripts/perf/perf_test.py`):
 
-- **Start**: cold start of the app's screen, median of 10.
-- **Latency**, on a still screen, ten times, median: Android's pointer location bar is turned on and off, and the time runs from the setting being written to the change reaching a viewer (`probe.py`), then to it being drawn on the viewer page in Chrome (`browser_latency.mjs`): MJPEG, H.264 through WebCodecs (HTTPS, or the same computer) and through the media element (plain HTTP). Anything Android still has to draw counts against Miroir.
+Every number from the device is the **best 5%** of many samples, averaged (`probe.best`; `PERF_BEST` changes the share, `PERF_TRIES` the tries). It is what the app manages at its best on that machine, with the emulator's own hiccups left out, not what a viewer typically gets.
+
+- **Start**: cold start of the app's screen, 20 times.
+- **Latency**, on a still screen, 20 times: Android's pointer location bar is turned on and off, and the time runs from the setting being written to the change reaching a viewer (`probe.py`), then to it being drawn on the viewer page in Chrome (`browser_latency.mjs`): MJPEG, H.264 through WebCodecs (HTTPS, or the same computer) and through the media element (plain HTTP). Anything Android still has to draw counts against Miroir.
 - **Nobody watching** and **paused**, with the screen moving (Android's settings scrolled up and down): screen frames captured, frames encoded, the H.264 encoder, audio reads, CPU. Ideally all zero.
 - **MJPEG** with 1 and 2 viewers, on a still and a moving screen: CPU, encode time per frame, frames and data a viewer gets, allocations, garbage collections, memory, threads.
 - **H.264** with 1 viewer: CPU, data, allocations, garbage collections.
@@ -32,7 +34,7 @@ scripts/perf/perf_static.py static.json
 scripts/perf/report.py static.json full.json light.json [--previous earlier-merged.json]
 ```
 
-`PERF_WINDOW` sets the seconds per scenario (30 by default, 20 on CI).
+`PERF_WINDOW` sets the seconds per scenario (30 by default, 20 on CI). A scenario's window is cut into slices, each one sample: one second for the processor and the frames viewers get, read from outside the app; five for the app's own counters, as each read costs the app about 33 KB of allocations. Slices where ART reset its counters are left out. Memory is read three times after the window, since `dumpsys meminfo` makes the app collect its garbage. Garbage collections, connections and bandwidth are over the whole window: in one slice they are often zero, so their best would always be zero.
 
 ## Now and worst seen
 

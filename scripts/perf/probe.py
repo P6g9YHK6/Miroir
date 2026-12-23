@@ -4,8 +4,9 @@ Used by scripts/perf/perf_test.py through an adb port forward. Standard library 
 """
 import gzip
 import http.client
+import math
+import os
 import socket
-import statistics
 import threading
 import time
 
@@ -32,8 +33,26 @@ def page(port):
             'cached': 'no-store' not in (r.getheader('Cache-Control') or '')}
 
 
-def first_frame_ms(port, tries=5):
-    """Milliseconds from connecting to /stream to the end of the first JPEG, median of a few tries."""
+# Every measurement is taken many times and keeps the best of them: the share below (5%, at least
+# one sample), averaged. What a run reports is what the app manages at its best on that machine,
+# with the emulator's own hiccups left out, not what a viewer typically gets.
+SHARE = float(os.environ.get('PERF_BEST', '0.05'))
+TRIES = int(os.environ.get('PERF_TRIES', '20'))
+
+
+def best(samples, higher=False):
+    """The mean of the best SHARE of the samples: the lowest, or with higher the highest."""
+    s = sorted(x for x in samples if x is not None)
+    if not s:
+        return None
+    if higher:
+        s.reverse()
+    keep = s[:max(1, math.ceil(len(s) * SHARE))]
+    return sum(keep) / len(keep)
+
+
+def first_frame_ms(port, tries=TRIES):
+    """Milliseconds from connecting to /stream to the end of the first JPEG, the best of many tries."""
     times = []
     for _ in range(tries):
         start = time.monotonic()
@@ -55,7 +74,7 @@ def first_frame_ms(port, tries=5):
         finally:
             s.close()
         time.sleep(0.5)
-    return round(statistics.median(times)) if times else None
+    return round(best(times)) if times else None
 
 
 class Watcher(threading.Thread):
@@ -101,6 +120,10 @@ class Viewers:
     def mark(self):
         self.t0 = time.monotonic()
         self.b0, self.f0 = [w.bytes for w in self.ws], [w.frames for w in self.ws]
+
+    def sample(self):
+        """Now, and what all viewers have received so far: for slices of a window."""
+        return time.monotonic(), sum(w.bytes for w in self.ws), sum(w.frames for w in self.ws), max(1, len(self.ws))
 
     def result(self):
         seconds = max(0.001, time.monotonic() - self.t0)
@@ -169,8 +192,9 @@ class Arrivals(threading.Thread):
             return [f for f in self.frames if f[0] > t]
 
 
-def latency_ms(port, path, change, tries=10):
-    """Milliseconds from the screen changing to the frame showing it fully received, median.
+def latency_ms(port, path, change, tries=TRIES):
+    """Milliseconds from the screen changing to the frame showing it fully received, the best of
+    many tries.
 
     The screen must be still otherwise: then MJPEG only repeats the same picture now and then, and
     H.264 sends small repeats. The change is the first MJPEG picture of another size, or the first
@@ -207,4 +231,4 @@ def latency_ms(port, path, change, tries=10):
     finally:
         a.stop.set()
         a.join(3)
-    return (round(statistics.median(times)) if times else None), [round(x) for x in times]
+    return (round(best(times)) if times else None), [round(x) for x in times]
