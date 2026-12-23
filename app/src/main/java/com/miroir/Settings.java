@@ -21,6 +21,8 @@ public class Settings {
     public static final String KEY_AUDIO_ENCODING       = "audio_encoding";
     public static final String KEY_PORT                 = "port";
     public static final String KEY_AUTO_RESTART         = "auto_restart";
+    // Start the stream again once the phone has started (BootReceiver)
+    public static final String KEY_START_ON_BOOT        = "start_on_boot";
     public static final String KEY_AUTH_MODE            = "auth_mode";
     public static final String KEY_PIN                  = "pin";
     public static final String KEY_BASIC_USER           = "basic_user";

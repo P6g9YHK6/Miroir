@@ -90,6 +90,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | --- | --- | --- |
 | `port` | `1` to `65535` | |
 | `mdns` | `true`, `false` | Answer `miroir.local` |
+| `boot` | `true`, `false` | Start the stream when the phone starts. Unattended with the camera instead of the screen, once **Display over other apps** is allowed in Android's settings; otherwise a notification to tap. Not in Light |
 | `rtsp` | `true`, `false` | RTSP for NVRs at `rtsp://<phone>:<port>/live`, on the web port. Puts the stream in H.264 |
 | `onvif` | `true`, `false` | NVRs and camera apps find the phone by themselves (ONVIF) |
 | `motion` | `true`, `false` | Motion detection for NVRs and Home Assistant (needs `onvif`) |

@@ -88,6 +88,8 @@ public class MiroirService extends Service {
     private static final long   SSE_PING_MS        = 2000;
 
     public static final String ACTION_START      = "ACTION_START";
+    /** The camera instead of the screen, with no screen capture: no consent prompt, no MediaProjection. */
+    public static final String ACTION_START_CAMERA = "ACTION_START_CAMERA";
     public static final String ACTION_STOP       = "ACTION_STOP";
     public static final String ACTION_STOPPED    = "com.miroir.ACTION_STOPPED";
     public static final String ACTION_PAUSE      = "com.miroir.ACTION_PAUSE";
@@ -445,6 +447,10 @@ public class MiroirService extends Service {
     private int    screenW, screenH;
     private int    savedResultCode;
     private Intent savedData;
+    // Started from ACTION_START_CAMERA: the camera alone, nothing of the screen and no projection
+    private static volatile boolean cameraOnly;
+
+    static boolean isCameraOnly() { return cameraOnly && streamActive; }
     private java.util.concurrent.ScheduledExecutorService ticker;
     private volatile int savedPort = 8080;
     private static volatile int servedPort = 8080;
@@ -642,18 +648,31 @@ public class MiroirService extends Service {
             return START_NOT_STICKY;
         }
 
-        goForeground(savedPort > 0 ? savedPort : 8080);
+        // Before the type is picked: a camera-only start must never claim screen capture
+        if (ACTION_START.equals(action)) cameraOnly = false;
+        else if (ACTION_START_CAMERA.equals(action)) cameraOnly = !Light.ON;
+        try {
+            goForeground(savedPort > 0 ? savedPort : 8080);
+        } catch (RuntimeException e) {
+            // Android refuses the camera type while the app can't use the camera (Android 14+ throws)
+            ErrorReporter.get().error(ErrorReporter.Source.CAMERA,
+                "Android wouldn't let the stream start: " + e.getMessage(), e);
+            sendBroadcast(new Intent(ACTION_STOPPED).setPackage(getPackageName()));
+            stopSelf();
+            return START_NOT_STICKY;
+        }
 
         if (intent == null) {
             ErrorReporter.get().warn(ErrorReporter.Source.SYSTEM, "onStartCommand received null intent");
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (ACTION_START.equals(action)) {
-            savedResultCode = intent.getIntExtra(EXTRA_RESULT_CODE, android.app.Activity.RESULT_CANCELED);
-            savedData       = intent.getParcelableExtra(EXTRA_DATA);
+        if (ACTION_START.equals(action) || (ACTION_START_CAMERA.equals(action) && !Light.ON)) {
+            boolean screen = ACTION_START.equals(action);
+            savedResultCode = screen ? intent.getIntExtra(EXTRA_RESULT_CODE, android.app.Activity.RESULT_CANCELED) : 0;
+            savedData       = screen ? intent.getParcelableExtra(EXTRA_DATA) : null;
             savedPort       = intent.getIntExtra(EXTRA_PORT, 8080);
-            if (savedResultCode == android.app.Activity.RESULT_CANCELED || savedData == null) {
+            if (screen && (savedResultCode == android.app.Activity.RESULT_CANCELED || savedData == null)) {
                 ErrorReporter.get().error(ErrorReporter.Source.PERMISSION,
                     "Screen capture permission was denied or the system did not return a valid token.");
                 stopSelf();
@@ -699,7 +718,8 @@ public class MiroirService extends Service {
         autoQuality.set(i.getBooleanExtra(EXTRA_AUTO_QUALITY, false));
         autoLocks = i.getIntExtra(EXTRA_AUTO_LOCKS, 0);
         shareDiagnostics = i.getBooleanExtra(EXTRA_SHARE_DIAGNOSTICS, false);
-        cameraMode   = Light.ON ? 0 : i.getIntExtra(EXTRA_CAMERA, 0);
+        // Without screen capture there's only the camera to show, until the app starts one with it
+        cameraMode   = Light.ON ? 0 : cameraOnly ? Compositor.INSTEAD : i.getIntExtra(EXTRA_CAMERA, 0);
         cameraLens   = String.valueOf(i.getStringExtra(EXTRA_CAMERA_LENS));
         cameraFront  = i.getBooleanExtra(EXTRA_CAMERA_FRONT, false);
         cameraCorner = i.getIntExtra(EXTRA_CAMERA_CORNER, Compositor.BOTTOM_RIGHT);
@@ -1120,7 +1140,7 @@ public class MiroirService extends Service {
             return;
         }
 
-        try {
+        if (!cameraOnly) try {
             MediaProjectionManager mpm =
                 (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
             if (mpm == null) throw new IllegalStateException("MediaProjectionManager unavailable");
@@ -1158,7 +1178,9 @@ public class MiroirService extends Service {
         // and moved after, it lets go of the stream in the system's own time, and cut the
         // compositor off from it: a black stream
         syncCompositor();
-        try {
+        if (cameraOnly) {
+            ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera alone, without screen capture");
+        } else try {
             buildVirtualDisplay();
         } catch (Exception e) {
             ErrorReporter.get().fatal(ErrorReporter.Source.VIRTUAL_DISPLAY,
@@ -1425,7 +1447,9 @@ public class MiroirService extends Service {
     /** The service types it runs as: the screen, and the camera while one is on. */
     private void goForeground(int port) {
         android.app.Notification n = buildNotification(port);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && cameraOnly) {
+            startForeground(NOTIFICATION_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA);
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             int types = android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
             if (cameraMode != 0 && mayUseCamera()) types |= android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
             startForeground(NOTIFICATION_ID, n, types);
@@ -1803,6 +1827,16 @@ public class MiroirService extends Service {
                     stopCapture();
                     stopSelf();
                 }
+            } else if (cameraOnly) {
+                // Nothing of the screen to resize: only the compositor draws, into the new size
+                Compositor c = compositor;
+                if (c != null) {
+                    c.setOutput(captureSurface(), lW, lH, newScreenW, newScreenH, crop);
+                    turnCamera();
+                }
+                if (sessionH264 != wasH264) pushSseEvent(sessionJson(sessionId.get()));
+                else pushSize();
+                ErrorReporter.get().info(ErrorReporter.Source.DISPLAY_CHANGE, "Rebuild done: " + lW + "x" + lH);
             } else {
                 ErrorReporter.get().warn(ErrorReporter.Source.VIRTUAL_DISPLAY,
                     "No VirtualDisplay available for rebuild, stopping capture");
@@ -2298,7 +2332,9 @@ public class MiroirService extends Service {
                 return;
             }
             if (mediaProjection == null) {
-                ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE,
+                // The sound is what the phone plays, which only screen capture can record
+                if (cameraOnly) ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound with the camera alone");
+                else ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE,
                     "Cannot start audio: MediaProjection is null");
                 return;
             }

@@ -47,7 +47,7 @@ On a [release](https://github.com/P6g9YHK6/Miroir/releases), `Miroir-<version>-a
 
 ### Miroir Light
 
-For weaker phones, every [release](https://github.com/P6g9YHK6/Miroir/releases) also has `Miroir-Light-<version>.apk`: the screen, sound, PIN or password, the networks that can watch, presets, auto quality, `/snapshot.jpg` and settings over ADB, without the camera, RTSP, ONVIF and NVR control, motion, the date stamp, remote control, HTTPS, `miroir.local` or the list of viewers. It is about a third of the size, asks for fewer permissions and installs next to Miroir; only one of them can stream on a port at a time.
+For weaker phones, every [release](https://github.com/P6g9YHK6/Miroir/releases) also has `Miroir-Light-<version>.apk`: the screen, sound, PIN or password, the networks that can watch, presets, auto quality, `/snapshot.jpg` and settings over ADB, without the camera, RTSP, ONVIF and NVR control, motion, the date stamp, remote control, HTTPS, `miroir.local`, start at boot or the list of viewers. It is about a third of the size, asks for fewer permissions and installs next to Miroir; only one of them can stream on a port at a time.
 
 Light is built from the same code. Anything added to Miroir later stays out of Light until it is put on its list, `app/src/light/assets/light-allowlist.txt`, and CI checks what Light shows (`app/src/testLight/resources/light-ui.txt`) and that the code it leaves out is really gone from its APK.
 
@@ -67,7 +67,7 @@ Light is built from the same code. Anything added to Miroir later stays out of L
 - **Quick Settings tile and launcher shortcuts** to start, stop, pause, show the QR code, switch the camera or pick a preset
 - **Every setting over ADB**: start, stop and change anything from a computer or a script, see **[ADB_Shortcuts.md](ADB_Shortcuts.md)**
 - **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers. It stays upright as the phone turns, or keeps a fixed turn on a stand or a mount
-- **An IP camera from an old phone**: watch a room like CCTV, or a 3D printer from OctoPrint, Mainsail or Fluidd, all from the `/stream` address
+- **An IP camera from an old phone**: watch a room like CCTV, or a 3D printer from OctoPrint, Mainsail or Fluidd, all from the `/stream` address. The camera alone needs no screen capture prompt, and **Start when the phone starts** brings it back by itself after a power cut
 - **A security camera for NVRs**: RTSP for Frigate, Scrypted and Blue Iris, ONVIF so NVRs and Home Assistant can find it and add it, motion detection, and a date and time stamp in the picture
 - **Adjusts to the viewers**: optional auto quality lowers the quality, size or frame rate when a viewer or the phone can't keep up, and brings them back when they can. Lock any of them to keep it as set
 - **Works with your tools**: VLC, Home Assistant and anything else that reads MJPEG, RTSP or a still picture at `/snapshot.jpg`
@@ -138,6 +138,15 @@ http://miroir.local:8080/stream
 Some tools can't find `.local` names: use the phone's IP address from the app.
 
 For a single picture, such as OctoPrint timelapses or a Home Assistant notification, use `/snapshot.jpg`.
+
+### After a power cut
+
+With the camera instead of the screen, Miroir doesn't ask to capture the screen, so it can start on its own. Turn on **Start when the phone starts**, and on Android 10 and later allow **Display over other apps** when Miroir asks: after a restart it opens for a moment, starts the camera and steps back, with nobody touching the phone. Without that permission, a notification waits for a tap instead.
+
+- A phone with a screen lock (PIN, pattern or password) starts after its first unlock, as Android only tells apps it has started then. A camera phone with no screen lock starts right away
+- Some brands also block apps at boot until they're allowed under **Autostart** or **Background activity** in the phone's own settings (Xiaomi, Huawei, Honor, Oppo, Vivo, OnePlus)
+- The camera alone has no sound: the sound Miroir streams is what the phone plays, which needs screen capture
+- The screen can start at boot too, but Android asks every time an app captures the screen, so it waits for a tap unless allowed once over ADB (see [ADB_Shortcuts.md](ADB_Shortcuts.md))
 
 ### Security camera
 

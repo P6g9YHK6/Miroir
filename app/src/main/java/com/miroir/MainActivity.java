@@ -132,7 +132,8 @@ public class MainActivity extends AppCompatActivity {
     /** Auto quality's locks: quality, size and frame rate. */
     private ImageButton  lockQuality, lockSize, lockFps;
     private int          autoLocks;
-    private SwitchCompat switchMdns, switchShareDiagnostics, switchAdbProtection, switchInternet;
+    private SwitchCompat switchMdns, switchShareDiagnostics, switchAdbProtection, switchInternet, switchBoot;
+    private TextView tvBootHint;
     private TextView tvNetworksSummary;
     private SwitchCompat switchRtsp, switchOnvif, switchMotion, switchNvrControl, switchTimestamp;
     private TextView tvRtspAddress, tvNvrDetails, tvMotionNow, valueMotionSensitivity, valueMotionHold;
@@ -399,6 +400,9 @@ public class MainActivity extends AppCompatActivity {
             case "START_STREAM":
                 startIfStopped();
                 break;
+            case "BOOT_START":
+                if (!Light.ON) bootStart();
+                break;
             case "STOP_STREAM":
                 if (isStreaming) stopStreaming();
                 break;
@@ -451,7 +455,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** What com.miroir.SET takes, open to any app: nothing here turns protection down. */
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
-        "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "theme",
+        "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
         "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
         "crop", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
     /** Only once the app's own switch allows it: any app can send SET. */
@@ -633,6 +637,12 @@ public class MainActivity extends AppCompatActivity {
                     ok = b != null;
                     if (ok) (key.equals("mdns") ? switchMdns : key.equals("keep_awake") ? switchKeepAwake
                         : key.equals("auto_restart") ? switchAutoRestart : key.equals("https") ? switchHttps : switchShareDiagnostics).setChecked(b);
+                    break;
+                }
+                case "boot": {
+                    Boolean b = parseBool(v);
+                    ok = b != null;
+                    if (ok) setStartOnBoot(b, false);
                     break;
                 }
                 case "theme": {
@@ -942,6 +952,8 @@ public class MainActivity extends AppCompatActivity {
         lockFps            = findViewById(R.id.btn_lock_fps);
         switchMdns         = findViewById(R.id.switch_mdns);
         switchInternet     = findViewById(R.id.switch_internet);
+        switchBoot         = findViewById(R.id.switch_boot);
+        tvBootHint         = findViewById(R.id.tv_boot_hint);
         tvNetworksSummary  = findViewById(R.id.tv_networks_summary);
         switchRtsp         = findViewById(R.id.switch_rtsp);
         switchOnvif        = findViewById(R.id.switch_onvif);
@@ -1013,7 +1025,13 @@ public class MainActivity extends AppCompatActivity {
                 cameraAnswer = then;
                 cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA);
             }
-            @Override public void changed() { refreshSummaries(); applyToStream(); }
+            @Override public void changed() {
+                refreshSummaries();
+                applyToStream();
+                refreshBootHint();
+                // From the camera alone to anything with the screen: that needs screen capture now
+                if (isStreaming && MiroirService.isCameraOnly() && cameraPage.mode() != Compositor.INSTEAD) launchCapturePermission();
+            }
             @Override public int color(int attr) { return themeColor(attr); }
         });
         setupMdns();
@@ -2417,6 +2435,43 @@ public class MainActivity extends AppCompatActivity {
             autoRestart = checked;
             settings.putBoolean(Settings.KEY_AUTO_RESTART, checked);
         });
+        if (Light.ON) return;
+        switchBoot.setChecked(settings.getBoolean(Settings.KEY_START_ON_BOOT, false));
+        switchBoot.setOnCheckedChangeListener((btn, checked) -> setStartOnBoot(checked, true));
+        refreshBootHint();
+    }
+
+    private void setStartOnBoot(boolean on, boolean ask) {
+        settings.putBoolean(Settings.KEY_START_ON_BOOT, on);
+        if (switchBoot.isChecked() != on) switchBoot.setChecked(on);
+        refreshBootHint();
+        if (on && ask && !BootReceiver.canOpenItself(this)) askOverlay();
+    }
+
+    /** What the next start of the phone will do, said under the switch. */
+    private void refreshBootHint() {
+        if (Light.ON || tvBootHint == null) return;
+        boolean on = settings.getBoolean(Settings.KEY_START_ON_BOOT, false);
+        tvBootHint.setText(!on ? R.string.boot_hint_off
+            : !BootReceiver.canOpenItself(this) ? R.string.boot_hint_notify
+            : cameraAlone() ? R.string.boot_hint_camera : R.string.boot_hint_screen);
+    }
+
+    /** Android 10+: opening at boot needs "Display over other apps", given in Android's settings. */
+    private void askOverlay() {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.boot_overlay_title)
+            .setMessage(R.string.boot_overlay_text)
+            .setNegativeButton(R.string.not_now, null)
+            .setPositiveButton(R.string.allow, (d, w) -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) {
+                    Toast.makeText(this, R.string.boot_overlay_missing, Toast.LENGTH_LONG).show();
+                }
+            })
+            .show();
     }
 
     private void setupAuth() {
@@ -2773,6 +2828,11 @@ public class MainActivity extends AppCompatActivity {
         validateAndApplyPort();
         // Tapping Start doesn't remove focus, so save a field that's still being edited
         saveFocusedField();
+        // The camera instead of the screen needs nothing of the screen: no capture prompt
+        if (cameraAlone()) {
+            startCameraService();
+            return;
+        }
         if (audioEnabled && !canRecordAudio()) {
             audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO);
         } else {
@@ -2794,6 +2854,51 @@ public class MainActivity extends AppCompatActivity {
         MediaProjectionManager mpm =
             (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
         projectionLauncher.launch(mpm.createScreenCaptureIntent());
+    }
+
+    /** The camera instead of the screen, with the camera allowed. */
+    private boolean cameraAlone() {
+        return !Light.ON && cameraPage != null && cameraPage.mode() == Compositor.INSTEAD
+            && ActivityCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void startCameraService() {
+        Intent svc = new Intent(this, MiroirService.class).setAction(MiroirService.ACTION_START_CAMERA);
+        putSettings(svc);
+        svc.putExtra(MiroirService.EXTRA_CONTROL, controlRights.name());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
+        else startService(svc);
+        isStreaming = true;
+        updateStatusRunning();
+    }
+
+    /**
+     * Opened by BootReceiver after the phone started, or from its notification. The camera needs
+     * Miroir on screen as it starts, so it shows over the lock screen for that moment only, then
+     * steps back; the screen's capture prompt waits for a tap, never over the lock screen.
+     */
+    private void bootStart() {
+        ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(BootReceiver.NOTIFICATION_ID);
+        boolean overLock = BootReceiver.claim() && cameraAlone();
+        if (overLock) showOverLock(true);
+        startIfStopped();
+        if (overLock) tvStatus.postDelayed(() -> {
+            showOverLock(false);
+            if (MiroirService.isCameraOnly()) moveTaskToBack(true);
+        }, 3000);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void showOverLock(boolean on) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(on);
+            setTurnScreenOn(on);
+        } else if (on) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
     }
 
     private void startStreamingService(int resultCode, Intent data) {
@@ -3017,6 +3122,8 @@ public class MainActivity extends AppCompatActivity {
         if (!Light.ON) checkWireless();
         // Another copy of this screen may have started the stream, such as from a shortcut
         if (!isStreaming && MiroirService.isStreamActive()) showActiveStream();
+        // Back from Android's overlay setting, maybe
+        refreshBootHint();
         checkCertFile();
         // Back from Android's accessibility settings, maybe
         refreshControlViews();
