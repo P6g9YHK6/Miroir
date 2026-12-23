@@ -82,6 +82,8 @@ public class MiroirService extends Service {
     private static final int    NOTIFICATION_ID = 1;
     // Resend interval for an unchanged frame: keeps idle viewers connected and detects dead ones
     private static final long   FRAME_KEEPALIVE_MS = 2000;
+    // Then the last of a burst sent again: a browser shows a picture only once the next one starts
+    private static final long   FRAME_SETTLE_MS    = 100;
     /** Also how often the viewer page's Diagnostics graphs get a new point. */
     private static final long   SSE_PING_MS        = 2000;
 
@@ -3244,8 +3246,12 @@ public class MiroirService extends Service {
             }
 
             long lastSent = -1;
+            boolean fresh = false;
             while (running && !sessionH264) {
-                JpegFrames.Frame frame = awaitFrame(lastSent, FRAME_KEEPALIVE_MS);
+                // A browser shows a part only once the next one's headers arrive: when the screen
+                // stops changing, the last picture would wait for the keep-alive, seconds later.
+                // Sent again shortly after, it shows at once
+                JpegFrames.Frame frame = awaitFrame(lastSent, fresh ? FRAME_SETTLE_MS : FRAME_KEEPALIVE_MS);
                 if (frame == null) continue;
                 // Held until written: its buffer isn't used for a new frame meanwhile
                 long seq = frame.seq;
@@ -3259,7 +3265,8 @@ public class MiroirService extends Service {
                 } finally {
                     frame.release();
                 }
-                if (seq != lastSent && os instanceof ViewerStream) ((ViewerStream) os).sent++;
+                fresh = seq != lastSent;
+                if (fresh && os instanceof ViewerStream) ((ViewerStream) os).sent++;
                 lastSent = seq;
             }
         } catch (IOException e) {

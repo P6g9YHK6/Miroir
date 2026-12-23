@@ -4,8 +4,9 @@
     scripts/perf/perf_test.py APK OUT.json [--light] [--port 18100]
 
 Installs the APK (a release build, signed), streams with fixed settings and runs scenarios:
-cold start, the page and the first frame, nobody watching, one and two MJPEG viewers on a still
-and a moving screen, H.264, paused, a real browser for a while, and theme switches (leaks).
+cold start, the page and the first frame, the latency (to a viewer, and drawn in a browser's
+page), nobody watching, one and two MJPEG viewers on a still and a moving screen, H.264, paused,
+a real browser for a while, and theme switches (leaks).
 For each it reads the phone's own counters (MiroirService.dump, through dumpsys), the app's CPU
 time and memory, and what the viewers received. scripts/perf/report.py turns it into a report.
 
@@ -166,6 +167,45 @@ class Phone:
         }
 
 
+class Changer:
+    """Changes the phone's screen on demand, through a shell kept open: Android's pointer location
+    overlay turned on and off. Returns when the setting is written, as seen from the computer."""
+
+    def __init__(self):
+        self.p = subprocess.Popen(['adb', 'shell'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        self.on, self.n = False, 0
+
+    def __call__(self):
+        self.on, self.n = not self.on, self.n + 1
+        self.p.stdin.write(f'settings put system pointer_location {int(self.on)}; echo done{self.n}\n')
+        self.p.stdin.flush()
+        while f'done{self.n}' not in self.p.stdout.readline():
+            pass
+        return time.monotonic()
+
+    def close(self):
+        self.p.stdin.write('settings put system pointer_location 0; exit\n')
+        self.p.stdin.flush()
+        self.p.wait(10)
+
+
+def page_latency(port, h264=False):
+    """What someone watching sees: from the screen changing to the change drawn in the viewer
+    page, in a real browser (scripts/perf/browser_latency.mjs). {} without node or Chrome."""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'browser_latency.mjs')
+    if not shutil.which('node'):
+        return {}
+    try:
+        out = subprocess.run(['node', script, str(port), '10'] + (['--h264'] if h264 else []),
+                             capture_output=True, text=True, timeout=300)
+        got = json.loads(out.stdout.strip().splitlines()[-1])
+    except (subprocess.TimeoutExpired, ValueError, IndexError) as e:
+        print(f'warning: no latency from the browser: {e}', file=sys.stderr)
+        return {}
+    print(f'latency in the page: {got}', file=sys.stderr)
+    return {k: v['median'] for k, v in got.items()}
+
+
 def measure(phone, viewers=None, seconds=WINDOW):
     if viewers:
         time.sleep(2)
@@ -255,6 +295,33 @@ def main():
     m['page.wire_kb'] = round(pg['wire'] / 1024, 1)
     m['page.cached'] = pg['cached']
     m['stream.first_frame_ms'] = probe.first_frame_ms(a.port)
+
+    # From the screen changing to the frame showing it at a viewer, on a still screen
+    change = Changer()
+    try:
+        m['latency.mjpeg_ms'], tries = probe.latency_ms(a.port, '/stream', change)
+        print(f'latency, MJPEG: {tries}', file=sys.stderr)
+        m['latency.page_mjpeg_ms'] = page_latency(a.port).get('page')
+        if not a.light:
+            phone.action('STOP_STREAM')
+            time.sleep(2)
+            phone.set(codec='h264')
+            phone.action('START_STREAM')
+            if wait_up(a.port):
+                time.sleep(3)
+                m['latency.h264_ms'], tries = probe.latency_ms(a.port, '/video.h264', change)
+                print(f'latency, H.264: {tries}', file=sys.stderr)
+                # Through WebCodecs (HTTPS, or the same computer), then the media element (plain HTTP)
+                page = page_latency(a.port, h264=True)
+                m['latency.page_h264_ms'], m['latency.page_h264_http_ms'] = page.get('page'), page.get('page_mse')
+            phone.action('STOP_STREAM')
+            time.sleep(2)
+            phone.set(codec='mjpeg')
+            phone.action('START_STREAM')
+            wait_up(a.port)
+            time.sleep(3)
+    finally:
+        change.close()
 
     def scenario(name, viewers=None, seconds=WINDOW):
         got = measure(phone, viewers, seconds)

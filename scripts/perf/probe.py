@@ -115,3 +115,96 @@ class Viewers:
             w.stop.set()
         for w in self.ws:
             w.join(6)
+
+
+class Arrivals(threading.Thread):
+    """Reads a stream and notes when each frame has fully arrived, and how big it was.
+
+    /stream is MJPEG: a frame is whole at its JPEG end marker, which can't occur inside the
+    picture's data. /video.h264 is records: u32 size, u8 flags, u64 timestamp, then the frame.
+    """
+
+    def __init__(self, port, path):
+        super().__init__(daemon=True)
+        self.path = path
+        self.frames = []  # (monotonic seconds, bytes)
+        self.lock = threading.Lock()
+        self.stop = threading.Event()
+        self.s = _connect(port, path, timeout=1)
+
+    def run(self):
+        buf, h264, head = b'', self.path.startswith('/video.h264'), True
+        try:
+            while not self.stop.is_set():
+                try:
+                    chunk = self.s.recv(65536)
+                except socket.timeout:
+                    continue
+                if not chunk:
+                    break
+                now = time.monotonic()
+                buf += chunk
+                if head:
+                    end = buf.find(b'\r\n\r\n')
+                    if end < 0:
+                        continue
+                    buf, head = buf[end + 4:], False
+                got = []
+                if h264:
+                    while len(buf) >= 13 and len(buf) >= 13 + int.from_bytes(buf[:4], 'big'):
+                        size = int.from_bytes(buf[:4], 'big')
+                        got.append(size)
+                        buf = buf[13 + size:]
+                else:
+                    while (at := buf.find(b'\xff\xd9')) >= 0:
+                        got.append(at)
+                        buf = buf[at + 2:]
+                with self.lock:
+                    self.frames += [(now, n) for n in got]
+        finally:
+            self.s.close()
+
+    def since(self, t):
+        with self.lock:
+            return [f for f in self.frames if f[0] > t]
+
+
+def latency_ms(port, path, change, tries=10):
+    """Milliseconds from the screen changing to the frame showing it fully received, median.
+
+    The screen must be still otherwise: then MJPEG only repeats the same picture now and then, and
+    H.264 sends small repeats. The change is the first MJPEG picture of another size, or the first
+    big H.264 frame: Android can send a picture that hasn't changed yet first, so not merely the
+    next one.
+    change() changes the screen and returns the monotonic time it was done; anything Android
+    still has to draw after that counts against Miroir, so the figure errs on the high side.
+    """
+    a = Arrivals(port, path)
+    a.start()
+    times = []
+    try:
+        for _ in range(tries):
+            # Quiet first: what a viewer joining or the last change caused has gone through
+            for _ in range(20):
+                time.sleep(0.5)
+                recent = a.since(time.monotonic() - 1.0)
+                if path == '/stream' and len(recent) <= 1:
+                    break
+                if path != '/stream' and recent and max(n for _, n in recent) < 4096:
+                    break
+            quiet = [n for _, n in a.since(time.monotonic() - 1.0)]
+            big = max([4096] + [3 * n for n in quiet])
+            with a.lock:
+                last = a.frames[-1][1] if a.frames else 0
+            t = change()
+            for _ in range(40):
+                time.sleep(0.05)
+                new = [f for f in a.since(t)
+                       if (abs(f[1] - last) > max(512, last // 100) if path == '/stream' else f[1] > big)]
+                if new:
+                    times.append((new[0][0] - t) * 1000)
+                    break
+    finally:
+        a.stop.set()
+        a.join(3)
+    return (round(statistics.median(times)) if times else None), [round(x) for x in times]

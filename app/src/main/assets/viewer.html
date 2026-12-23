@@ -691,6 +691,16 @@ function msePipe(el,url,typeFor,target,onPlaying,onFail){
     var n=el.buffered.length;
     if(n&&el.currentTime<el.buffered.start(n-1))el.currentTime=el.buffered.start(n-1);
   }
+  // Far behind: jump to the newest data. Checked as data arrives, not only every half second: after
+  // a still screen, the picture shown so far lasts as long as the stillness, and what changed comes
+  // after it
+  function jump(){
+    var n=el.buffered.length;
+    if(!n)return false;
+    var end=el.buffered.end(n-1);
+    if(end-el.currentTime>target()+0.5){el.currentTime=end-target();return true;}
+    return false;
+  }
   function trim(keep){
     try{
       if(sb&&!sb.updating&&el.buffered.length&&el.currentTime-keep>el.buffered.start(0)+1)sb.remove(0,el.currentTime-keep);
@@ -705,7 +715,7 @@ function msePipe(el,url,typeFor,target,onPlaying,onFail){
     objUrl=URL.createObjectURL(ms);el.src=objUrl;
     ms.addEventListener("sourceopen",function(){
       try{sb=ms.addSourceBuffer(type);}catch(e){fail("unsupported");return;}
-      sb.addEventListener("updateend",function(){skipGap();feed();});
+      sb.addEventListener("updateend",function(){skipGap();jump();feed();});
       reader=r.body.getReader();
       (function pump(){
         reader.read().then(function(res){
@@ -725,9 +735,8 @@ function msePipe(el,url,typeFor,target,onPlaying,onFail){
     if(done||!el.buffered.length)return;
     skipGap();
     var end=el.buffered.end(el.buffered.length-1),lag=end-el.currentTime;
-    // A little late: play a bit faster, unnoticed. Far behind: jump
-    if(lag>target()+1.5)el.currentTime=end-target()/2;
-    else el.playbackRate=lag>target()+0.35?1.1:lag<target()+0.1?1:el.playbackRate;
+    // A little late: play faster until caught up, unnoticed
+    if(!jump())el.playbackRate=lag>target()+0.15?1.25:lag<target()+0.05?1:el.playbackRate;
     trim(10);
     if(!paused&&Date.now()-lastData>6000)fail("stalled");
   },500);

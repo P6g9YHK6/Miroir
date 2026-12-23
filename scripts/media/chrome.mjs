@@ -30,7 +30,8 @@ export async function openChrome() {
 
   return {
     // A tab of the given size; scale 2 gives pictures for high-density screens
-    async open(url, width, height, scale = 1) {
+    // prelude: a script to run in each page before its own
+    async open(url, width, height, scale = 1, prelude = '') {
       const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
       const {sessionId: tab} = await send('Target.attachToTarget', {targetId, flatten: true});
       const resize = (w, h, s = scale) => send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: s, mobile: false}, tab);
@@ -39,6 +40,7 @@ export async function openChrome() {
       // Headless Chrome on a server has no mouse, and the viewer page looks for one
       await send('Page.addScriptToEvaluateOnNewDocument', {source: `window.matchMedia=(function(real){return function(q){
         return q==="(pointer:fine)"?{matches:true}:real.call(window,q);};})(window.matchMedia);`}, tab);
+      if (prelude) await send('Page.addScriptToEvaluateOnNewDocument', {source: prelude}, tab);
       await send('Page.navigate', {url}, tab);
       const js = async expression => {
         const r = await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}, tab);
