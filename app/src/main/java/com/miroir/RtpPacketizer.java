@@ -104,7 +104,15 @@ final class RtpPacketizer {
     /** A Sender Report for now, or null before the first packet. */
     synchronized byte[] senderReport(long nowMs) {
         if (lastTs < 0) return null;
-        long ts = lastTs + (nowMs - lastSentMs) * clockRate / 1000;
+        return senderReport(nowMs, lastTs + (nowMs - lastSentMs) * clockRate / 1000);
+    }
+
+    /**
+     * A Sender Report saying the stream's time {@code ts} is {@code nowMs}, or null before the
+     * first packet. With every track's time taken from the one clock, players line them up exactly.
+     */
+    synchronized byte[] senderReport(long nowMs, long ts) {
+        if (lastTs < 0) return null;
         long seconds = nowMs / 1000 + NTP_OFFSET_S;
         long fraction = ((nowMs % 1000) << 32) / 1000;
         byte[] sr = new byte[28];

@@ -22,8 +22,14 @@ final class OpusStreamer {
     private MediaCodec codec;
     private Thread drainThread;
     private volatile boolean running;
-    private long samplesQueued;
     private boolean warnedFull;
+    /**
+     * When each queued buffer was recorded, and how many samples it holds. Encoders count their
+     * output times on from the first buffer and miss the gaps, so the times are kept here.
+     */
+    private final java.util.ArrayDeque<long[]> queued = new java.util.ArrayDeque<>();
+    /** Samples of the oldest queued buffer already in a packet. */
+    private long usedOfHead;
 
     OpusStreamer(int channels, FanOut out) { this(channels, out, null); }
 
@@ -51,8 +57,11 @@ final class OpusStreamer {
         drainThread.start();
     }
 
-    /** Called from the audio capture thread with interleaved 16-bit samples. */
-    void feed(byte[] pcm, int length) {
+    /**
+     * Called from the audio capture thread with interleaved 16-bit samples, the first of them
+     * recorded at {@code ptsUs} on the picture's clock (see {@link AudioClock}).
+     */
+    void feed(byte[] pcm, int length, long ptsUs) {
         MediaCodec c = codec;
         if (!running || c == null) return;
         int offset = 0;
@@ -72,14 +81,14 @@ final class OpusStreamer {
                 in.clear();
                 int n = Math.min(in.remaining(), length - offset);
                 n -= n % (2 * channels); // whole sample frames only
-                long ptsUs = samplesQueued * 1_000_000L / SAMPLE_RATE;
+                long at = ptsUs + (long) (offset / (2 * channels)) * 1_000_000L / SAMPLE_RATE;
                 if (n <= 0) {
-                    c.queueInputBuffer(idx, 0, 0, ptsUs, 0); // hand the buffer back
+                    c.queueInputBuffer(idx, 0, 0, at, 0); // hand the buffer back
                     return;
                 }
                 in.put(pcm, offset, n);
-                c.queueInputBuffer(idx, 0, n, ptsUs, 0);
-                samplesQueued += n / (2 * channels);
+                synchronized (queued) { queued.add(new long[]{at, n / (2 * channels)}); }
+                c.queueInputBuffer(idx, 0, n, at, 0);
                 offset += n;
             }
         } catch (IllegalStateException e) {
@@ -106,9 +115,10 @@ final class OpusStreamer {
                         if (packet.length < info.size) packet = new byte[info.size];
                         buf.position(info.offset);
                         buf.get(packet, 0, info.size);
-                        out.publish(WebmMuxer.cluster(info.presentationTimeUs / 1000, packet, 0, info.size), true);
+                        long ptsUs = take(samples(packet[0]));
+                        out.publish(WebmMuxer.cluster(ptsUs / 1000, packet, 0, info.size), true);
                         if (packets != null && packets.size() > 0) {
-                            packets.publish(timed(info.presentationTimeUs, packet, 0, info.size), true);
+                            packets.publish(timed(ptsUs, packet, 0, info.size), true);
                         }
                     }
                 }
@@ -117,6 +127,40 @@ final class OpusStreamer {
                 break;
             }
         }
+    }
+
+    /** For tests: buffers as if queued, each {when, samples}. */
+    void start(long[][] buffers) {
+        synchronized (queued) { for (long[] b : buffers) queued.add(b.clone()); }
+    }
+
+    /** When the next {@code count} samples out of the encoder were recorded, and moves past them. */
+    long take(int count) {
+        synchronized (queued) {
+            long[] head = queued.peek();
+            if (head == null) return AudioClock.nowUs();
+            long at = head[0] + usedOfHead * 1_000_000L / SAMPLE_RATE;
+            usedOfHead += count;
+            while (head != null && usedOfHead >= head[1]) {
+                usedOfHead -= head[1];
+                queued.poll();
+                head = queued.peek();
+            }
+            if (head == null) usedOfHead = 0;
+            return at;
+        }
+    }
+
+    /** Samples in an Opus packet at 48 kHz, from its first byte (RFC 6716, section 3.1). */
+    static int samples(byte toc) {
+        int config = (toc & 0xff) >> 3;
+        int frame;
+        if (config < 12) frame = new int[]{480, 960, 1920, 2880}[config & 3];      // SILK
+        else if (config < 16) frame = (config & 1) == 0 ? 480 : 960;               // hybrid
+        else frame = new int[]{120, 240, 480, 960}[config & 3];                    // CELT
+        // Packets of code 1 and 2 hold two frames; code 3 says how many in its next byte, rare here
+        int code = toc & 3;
+        return code == 0 ? frame : frame * 2;
     }
 
     /** A timestamp in microseconds (8 bytes, big-endian), then the data. */

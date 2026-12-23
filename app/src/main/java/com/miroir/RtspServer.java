@@ -535,9 +535,12 @@ final class RtspServer {
             while (!c.socket.isClosed()) {
                 Thread.sleep(wait);
                 wait = REPORT_MS;
+                long nowMs = System.currentTimeMillis(), nowUs = AudioClock.nowUs();
                 for (Track t : c.tracks) {
                     if (t == null) continue;
-                    byte[] sr = t.rtp.senderReport(System.currentTimeMillis());
+                    // Picture and sound are stamped on the same clock: now on it, in the track's units
+                    long clock = t.index == 0 ? 90_000 : "opus".equals(c.audioCodec) ? 48_000 : c.audioRate;
+                    byte[] sr = t.rtp.senderReport(nowMs, t.tsOffset + nowUs * clock / 1_000_000);
                     if (sr != null) c.send(t, true, sr, sr.length);
                 }
                 c.flush();

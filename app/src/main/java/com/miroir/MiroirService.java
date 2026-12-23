@@ -2498,7 +2498,8 @@ public class MiroirService extends Service {
             audioThread = new Thread(() -> {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
                 byte[] buf = new byte[finalReadUnit];
-                long[] pcmFrames = {0};
+                // The picture's clock, so players can line the sound up with it
+                AudioClock clock = new AudioClock(finalSr);
                 while (running && !Thread.currentThread().isInterrupted()) {
                     if (!audioWanted()) {
                         // Nobody listening, or paused: stop recording until someone does
@@ -2539,13 +2540,12 @@ public class MiroirService extends Service {
                         continue;
                     }
                     consecutiveErrors.set(0);
-                    if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read);
+                    long ptsUs = read > 0 ? clock.start(AudioClock.nowUs(), read / (bitsPerSample / 8 * finalCh)) : 0;
+                    if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read, ptsUs);
                     if (read > 0 && finalOpus == null && rtspAudio.size() > 0 && !paused.get()) {
                         byte[] samples = l16(buf, read, bitsPerSample);
-                        rtspAudio.publish(OpusStreamer.timed(pcmFrames[0] * 1_000_000L / finalSr,
-                            samples, 0, samples.length), true);
+                        rtspAudio.publish(OpusStreamer.timed(ptsUs, samples, 0, samples.length), true);
                     }
-                    if (read > 0) pcmFrames[0] += read / (bitsPerSample / 8 * finalCh);
                     if (read > 0) perfAudioReads.incrementAndGet();
                     // Each listener writes on its own thread: a slow one can't hold up the recording
                     if (read > 0 && pcmFanOut.size() > 0 && !paused.get()) {

@@ -58,7 +58,7 @@ public class OpusStreamerTest {
         // 20 ms of stereo 16-bit audio, with a marker to find again
         byte[] pcm = new byte[3840];
         pcm[0] = 0x5A; pcm[1] = 0x5B; pcm[2] = 0x5C; pcm[3] = 0x5D;
-        opus.feed(pcm, pcm.length);
+        opus.feed(pcm, pcm.length, 0);
 
         deadline = System.currentTimeMillis() + 3000;
         while (indexOf(viewer.toByteArray(), new byte[]{0x1F, 0x43, (byte) 0xB6, 0x75}) < 0
@@ -82,8 +82,26 @@ public class OpusStreamerTest {
         OpusStreamer opus = new OpusStreamer(2, fan);
         opus.start();
         // 3 bytes is less than one stereo 16-bit sample frame (4 bytes): nothing is queued, no crash
-        opus.feed(new byte[3], 3);
+        opus.feed(new byte[3], 3, 0);
         opus.stop();
         assertEquals(0, fan.size());
+    }
+
+    @Test
+    public void packetSizesComeFromTheFirstByte() {
+        assertEquals(960, OpusStreamer.samples((byte) 0xfc));   // CELT 20 ms, one frame
+        assertEquals(480, OpusStreamer.samples((byte) 0xf0));  // CELT 10 ms
+        assertEquals(960, OpusStreamer.samples((byte) 0x08));   // SILK 20 ms
+        assertEquals(1920, OpusStreamer.samples((byte) 0xfd));  // two CELT 20 ms frames
+    }
+
+    @Test
+    public void packetTimesFollowWhenTheSoundWasRecordedAcrossAGap() {
+        OpusStreamer opus = new OpusStreamer(2, new FanOut(4, k -> {}));
+        // 30 ms at 1 s, then nothing for 5 s, then 30 ms more: an encoder counting on would say 1.03 s
+        opus.start(new long[][]{{1_000_000, 1440}, {6_000_000, 1440}});
+        assertEquals(1_000_000, opus.take(960));
+        assertEquals(1_020_000, opus.take(960));
+        assertEquals(6_010_000, opus.take(960));
     }
 }
