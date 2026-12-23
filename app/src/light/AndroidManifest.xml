@@ -14,7 +14,7 @@
     <application>
         <service
             android:name=".MiroirService"
-            android:foregroundServiceType="mediaProjection"
+            android:foregroundServiceType="mediaProjection|microphone"
             tools:replace="android:foregroundServiceType" />
         <service android:name=".AccessibilityInput" tools:node="remove" />
         <receiver android:name=".BootReceiver" tools:node="remove" />

@@ -877,7 +877,11 @@ public class MiroirService extends Service {
         readSound(i);
         if (!sound().equals(oldSound) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             stopAudioCapture();
-            if (audioEnabled.get()) startAudioCapture();
+            if (audioEnabled.get()) {
+                // Sound turned on while streaming: the service says it records, for when the app is behind
+                goForeground(savedPort);
+                startAudioCapture();
+            }
             pushSseEvent(sessionJson(sessionId.get()));
         }
 
@@ -1481,6 +1485,11 @@ public class MiroirService extends Service {
         return c != null ? c.screenInput() : captureSurface();
     }
 
+    private boolean mayRecordAudio() {
+        return androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO)
+            == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
     private boolean mayUseCamera() {
         return androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA)
             == android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -1494,7 +1503,18 @@ public class MiroirService extends Service {
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             int types = android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
             if (cameraMode != 0 && mayUseCamera()) types |= android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
-            startForeground(NOTIFICATION_ID, n, types);
+            // Recording the phone's sound counts as the microphone: without this type Android
+            // stops it a minute or so after another app comes to the front
+            int mic = audioEnabled.get() && mayRecordAudio() ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0;
+            try {
+                startForeground(NOTIFICATION_ID, n, types | mic);
+            } catch (RuntimeException e) {
+                // Android 14 refuses the microphone to a service asking from the background
+                if (mic == 0) throw e;
+                ErrorReporter.get().warn(ErrorReporter.Source.AUDIO_CAPTURE,
+                    "The sound may stop while another app is in front: " + e.getMessage());
+                startForeground(NOTIFICATION_ID, n, types);
+            }
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
         } else {

@@ -234,7 +234,7 @@ Apps on the phone can send the same commands. The PIN, password, HTTPS and remot
 | --- | --- |
 | `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PROJECTION` | Capture the screen in the background |
 | `INTERNET` | Serve the stream on the local network |
-| `RECORD_AUDIO` | Audio capture (Android 10+, optional) |
+| `RECORD_AUDIO` / `FOREGROUND_SERVICE_MICROPHONE` | Record the sound the phone plays (Android 10+, optional), also while another app is in front |
 | `CAMERA` / `FOREGROUND_SERVICE_CAMERA` | Stream a camera instead of the screen or on top of it (optional, asked when you turn it on) |
 | `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` | Find the address for the stream |
 | `CHANGE_WIFI_MULTICAST_STATE` | Answer `miroir.local` lookups (can be turned off under Network), and NVRs looking for ONVIF cameras when that is on |
