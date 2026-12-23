@@ -52,6 +52,7 @@
     <string name="fps_value">%1$d fps</string>
     <string name="fps_decimal">%1$s fps</string>
     <string name="frame_every">%1$s秒ごとに1枚</string>
+    <string name="frame_every_h264">H.264では毎秒1枚です。プレーヤーには途切れない配信が必要なためです。MJPEGなら%1$s秒ごとに1枚</string>
     <string name="resolution_label">解像度</string>
     <string name="width">幅</string>
     <string name="height">高さ</string>

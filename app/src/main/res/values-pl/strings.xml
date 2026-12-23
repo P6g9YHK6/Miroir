@@ -52,6 +52,7 @@
     <string name="fps_value">%1$d kl./s</string>
     <string name="fps_decimal">%1$s kl./s</string>
     <string name="frame_every">Klatka co %1$s s</string>
+    <string name="frame_every_h264">Przy H.264 klatka na sekundę: odtwarzacze potrzebują ciągłego strumienia. MJPEG wysyła klatkę co %1$s s</string>
     <string name="resolution_label">Rozdzielczość</string>
     <string name="width">Szerokość</string>
     <string name="height">Wysokość</string>

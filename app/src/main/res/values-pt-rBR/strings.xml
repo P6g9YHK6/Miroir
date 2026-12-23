@@ -52,6 +52,7 @@
     <string name="fps_value">%1$d fps</string>
     <string name="fps_decimal">%1$s fps</string>
     <string name="frame_every">Um quadro a cada %1$s s</string>
+    <string name="frame_every_h264">Com H.264, um quadro por segundo: os players precisam de um fluxo contínuo. MJPEG envia um a cada %1$s s</string>
     <string name="resolution_label">Resolução</string>
     <string name="width">Largura</string>
     <string name="height">Altura</string>

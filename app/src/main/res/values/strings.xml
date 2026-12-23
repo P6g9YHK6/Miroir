@@ -117,6 +117,7 @@
     <string name="fps_value">%1$d fps</string>
     <string name="fps_decimal">%1$s fps</string>
     <string name="frame_every">A frame every %1$s s</string>
+    <string name="frame_every_h264">With H.264, a frame a second: players need a steady stream. MJPEG sends one every %1$s s</string>
     <string name="resolution_label">Resolution</string>
     <string name="width">Width</string>
     <string name="height">Height</string>

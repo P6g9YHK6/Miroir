@@ -223,7 +223,7 @@ Apps on the phone can send the same commands. The PIN, password, HTTPS and remot
 - A VPN on the phone may block local viewers; exclude Miroir in the VPN app. Viewers on the same VPN can use the phone's VPN address, listed in the address picker
 - Some Android and car browsers don't resolve `.local` names; use the IP address there
 - "Keep this screen on" on the viewer page needs HTTPS, as browsers only allow it on secure pages
-- **E-ink readers**: tap the frame rate and type a number below 1, such as 0.2 for a frame every 5 s, and use MJPEG. A still screen is then sent again only as often as that, so the reader repaints less. The phone still captures the screen at Android's pace, so the battery saved is mostly in encoding and Wi-Fi
+- **E-ink readers**: tap the frame rate and type a number below 1, such as 0.2 for a frame every 5 s, and use MJPEG (H.264 stays at a frame a second, as players need a steady stream). A still screen is then sent again only as often as that, so the reader repaints less. The phone still captures the screen at Android's pace, so the battery saved is mostly in encoding and Wi-Fi
 - **Tesla**: the car browser refuses private IPs (`10.x`, `172.16-31.x`, `192.168.x`), so the phone needs an address outside those ranges
 
 ## Permissions

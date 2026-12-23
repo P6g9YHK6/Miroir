@@ -52,6 +52,7 @@
     <string name="fps_value">%1$d fps</string>
     <string name="fps_decimal">%1$s fps</string>
     <string name="frame_every">%1$s saniyede bir kare</string>
+    <string name="frame_every_h264">H.264 ile saniyede bir kare: oynatıcılar kesintisiz bir akış ister. MJPEG %1$s saniyede bir kare gönderir</string>
     <string name="resolution_label">Çözünürlük</string>
     <string name="width">Genişlik</string>
     <string name="height">Yükseklik</string>

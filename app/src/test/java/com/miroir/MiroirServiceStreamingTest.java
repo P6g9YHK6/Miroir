@@ -141,6 +141,10 @@ public class MiroirServiceStreamingTest {
         assertEquals(2000, MiroirService.keepaliveMs(1000));
         assertEquals(5000, MiroirService.keepaliveMs(5000));
         assertEquals(100_000, MiroirService.keepaliveMs(100_000));
+        assertEquals(5000, MiroirService.frameMs(5000, false, 1));
+        // H.264 stays at a frame a second, which players and NVRs need
+        assertEquals(1000, MiroirService.frameMs(5000, true, 1));
+        assertEquals(41, MiroirService.frameMs(0, false, 24));
     }
 
     @Test

@@ -52,6 +52,7 @@
     <string name="fps_value">%1$d 帧/秒</string>
     <string name="fps_decimal">%1$s 帧/秒</string>
     <string name="frame_every">每 %1$s 秒一帧</string>
+    <string name="frame_every_h264">H.264 下每秒一帧：播放器需要连续的流。MJPEG 每 %1$s 秒发送一帧</string>
     <string name="resolution_label">分辨率</string>
     <string name="width">宽度</string>
     <string name="height">高度</string>

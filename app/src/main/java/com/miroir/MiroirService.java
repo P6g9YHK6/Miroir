@@ -559,8 +559,13 @@ public class MiroirService extends Service {
     static int autoFpsNow()                         { return streamActive && autoQuality.get() ? liveFps.get() : -1; }
     private static int quality()                    { return autoQuality.get() ? liveQuality.get() : jpegQuality.get(); }
     private static int fps()                        { return autoQuality.get() ? liveFps.get() : targetFps.get(); }
-    /** The time between frames: the one typed below a frame a second, or the frame rate's. */
-    static long frameMs()                           { int s = slowFrameMs.get(); return s > 0 ? s : 1000L / Math.max(1, fps()); }
+    /**
+     * The time between frames: the one typed below a frame a second, or the frame rate's. Below
+     * one a second is MJPEG's: H.264 stays at 1, as players and NVRs take a silent stream for a dead one
+     */
+    static long frameMs()                           { return frameMs(slowFrameMs.get(), CODEC_H264.equals(videoCodec.get()), fps()); }
+
+    static long frameMs(int slow, boolean h264, int fps) { return slow > 0 && !h264 ? slow : 1000L / Math.max(1, fps); }
     /** The share of the screen streamed now, auto quality's or the setting. */
     private static int percentNow()                 { return autoQuality.get() ? Math.min(sizePercent, livePercent.get()) : sizePercent; }
 
@@ -803,7 +808,7 @@ public class MiroirService extends Service {
         if (!running) return;
 
         String oldShape = pictureShape();
-        int oldFps = fps(), oldQuality = quality(), oldSlow = slowFrameMs.get();
+        int oldFps = fps(), oldQuality = quality();
         int oldCamera = cameraMode;
         String oldLens = cameraLens + cameraFront;
         readPicture(i);
@@ -811,7 +816,7 @@ public class MiroirService extends Service {
             autoLimits();
         }
         // H.264 encoders take their frame rate when they start; a new quality they take any time
-        if (!pictureShape().equals(oldShape) || (sessionH264 && (fps() != oldFps || slowFrameMs.get() != oldSlow))) {
+        if (!pictureShape().equals(oldShape) || (sessionH264 && fps() != oldFps)) {
             DisplayMetrics m = new DisplayMetrics();
             Display d = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
             if (d != null) {
@@ -1380,7 +1385,7 @@ public class MiroirService extends Service {
     /** Starts the H.264 encoder at the capture size. Frames are held back while paused. */
     private void startH264(int w, int h) throws Exception {
         int fps = fps();
-        H264Streamer s = new H264Streamer(w, h, fps, 1000f / frameMs(), H264Streamer.bitrateFor(w, h, fps, quality()),
+        H264Streamer s = new H264Streamer(w, h, fps, H264Streamer.bitrateFor(w, h, fps, quality()),
             new H264Streamer.FrameSink() {
                 @Override public void onEncoded(int bytes, boolean key) {
                     perfCodecFrames.incrementAndGet();

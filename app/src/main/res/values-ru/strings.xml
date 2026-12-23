@@ -52,6 +52,7 @@
     <string name="fps_value">%1$d к/с</string>
     <string name="fps_decimal">%1$s к/с</string>
     <string name="frame_every">Кадр раз в %1$s с</string>
+    <string name="frame_every_h264">В H.264 кадр в секунду: плеерам нужен непрерывный поток. MJPEG отправляет кадр раз в %1$s с</string>
     <string name="resolution_label">Разрешение</string>
     <string name="width">Ширина</string>
     <string name="height">Высота</string>

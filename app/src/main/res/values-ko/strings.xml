@@ -52,6 +52,7 @@
     <string name="fps_value">%1$d fps</string>
     <string name="fps_decimal">%1$s fps</string>
     <string name="frame_every">%1$s초마다 한 장</string>
+    <string name="frame_every_h264">H.264에서는 초당 한 장입니다. 플레이어에는 끊기지 않는 스트림이 필요합니다. MJPEG는 %1$s초마다 한 장</string>
     <string name="resolution_label">해상도</string>
     <string name="width">너비</string>
     <string name="height">높이</string>

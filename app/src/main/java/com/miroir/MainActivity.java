@@ -2414,7 +2414,8 @@ public class MainActivity extends AppCompatActivity {
         setIfChanged(valueFps, fpsText());
         if (tvFpsHint != null) {
             tvFpsHint.setVisibility(frameMs > 0 ? View.VISIBLE : View.GONE);
-            if (frameMs > 0) setIfChanged(tvFpsHint, getString(R.string.frame_every, FrameRate.seconds(frameMs, Locale.getDefault())));
+            if (frameMs > 0) setIfChanged(tvFpsHint, getString(h264 ? R.string.frame_every_h264 : R.string.frame_every,
+                FrameRate.seconds(frameMs, Locale.getDefault())));
         }
         refreshAutoNow();
     }
