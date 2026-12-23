@@ -44,6 +44,8 @@ public class Settings {
     public static final String KEY_NVR_CONTROL          = "nvr_control";
     // The date and time in the picture
     public static final String KEY_TIMESTAMP            = "timestamp";
+    // What is cut off the screen's edges, in percent: "off" or "left,top,right,bottom"
+    public static final String KEY_CROP                 = "crop";
     // Made once: how NVRs know the phone again after a restart or a new address
     static final String KEY_DEVICE_ID                   = "device_id";
     public static final String KEY_VIDEO_CODEC          = "video_codec";

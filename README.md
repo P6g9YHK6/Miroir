@@ -62,6 +62,7 @@ Light is built from the same code. Anything added to Miroir later stays out of L
 - **Presets**: Presentation, Gaming, Dashboard and Save data
 - **PIN or Basic Auth**, blocked for 5 minutes after 10 wrong tries, and **HTTPS** with a self-signed certificate or your own
 - **Follows rotation and foldables**, restarts and reconnects on its own
+- **Crop the edges**: leave out the status bar, a notch or half of a foldable, and stream only the rest, at its full sharpness
 - **Quick Settings tile and launcher shortcuts** to start, stop, pause, show the QR code, switch the camera or pick a preset
 - **Every setting over ADB**: start, stop and change anything from a computer or a script, see **[ADB_Shortcuts.md](ADB_Shortcuts.md)**
 - **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers. It stays upright as the phone turns, or keeps a fixed turn on a stand or a mount

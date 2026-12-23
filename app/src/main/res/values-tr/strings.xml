@@ -526,5 +526,12 @@
     <string name="nvr_control_hint">El feneri, yakınlaştırma, odak, tarih damgası, duraklatma ve yeniden başlatma, Home Assistant veya bir NVR\'dan. Değişiklikten sonra kamerayı orada yeniden yükleyin.</string>
     <string name="timestamp_label">Görüntüde tarih ve saat</string>
     <string name="timestamp_hint">Bir NVR\'ın \"Tarih ve saati ayarla\" düğmesi de açıp kapatır</string>
+    <string name="crop_label">Kenarları kırp</string>
+    <string name="crop_hint">Durum çubuğu ya da katlanabilir bir telefonun yarısı gibi ekranın bir kısmını dışarıda bırakır. Telefonun şu anki yönüne göre her kenarın yüzdesi. Kalan kısım yayını doldurur ve izleyicilerin dokunuşları doğru yere düşer</string>
+    <string name="crop_left">Sol %</string>
+    <string name="crop_top">Üst %</string>
+    <string name="crop_right">Sağ %</string>
+    <string name="crop_bottom">Alt %</string>
+    <string name="crop_invalid">Kenarlar yüzde olarak verilir ve ekranın enine ve boyuna en az %10\'u kalmalıdır</string>
     <string name="video_codec_hint_rtsp">RTSP açıkken H.264, gönderdiği tek biçim. /stream kapalı</string>
 </resources>

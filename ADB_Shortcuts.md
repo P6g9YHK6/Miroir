@@ -97,6 +97,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `motion_hold` | `1` to `600` | Seconds motion stays on after the last move. Default `5` |
 | `nvr_control` | `true`, `false` | Let the NVR control flashlight, zoom, focus, date stamp and restart. Default `true` |
 | `timestamp` | `true`, `false` | Date and time in the picture |
+| `crop` | `off`, or `LEFT,TOP,RIGHT,BOTTOM` in percent, such as `0,4,0,6`, or `0,0,50,0` for the left half | Leave out the screen's edges, as the phone is turned now; at least 10% stays across and down. Not in Light |
 | `keep_awake` | `true`, `false` | Keep the phone awake while streaming |
 | `auto_restart` | `true`, `false` | Start again when the system ends the stream |
 | `theme` | `system`, `light`, `dark`, `black`, `contrast`, `you` | `you` needs Android 12 |

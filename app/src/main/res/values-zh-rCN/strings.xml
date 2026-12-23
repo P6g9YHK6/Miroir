@@ -525,5 +525,12 @@
     <string name="nvr_control_hint">通过 Home Assistant 或 NVR 控制手电筒、变焦、对焦、日期水印、暂停和重启。更改后请在那里重新加载摄像头。</string>
     <string name="timestamp_label">画面中显示日期和时间</string>
     <string name="timestamp_hint">NVR 的“设置日期和时间”按钮也能开关它</string>
+    <string name="crop_label">裁剪边缘</string>
+    <string name="crop_hint">去掉屏幕的一部分，例如状态栏或折叠屏的一半。按每条边的百分比，以手机当前的朝向为准。剩下的部分填满直播画面，观看者的触摸也会落在正确的位置</string>
+    <string name="crop_left">左 %</string>
+    <string name="crop_top">上 %</string>
+    <string name="crop_right">右 %</string>
+    <string name="crop_bottom">下 %</string>
+    <string name="crop_invalid">边缘以百分比表示，横向和纵向都至少要保留屏幕的 10%</string>
     <string name="video_codec_hint_rtsp">RTSP 开启时使用 H.264，这是它唯一发送的格式。/stream 已关闭</string>
 </resources>

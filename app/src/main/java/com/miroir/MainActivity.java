@@ -147,6 +147,8 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvQualityLabel, tvVideoCodecHint;
     private ImageButton  btnTheme;
     private EditText editPort, editBasicUser, editBasicPass;
+    private EditText[] editCrop;
+    private Crop cropPref = Crop.NONE;
     private View     layoutPinRow, layoutBasicRow, rowUrlActions;
     private ImageView ivQrInline;
     private AdaptiveLayout layout;
@@ -446,7 +448,7 @@ public class MainActivity extends AppCompatActivity {
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "theme",
         "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
-        "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
+        "crop", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics"};
 
@@ -600,6 +602,12 @@ public class MainActivity extends AppCompatActivity {
                     ok = b != null;
                     if (ok) (key.equals("rtsp") ? switchRtsp : key.equals("onvif") ? switchOnvif : key.equals("motion") ? switchMotion
                         : key.equals("nvr_control") ? switchNvrControl : switchTimestamp).setChecked(b);
+                    break;
+                }
+                case "crop": {
+                    Crop c = Crop.parse(v);
+                    ok = c != null;
+                    if (ok) setCrop(c);
                     break;
                 }
                 case "motion_sensitivity": {
@@ -890,6 +898,8 @@ public class MainActivity extends AppCompatActivity {
         spinnerChannels   = findViewById(R.id.spinner_channels);
         spinnerEncoding   = findViewById(R.id.spinner_encoding);
         editPort          = findViewById(R.id.edit_port);
+        editCrop          = new EditText[]{findViewById(R.id.edit_crop_left), findViewById(R.id.edit_crop_top),
+            findViewById(R.id.edit_crop_right), findViewById(R.id.edit_crop_bottom)};
         groupAuth             = findViewById(R.id.group_auth);
         btnIpDropdown         = findViewById(R.id.btn_ip_dropdown);
         layoutPinRow          = findViewById(R.id.layout_pin_row);
@@ -969,6 +979,7 @@ public class MainActivity extends AppCompatActivity {
         setupResolution();
         setupCodecs();
         setupPort();
+        setupCrop();
         setupAutoRestart();
         setupAuth();
         setupHttps();
@@ -2062,6 +2073,8 @@ public class MainActivity extends AppCompatActivity {
     /** What the stream would be right now, in pixels. */
     private int[] streamSize() {
         int[] screen = screenSize();
+        // The part a crop leaves is sized as the whole screen would be
+        screen = new int[]{cropPref.width(screen[0]), cropPref.height(screen[1])};
         if (!sizePx) return MiroirService.scaled(screen[0], screen[1], sizePercent);
         if (exactSize) return new int[]{maxWidthPref, maxHeightPref};
         return MiroirService.computeCapSize(screen[0], screen[1], maxWidthPref, maxHeightPref);
@@ -2227,6 +2240,51 @@ public class MainActivity extends AppCompatActivity {
             if (!hasFocus) validateAndApplyPort();
         });
         applyOnDone(editPort);
+    }
+
+    private void setupCrop() {
+        Crop saved = Crop.parse(settings.getString(Settings.KEY_CROP, "off"));
+        cropPref = saved != null ? saved : Crop.NONE;
+        showCrop();
+        for (EditText field : editCrop) {
+            field.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) validateAndApplyCrop(); });
+            applyOnDone(field);
+        }
+    }
+
+    private void showCrop() {
+        int[] edges = {cropPref.left, cropPref.top, cropPref.right, cropPref.bottom};
+        for (int i = 0; i < 4; i++) editCrop[i].setText(String.valueOf(edges[i]));
+    }
+
+    /** All four edges are checked together: what one may take depends on the one across from it. */
+    private void validateAndApplyCrop() {
+        int[] edges = new int[4];
+        for (int i = 0; i < 4; i++) {
+            String text = editCrop[i].getText().toString().trim();
+            try {
+                edges[i] = text.isEmpty() ? 0 : Integer.parseInt(text);
+            } catch (NumberFormatException e) {
+                edges[i] = -1;
+            }
+        }
+        Crop c = Crop.of(edges[0], edges[1], edges[2], edges[3]);
+        if (c == null) {
+            Toast.makeText(this, getString(R.string.crop_invalid), Toast.LENGTH_SHORT).show();
+            showCrop();
+            return;
+        }
+        setCrop(c);
+    }
+
+    private void setCrop(Crop c) {
+        boolean changed = !c.equals(cropPref);
+        cropPref = c;
+        settings.putString(Settings.KEY_CROP, c.toString());
+        showCrop();
+        if (!changed) return;
+        refreshSizeViews();
+        applyToStream();
     }
 
     /** Fields are saved when they lose focus, which Done alone doesn't do. */
@@ -2654,6 +2712,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_MOTION_HOLD, motionHold);
         svc.putExtra(MiroirService.EXTRA_NVR_CONTROL, nvrControlEnabled);
         svc.putExtra(MiroirService.EXTRA_TIMESTAMP, timestampEnabled);
+        svc.putExtra(MiroirService.EXTRA_CROP, cropPref.toString());
         svc.putExtra(MiroirService.EXTRA_SHARE_DIAGNOSTICS, shareDiagnostics);
         svc.putExtra(MiroirService.EXTRA_VIDEO_CODEC, videoCodec);
         svc.putExtra(MiroirService.EXTRA_AUDIO_CODEC, audioCodec);

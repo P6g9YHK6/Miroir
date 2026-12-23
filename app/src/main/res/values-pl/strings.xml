@@ -528,5 +528,12 @@
     <string name="nvr_control_hint">Latarka, zoom, ostrość, data na obrazie, pauza i restart, z Home Assistant lub NVR. Po zmianie odśwież tam kamerę.</string>
     <string name="timestamp_label">Data i godzina na obrazie</string>
     <string name="timestamp_hint">Przycisk \"Ustaw datę i godzinę\" w NVR też ją włącza i wyłącza</string>
+    <string name="crop_label">Przytnij krawędzie</string>
+    <string name="crop_hint">Pomija część ekranu, na przykład pasek stanu albo połowę składanego telefonu. Procent każdej krawędzi, zgodnie z obecnym obrotem telefonu. Reszta wypełnia transmisję, a dotknięcia widzów trafiają we właściwe miejsce</string>
+    <string name="crop_left">Lewo %</string>
+    <string name="crop_top">Góra %</string>
+    <string name="crop_right">Prawo %</string>
+    <string name="crop_bottom">Dół %</string>
+    <string name="crop_invalid">Krawędzie podaje się w procentach, a w poziomie i w pionie musi zostać co najmniej 10% ekranu</string>
     <string name="video_codec_hint_rtsp">H.264, dopóki RTSP jest włączone, to jedyny format, który wysyła. /stream jest wyłączony</string>
 </resources>

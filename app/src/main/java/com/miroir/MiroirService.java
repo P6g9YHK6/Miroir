@@ -150,6 +150,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_NVR_CONTROL = "EXTRA_NVR_CONTROL";
     /** The date and time in the picture. */
     public static final String EXTRA_TIMESTAMP   = "EXTRA_TIMESTAMP";
+    /** What is cut off the screen's edges, as {@link Crop#parse} takes it. */
+    public static final String EXTRA_CROP        = "EXTRA_CROP";
     public static final String EXTRA_VIDEO_CODEC = "EXTRA_VIDEO_CODEC";
     public static final String EXTRA_AUDIO_CODEC = "EXTRA_AUDIO_CODEC";
     /** The quality follows the viewers and the phone, up to EXTRA_QUALITY. */
@@ -230,6 +232,7 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  nvrControl      = new AtomicBoolean(true);
     private static final AtomicBoolean  timestampOn     = new AtomicBoolean(false);
     private static volatile int         motionSensitivity = 50, motionHoldS = 5;
+    private static volatile Crop        crop = Crop.NONE;
     // Privacy pause: viewers get a "Paused" card and no audio until resumed
     private static final AtomicBoolean  paused          = new AtomicBoolean(false);
     // Opt-in codecs; /stream (MJPEG) and /audio (PCM) stay the defaults
@@ -436,6 +439,8 @@ public class MiroirService extends Service {
     private final AuthLimiter authLimiter = new AuthLimiter(android.os.SystemClock::elapsedRealtime);
 
     private int    capWidth, capHeight, capDpi;
+    // The size the virtual display draws the whole screen at: the stream's own, unless it is cropped
+    private int    screenW, screenH;
     private int    savedResultCode;
     private Intent savedData;
     private java.util.concurrent.ScheduledExecutorService ticker;
@@ -709,6 +714,9 @@ public class MiroirService extends Service {
         motionHoldS = Math.max(1, Math.min(600, i.getIntExtra(EXTRA_MOTION_HOLD, 5)));
         nvrControl.set(i.getBooleanExtra(EXTRA_NVR_CONTROL, true));
         timestampOn.set(!Light.ON && i.getBooleanExtra(EXTRA_TIMESTAMP, false));
+        // Light streams the screen straight, without the compositor a crop needs
+        Crop c = Light.ON ? null : Crop.parse(i.getStringExtra(EXTRA_CROP));
+        crop = c != null ? c : Crop.NONE;
         rtspEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTSP, false));
         // RTSP only carries H.264, so it takes the whole stream there
         videoCodec.set(CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC)) || rtspEnabled.get() ? CODEC_H264 : CODEC_MJPEG);
@@ -723,7 +731,8 @@ public class MiroirService extends Service {
     }
 
     private static String pictureShape() {
-        return (sizePx ? maxWidth + "x" + maxHeight : percentNow() + "%") + (exactSize ? " exact " : " ") + videoCodec;
+        return (sizePx ? maxWidth + "x" + maxHeight : percentNow() + "%") + (exactSize ? " exact " : " ") + videoCodec
+            + " crop " + crop;
     }
 
     private static String sound() {
@@ -1421,7 +1430,7 @@ public class MiroirService extends Service {
 
     /**
      * Puts the compositor between the screen and the stream while something needs it (a camera,
-     * the date stamp, motion detection), opens or closes the camera, and takes it away when
+     * the date stamp, motion detection, a crop), opens or closes the camera, and takes it away when
      * nothing needs it any more.
      */
     private void syncCompositor() {
@@ -1437,7 +1446,7 @@ public class MiroirService extends Service {
         boolean motionWanted = motionActive();
         // Paused for privacy: nothing is watched either
         boolean motion = motionWanted && !paused.get();
-        if (!camera && !timestampOn.get() && !motionWanted) {
+        if (!camera && !timestampOn.get() && !motionWanted && crop.none()) {
             if (compositor != null) stopCamera();
             onvifEvents.motion(false, System.currentTimeMillis());
             return;
@@ -1471,7 +1480,7 @@ public class MiroirService extends Service {
         try {
             // A surface takes pictures from one source at a time: the display lets go first
             if (vd != null) vd.setSurface(null);
-            Compositor c = new Compositor(output, capWidth, capHeight, fps());
+            Compositor c = new Compositor(output, capWidth, capHeight, screenW, screenH, crop, fps());
             c.setLayout(cameraMode, cameraCorner, cameraSize);
             c.setScreenOff(screenOff);
             compositor = c;
@@ -1693,14 +1702,14 @@ public class MiroirService extends Service {
                 }
             }
 
-            int[] size = computeCapSize(newRawW, newRawH);
-            int newW = size[0], newH = size[1];
+            int[] size = capSizes(newRawW, newRawH);
+            int newW = size[0], newH = size[1], newScreenW = size[2], newScreenH = size[3];
             if (newW <= 0 || newH <= 0) {
                 ErrorReporter.get().warn(ErrorReporter.Source.DISPLAY_CHANGE,
                     "Invalid computed size " + newW + "x" + newH + ", skipping rebuild");
                 return;
             }
-            if (!newSettings && newW == capWidth && newH == capHeight) {
+            if (!newSettings && newW == capWidth && newH == capHeight && newScreenW == screenW && newScreenH == screenH) {
                 // Turned from one side to the other: the stream keeps its size, the camera turns all the same
                 turnCamera();
                 pushSize();
@@ -1740,6 +1749,9 @@ public class MiroirService extends Service {
             capDpi    = dm.densityDpi;
             capWidth  = newW;
             capHeight = newH;
+            screenW   = newScreenW;
+            screenH   = newScreenH;
+            pictureChanged();
             streamWidth.set(capWidth);
             streamHeight.set(capHeight);
 
@@ -1759,10 +1771,10 @@ public class MiroirService extends Service {
 
             if (virtualDisplay != null) {
                 try {
-                    virtualDisplay.resize(lW, lH, lDpi);
+                    virtualDisplay.resize(newScreenW, newScreenH, lDpi);
                     Compositor c = compositor;
                     if (c != null) {
-                        c.setOutput(captureSurface(), lW, lH);
+                        c.setOutput(captureSurface(), lW, lH, newScreenW, newScreenH, crop);
                         turnCamera();
                     }
                     virtualDisplay.setSurface(displaySurface());
@@ -1823,9 +1835,12 @@ public class MiroirService extends Service {
         display.getRealMetrics(dm);
         capDpi = dm.densityDpi;
 
-        int[] size = computeCapSize(rawW, rawH);
+        int[] size = capSizes(rawW, rawH);
         capWidth  = size[0];
         capHeight = size[1];
+        screenW   = size[2];
+        screenH   = size[3];
+        pictureChanged();
         if (capWidth <= 0 || capHeight <= 0) {
             throw new IllegalStateException("Computed invalid cap size: " + capWidth + "x" + capHeight);
         }
@@ -1864,6 +1879,29 @@ public class MiroirService extends Service {
         return new int[]{
             Math.max(MIN_SIZE, Math.min(MAX_SIZE, Math.round(rawW * percent / 100f))) & ~1,
             Math.max(MIN_SIZE, Math.min(MAX_SIZE, Math.round(rawH * percent / 100f))) & ~1};
+    }
+
+    /**
+     * The stream's size, then the size the whole screen is drawn at. A crop's part is sized as the
+     * whole screen would be, and the screen around it drawn at the same scale, never above its own.
+     */
+    static int[] capSizes(int rawW, int rawH) { return capSizes(rawW, rawH, crop); }
+
+    static int[] capSizes(int rawW, int rawH, Crop c) {
+        if (c.none()) {
+            int[] s = computeCapSize(rawW, rawH);
+            return new int[]{s[0], s[1], s[0], s[1]};
+        }
+        int cw = c.width(rawW), ch = c.height(rawH);
+        int[] out = computeCapSize(cw, ch);
+        float scale = Math.min(1f, Math.min(out[0] / (float) cw, out[1] / (float) ch));
+        return new int[]{out[0], out[1],
+            Math.max(2, Math.round(rawW * scale)) & ~1, Math.max(2, Math.round(rawH * scale)) & ~1};
+    }
+
+    /** Remote control lands where the viewer touched, wherever that part of the screen is now. */
+    private void pictureChanged() {
+        ControlSession.setPicture(crop, capWidth, capHeight, screenW, screenH);
     }
 
     static int[] computeCapSize(int rawW, int rawH) {
@@ -2057,7 +2095,7 @@ public class MiroirService extends Service {
         android.view.Surface surface = displaySurface();
         if (surface == null)         throw new IllegalStateException("No capture surface");
         virtualDisplay = mediaProjection.createVirtualDisplay(
-            "Miroir", capWidth, capHeight, capDpi,
+            "Miroir", screenW, screenH, capDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             surface, null, imageHandler
         );

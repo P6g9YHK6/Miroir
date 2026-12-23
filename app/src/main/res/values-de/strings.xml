@@ -526,5 +526,12 @@
     <string name="nvr_control_hint">Taschenlampe, Zoom, Fokus, Datumsstempel, Pause und Neustart, aus Home Assistant oder einem NVR. Lade die Kamera dort nach einer Änderung neu.</string>
     <string name="timestamp_label">Datum und Uhrzeit im Bild</string>
     <string name="timestamp_hint">Auch die Taste \"Datum und Uhrzeit setzen\" eines NVR schaltet es ein und aus</string>
+    <string name="crop_label">Ränder zuschneiden</string>
+    <string name="crop_hint">Einen Teil des Bildschirms weglassen, etwa die Statusleiste oder eine Hälfte eines Faltgeräts. Prozent je Rand, so wie das Telefon gerade gedreht ist. Der Rest füllt den Stream, und Berührungen der Zuschauer landen an der richtigen Stelle</string>
+    <string name="crop_left">Links %</string>
+    <string name="crop_top">Oben %</string>
+    <string name="crop_right">Rechts %</string>
+    <string name="crop_bottom">Unten %</string>
+    <string name="crop_invalid">Ränder in Prozent, und mindestens 10 % des Bildschirms müssen in Breite und Höhe übrig bleiben</string>
     <string name="video_codec_hint_rtsp">H.264, solange RTSP an ist, das einzige Format, das es sendet. /stream ist aus</string>
 </resources>

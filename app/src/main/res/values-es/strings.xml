@@ -527,5 +527,12 @@
     <string name="nvr_control_hint">Linterna, zoom, enfoque, fecha en imagen, pausa y reinicio, desde Home Assistant o un NVR. Recarga la cámara allí tras un cambio.</string>
     <string name="timestamp_label">Fecha y hora en la imagen</string>
     <string name="timestamp_hint">El botón \"Ajustar fecha y hora\" de un NVR también la activa y desactiva</string>
+    <string name="crop_label">Recortar los bordes</string>
+    <string name="crop_hint">Deja fuera parte de la pantalla, como la barra de estado o una mitad de un plegable. Porcentaje de cada borde, según cómo esté girado el teléfono ahora. El resto llena la transmisión, y los toques de los espectadores caen donde deben</string>
+    <string name="crop_left">Izquierda %</string>
+    <string name="crop_top">Arriba %</string>
+    <string name="crop_right">Derecha %</string>
+    <string name="crop_bottom">Abajo %</string>
+    <string name="crop_invalid">Los bordes van en porcentaje, y debe quedar al menos un 10 % de la pantalla a lo ancho y a lo alto</string>
     <string name="video_codec_hint_rtsp">H.264 mientras RTSP está activo, el único formato que envía. /stream está desactivado</string>
 </resources>

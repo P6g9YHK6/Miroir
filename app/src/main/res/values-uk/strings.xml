@@ -528,5 +528,12 @@
     <string name="nvr_control_hint">Ліхтарик, зум, фокус, дата на зображенні, пауза та перезапуск з Home Assistant або NVR. Після зміни перезавантажте там камеру.</string>
     <string name="timestamp_label">Дата й час на зображенні</string>
     <string name="timestamp_hint">Кнопка «Встановити дату й час» у NVR теж вмикає й вимикає це</string>
+    <string name="crop_label">Обрізати краї</string>
+    <string name="crop_hint">Прибирає частину екрана, наприклад рядок стану або половину складаного телефона. Відсоток від кожного краю, залежно від того, як телефон повернуто зараз. Решта заповнює трансляцію, а дотики глядачів потрапляють куди треба</string>
+    <string name="crop_left">Ліворуч %</string>
+    <string name="crop_top">Згори %</string>
+    <string name="crop_right">Праворуч %</string>
+    <string name="crop_bottom">Знизу %</string>
+    <string name="crop_invalid">Краї задаються у відсотках, і за шириною та висотою має лишитися щонайменше 10% екрана</string>
     <string name="video_codec_hint_rtsp">H.264, поки ввімкнено RTSP: це єдиний формат, який він передає. /stream вимкнено</string>
 </resources>

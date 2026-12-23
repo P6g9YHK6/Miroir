@@ -528,5 +528,12 @@
     <string name="nvr_control_hint">Фонарик, зум, фокус, дата на изображении, пауза и перезапуск из Home Assistant или NVR. После изменения перезагрузите там камеру.</string>
     <string name="timestamp_label">Дата и время на изображении</string>
     <string name="timestamp_hint">Кнопка «Установить дату и время» в NVR тоже включает и выключает это</string>
+    <string name="crop_label">Обрезать края</string>
+    <string name="crop_hint">Убирает часть экрана, например строку состояния или половину складного телефона. Процент от каждого края, с учётом того, как телефон повёрнут сейчас. Остальное заполняет трансляцию, а касания зрителей попадают куда нужно</string>
+    <string name="crop_left">Слева %</string>
+    <string name="crop_top">Сверху %</string>
+    <string name="crop_right">Справа %</string>
+    <string name="crop_bottom">Снизу %</string>
+    <string name="crop_invalid">Края задаются в процентах, и по ширине и высоте должно остаться не меньше 10% экрана</string>
     <string name="video_codec_hint_rtsp">H.264, пока включён RTSP: это единственный формат, который он передаёт. /stream выключен</string>
 </resources>

@@ -559,5 +559,13 @@
     <string name="nvr_control_hint">Flashlight, zoom, focus, the date stamp, pause and restart, from Home Assistant or an NVR. Reload the camera there after a change.</string>
     <string name="timestamp_label">Date and time in the picture</string>
     <string name="timestamp_hint">An NVR\'s \"Set date and time\" button turns it on and off too</string>
+    <string name="crop_label">Crop the edges</string>
+    <string name="crop_hint">Leave out part of the screen, such as the status bar or a half of a foldable. Percent of each edge, as the phone is turned now. The rest fills the stream, and touches from viewers land where they should</string>
+    <string name="crop_left">Left %</string>
+    <string name="crop_top">Top %</string>
+    <string name="crop_right">Right %</string>
+    <string name="crop_bottom">Bottom %</string>
+    <string name="crop_zero" translatable="false">0</string>
+    <string name="crop_invalid">Edges are in percent, and at least 10% of the screen must be left across and down</string>
     <string name="video_codec_hint_rtsp">H.264 while RTSP is on, the one format it sends. /stream is off</string>
 </resources>

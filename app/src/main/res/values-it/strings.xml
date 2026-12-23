@@ -527,5 +527,12 @@
     <string name="nvr_control_hint">Torcia, zoom, messa a fuoco, data in sovrimpressione, pausa e riavvio, da Home Assistant o da un NVR. Ricarica lì la videocamera dopo una modifica.</string>
     <string name="timestamp_label">Data e ora nell\'immagine</string>
     <string name="timestamp_hint">Anche il pulsante \"Imposta data e ora\" di un NVR la attiva e disattiva</string>
+    <string name="crop_label">Ritaglia i bordi</string>
+    <string name="crop_hint">Lascia fuori parte dello schermo, come la barra di stato o metà di un pieghevole. Percentuale di ogni bordo, secondo come è girato ora il telefono. Il resto riempie lo stream, e i tocchi degli spettatori arrivano nel punto giusto</string>
+    <string name="crop_left">Sinistra %</string>
+    <string name="crop_top">Alto %</string>
+    <string name="crop_right">Destra %</string>
+    <string name="crop_bottom">Basso %</string>
+    <string name="crop_invalid">I bordi sono in percentuale, e deve restare almeno il 10% dello schermo in larghezza e in altezza</string>
     <string name="video_codec_hint_rtsp">H.264 finché RTSP è attivo, l\'unico formato che invia. /stream è spento</string>
 </resources>

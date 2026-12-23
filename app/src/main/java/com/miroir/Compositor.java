@@ -36,8 +36,8 @@ import java.util.concurrent.TimeUnit;
 /**
  * Mixes the screen and a camera into the stream's surface, the H.264 encoder's or the JPEG
  * reader's, with OpenGL. The virtual display draws into {@link #screenInput}, the camera into
- * {@link #cameraInput}. It can also put the date and time in the picture, and hand small grey
- * copies of it to a {@link MotionDetector}. Only used while one of these is on: otherwise the
+ * {@link #cameraInput}. It can also put the date and time in the picture, hand small grey
+ * copies of it to a {@link MotionDetector}, and keep only a {@link Crop} of the screen. Only used while one of these is on: otherwise the
  * screen goes straight into the stream.
  */
 final class Compositor {
@@ -133,6 +133,10 @@ final class Compositor {
     private Surface screenSurface, cameraSurface;
     private final float[] screenMatrix = new float[16], cameraMatrix = new float[16];
     private final float[] turn = new float[16], mixed = new float[16];
+    private final float[] cut = new float[16], cropped = new float[16];
+    /** The whole screen's size as the virtual display draws it, and what is cut off it. */
+    private volatile int screenW, screenH;
+    private volatile Crop crop = Crop.NONE;
     private boolean screenNew, cameraNew, haveScreen, haveCamera, drawPending;
     private long lastDraw;
 
@@ -142,7 +146,15 @@ final class Compositor {
     private boolean lostOutput;
 
     Compositor(Surface output, int w, int h, int fps) throws Exception {
+        this(output, w, h, w, h, Crop.NONE, fps);
+    }
+
+    /** The screen comes {@code screenW} by {@code screenH}, and {@code crop} of it fills the {@code w} by {@code h} stream. */
+    Compositor(Surface output, int w, int h, int screenW, int screenH, Crop crop, int fps) throws Exception {
         this.fps = fps;
+        this.screenW = screenW;
+        this.screenH = screenH;
+        this.crop = crop;
         thread.start();
         handler = new Handler(thread.getLooper());
         try {
@@ -150,7 +162,7 @@ final class Compositor {
                 setUp();
                 screenTex = texture();
                 screenTexture = new SurfaceTexture(screenTex);
-                screenTexture.setDefaultBufferSize(w, h);
+                screenTexture.setDefaultBufferSize(screenW, screenH);
                 screenTexture.setOnFrameAvailableListener(t -> { screenNew = true; schedule(); }, handler);
                 screenSurface = new Surface(screenTexture);
                 cameraTex = texture();
@@ -179,8 +191,16 @@ final class Compositor {
 
     /** A new stream surface after a rotation or a new setting; the screen comes at its new size. */
     void setOutput(Surface output, int w, int h) throws Exception {
+        setOutput(output, w, h, w, h, Crop.NONE);
+    }
+
+    /** As {@link #setOutput(Surface, int, int)}, with the screen at its own size and a crop of it in the stream. */
+    void setOutput(Surface output, int w, int h, int screenW, int screenH, Crop crop) throws Exception {
+        this.screenW = screenW;
+        this.screenH = screenH;
+        this.crop = crop;
         onThread(() -> {
-            screenTexture.setDefaultBufferSize(w, h);
+            screenTexture.setDefaultBufferSize(screenW, screenH);
             attach(output, w, h);
             return null;
         });
@@ -441,7 +461,7 @@ final class Compositor {
             sampleMotion(m, camera);
             GLES20.glUseProgram(program);
             GLES20.glUniform2f(uOut, outW, outH);
-            if (m != INSTEAD && haveScreen) quad(screenTex, screenMatrix, 0, 0, outW, outH, 0);
+            if (m != INSTEAD && haveScreen) drawScreen();
             if (camera) {
                 float[] r = m == INSTEAD ? new float[]{0, 0, outW, outH} : bubble(outW, outH, corner, size);
                 fit(r[2] / r[3]);
@@ -484,7 +504,7 @@ final class Compositor {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         GLES20.glUseProgram(program);
         GLES20.glUniform2f(uOut, outW, outH);
-        if (m != INSTEAD && haveScreen) quad(screenTex, screenMatrix, 0, 0, outW, outH, 0);
+        if (m != INSTEAD && haveScreen) drawScreen();
         if (camera) {
             float[] r = m == INSTEAD ? new float[]{0, 0, outW, outH} : bubble(outW, outH, corner, size);
             fit(r[2] / r[3]);
@@ -587,6 +607,22 @@ final class Compositor {
             canvas.drawText(words, pad, (h - (fm.descent - fm.ascent)) / 2f - fm.ascent, text);
             return bitmap;
         }
+    }
+
+    /** The part of the screen that is kept, as big as fits in the stream. */
+    private void drawScreen() {
+        Crop c = crop;
+        if (c.none()) {
+            quad(screenTex, screenMatrix, 0, 0, outW, outH, 0);
+            return;
+        }
+        // The texture's own coordinates have their origin at the bottom left
+        Matrix.setIdentityM(cut, 0);
+        Matrix.translateM(cut, 0, c.left / 100f, c.bottom / 100f, 0);
+        Matrix.scaleM(cut, 0, (100 - c.left - c.right) / 100f, (100 - c.top - c.bottom) / 100f, 1);
+        Matrix.multiplyMM(cropped, 0, screenMatrix, 0, cut, 0);
+        float[] r = c.place(outW, outH, screenW, screenH);
+        quad(screenTex, cropped, r[0], r[1], r[2], r[3], 0);
     }
 
     private void quad(int tex, float[] matrix, float x, float y, float w, float h, float radius) {

@@ -260,13 +260,13 @@ final class ControlSession {
         switch (type) {
             case "touch": {
                 int action = m.getInt("a"), pointer = m.getInt("p");
-                float x = fraction(m, "x"), y = fraction(m, "y");
+                float x = screenX(fraction(m, "x")), y = screenY(fraction(m, "y"));
                 if (action < InputBackend.DOWN || action > InputBackend.CANCEL) throw new JSONException("action");
                 input(c, b -> b.touch(action, pointer, x, y));
                 break;
             }
             case "scroll": {
-                float x = fraction(m, "x"), y = fraction(m, "y");
+                float x = screenX(fraction(m, "x")), y = screenY(fraction(m, "y"));
                 float dx = number(m, "dx"), dy = number(m, "dy");
                 input(c, b -> b.scroll(x, y, dx, dy));
                 break;
@@ -302,6 +302,32 @@ final class ControlSession {
         double d = m.getDouble(name);
         if (Double.isNaN(d) || Double.isInfinite(d)) throw new JSONException(name);
         return (float) d;
+    }
+
+    /** How a spot on the stream maps to the screen: x start and size, the part's left and right, then the same for y. */
+    private static volatile float[] picture = {0, 1, 0, 1, 0, 1, 0, 1};
+
+    /** The stream shows {@code crop} of a {@code screenW} by {@code screenH} screen in {@code outW} by {@code outH}. */
+    static void setPicture(Crop crop, int outW, int outH, int screenW, int screenH) {
+        if (crop.none() || outW <= 0 || outH <= 0 || screenW <= 0 || screenH <= 0) {
+            picture = new float[]{0, 1, 0, 1, 0, 1, 0, 1};
+            return;
+        }
+        float[] r = crop.place(outW, outH, screenW, screenH);
+        float keptW = (100 - crop.left - crop.right) / 100f, keptH = (100 - crop.top - crop.bottom) / 100f;
+        float left = crop.left / 100f, top = crop.top / 100f;
+        // A touch on the bars around the part, if any, is held at the part's edge
+        picture = new float[]{
+            left - r[0] / r[2] * keptW, outW / r[2] * keptW, left, left + keptW,
+            top - r[1] / r[3] * keptH, outH / r[3] * keptH, top, top + keptH};
+    }
+
+    /** A spot on the stream, as a share of it, as a share of the whole screen. */
+    static float screenX(float x) { return map(picture, 0, x); }
+    static float screenY(float y) { return map(picture, 4, y); }
+
+    private static float map(float[] p, int at, float v) {
+        return Math.max(p[at + 2], Math.min(p[at + 3], p[at] + v * p[at + 1]));
     }
 
     private static float fraction(JSONObject m, String name) throws JSONException {

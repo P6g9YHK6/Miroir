@@ -526,5 +526,12 @@
     <string name="nvr_control_hint">Zaklamp, zoom, scherpstelling, datumstempel, pauze en herstart, vanuit Home Assistant of een NVR. Laad de camera daar opnieuw na een wijziging.</string>
     <string name="timestamp_label">Datum en tijd in het beeld</string>
     <string name="timestamp_hint">De knop \"Datum en tijd instellen\" van een NVR zet het ook aan en uit</string>
+    <string name="crop_label">Randen bijsnijden</string>
+    <string name="crop_hint">Laat een deel van het scherm weg, zoals de statusbalk of een helft van een vouwtoestel. Procent per rand, zoals de telefoon nu gedraaid is. De rest vult de stream, en aanrakingen van kijkers komen op de juiste plek terecht</string>
+    <string name="crop_left">Links %</string>
+    <string name="crop_top">Boven %</string>
+    <string name="crop_right">Rechts %</string>
+    <string name="crop_bottom">Onder %</string>
+    <string name="crop_invalid">Randen zijn in procent, en er moet minstens 10% van het scherm overblijven in breedte en hoogte</string>
     <string name="video_codec_hint_rtsp">H.264 zolang RTSP aan staat, het enige formaat dat het verstuurt. /stream staat uit</string>
 </resources>

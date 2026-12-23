@@ -525,5 +525,12 @@
     <string name="nvr_control_hint">손전등, 줌, 초점, 날짜 표시, 일시 정지, 재시작을 Home Assistant나 NVR에서. 변경 후 그곳에서 카메라를 다시 불러오세요.</string>
     <string name="timestamp_label">화면에 날짜와 시간 표시</string>
     <string name="timestamp_hint">NVR의 \"날짜 및 시간 설정\" 버튼으로도 켜고 끕니다</string>
+    <string name="crop_label">가장자리 자르기</string>
+    <string name="crop_hint">상태 표시줄이나 폴더블의 한쪽 절반처럼 화면 일부를 뺍니다. 지금 휴대폰이 돌려진 방향 기준, 각 가장자리의 퍼센트입니다. 나머지가 스트림을 채우고, 시청자의 터치도 맞는 위치에 닿습니다</string>
+    <string name="crop_left">왼쪽 %</string>
+    <string name="crop_top">위 %</string>
+    <string name="crop_right">오른쪽 %</string>
+    <string name="crop_bottom">아래 %</string>
+    <string name="crop_invalid">가장자리는 퍼센트이며, 가로와 세로 모두 화면의 10% 이상이 남아야 합니다</string>
     <string name="video_codec_hint_rtsp">RTSP가 켜져 있는 동안 H.264, RTSP가 보내는 유일한 형식입니다. /stream은 꺼집니다</string>
 </resources>
