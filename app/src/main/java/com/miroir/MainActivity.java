@@ -2399,6 +2399,8 @@ public class MainActivity extends AppCompatActivity {
             boolean offered = H264Profiles.offers(levels, p);
             highlight(btnProfiles[i], p.equals(h264Profile));
             btnProfiles[i].setEnabled(offered);
+            // highlight() sets the colors, which hides the disabled look
+            btnProfiles[i].setAlpha(offered ? 1f : 0.38f);
             if (!offered) missing.append(missing.length() > 0 ? ", " : "").append(btnProfiles[i].getText());
         }
         String hint = getString(R.string.profile_hint);
