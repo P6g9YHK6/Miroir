@@ -143,6 +143,7 @@ view switch_share_diagnostics
 view tv_auto_now
 view tv_detail_title
 view tv_fps_label
+view tv_fps_hint
 view tv_github
 view tv_home_access
 view tv_home_access_summary

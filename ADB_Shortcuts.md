@@ -56,7 +56,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | Key | Values | Note |
 | --- | --- | --- |
 | `codec` | `mjpeg`, `h264` | The video format |
-| `fps` | `1` to `120` | Frames a second |
+| `fps` | `0.01` to `120` | Frames a second. Below 1 is for e-ink: `--es fps 0.2` sends a frame every 5 s. Auto quality leaves it as set |
 | `quality` | `10` to `100` | MJPEG's sharpness; for H.264, its bitrate |
 | `percent` | `10` to `100` | Size as a share of the screen (also switches to %) |
 | `size` | `WIDTHxHEIGHT`, from 144 to 3840 | Size in pixels (also switches to pixels). Odd numbers go down by one |

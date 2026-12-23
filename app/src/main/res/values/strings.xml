@@ -115,12 +115,14 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">Frame rate</string>
     <string name="fps_value">%1$d fps</string>
+    <string name="fps_decimal">%1$s fps</string>
+    <string name="frame_every">A frame every %1$s s</string>
     <string name="resolution_label">Resolution</string>
     <string name="width">Width</string>
     <string name="height">Height</string>
     <string name="resolution_custom_hint">Exact size in pixels, for another aspect ratio. Black bars fill the rest.</string>
     <string name="resolution_invalid">Width and height must be between %1$d and %2$d</string>
-    <string name="fps_invalid">The frame rate must be between 1 and %1$d</string>
+    <string name="fps_invalid">The frame rate must be between 0.01 and %1$d. Below 1 suits e-ink: 0.2 is a frame every 5 s</string>
     <string name="quality_label">Image quality</string>
     <string name="percent">%1$d%%</string>
     <string name="audio_label">Send sound</string>

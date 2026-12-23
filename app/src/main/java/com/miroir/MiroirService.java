@@ -82,6 +82,9 @@ public class MiroirService extends Service {
     private static final int    NOTIFICATION_ID = 1;
     // Resend interval for an unchanged frame: keeps idle viewers connected and detects dead ones
     private static final long   FRAME_KEEPALIVE_MS = 2000;
+
+    /** How long an unchanged picture waits to be sent again: never sooner than the next frame would come. */
+    static long keepaliveMs(long frameMs) { return Math.max(FRAME_KEEPALIVE_MS, frameMs); }
     // Then the last of a burst sent again: a browser shows a picture only once the next one starts
     private static final long   FRAME_SETTLE_MS    = 100;
     /** Also how often the viewer page's Diagnostics graphs get a new point. */
@@ -126,6 +129,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_PORT        = "EXTRA_PORT";
     public static final String EXTRA_QUALITY     = "EXTRA_QUALITY";
     public static final String EXTRA_FPS         = "EXTRA_FPS";
+    // Below one frame a second: the time between frames in ms, 0 when EXTRA_FPS rules
+    public static final String EXTRA_FRAME_MS    = "EXTRA_FRAME_MS";
     public static final String EXTRA_AUDIO       = "EXTRA_AUDIO";
     public static final String EXTRA_AUDIO_SR    = "EXTRA_AUDIO_SR";
     public static final String EXTRA_AUDIO_CH    = "EXTRA_AUDIO_CH";
@@ -193,6 +198,7 @@ public class MiroirService extends Service {
 
     private static final AtomicInteger  jpegQuality     = new AtomicInteger(70);
     private static final AtomicInteger  targetFps       = new AtomicInteger(24);
+    private static final AtomicInteger  slowFrameMs     = new AtomicInteger(0);
     private static final AtomicBoolean  autoQuality     = new AtomicBoolean(false);
     // What the stream uses right now when it adjusts by itself
     private static final AtomicInteger  liveQuality     = new AtomicInteger(70);
@@ -553,6 +559,8 @@ public class MiroirService extends Service {
     static int autoFpsNow()                         { return streamActive && autoQuality.get() ? liveFps.get() : -1; }
     private static int quality()                    { return autoQuality.get() ? liveQuality.get() : jpegQuality.get(); }
     private static int fps()                        { return autoQuality.get() ? liveFps.get() : targetFps.get(); }
+    /** The time between frames: the one typed below a frame a second, or the frame rate's. */
+    static long frameMs()                           { int s = slowFrameMs.get(); return s > 0 ? s : 1000L / Math.max(1, fps()); }
     /** The share of the screen streamed now, auto quality's or the setting. */
     private static int percentNow()                 { return autoQuality.get() ? Math.min(sizePercent, livePercent.get()) : sizePercent; }
 
@@ -560,14 +568,15 @@ public class MiroirService extends Service {
      * What auto quality can't change whatever the locks say: a size in pixels was asked for as it
      * is, and an H.264 encoder takes its frame rate only when it starts.
      */
-    static int forcedLocks(boolean sizePx, boolean h264) {
-        return (sizePx ? AutoQuality.SIZE : 0) | (h264 ? AutoQuality.FPS : 0);
+    static int forcedLocks(boolean sizePx, boolean h264, boolean slow) {
+        // Below a frame a second there's nothing slower to go to
+        return (sizePx ? AutoQuality.SIZE : 0) | (h264 || slow ? AutoQuality.FPS : 0);
     }
 
     /** Hands the settings to auto quality. Call holding {@code auto}. */
     private void autoLimits() {
         auto.setLimits(jpegQuality.get(), sizePercent, targetFps.get(),
-            autoLocks | forcedLocks(sizePx, CODEC_H264.equals(videoCodec.get())));
+            autoLocks | forcedLocks(sizePx, CODEC_H264.equals(videoCodec.get()), slowFrameMs.get() > 0));
         // Off, it keeps nothing from before: turned on later, it starts from the settings
         if (!autoQuality.get()) auto.reset();
         liveQuality.set(auto.quality());
@@ -726,6 +735,7 @@ public class MiroirService extends Service {
         cameraSize   = i.getIntExtra(EXTRA_CAMERA_SIZE, Compositor.MEDIUM);
         cameraTurn   = i.getIntExtra(EXTRA_CAMERA_TURN, -1);
         targetFps.set(i.getIntExtra(EXTRA_FPS, 24));
+        slowFrameMs.set(Math.max(0, Math.min(100_000, i.getIntExtra(EXTRA_FRAME_MS, 0))));
         maxWidth.set(i.getIntExtra(EXTRA_MAX_WIDTH, 1280));
         maxHeight.set(i.getIntExtra(EXTRA_MAX_HEIGHT, 720));
         sizePx = i.getBooleanExtra(EXTRA_SIZE_PX, false);
@@ -793,7 +803,7 @@ public class MiroirService extends Service {
         if (!running) return;
 
         String oldShape = pictureShape();
-        int oldFps = fps(), oldQuality = quality();
+        int oldFps = fps(), oldQuality = quality(), oldSlow = slowFrameMs.get();
         int oldCamera = cameraMode;
         String oldLens = cameraLens + cameraFront;
         readPicture(i);
@@ -801,7 +811,7 @@ public class MiroirService extends Service {
             autoLimits();
         }
         // H.264 encoders take their frame rate when they start; a new quality they take any time
-        if (!pictureShape().equals(oldShape) || (sessionH264 && fps() != oldFps)) {
+        if (!pictureShape().equals(oldShape) || (sessionH264 && (fps() != oldFps || slowFrameMs.get() != oldSlow))) {
             DisplayMetrics m = new DisplayMetrics();
             Display d = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
             if (d != null) {
@@ -819,7 +829,7 @@ public class MiroirService extends Service {
         Compositor c = compositor;
         if (c != null) {
             c.setLayout(cameraMode, cameraCorner, cameraSize);
-            c.setFps(fps());
+            c.setFrameMs(frameMs());
             CameraFeed cam = camera;
             if (cam != null) cam.setFps(fps());
             turnCamera();
@@ -1359,7 +1369,7 @@ public class MiroirService extends Service {
         }
         if ((changed & AutoQuality.FPS) != 0) {
             Compositor c = compositor;
-            if (c != null) c.setFps(fps());
+            if (c != null) c.setFrameMs(frameMs());
             CameraFeed cam = camera;
             if (cam != null) cam.setFps(fps());
         }
@@ -1370,7 +1380,7 @@ public class MiroirService extends Service {
     /** Starts the H.264 encoder at the capture size. Frames are held back while paused. */
     private void startH264(int w, int h) throws Exception {
         int fps = fps();
-        H264Streamer s = new H264Streamer(w, h, fps, H264Streamer.bitrateFor(w, h, fps, quality()),
+        H264Streamer s = new H264Streamer(w, h, fps, 1000f / frameMs(), H264Streamer.bitrateFor(w, h, fps, quality()),
             new H264Streamer.FrameSink() {
                 @Override public void onEncoded(int bytes, boolean key) {
                     perfCodecFrames.incrementAndGet();
@@ -1516,6 +1526,7 @@ public class MiroirService extends Service {
             // A surface takes pictures from one source at a time: the display lets go first
             if (vd != null) vd.setSurface(null);
             Compositor c = new Compositor(output, capWidth, capHeight, screenW, screenH, crop, fps());
+            c.setFrameMs(frameMs());
             c.setLayout(cameraMode, cameraCorner, cameraSize);
             c.setScreenOff(screenOff);
             compositor = c;
@@ -2083,7 +2094,7 @@ public class MiroirService extends Service {
     private void encodePending() {
         if (pendingImage == null || (videoClients.isEmpty() && snapshotWaiters.get() == 0) || !running || paused.get()) return;
         long now  = android.os.SystemClock.uptimeMillis();
-        long wait = lastEncodeMs + 1000L / Math.max(1, fps()) - now;
+        long wait = lastEncodeMs + frameMs() - now;
         if (wait > 0) {
             if (!encodeScheduled && imageHandler != null) {
                 encodeScheduled = true;
@@ -3373,7 +3384,8 @@ public class MiroirService extends Service {
                 // A browser shows a part only once the next one's headers arrive: when the screen
                 // stops changing, the last picture would wait for the keep-alive, seconds later.
                 // Sent again shortly after, it shows at once
-                JpegFrames.Frame frame = awaitFrame(lastSent, fresh ? FRAME_SETTLE_MS : FRAME_KEEPALIVE_MS);
+                // Below a frame a second, no more often than the frames: on e-ink each one is a repaint
+                JpegFrames.Frame frame = awaitFrame(lastSent, fresh ? FRAME_SETTLE_MS : keepaliveMs(frameMs()));
                 if (frame == null) continue;
                 // Held until written: its buffer isn't used for a new frame meanwhile
                 long seq = frame.seq;
@@ -3883,7 +3895,7 @@ public class MiroirService extends Service {
                 + "\"busy\":%d,\"locks\":%d",
             fps, viewerCount(), fps(), kbps, bytesPerFrame, autoQuality.get(), quality(), jpegQuality.get(),
             sizePx ? -1 : percentNow(), sizePx ? -1 : sizePercent, targetFps.get(), Math.round(lastLoad * 100),
-            autoLocks | forcedLocks(sizePx, sessionH264)));
+            autoLocks | forcedLocks(sizePx, sessionH264, slowFrameMs.get() > 0)));
         if (shareDiagnostics) {
             b.append(",\"phone\":").append(PhoneHealth.json(this, socket));
             b.append(",\"watching\":").append(watchingJson(you));

@@ -50,12 +50,14 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">Kare hızı</string>
     <string name="fps_value">%1$d fps</string>
+    <string name="fps_decimal">%1$s fps</string>
+    <string name="frame_every">%1$s saniyede bir kare</string>
     <string name="resolution_label">Çözünürlük</string>
     <string name="width">Genişlik</string>
     <string name="height">Yükseklik</string>
     <string name="resolution_custom_hint">Başka bir en boy oranı için piksel cinsinden tam boyut. Kalanı siyah şeritler doldurur.</string>
     <string name="resolution_invalid">Genişlik ve yükseklik %1$d ile %2$d arasında olmalıdır</string>
-    <string name="fps_invalid">Kare hızı 1 ile %1$d arasında olmalıdır</string>
+    <string name="fps_invalid">Kare hızı 0,01 ile %1$d arasında olmalıdır. 1\'in altı e-mürekkep içindir: 0,2, 5 saniyede bir karedir</string>
     <string name="quality_label">Görüntü kalitesi</string>
     <string name="percent">%%%1$d</string>
     <string name="audio_label">Sesi gönder</string>

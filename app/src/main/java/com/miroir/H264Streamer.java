@@ -33,6 +33,8 @@ final class H264Streamer {
     static final int RAW_HEADER = 13;
 
     private final int width, height, fps, bitrate;
+    // Below one a second too: how often a new picture is taken in, the last one repeated in between
+    private final float maxFps;
     private final FrameSink sink;
     private final Object initLock = new Object();
     private MediaCodec codec;
@@ -49,6 +51,11 @@ final class H264Streamer {
     private long lastKeyAt;
 
     H264Streamer(int width, int height, int fps, int bitrate, FrameSink sink) {
+        this(width, height, fps, fps, bitrate, sink);
+    }
+
+    H264Streamer(int width, int height, int fps, float maxFps, int bitrate, FrameSink sink) {
+        this.maxFps = maxFps > 0 ? Math.min(maxFps, fps) : fps;
         this.width = width;
         this.height = height;
         this.fps = fps;
@@ -75,7 +82,7 @@ final class H264Streamer {
         f.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, REPEAT_US);
         f.setInteger(MediaFormat.KEY_PRIORITY, 0); // realtime
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            f.setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps);
+            f.setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, maxFps);
         }
         codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
         codec.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);

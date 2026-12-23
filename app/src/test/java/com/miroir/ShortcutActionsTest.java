@@ -3,6 +3,7 @@ package com.miroir;
 import android.Manifest;
 import android.content.Intent;
 import android.content.res.XmlResourceParser;
+import android.widget.TextView;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -102,6 +103,21 @@ public class ShortcutActionsTest {
         // Encoders only take even sizes
         assertEquals(1000, s.getInt(Settings.KEY_MAX_WIDTH, 0));
         assertEquals(800, s.getInt(Settings.KEY_MAX_HEIGHT, 0));
+        c.destroy();
+    }
+
+    @Test
+    public void aFrameEveryFewSecondsForEInk() {
+        ActivityController<MainActivity> c = launch(set().putExtra("fps", "0.2"));
+        Settings s = settings();
+        assertEquals(5000, s.getInt(Settings.KEY_FRAME_MS, 0));
+        TextView value = c.get().findViewById(R.id.value_fps);
+        assertEquals("0.2 fps", value.getText().toString());
+        c.destroy();
+        // A whole rate again ends it
+        c = launch(set().putExtra("fps", 15));
+        assertEquals(0, s.getInt(Settings.KEY_FRAME_MS, -1));
+        assertEquals(15, s.getInt(Settings.KEY_FPS, 0));
         c.destroy();
     }
 

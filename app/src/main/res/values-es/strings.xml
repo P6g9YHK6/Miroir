@@ -50,12 +50,14 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">Velocidad de fotogramas</string>
     <string name="fps_value">%1$d fps</string>
+    <string name="fps_decimal">%1$s fps</string>
+    <string name="frame_every">Una imagen cada %1$s s</string>
     <string name="resolution_label">Resolución</string>
     <string name="width">Ancho</string>
     <string name="height">Alto</string>
     <string name="resolution_custom_hint">Tamaño exacto en píxeles, para otra relación de aspecto. El resto se rellena con franjas negras.</string>
     <string name="resolution_invalid">El ancho y el alto deben estar entre %1$d y %2$d</string>
-    <string name="fps_invalid">La frecuencia de imágenes debe estar entre 1 y %1$d</string>
+    <string name="fps_invalid">La frecuencia de imágenes debe estar entre 0,01 y %1$d. Por debajo de 1 va bien para tinta electrónica: 0,2 es una imagen cada 5 s</string>
     <string name="quality_label">Calidad de imagen</string>
     <string name="percent">%1$d %%</string>
     <string name="audio_label">Enviar sonido</string>

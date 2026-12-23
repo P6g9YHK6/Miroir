@@ -50,12 +50,14 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">Frequenza fotogrammi</string>
     <string name="fps_value">%1$d fps</string>
+    <string name="fps_decimal">%1$s fps</string>
+    <string name="frame_every">Un fotogramma ogni %1$s s</string>
     <string name="resolution_label">Risoluzione</string>
     <string name="width">Larghezza</string>
     <string name="height">Altezza</string>
     <string name="resolution_custom_hint">Dimensioni esatte in pixel, per un altro formato. Il resto è riempito da bande nere.</string>
     <string name="resolution_invalid">Larghezza e altezza devono essere comprese tra %1$d e %2$d</string>
-    <string name="fps_invalid">La frequenza dei fotogrammi deve essere compresa tra 1 e %1$d</string>
+    <string name="fps_invalid">La frequenza dei fotogrammi deve essere compresa tra 0,01 e %1$d. Sotto 1 è adatta all\'e-ink: 0,2 è un fotogramma ogni 5 s</string>
     <string name="quality_label">Qualità immagine</string>
     <string name="percent">%1$d%%</string>
     <string name="audio_label">Invia l’audio</string>

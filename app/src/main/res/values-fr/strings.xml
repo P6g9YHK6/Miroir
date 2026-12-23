@@ -50,12 +50,14 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">Fréquence d\'images</string>
     <string name="fps_value">%1$d i/s</string>
+    <string name="fps_decimal">%1$s i/s</string>
+    <string name="frame_every">Une image toutes les %1$s s</string>
     <string name="resolution_label">Résolution</string>
     <string name="width">Largeur</string>
     <string name="height">Hauteur</string>
     <string name="resolution_custom_hint">Taille exacte en pixels, pour un autre format d\'image. Des bandes noires remplissent le reste.</string>
     <string name="resolution_invalid">La largeur et la hauteur doivent être comprises entre %1$d et %2$d</string>
-    <string name="fps_invalid">La fréquence d\'images doit être comprise entre 1 et %1$d</string>
+    <string name="fps_invalid">La fréquence d\'images doit être comprise entre 0,01 et %1$d. En dessous de 1, pour l\'encre électronique : 0,2 donne une image toutes les 5 s</string>
     <string name="quality_label">Qualité d’image</string>
     <string name="percent">%1$d %%</string>
     <string name="audio_label">Envoyer le son</string>

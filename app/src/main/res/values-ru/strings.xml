@@ -50,12 +50,14 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">Частота кадров</string>
     <string name="fps_value">%1$d к/с</string>
+    <string name="fps_decimal">%1$s к/с</string>
+    <string name="frame_every">Кадр раз в %1$s с</string>
     <string name="resolution_label">Разрешение</string>
     <string name="width">Ширина</string>
     <string name="height">Высота</string>
     <string name="resolution_custom_hint">Точный размер в пикселях для другого соотношения сторон. Остальное заполнят чёрные полосы.</string>
     <string name="resolution_invalid">Ширина и высота должны быть от %1$d до %2$d</string>
-    <string name="fps_invalid">Частота кадров должна быть от 1 до %1$d</string>
+    <string name="fps_invalid">Частота кадров должна быть от 0,01 до %1$d. Меньше 1 подходит для электронных чернил: 0,2 означает кадр раз в 5 с</string>
     <string name="quality_label">Качество изображения</string>
     <string name="percent">%1$d %%</string>
     <string name="audio_label">Передавать звук</string>

@@ -50,12 +50,14 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">Framerate</string>
     <string name="fps_value">%1$d fps</string>
+    <string name="fps_decimal">%1$s fps</string>
+    <string name="frame_every">Een beeld per %1$s s</string>
     <string name="resolution_label">Resolutie</string>
     <string name="width">Breedte</string>
     <string name="height">Hoogte</string>
     <string name="resolution_custom_hint">Exact formaat in pixels, voor een andere beeldverhouding. Zwarte balken vullen de rest.</string>
     <string name="resolution_invalid">Breedte en hoogte moeten tussen %1$d en %2$d liggen</string>
-    <string name="fps_invalid">De beeldsnelheid moet tussen 1 en %1$d liggen</string>
+    <string name="fps_invalid">De beeldsnelheid moet tussen 0,01 en %1$d liggen. Onder 1 past bij e-ink: 0,2 is een beeld per 5 s</string>
     <string name="quality_label">Beeldkwaliteit</string>
     <string name="percent">%1$d%%</string>
     <string name="audio_label">Geluid versturen</string>

@@ -15,6 +15,8 @@ public class Settings {
     // Lets com.miroir.SET change the PIN, HTTPS and the rest of the protection. Only from the app
     public static final String KEY_ADB_PROTECTION      = "adb_protection";
     public static final String KEY_FPS                 = "fps";
+    // Below one frame a second, typed in for e-ink viewers: the time between frames, 0 when KEY_FPS rules
+    public static final String KEY_FRAME_MS            = "frame_ms";
     public static final String KEY_AUDIO_ENABLED        = "audio_enabled";
     public static final String KEY_AUDIO_SAMPLE_RATE    = "audio_sample_rate";
     public static final String KEY_AUDIO_CHANNELS       = "audio_channels";

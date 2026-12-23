@@ -624,6 +624,9 @@
                                         android:src="@drawable/ic_lock_open" android:visibility="gone"/>
                                 </LinearLayout>
                                 <com.miroir.ValueBar android:id="@+id/bar_fps" style="@style/ValueBar"/>
+                                <!-- Below one frame a second, typed in: how often a frame comes -->
+                                <TextView android:id="@+id/tv_fps_hint" style="@style/Hint" android:layout_width="match_parent"
+                                    android:layout_marginTop="0dp" android:visibility="gone"/>
 
                                 <View style="@style/Divider"/>
                                 <LinearLayout style="@style/Row">

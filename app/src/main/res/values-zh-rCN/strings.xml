@@ -50,12 +50,14 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">帧率</string>
     <string name="fps_value">%1$d 帧/秒</string>
+    <string name="fps_decimal">%1$s 帧/秒</string>
+    <string name="frame_every">每 %1$s 秒一帧</string>
     <string name="resolution_label">分辨率</string>
     <string name="width">宽度</string>
     <string name="height">高度</string>
     <string name="resolution_custom_hint">精确的像素尺寸，用于其他宽高比。其余部分以黑边填充。</string>
     <string name="resolution_invalid">宽度和高度必须在 %1$d 到 %2$d 之间</string>
-    <string name="fps_invalid">帧率必须在 1 到 %1$d 之间</string>
+    <string name="fps_invalid">帧率必须在 0.01 到 %1$d 之间。低于 1 适合墨水屏：0.2 即每 5 秒一帧</string>
     <string name="quality_label">图像质量</string>
     <string name="percent">%1$d%%</string>
     <string name="audio_label">发送声音</string>

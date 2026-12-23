@@ -152,6 +152,7 @@ final class Compositor {
     /** The screen comes {@code screenW} by {@code screenH}, and {@code crop} of it fills the {@code w} by {@code h} stream. */
     Compositor(Surface output, int w, int h, int screenW, int screenH, Crop crop, int fps) throws Exception {
         this.fps = fps;
+        this.frameMs = 1000L / Math.max(1, fps);
         this.screenW = screenW;
         this.screenH = screenH;
         this.crop = crop;
@@ -215,7 +216,12 @@ final class Compositor {
         }
     }
 
-    void setFps(int fps) { this.fps = fps; }
+    void setFps(int fps) { this.fps = fps; frameMs = 1000L / Math.max(1, fps); }
+
+    // The time between drawings, which may be seconds below one frame a second
+    private volatile long frameMs;
+
+    void setFrameMs(long ms) { frameMs = Math.max(1, ms); }
 
     private volatile boolean screenOff;
 
@@ -413,7 +419,7 @@ final class Compositor {
     /** Draws when a new picture came, but no more often than the frame rate. */
     private void schedule() {
         if (drawPending) return;
-        long wait = lastDraw + 1000L / Math.max(1, fps) - SystemClock.uptimeMillis();
+        long wait = lastDraw + frameMs - SystemClock.uptimeMillis();
         drawPending = true;
         if (wait > 0) handler.postDelayed(draw, wait); else handler.post(draw);
     }

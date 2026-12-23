@@ -50,12 +50,14 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">フレームレート</string>
     <string name="fps_value">%1$d fps</string>
+    <string name="fps_decimal">%1$s fps</string>
+    <string name="frame_every">%1$s秒ごとに1枚</string>
     <string name="resolution_label">解像度</string>
     <string name="width">幅</string>
     <string name="height">高さ</string>
     <string name="resolution_custom_hint">別のアスペクト比にするための正確なサイズ（ピクセル）。余白は黒い帯になります。</string>
     <string name="resolution_invalid">幅と高さは%1$d～%2$dの範囲で指定してください</string>
-    <string name="fps_invalid">フレームレートは1～%1$dの範囲で指定してください</string>
+    <string name="fps_invalid">フレームレートは0.01～%1$dの範囲で指定してください。1未満は電子ペーパー向けで、0.2なら5秒ごとに1枚です</string>
     <string name="quality_label">画像の品質</string>
     <string name="percent">%1$d%%</string>
     <string name="audio_label">音声を送る</string>

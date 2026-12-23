@@ -114,7 +114,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private TextView tvStatus, tvUrl, tvUrlLabel, tvUrlHint, tvPin, tvViewers;
-    private TextView valueQuality, valueSize, valueFps, nowQuality, nowSize, nowFps;
+    private TextView valueQuality, valueSize, valueFps, nowQuality, nowSize, nowFps, tvFpsHint;
     private ValueBar barQuality, barSize, barFps;
     private TextView tvSizeHint;
     private Button   btnUnitPercent, btnUnitPx, btnCodecMjpeg, btnCodecH264;
@@ -185,6 +185,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean isStreaming        = false;
     private boolean autoRestart        = false;
     private int     selectedFps        = 24;
+    // Below one frame a second (e-ink): the time between frames, 0 when the rate is selectedFps
+    private int     frameMs;
     private boolean audioEnabled       = true;
     private boolean httpsEnabled       = false;
     private boolean keepAwake          = true;
@@ -495,9 +497,9 @@ public class MainActivity extends AppCompatActivity {
                     break;
                 }
                 case "fps": {
-                    int n = parseInt(v);
-                    ok = n >= 1 && n <= MAX_FPS;
-                    if (ok) setFps(n);
+                    int centi = FrameRate.parse(v);
+                    ok = centi > 0;
+                    if (ok) setFrameRate(centi);
                     break;
                 }
                 case "quality": {
@@ -786,7 +788,7 @@ public class MainActivity extends AppCompatActivity {
     /** The preset the settings now match, or null when they're someone's own. */
     private Preset currentPreset() {
         for (Preset p : Preset.values()) {
-            if (p.fps == selectedFps && p.quality == selectedQuality && p.audio == audioEnabled
+            if (frameMs == 0 && p.fps == selectedFps && p.quality == selectedQuality && p.audio == audioEnabled
                 && !sizePx && p.percent == sizePercent) return p;
         }
         return null;
@@ -812,7 +814,11 @@ public class MainActivity extends AppCompatActivity {
 
     /** Such as "75%, 15 fps, muted". */
     private String spec(String size, int fps, boolean audio) {
-        String s = getString(R.string.summary_pair, size, getString(R.string.fps_value, fps));
+        return spec(size, getString(R.string.fps_value, fps), audio);
+    }
+
+    private String spec(String size, String fps, boolean audio) {
+        String s = getString(R.string.summary_pair, size, fps);
         return audio ? s : getString(R.string.summary_pair, s, getString(R.string.muted));
     }
 
@@ -852,7 +858,7 @@ public class MainActivity extends AppCompatActivity {
         cardLivePreset.setVisibility(isStreaming && !tablet ? View.VISIBLE : View.GONE);
         cardHome.setVisibility(!isStreaming && !tablet ? View.VISIBLE : View.GONE);
         tvLivePreset.setText(now != null ? getString(presetName(now)) : getString(R.string.own_settings));
-        tvLivePresetSummary.setText(spec(sizeName(), selectedFps, audioEnabled));
+        tvLivePresetSummary.setText(spec(sizeName(), fpsText(), audioEnabled));
 
         boolean open = authMode == MiroirService.AuthMode.NONE;
         TextView title = findViewById(R.id.tv_home_access), summary = findViewById(R.id.tv_home_access_summary);
@@ -899,6 +905,7 @@ public class MainActivity extends AppCompatActivity {
         valueQuality     = findViewById(R.id.value_quality);
         valueSize        = findViewById(R.id.value_size);
         valueFps         = findViewById(R.id.value_fps);
+        tvFpsHint        = findViewById(R.id.tv_fps_hint);
         nowQuality       = findViewById(R.id.now_quality);
         nowSize          = findViewById(R.id.now_size);
         nowFps           = findViewById(R.id.now_fps);
@@ -1081,20 +1088,87 @@ public class MainActivity extends AppCompatActivity {
 
     private void setupFps() {
         selectedFps = settings.getInt(Settings.KEY_FPS, 24);
+        frameMs = Math.max(0, settings.getInt(Settings.KEY_FRAME_MS, 0));
         String[] labels = new String[FPS_STOPS.length];
         for (int i = 0; i < labels.length; i++) labels[i] = String.valueOf(FPS_STOPS[i]);
         barFps.setStops(FPS_STOPS, labels);
         barFps.setListener(this::setFps);
-        valueFps.setOnClickListener(v -> askNumbers(getString(R.string.frame_rate_label), new int[]{selectedFps}, 1, MAX_FPS,
-            getString(R.string.fps_invalid, MAX_FPS), n -> setFps(n[0])));
+        valueFps.setOnClickListener(v -> askFrameRate());
     }
 
     private void setFps(int fps) {
         selectedFps = fps;
+        frameMs = 0;
         settings.putInt(Settings.KEY_FPS, fps);
+        settings.putInt(Settings.KEY_FRAME_MS, 0);
         applyToStream();
         refreshPictureViews();
         refreshSummaries();
+    }
+
+    /** A rate in hundredths of a frame a second: below one, a frame every so many seconds. */
+    private void setFrameRate(int centi) {
+        if (centi >= 100) { setFps(Math.round(centi / 100f)); return; }
+        frameMs = FrameRate.frameMs(centi);
+        settings.putInt(Settings.KEY_FRAME_MS, frameMs);
+        applyToStream();
+        refreshPictureViews();
+        refreshSummaries();
+    }
+
+    /** The whole frame rate the stream runs at: 1 below one a second, which frameMs paces. */
+    private int fpsNow() { return frameMs > 0 ? 1 : selectedFps; }
+
+    /** "24 fps" or "0.2 fps". */
+    private String fpsText() {
+        return frameMs > 0 ? getString(R.string.fps_decimal, FrameRate.text(FrameRate.centi(frameMs), Locale.getDefault()))
+            : getString(R.string.fps_value, selectedFps);
+    }
+
+    /** The box for typing a frame rate, which takes decimals for one below a frame a second. */
+    private void askFrameRate() {
+        float dp = getResources().getDisplayMetrics().density;
+        EditText f = new EditText(this);
+        f.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        // Some keyboards type a comma for the decimal point, which the number type alone refuses
+        f.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789.,"));
+        f.setSingleLine();
+        f.setGravity(android.view.Gravity.CENTER);
+        f.setMinHeight(Math.round(48 * dp));
+        f.setText(frameMs > 0 ? FrameRate.text(FrameRate.centi(frameMs), Locale.getDefault()) : String.valueOf(selectedFps));
+        f.setSelectAllOnFocus(true);
+        f.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(Math.round(20 * dp), Math.round(8 * dp), Math.round(20 * dp), 0);
+        box.addView(f);
+        String range = getString(R.string.fps_invalid, MAX_FPS);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle(R.string.frame_rate_label)
+            .setMessage(range)
+            .setView(box)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create();
+        Runnable done = () -> {
+            int centi = FrameRate.parse(f.getText().toString());
+            if (centi < 0) {
+                f.setError(range);
+                f.requestFocus();
+                return;
+            }
+            dialog.dismiss();
+            setFrameRate(centi);
+        };
+        f.setOnEditorActionListener((v, action, e) -> {
+            if (action != EditorInfo.IME_ACTION_DONE) return false;
+            done.run();
+            return true;
+        });
+        if (dialog.getWindow() != null)
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> done.run());
+        f.requestFocus();
     }
 
     private interface Typed { void apply(int[] values); }
@@ -1361,7 +1435,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** What auto quality can't change because of other settings: pixels, or H.264's frame rate. */
     private int forcedLocks() {
-        return MiroirService.forcedLocks(sizePx, h264Now());
+        return MiroirService.forcedLocks(sizePx, h264Now(), frameMs > 0);
     }
 
     /** The locks show while auto quality is on, closed for what it leaves as set. */
@@ -1398,8 +1472,8 @@ public class MainActivity extends AppCompatActivity {
             AutoQuality.FLOOR, quality >= 0 ? qualityName(quality) : "");
         showNow(nowSize, barSize, valueSize, getString(R.string.resolution_label), AutoQuality.SIZE, sizePx ? 0 : sizePercent, percent,
             AutoQuality.SIZE_FLOOR, getString(R.string.percent, Math.max(0, percent)));
-        showNow(nowFps, barFps, valueFps, getString(R.string.frame_rate_label), AutoQuality.FPS, selectedFps, fps,
-            Math.max(AutoQuality.FPS_FLOOR, (selectedFps + 1) / 2), getString(R.string.fps_value, Math.max(0, fps)));
+        showNow(nowFps, barFps, valueFps, getString(R.string.frame_rate_label), AutoQuality.FPS, fpsNow(), fps,
+            Math.max(AutoQuality.FPS_FLOOR, (fpsNow() + 1) / 2), getString(R.string.fps_value, Math.max(0, fps)));
         boolean allLocked = autoQuality && ((autoLocks | forcedLocks()) & 7) == 7;
         if (allLocked) setIfChanged(tvAutoNow, getString(R.string.auto_all_locked));
         tvAutoNow.setVisibility(allLocked ? View.VISIBLE : View.GONE);
@@ -2317,7 +2391,7 @@ public class MainActivity extends AppCompatActivity {
     private String qualityName(int quality) {
         if (!h264Now()) return getString(R.string.percent, quality);
         int[] size = streamSize();
-        return getString(R.string.mbps, H264Streamer.bitrateFor(size[0], size[1], selectedFps, quality) / 1_000_000f);
+        return getString(R.string.mbps, H264Streamer.bitrateFor(size[0], size[1], fpsNow(), quality) / 1_000_000f);
     }
 
     /** The values on the bars, and with auto quality, what it uses now. */
@@ -2334,10 +2408,14 @@ public class MainActivity extends AppCompatActivity {
         labels[labels.length - 1] = qualityName(QUALITY_STOPS[labels.length - 1]);
         barQuality.setStops(QUALITY_STOPS, labels);
         barQuality.setValue(selectedQuality);
-        barFps.setValue(selectedFps);
+        barFps.setValue(fpsNow());
         setIfChanged(valueQuality, qualityName(selectedQuality));
         setIfChanged(valueSize, sizeName());
-        setIfChanged(valueFps, getString(R.string.fps_value, selectedFps));
+        setIfChanged(valueFps, fpsText());
+        if (tvFpsHint != null) {
+            tvFpsHint.setVisibility(frameMs > 0 ? View.VISIBLE : View.GONE);
+            if (frameMs > 0) setIfChanged(tvFpsHint, getString(R.string.frame_every, FrameRate.seconds(frameMs, Locale.getDefault())));
+        }
         refreshAutoNow();
     }
 
@@ -2721,7 +2799,7 @@ public class MainActivity extends AppCompatActivity {
     private void refreshSummaries() {
         refreshHome();
         layout.setSummary(AdaptiveLayout.PICTURE, getString(R.string.summary_pair, sizeName(),
-            getString(R.string.fps_value, selectedFps)));
+            fpsText()));
         layout.setSummary(AdaptiveLayout.SOUND, getString(!audioEnabled ? R.string.sound_off
             : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm));
         layout.setSummary(AdaptiveLayout.ACCESS, getString(authMode == MiroirService.AuthMode.PIN ? R.string.who_pin
@@ -2920,7 +2998,8 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_AUTO_QUALITY, autoQuality);
         svc.putExtra(MiroirService.EXTRA_AUTO_LOCKS, autoLocks);
         if (cameraPage != null) cameraPage.putExtras(svc);
-        svc.putExtra(MiroirService.EXTRA_FPS, selectedFps);
+        svc.putExtra(MiroirService.EXTRA_FPS, fpsNow());
+        svc.putExtra(MiroirService.EXTRA_FRAME_MS, frameMs);
         svc.putExtra(MiroirService.EXTRA_AUDIO, audioEnabled);
         svc.putExtra(MiroirService.EXTRA_HTTPS, httpsEnabled);
         svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, !Light.ON && httpsEnabled && UserCertificate.isInstalled(this));

@@ -129,9 +129,18 @@ public class MiroirServiceStreamingTest {
 
     @Test
     public void pixelsHoldTheSizeAndH264TheFrameRate() {
-        assertEquals(0, MiroirService.forcedLocks(false, false));
-        assertEquals(AutoQuality.SIZE, MiroirService.forcedLocks(true, false));
-        assertEquals(AutoQuality.FPS, MiroirService.forcedLocks(false, true));
+        assertEquals(0, MiroirService.forcedLocks(false, false, false));
+        assertEquals(AutoQuality.SIZE, MiroirService.forcedLocks(true, false, false));
+        assertEquals(AutoQuality.FPS, MiroirService.forcedLocks(false, true, false));
+    }
+
+    @Test
+    public void belowAFrameASecondTheRateStaysAndTheKeepaliveWaits() {
+        assertEquals(AutoQuality.FPS, MiroirService.forcedLocks(false, false, true));
+        assertEquals(2000, MiroirService.keepaliveMs(1000 / 24));
+        assertEquals(2000, MiroirService.keepaliveMs(1000));
+        assertEquals(5000, MiroirService.keepaliveMs(5000));
+        assertEquals(100_000, MiroirService.keepaliveMs(100_000));
     }
 
     @Test

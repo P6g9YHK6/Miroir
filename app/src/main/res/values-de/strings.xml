@@ -50,12 +50,14 @@
     <!-- Video and audio -->
     <string name="frame_rate_label">Bildrate</string>
     <string name="fps_value">%1$d fps</string>
+    <string name="fps_decimal">%1$s fps</string>
+    <string name="frame_every">Ein Bild alle %1$s s</string>
     <string name="resolution_label">Auflösung</string>
     <string name="width">Breite</string>
     <string name="height">Höhe</string>
     <string name="resolution_custom_hint">Genaue Größe in Pixeln, für ein anderes Seitenverhältnis. Schwarze Balken füllen den Rest.</string>
     <string name="resolution_invalid">Breite und Höhe müssen zwischen %1$d und %2$d liegen</string>
-    <string name="fps_invalid">Die Bildrate muss zwischen 1 und %1$d liegen</string>
+    <string name="fps_invalid">Die Bildrate muss zwischen 0,01 und %1$d liegen. Unter 1 passt zu E-Ink: 0,2 ist ein Bild alle 5 s</string>
     <string name="quality_label">Bildqualität</string>
     <string name="percent">%1$d %%</string>
     <string name="audio_label">Ton senden</string>
