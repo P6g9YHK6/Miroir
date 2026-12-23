@@ -48,9 +48,9 @@
     <string name="regenerate_password">Neues Passwort</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">Flüssigkeit</string>
+    <string name="frame_rate_label">Bildrate</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="resolution_label">Schärfe</string>
+    <string name="resolution_label">Auflösung</string>
     <string name="width">Breite</string>
     <string name="height">Höhe</string>
     <string name="resolution_custom_hint">Genaue Größe in Pixeln, für ein anderes Seitenverhältnis. Schwarze Balken füllen den Rest.</string>

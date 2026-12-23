@@ -48,9 +48,9 @@
     <string name="regenerate_password">Новый пароль</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">Плавность</string>
+    <string name="frame_rate_label">Частота кадров</string>
     <string name="fps_value">%1$d к/с</string>
-    <string name="resolution_label">Чёткость</string>
+    <string name="resolution_label">Разрешение</string>
     <string name="width">Ширина</string>
     <string name="height">Высота</string>
     <string name="resolution_custom_hint">Точный размер в пикселях для другого соотношения сторон. Остальное заполнят чёрные полосы.</string>

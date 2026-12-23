@@ -48,9 +48,9 @@
     <string name="regenerate_password">Nouveau mot de passe</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">Fluidité</string>
+    <string name="frame_rate_label">Fréquence d\'images</string>
     <string name="fps_value">%1$d i/s</string>
-    <string name="resolution_label">Netteté</string>
+    <string name="resolution_label">Résolution</string>
     <string name="width">Largeur</string>
     <string name="height">Hauteur</string>
     <string name="resolution_custom_hint">Taille exacte en pixels, pour un autre format d\'image. Des bandes noires remplissent le reste.</string>

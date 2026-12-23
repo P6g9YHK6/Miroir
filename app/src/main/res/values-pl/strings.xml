@@ -48,9 +48,9 @@
     <string name="regenerate_password">Nowe hasło</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">Płynność</string>
+    <string name="frame_rate_label">Liczba klatek</string>
     <string name="fps_value">%1$d kl./s</string>
-    <string name="resolution_label">Ostrość</string>
+    <string name="resolution_label">Rozdzielczość</string>
     <string name="width">Szerokość</string>
     <string name="height">Wysokość</string>
     <string name="resolution_custom_hint">Dokładny rozmiar w pikselach, dla innych proporcji obrazu. Resztę wypełniają czarne pasy.</string>

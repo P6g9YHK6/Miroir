@@ -48,9 +48,9 @@
     <string name="regenerate_password">Новий пароль</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">Плавність</string>
+    <string name="frame_rate_label">Частота кадрів</string>
     <string name="fps_value">%1$d к/с</string>
-    <string name="resolution_label">Чіткість</string>
+    <string name="resolution_label">Роздільність</string>
     <string name="width">Ширина</string>
     <string name="height">Висота</string>
     <string name="resolution_custom_hint">Точний розмір у пікселях для іншого співвідношення сторін. Решту заповнять чорні смуги.</string>

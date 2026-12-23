@@ -113,9 +113,9 @@
     <string name="regenerate_password">Regenerate password</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">Smoothness</string>
+    <string name="frame_rate_label">Frame rate</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="resolution_label">Sharpness</string>
+    <string name="resolution_label">Resolution</string>
     <string name="width">Width</string>
     <string name="height">Height</string>
     <string name="resolution_custom_hint">Exact size in pixels, for another aspect ratio. Black bars fill the rest.</string>

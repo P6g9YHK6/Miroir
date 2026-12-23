@@ -48,9 +48,9 @@
     <string name="regenerate_password">重新生成密码</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">流畅度</string>
+    <string name="frame_rate_label">帧率</string>
     <string name="fps_value">%1$d 帧/秒</string>
-    <string name="resolution_label">清晰度</string>
+    <string name="resolution_label">分辨率</string>
     <string name="width">宽度</string>
     <string name="height">高度</string>
     <string name="resolution_custom_hint">精确的像素尺寸，用于其他宽高比。其余部分以黑边填充。</string>

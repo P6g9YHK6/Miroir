@@ -48,9 +48,9 @@
     <string name="regenerate_password">Yeni şifre</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">Akıcılık</string>
+    <string name="frame_rate_label">Kare hızı</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="resolution_label">Netlik</string>
+    <string name="resolution_label">Çözünürlük</string>
     <string name="width">Genişlik</string>
     <string name="height">Yükseklik</string>
     <string name="resolution_custom_hint">Başka bir en boy oranı için piksel cinsinden tam boyut. Kalanı siyah şeritler doldurur.</string>

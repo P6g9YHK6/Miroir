@@ -48,9 +48,9 @@
     <string name="regenerate_password">パスワードを再生成</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">なめらかさ</string>
+    <string name="frame_rate_label">フレームレート</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="resolution_label">画質</string>
+    <string name="resolution_label">解像度</string>
     <string name="width">幅</string>
     <string name="height">高さ</string>
     <string name="resolution_custom_hint">別のアスペクト比にするための正確なサイズ（ピクセル）。余白は黒い帯になります。</string>

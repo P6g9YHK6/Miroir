@@ -100,11 +100,11 @@ picture section_picture
 picture slot_detail
 picture switch_auto_quality
 picture tv_detail_title "Picture"
-picture tv_fps_label "Smoothness"
+picture tv_fps_label "Frame rate"
 picture tv_picture_live "Changes apply right away, also while you stream."
 picture tv_quality_label "Image quality"
 picture tv_size_hint "410 × 890 now. Follows the screen as it turns or unfolds."
-picture tv_size_label "Sharpness"
+picture tv_size_label "Resolution"
 picture tv_video_codec_hint "Plays in any browser, and in tools that read the /stream address"
 picture value_fps "24 fps"
 picture value_quality "70%"
@@ -242,13 +242,13 @@ tablet summary_theme "Follow system"
 tablet switch_auto_quality
 tablet switch_auto_restart
 tablet switch_keep_awake
-tablet tv_fps_label "Smoothness"
+tablet tv_fps_label "Frame rate"
 tablet tv_github "GitHub"
 tablet tv_licenses "Licences"
 tablet tv_picture_live "Changes apply right away, also while you stream."
 tablet tv_quality_label "Image quality"
 tablet tv_size_hint "410 × 890 now. Follows the screen as it turns or unfolds."
-tablet tv_size_label "Sharpness"
+tablet tv_size_label "Resolution"
 tablet tv_tagline "Others watch in their browser, on the same Wi-Fi."
 tablet tv_version "..."
 tablet tv_video_codec_hint "Plays in any browser, and in tools that read the /stream address"

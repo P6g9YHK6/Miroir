@@ -48,9 +48,9 @@
     <string name="regenerate_password">Nieuw wachtwoord</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">Vloeiendheid</string>
+    <string name="frame_rate_label">Framerate</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="resolution_label">Scherpte</string>
+    <string name="resolution_label">Resolutie</string>
     <string name="width">Breedte</string>
     <string name="height">Hoogte</string>
     <string name="resolution_custom_hint">Exact formaat in pixels, voor een andere beeldverhouding. Zwarte balken vullen de rest.</string>

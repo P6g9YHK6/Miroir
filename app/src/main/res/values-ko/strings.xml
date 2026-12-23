@@ -48,9 +48,9 @@
     <string name="regenerate_password">비밀번호 다시 만들기</string>
 
     <!-- Video and audio -->
-    <string name="frame_rate_label">부드러움</string>
+    <string name="frame_rate_label">프레임 속도</string>
     <string name="fps_value">%1$d fps</string>
-    <string name="resolution_label">선명도</string>
+    <string name="resolution_label">해상도</string>
     <string name="width">너비</string>
     <string name="height">높이</string>
     <string name="resolution_custom_hint">다른 화면 비율을 위한 정확한 크기(픽셀)입니다. 나머지는 검은 띠로 채워집니다.</string>
