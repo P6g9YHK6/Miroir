@@ -300,7 +300,8 @@ jobs:
     needs: [ perf, checks ]
     if: always() && needs.perf.result != 'skipped'
     permissions:
-      contents: read
+      # contents: the history of main's measurements, on the perf-history branch
+      contents: write
       actions: read
       pull-requests: write
 
@@ -347,6 +348,28 @@ jobs:
             perf.json
             perf.md
           retention-days: 90
+
+      # Artifacts expire: the website's curves come from this history, one line per main run
+      - name: Add it to the history
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          git config --global user.name P6g9YHK6
+          git config --global user.email 17877371+P6g9YHK6@users.noreply.github.com
+          dir="$RUNNER_TEMP/history" now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          # Another run may push meanwhile: start again from what's there, up to three times
+          for try in 1 2 3; do
+            rm -rf "$dir"; git worktree prune
+            if git fetch -q origin perf-history; then git worktree add -q --detach "$dir" FETCH_HEAD
+            else git worktree add -q --orphan -b perf-history "$dir"; fi
+            python3 scripts/perf/history.py "$dir/history.jsonl" perf.json --commit "$GITHUB_SHA" --date "$now"
+            git -C "$dir" add history.jsonl
+            git -C "$dir" diff --cached --quiet && exit 0
+            git -C "$dir" commit -q -m "Measurements of ${GITHUB_SHA:0:7}"
+            git -C "$dir" push -q origin HEAD:perf-history && exit 0
+            sleep $((try * 5))
+          done
+          exit 1
 
       - name: Post it on the pull request
         if: github.event_name == 'pull_request'

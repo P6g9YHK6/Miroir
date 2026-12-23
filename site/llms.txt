@@ -8,6 +8,7 @@ Current version: {{VERSION}}
 
 - [README](https://github.com/P6g9YHK6/Miroir/blob/main/README.md): quick start, features, remote control, codecs, certificates, ADB, permissions, building
 - [Releases](https://github.com/P6g9YHK6/Miroir/releases): what changed in each version
+- [Performance](https://p6g9yhk6.github.io/Miroir/performance.html): delay, size, memory and processor measured on every change, and a sourced comparison with Google Cast, Miracast, AirPlay and DLNA
 - [ACCESSIBILITY.md](https://github.com/P6g9YHK6/Miroir/blob/main/ACCESSIBILITY.md): what works, known limits, and what the accessibility permission is used for
 - [SECURITY.md](https://github.com/P6g9YHK6/Miroir/blob/main/SECURITY.md): how to report a vulnerability
 

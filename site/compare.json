@@ -1,0 +1,169 @@
+{
+  "_about": "Miroir next to other ways of showing a phone's screen. Every value of another solution has a source, read on the date given; a value no source states is left out and shown as not published, never estimated. Miroir's latency comes from CI (perf-history). published: false keeps a solution off the website for now. scripts/media/site-perf.mjs builds the tables and charts from this file.",
+  "accessed": "2026-12-23",
+  "sources": {
+    "hsu": {"title": "Toward an Adaptive Screencast Platform: Measurement and Optimization, Fig. 2", "by": "Hsu, Fan, Tsai, Huang, Hsu, Chen. ACM TOMM, 2015", "url": "https://people.cs.nycu.edu.tw/~chuang/pubs/pdf/2016tomm.pdf", "note": "Laptops sending 1280x720 at 30 fps, measured frame by frame; casting hardware of 2014"},
+    "ap": {"title": "Calculating your Chromecast screen casting latency", "by": "David Ruddock, Android Police, 11 July 2014", "url": "https://www.androidpolice.com/2014/07/11/this-one-simple-trick-calculating-your-chromecast-screen-casting-latency-is-as-easy-as-pulling-out-your-camera/", "note": "An Android phone's screen cast to a Chromecast, photographed with a stopwatch on both screens: one example"},
+    "gcast": {"title": "Cast your Android screen from the Google Home app", "by": "Google Chromecast Help", "url": "https://support.google.com/chromecast/answer/6059461?hl=en"},
+    "gcast2": {"title": "Improve your Android screen casting experience", "by": "Google Chromecast Help", "url": "https://support.google.com/chromecast/answer/6050397?hl=en"},
+    "wcc": {"title": "Chromecast", "by": "Wikipedia", "url": "https://en.wikipedia.org/wiki/Chromecast"},
+    "wgc": {"title": "Google Cast", "by": "Wikipedia", "url": "https://en.wikipedia.org/wiki/Google_Cast"},
+    "wmc": {"title": "Miracast", "by": "Wikipedia", "url": "https://en.wikipedia.org/wiki/Miracast"},
+    "wap": {"title": "AirPlay", "by": "Wikipedia", "url": "https://en.wikipedia.org/wiki/AirPlay"},
+    "wdl": {"title": "DLNA", "by": "Wikipedia", "url": "https://en.wikipedia.org/wiki/DLNA"},
+    "scrcpy": {"title": "scrcpy README", "by": "Genymobile on GitHub", "url": "https://github.com/Genymobile/scrcpy"},
+    "ss": {"title": "ScreenStream README", "by": "Dmytro Kryvoruchko on GitHub", "url": "https://github.com/dkrivoruchko/ScreenStream"},
+    "vysor": {"title": "Vysor", "by": "vysor.io", "url": "https://www.vysor.io/"},
+    "adc": {"title": "AirDroid Cast", "by": "airdroid.com", "url": "https://www.airdroid.com/cast/"},
+    "adcp": {"title": "AirDroid Cast pricing", "by": "airdroid.com", "url": "https://www.airdroid.com/pricing/airdroid-cast/"},
+    "tv": {"title": "TeamViewer for Android", "by": "teamviewer.com", "url": "https://www.teamviewer.com/en/download/android/"},
+    "ad": {"title": "Android control plugins", "by": "AnyDesk Help Center", "url": "https://support.anydesk.com/docs/android-control-plugins"},
+    "pl": {"title": "Setting up Apps in Phone Link", "by": "Microsoft Support", "url": "https://support.microsoft.com/en-us/help/4577325"},
+    "sv": {"title": "Screen mirroring to your Samsung TV", "by": "Samsung US Support", "url": "https://www.samsung.com/us/support/answer/ANS10001896"}
+  },
+  "rows": [
+    {"id": "latency", "label": "Delay, screen to screen", "short": true},
+    {"id": "watch", "label": "What shows it", "short": true},
+    {"id": "android", "label": "On the Android phone", "short": true},
+    {"id": "network", "label": "Network", "short": true},
+    {"id": "picture", "label": "Picture"},
+    {"id": "control", "label": "Control the phone from there"},
+    {"id": "cost", "label": "Cost", "short": true},
+    {"id": "open", "label": "Open source"}
+  ],
+  "solutions": [
+    {
+      "id": "miroir", "name": "Miroir", "published": true,
+      "values": {
+        "latency": {"measured": true},
+        "watch": {"text": "Any web browser: computer, TV, tablet, phone"},
+        "android": {"text": "Android 6 or newer, the app"},
+        "network": {"text": "The same Wi-Fi, no internet"},
+        "picture": {"text": "The phone's own size, MJPEG or H.264"},
+        "control": {"text": "Yes, once allowed on the phone"},
+        "cost": {"text": "Free"},
+        "open": {"text": "Yes, MPL-2.0"}
+      }
+    },
+    {
+      "id": "cast", "name": "Google Cast", "published": true,
+      "values": {
+        "latency": {"text": "260 ms (Android screen, 2014); 970 ms (a browser tab from a laptop, 2014)", "ms": [260, 970], "labels": ["Android screen, 2014", "Laptop tab, 2014"], "source": ["ap", "hsu"]},
+        "watch": {"text": "A Chromecast or Google TV device, or a TV with Cast built in", "source": ["wcc", "wgc"]},
+        "android": {"text": "Android 8 or newer, the Google Home app", "source": ["gcast"]},
+        "network": {"text": "The same Wi-Fi, with AP isolation off; within 4 m of the receiver for a smooth picture", "source": ["gcast", "gcast2"]},
+        "picture": {"text": "Devices output 1080p or 4K; mirrored phone screens are usually scaled down", "source": ["wcc", "wgc"]},
+        "cost": {"text": "A receiver: Chromecast with Google TV was $29.99 (HD) or $49.99 (4K) at launch; the line ended in 2024", "source": ["wcc"]},
+        "open": {"text": "No, Google's own protocol", "source": ["wmc"]}
+      }
+    },
+    {
+      "id": "miracast", "name": "Miracast", "published": true,
+      "values": {
+        "latency": {"text": "172 ms (a laptop to an adapter, 2014); the standard sets no maximum", "ms": [172], "labels": ["Laptop to adapter, 2014"], "source": ["hsu", "wmc"]},
+        "watch": {"text": "A TV or adapter with Miracast; Windows 10 and 11 can receive", "source": ["wmc"]},
+        "android": {"text": "Built into Android 4.2; dropped from stock Android in 6.0, for Google Cast", "source": ["wmc"]},
+        "network": {"text": "Wi-Fi Direct: phone and screen connect to each other, no router needed", "source": ["wmc"]},
+        "picture": {"text": "720p30 required, up to 4K60 optional; H.264, H.265 optional", "source": ["wmc"]},
+        "control": {"text": "Keyboard and mouse back to Windows senders (UIBC)", "source": ["wmc"]}
+      }
+    },
+    {
+      "id": "airplay", "name": "AirPlay", "published": true,
+      "values": {
+        "latency": {"text": "98 ms (a Mac to an Apple TV, 2014)", "ms": [98], "labels": ["Mac to Apple TV, 2014"], "source": ["hsu"]},
+        "watch": {"text": "Apple TV, TVs with AirPlay 2, Roku, Macs since Monterey", "source": ["wap"]},
+        "android": {"text": "Senders are Apple devices: iPhone, iPad, Mac", "source": ["wap"]},
+        "network": {"text": "The same network, or directly over Wi-Fi Direct since 2017", "source": ["wap"]},
+        "open": {"text": "No, Apple's own protocol, licensed to TV makers", "source": ["wap"]}
+      }
+    },
+    {
+      "id": "dlna", "name": "DLNA", "published": true,
+      "values": {
+        "latency": {"text": "Not a screen mirror: shares stored media files", "source": ["wdl"]},
+        "watch": {"text": "Certified TVs, players and media renderers", "source": ["wdl"]},
+        "android": {"text": "An app that serves media files", "source": ["wdl"]},
+        "network": {"text": "The same home network", "source": ["wdl"]},
+        "open": {"text": "Built on UPnP; the alliance behind it dissolved in 2017", "source": ["wdl"]}
+      }
+    },
+    {
+      "id": "scrcpy", "name": "scrcpy", "published": false,
+      "values": {
+        "latency": {"text": "35 to 70 ms (its README)", "ms": [35, 70], "labels": ["Low", "High"], "source": ["scrcpy"]},
+        "watch": {"text": "A Linux, Windows or macOS computer with scrcpy", "source": ["scrcpy"]},
+        "android": {"text": "Android 5 or newer, USB debugging on; nothing installed; sound from Android 11", "source": ["scrcpy"]},
+        "network": {"text": "USB, or TCP/IP over adb; no internet", "source": ["scrcpy"]},
+        "picture": {"text": "1920x1080 or above, 30 to 120 fps", "source": ["scrcpy"]},
+        "control": {"text": "Yes, keyboard and mouse, gamepads", "source": ["scrcpy"]},
+        "cost": {"text": "Free, no account", "source": ["scrcpy"]},
+        "open": {"text": "Yes, Apache-2.0", "source": ["scrcpy"]}
+      }
+    },
+    {
+      "id": "screenstream", "name": "ScreenStream", "published": false,
+      "values": {
+        "latency": {"text": "Not published: depends on mode, device and network", "source": ["ss"]},
+        "watch": {"text": "A web browser (MJPEG or WebRTC), or an RTSP player", "source": ["ss"]},
+        "android": {"text": "Android 7 or newer; sound from Android 10, not in the MJPEG mode", "source": ["ss"]},
+        "network": {"text": "Local: no internet. Global (WebRTC): internet, Google Play version only", "source": ["ss"]},
+        "picture": {"text": "MJPEG sends separate pictures", "source": ["ss"]},
+        "cost": {"text": "Free; the Google Play version has ads, F-Droid's doesn't", "source": ["ss"]},
+        "open": {"text": "Yes, MIT", "source": ["ss"]}
+      }
+    },
+    {
+      "id": "vysor", "name": "Vysor", "published": false,
+      "values": {
+        "watch": {"text": "Windows, macOS, Linux, or a browser at app.vysor.io", "source": ["vysor"]},
+        "network": {"text": "Wireless with Pro only", "source": ["vysor"]},
+        "picture": {"text": "High quality, full screen and sound with Pro", "source": ["vysor"]},
+        "control": {"text": "Yes, keyboard and mouse, free", "source": ["vysor"]},
+        "cost": {"text": "Free, Pro monthly, yearly or for life", "source": ["vysor"]}
+      }
+    },
+    {
+      "id": "airdroid", "name": "AirDroid Cast", "published": false,
+      "values": {
+        "latency": {"text": "\"Low latency\", no figure", "source": ["adc"]},
+        "watch": {"text": "Windows 7+, macOS 10.11+, or a browser at webcast.airdroid.com (no control there)", "source": ["adc"]},
+        "android": {"text": "Android 7 or newer, the app; signing in", "source": ["adc"]},
+        "network": {"text": "Free on the same Wi-Fi; other networks need a paid plan", "source": ["adc", "adcp"]},
+        "control": {"text": "Standard plan, from a computer app", "source": ["adcp"]},
+        "cost": {"text": "Free locally; Basic $19.99 a year, Standard $29.99 a year", "source": ["adcp"]}
+      }
+    },
+    {
+      "id": "teamviewer", "name": "TeamViewer", "published": false,
+      "values": {
+        "watch": {"text": "TeamViewer apps, or its web app", "source": ["tv"]},
+        "android": {"text": "The QuickSupport app", "source": ["tv"]},
+        "cost": {"text": "Free for personal use only; work use needs a licence", "source": ["tv"]}
+      }
+    },
+    {
+      "id": "anydesk", "name": "AnyDesk", "published": false,
+      "values": {
+        "watch": {"text": "AnyDesk on the other device", "source": ["ad"]},
+        "control": {"text": "Only with a control plugin for the phone's brand; viewing only otherwise", "source": ["ad"]}
+      }
+    },
+    {
+      "id": "phonelink", "name": "Microsoft Phone Link", "published": false,
+      "values": {
+        "watch": {"text": "A Windows 10 or 11 PC", "source": ["pl"]},
+        "android": {"text": "Android 10 or newer, on selected Samsung, HONOR, OPPO, ASUS, vivo and Xiaomi phones", "source": ["pl"]},
+        "network": {"text": "The same Wi-Fi", "source": ["pl"]}
+      }
+    },
+    {
+      "id": "smartview", "name": "Samsung Smart View", "published": false,
+      "values": {
+        "watch": {"text": "A Samsung TV, or a screen with Miracast", "source": ["sv"]},
+        "android": {"text": "Galaxy phones and tablets", "source": ["sv"]},
+        "network": {"text": "The same Wi-Fi", "source": ["sv"]}
+      }
+    }
+  ]
+}

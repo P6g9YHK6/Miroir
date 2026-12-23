@@ -162,6 +162,70 @@ details p{padding:0 0 20px;color:var(--slate)}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;padding-block:28px}
 footer a+a{margin-left:20px}
 
+/* The performance page, and the comparison on the home page */
+.perf section{padding-block:clamp(56px,7vw,96px)}
+.perf .lead{padding-top:clamp(24px,3vw,40px)}
+.perf .lead p{margin:20px 0 36px}
+.perf h2+.lede,.perf .lede{margin:12px 0 32px;color:var(--slate);max-width:70ch}
+.band{background:#cfe4ee}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.stats>div{background:#fff;border-radius:12px;padding:18px 20px}
+.stats dt{font-size:.94rem;color:var(--slate)}
+.stats dd{margin:4px 0 0;font-size:2.4rem;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.stats small{font-size:1rem;font-weight:500;color:var(--slate);letter-spacing:0}
+.delays,.shift{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.delays li,.shift li{display:grid;grid-template-columns:minmax(0,22em) 1fr 5.5em;gap:16px;align-items:center}
+.shift li{grid-template-columns:minmax(0,22em) 1fr 4.5em minmax(0,11em)}
+.delays .what,.shift .what{font-size:.94rem}
+.delays .meter,.shift .meter{height:14px;display:block}
+.delays .meter i,.shift .meter i{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0;background:#7f9fb3}
+.delays .us .meter i{background:var(--lake)}
+.shift .meter i.good{background:#257de0}
+.shift .meter i.bad{background:#ec4647}
+.delays .num,.shift .num{font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+.shift .was{font-size:.86rem;color:var(--slate);font-variant-numeric:tabular-nums}
+.delays+.small{margin:20px 0 40px;max-width:80ch}
+.vs{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;background:#fff;border-radius:12px;overflow:hidden;font-size:.94rem}
+.vs th,.vs td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid rgb(8 47 74/.1)}
+.vs tbody tr:last-child>*{border-bottom:0}
+.vs thead th{font-weight:700}
+.vs tbody th{font-weight:600;width:13em}
+.vs .us{background:rgb(12 106 186/.07)}
+.vs thead .us{color:var(--lake)}
+.vs .none{color:#6d8797}
+.vs sup a{text-decoration:none;font-weight:650;color:var(--lake);padding:0 1px}
+.sources{margin:28px 0 0;padding-left:1.4em;font-size:.9rem;color:var(--slate);display:grid;gap:4px}
+.sources a{color:var(--deep)}
+.curves .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:20px}
+.chart{background:#fff;border-radius:12px;padding:22px 22px 14px}
+.chart h3 span{font-size:.9rem;font-weight:500;color:var(--slate);letter-spacing:0}
+.chart figcaption p{font-size:.9rem;color:var(--slate);margin:6px 0 12px}
+.legend{list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.86rem;margin:0 0 6px}
+.legend i{display:inline-block;width:14px;height:2px;border-radius:1px;vertical-align:middle;margin-right:6px}
+.frame{position:relative;border-radius:6px}
+.plot{width:100%;height:auto;display:block;overflow:visible}
+.plot .grid{stroke:#e3ebf0;stroke-width:1}
+.plot .tick{font:12px Bricolage,system-ui,sans-serif;fill:var(--slate);font-variant-numeric:tabular-nums}
+.plot .release{stroke:var(--slate);stroke-width:1.5;stroke-dasharray:6 4}
+.plot .cross{stroke:var(--deep);stroke-width:1}
+.tip{position:absolute;top:0;pointer-events:none;background:#fff;border-radius:8px;box-shadow:0 6px 24px rgb(8 47 74/.18);padding:8px 12px;font-size:.82rem;display:grid;gap:2px;white-space:nowrap}
+.tip b{font-weight:500;color:var(--slate)}
+.tip i{display:inline-block;width:12px;height:2px;margin-right:6px;vertical-align:middle}
+.tip strong{font-weight:700;font-variant-numeric:tabular-nums}
+.data{border:0;margin-top:6px}
+.data summary{font-size:.9rem;font-weight:600;padding:8px 0}
+.data table{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums}
+.data th,.data td{text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid #e3ebf0;font-weight:400}
+.data thead th{font-weight:650}
+.how{display:grid;grid-template-columns:1fr 2fr;gap:40px}
+.how p+p{margin-top:16px}
+.perf+footer{padding-block:32px}
+.others{padding-block:clamp(72px,9vw,120px)}
+.others .lede{margin:12px 0 32px;color:var(--slate);max-width:70ch}
+.others .vs{min-width:680px}
+.others .sources{margin-top:20px}
+.others .more{margin-top:24px}
+
 @media(max-width:820px){
   .top nav a:not(:last-child){display:none}
   .intro,.local>.wrap,.questions,.end>.wrap:first-child{grid-template-columns:1fr;gap:28px}
@@ -176,6 +240,12 @@ footer a+a{margin-left:20px}
   .steps ol{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1*var(--edge));padding-inline:var(--edge)}
   .steps li{flex:0 0 72%;scroll-snap-align:center}
   .tune{grid-template-columns:1fr}
+  .how{grid-template-columns:1fr;gap:20px}
+  .delays li{grid-template-columns:1fr 4.5em;gap:4px 12px}
+  .delays .what{grid-column:1/-1}
+  .shift li{grid-template-columns:1fr 4em;gap:2px 12px}
+  .shift .what,.shift .was{grid-column:1/-1}
+  .stats dd{font-size:1.9rem}
   .cams>.wrap:first-child,.tools,.tools dl{grid-template-columns:1fr;gap:28px}
   .tools dl{gap:0}
   .pair{padding:0 0 14% 18%}

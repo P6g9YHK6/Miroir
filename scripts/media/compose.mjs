@@ -3,13 +3,15 @@
 //   build/media/repo   banners and store screenshots, laid out like the repository: copy over it to refresh.
 //                      Each picture that hasn't really changed is the one the repository already has, so only
 //                      real changes get committed
-//   build/site         the website, with this version's number, changelog and pictures
+//   build/site         the website, with this version's number, changelog and pictures, and the
+//                      performance page from CI's measurements (PERF_HISTORY, or the perf-history branch)
 //
 //   node scripts/media/compose.mjs [raw screenshots, build/media/raw by default]
 import {appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {openChrome} from './chrome.mjs';
+import {build} from './site-perf.mjs';
 import {execFileSync} from 'node:child_process';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -102,9 +104,22 @@ const code = gradle.match(/versionCode =? *(\d+)/)[1], version = gradle.match(/v
 const escape = s => s.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
 const changes = at(`fastlane/metadata/android/en-US/changelogs/${code}.txt`).trim().split('\n')
   .map(line => line.replace(/^•\s*/, '').trim()).filter(Boolean).map(line => `<li>${escape(line)}</li>`).join('\n');
-const page = readFileSync(site + '/index.html', 'utf8').replaceAll('{{VERSION}}', version).replace('{{CHANGES}}', changes);
+// The measurements CI keeps on the perf-history branch, and the comparison with the others
+const historyText = (() => {
+  if (process.env.PERF_HISTORY) return readFileSync(process.env.PERF_HISTORY, 'utf8');
+  try { return git('show', 'origin/perf-history:history.jsonl'); } catch { return ''; }
+})();
+const history = historyText.split('\n').filter(Boolean).map(line => JSON.parse(line));
+const numbers = build(history, JSON.parse(readFileSync(root + 'site/compare.json', 'utf8')));
+console.log(`Measurements: ${history.length} runs`);
+rmSync(site + '/compare.json');
+const fill = (text, extra = {}) => Object.entries({...numbers, ...extra}).reduce((t, [k, v]) => t.replaceAll(`{{${k}}}`, v), text);
+const page = fill(readFileSync(site + '/index.html', 'utf8'), {VERSION: version, CHANGES: changes});
 if (page.includes('{{')) throw new Error('index.html has a placeholder nothing fills in');
 writeFileSync(site + '/index.html', page);
+const perf = fill(readFileSync(site + '/performance.html', 'utf8'));
+if (perf.includes('{{')) throw new Error('performance.html has a placeholder nothing fills in: ' + perf.match(/\{\{\w+\}\}/)[0]);
+writeFileSync(site + '/performance.html', perf);
 // The files at the root that carry a date or the version
 const today = new Date().toISOString().slice(0, 10);
 const expires = new Date(Date.now() + 365 * 864e5).toISOString().replace(/\.\d+Z$/, 'Z');

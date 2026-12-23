@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Performance: how fast and how light Miroir is</title>
+<meta name="description" content="Miroir's delay, size, memory, processor and battery work, measured on every change to its code, and next to Google Cast, Miracast, AirPlay and DLNA, with sources.">
+<link rel="canonical" href="https://p6g9yhk6.github.io/Miroir/performance.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Miroir: performance, measured on every change">
+<meta property="og:description" content="Delay, size, memory and processor, measured by CI, next to the other ways of showing a phone's screen.">
+<meta property="og:url" content="https://p6g9yhk6.github.io/Miroir/performance.html">
+<meta property="og:image" content="https://p6g9yhk6.github.io/Miroir/media/social.png">
+<meta name="theme-color" content="#e6f1f6">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="./"><img src="icon.svg" alt="" width="40" height="40">Miroir</a>
+  <nav aria-label="Main">
+    <a href="#others">Next to the others</a>
+    <a href="#curves">Curves</a>
+    <a href="#how">How it’s measured</a>
+    <a href="https://github.com/P6g9YHK6/Miroir">GitHub</a>
+  </nav>
+</header>
+
+<main class="perf">
+  <section class="wrap lead">
+    <h1>Fast, light, and measured every time the code changes</h1>
+    <p>Each change to Miroir runs it on an Android emulator and measures what it costs the phone: size, memory, processor, and the delay before a viewer sees the screen. These are the numbers from {{PERF_RUNS}} of those runs, the newest from {{PERF_LATEST}}.</p>
+    {{PERF_TILES}}
+  </section>
+
+  <section class="band" id="others" aria-labelledby="others-t">
+    <div class="wrap">
+      <h2 id="others-t">Next to the others</h2>
+      <p class="lede">The delay between the phone’s screen changing and the screen you watch showing it. Miroir’s is measured on every change; the others’ come from the published tests below, each linked to its source.</p>
+      {{COMPARE_DELAYS}}
+      <p class="small">Not the same test. Miroir’s numbers are measured on an emulator, to a browser on the same computer: a phone on Wi-Fi adds the network’s delay, and the monitor adds its own. The others’ are photographs of two screens or frame-by-frame recordings, in 2014, from laptops and a phone of the time. The comparison is a fair order of magnitude, not a race decided by a few milliseconds.</p>
+      {{COMPARE_FULL}}
+      {{COMPARE_SOURCES}}
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="shift-t">
+    <h2 id="shift-t">Since the first measurement</h2>
+    <p class="lede">From the first run that measured each number ({{PERF_FIRST}}) to the newest. Blue is better, red is worse.</p>
+    {{PERF_SHIFT}}
+  </section>
+
+  <section class="wrap curves" id="curves" aria-labelledby="curves-t">
+    <h2 id="curves-t">Every run</h2>
+    <p class="lede">One point per change to the code. A line marks each release. Point at a curve for its numbers, or open “The numbers” under it.</p>
+    <div class="grid">
+{{PERF_CHARTS}}
+    </div>
+  </section>
+
+  <section class="band" id="how" aria-labelledby="how-t">
+    <div class="wrap how">
+      <h2 id="how-t">How it’s measured</h2>
+      <div>
+        <p>GitHub runs every change on an Android emulator: Miroir on Android 14, Miroir Light on Android 9. It installs the release build, streams at 30 frames a second, quality 70, the whole screen, and reads the app’s own counters, processor time and memory for 20 seconds in each case: nobody watching, one and two viewers on a still and a moving screen, H.264, paused, and a real browser on the viewer page.</p>
+        <p>The delay: Android’s pointer location bar is turned on and off on a still screen, ten times, and a browser on the viewer page notes when the change is drawn. The time starts once the setting is written, so what Android still has to draw counts against Miroir. The median is shown.</p>
+        <p>Emulators are slower and noisier than phones, and the runners vary from day to day: compare the curves, not single points. A size that grows, or a viewer that gets nothing, fails the build. The rest only warns. Everything is in <a href="https://github.com/P6g9YHK6/Miroir/blob/main/PERFORMANCE.md">PERFORMANCE.md</a> and <a href="https://github.com/P6g9YHK6/Miroir/tree/main/scripts/perf">scripts/perf</a>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <p><a href="./">Miroir</a>: your phone’s screen in any browser on your Wi-Fi.</p>
+  <p><a href="https://github.com/P6g9YHK6/Miroir">Source code</a> <a href="https://github.com/P6g9YHK6/Miroir/issues">Report a problem</a> <a href="https://github.com/P6g9YHK6/Miroir/blob/main/LICENSE">MPL-2.0</a></p>
+</footer>
+<script src="charts.js"></script>
+</body>
+</html>

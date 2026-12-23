@@ -2,8 +2,9 @@ name: Site
 
 # Takes fresh screenshots of the app and publishes them with the website.
 on:
-  # After CI is through with a release tag. This runs on main, the only branch GitHub lets publish
-  # to Pages by default, which a workflow started by the tag itself couldn't do.
+  # After CI is through with main or a release tag: the site names the newest release and draws
+  # main's measurements. This runs on main, the only branch GitHub lets publish to Pages by
+  # default, which a workflow started by the tag itself couldn't do.
   workflow_run:
     workflows: [ CI ]
     types: [ completed ]
@@ -31,7 +32,7 @@ jobs:
     if: >-
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
-      startsWith(github.event.workflow_run.head_branch, 'v'))
+      (github.event.workflow_run.head_branch == 'main' || startsWith(github.event.workflow_run.head_branch, 'v')))
 
     outputs:
       changed: ${{ steps.compose.outputs.changed }}
@@ -92,7 +93,9 @@ jobs:
 
       - name: Compose the banners and the site
         id: compose
-        run: node scripts/media/compose.mjs
+        run: |
+          git fetch -q origin perf-history:refs/remotes/origin/perf-history || echo "No measurements yet"
+          node scripts/media/compose.mjs
 
       # Laid out like the repository
       - name: Upload the pictures for the repository

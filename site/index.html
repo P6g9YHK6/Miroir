@@ -23,6 +23,8 @@
   <nav aria-label="Main">
     <a href="#control">Remote control</a>
     <a href="#camera">Camera</a>
+    <a href="#others">Next to the others</a>
+    <a href="performance.html">Performance</a>
     <a href="#questions">Questions</a>
     <a href="https://github.com/P6g9YHK6/Miroir">GitHub</a>
   </nav>
@@ -168,10 +170,18 @@
     </div>
   </section>
 
+  <section class="wrap others" id="others" aria-labelledby="others-t">
+    <h2 id="others-t">Next to the others</h2>
+    <p class="lede">The usual ways to show a phone’s screen on a bigger one. Miroir’s delay is measured on every change to its code; every other figure comes from a source, numbered below.</p>
+    {{COMPARE_SHORT}}
+    <ol class="sources">{{COMPARE_SHORT_SOURCES}}</ol>
+    <p class="more"><a class="button plain" href="performance.html">Every number, with curves</a></p>
+  </section>
+
   <section class="wrap questions" id="questions">
     <h2>Questions</h2>
     <div>
-      <details><summary>Why not Miracast or Chromecast?</summary><p>Miracast needs Wi-Fi Direct, which many networks block. Chromecast needs a Google account and a network that lets devices see each other’s casts. Miroir only needs the other device to open a web page.</p></details>
+      <details><summary>Why not Miracast or Chromecast?</summary><p>Android itself dropped Miracast in version 6. Google Cast needs a Cast device, Android 8 or newer with the Google Home app, and a network that lets devices see each other. Miroir only needs the other device to open a web page. <a href="#others">Side by side, with sources</a>.</p></details>
       <details><summary>The page doesn’t open. What now?</summary><p>Check that both devices are on the same network. Guest Wi-Fi often keeps devices apart. If <code>miroir.local</code> isn’t found, tap “Not opening? Other addresses” in the app and use an IP address from there. A VPN on the phone can also block viewers: exclude Miroir in the VPN app.</p></details>
       <details><summary>Why does my browser warn me about HTTPS?</summary><p>Browsers don’t know the certificate Miroir makes for itself. The stream is encrypted anyway. To lose the warning, import your own certificate as a .p12 or .pfx file. Miroir can also follow a file that something else renews.</p></details>
       <details><summary>There’s no sound.</summary><p>Sound needs Android 10 or newer on the phone, and some apps don’t let theirs be captured. Many browsers also wait for a click on the page before they play anything.</p></details>

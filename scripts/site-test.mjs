@@ -5,6 +5,8 @@
 import {readFileSync, statSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {openChrome} from './media/chrome.mjs';
+import {build} from './media/site-perf.mjs';
+import {unlinkSync, writeFileSync} from 'node:fs';
 
 let failures = 0;
 function check(name, ok, got) {
@@ -25,6 +27,29 @@ check(`control.js stays small (${size} bytes)`, size < 4096, size);
 for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) check(`#${id} is on the page`, html.includes(`id="${id}"`), id);
 
 // ---- In the browser ----
+// The comparison: every other solution's value says where it comes from
+const compare = JSON.parse(readFileSync(new URL('compare.json', site), 'utf8'));
+for (const sol of compare.solutions) for (const [row, v] of Object.entries(sol.values)) {
+  if (!compare.rows.some(r => r.id === row)) check(`${sol.name}: ${row} is a row of the table`, false, row);
+  if (sol.id === 'miroir') continue;
+  check(`${sol.name}, ${row}: has a source`, (v.source || []).length > 0, v);
+  for (const id of v.source || []) if (!compare.sources[id]) check(`${sol.name}, ${row}: source ${id} is listed`, false, id);
+  if (v.ms) check(`${sol.name}, ${row}: one label per figure`, v.ms.length === (v.labels || []).length, v);
+}
+// The pages built from made-up runs: two releases, every curve
+const keys = [...readFileSync(new URL('../scripts/media/site-perf.mjs', import.meta.url), 'utf8').matchAll(/\['((?:static|full|light)\.[\w.]+)'/g)].map(m => m[1]);
+const fake = Array.from({length: 6}, (_, i) => ({commit: 'c0ffee' + i + '0'.repeat(33), date: `2026-12-2${i}T10:00:00Z`, version: i < 3 ? '3.0' : '3.1',
+  values: Object.fromEntries(keys.map((k, j) => [k, 10 + i + j]))}));
+const parts = build(fake, compare);
+const unpublished = compare.solutions.filter(x => !x.published).map(x => x.name);
+const perfPage = Object.entries(parts).reduce((t, [k, v]) => t.replaceAll(`{{${k}}}`, v), readFileSync(new URL('performance.html', site), 'utf8'));
+check('the performance page has no placeholder left', !perfPage.includes('{{'), perfPage.match(/\{\{\w+\}\}/)?.[0]);
+for (const [k, v] of Object.entries(parts)) for (const name of unpublished) if (v.includes('>' + name + '<') || v.includes(' ' + name + ' ')) check(`${k} leaves out ${name}, not published`, false, name);
+check('the home page fills its comparison', html.includes('{{COMPARE_SHORT}}') && html.includes('{{COMPARE_SHORT_SOURCES}}'), null);
+check('no runs: the page says so', build([], compare).PERF_TILES.includes('No measurements yet'), null);
+const perfFile = new URL('.perf-test.html', site);
+writeFileSync(perfFile, perfPage);
+
 const browser = await openChrome();
 try {
   const tab = await browser.open(pathToFileURL(new URL('index.html', site).pathname).href, 1280, 900);
@@ -74,8 +99,30 @@ try {
   const wide = await js('[...document.querySelectorAll("body *")].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.closest(".scroll,.steps ol")).map(e=>e.className||e.tagName).slice(0,5)');
   check('nothing sticks out on a phone', wide.length === 0, wide);
   await tab.close();
+
+  // The performance page
+  const perf = await browser.open(pathToFileURL(perfFile.pathname).href, 1280, 900);
+  await perf.until('document.readyState==="complete"');
+  const p = perf.js;
+  check('every curve is drawn', await p('document.querySelectorAll(".chart path").length>=20'), null);
+  check('every chart has its numbers in a table', await p('[...document.querySelectorAll(".chart")].every(c=>c.querySelector("table tbody tr"))'), null);
+  check('releases are marked', await p('document.querySelectorAll(".chart .release").length>0'), null);
+  check('every source number leads to its source', await p('[...document.querySelectorAll(".vs sup a, .delays sup a")].every(a=>document.querySelector(a.getAttribute("href").replace("performance.html",""))!==null)'), null);
+  check('Miroir is in the comparison', await p('document.querySelector(".vs thead .us").textContent'), 'Miroir');
+  for (const [, id] of perfPage.matchAll(/href="#([^"]+)"/g)) check(`#${id} is on the performance page`, perfPage.includes(`id="${id}"`), id);
+  // The readout follows the keyboard
+  await p('document.querySelector(".frame").focus()');
+  check('a focused chart shows the newest run', await p('!document.querySelector(".tip").hidden&&document.querySelector(".tip b").textContent.startsWith("3.1")'), null);
+  await p('document.querySelector(".frame").dispatchEvent(new KeyboardEvent("keydown",{key:"Home",bubbles:true}))');
+  check('Home goes to the first run', await p('document.querySelector(".tip b").textContent.startsWith("3.0")'), null);
+  await perf.resize(390, 800, 1);
+  await new Promise(r => setTimeout(r, 300));
+  const wider = await p('[...document.querySelectorAll("body *")].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.closest(".scroll")).map(e=>e.className||e.tagName).slice(0,5)');
+  check('nothing sticks out of the performance page on a phone', wider.length === 0, wider);
+  await perf.close();
 } finally {
   await browser.close();
+  unlinkSync(perfFile);
 }
 if (failures) { console.log(`${failures} failed`); process.exit(1); }
 console.log('All site checks passed');

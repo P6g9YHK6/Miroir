@@ -1,12 +1,13 @@
 # Performance
 
-Every push measures Miroir and Miroir Light, and the job summary of CI's **Performance report** shows the numbers next to the last `main` run and the targets. On a pull request the same report is posted as a comment. The `perf` artifact keeps it for 90 days.
+Every push measures Miroir and Miroir Light, and the job summary of CI's **Performance report** shows the numbers next to the last `main` run and the targets. On a pull request the same report is posted as a comment. The `perf` artifact keeps it for 90 days; each `main` run is also added to `history.jsonl` on the `perf-history` branch (`scripts/perf/history.py`), which the [website's performance page](https://p6g9yhk6.github.io/Miroir/performance.html) draws its curves from, next to a comparison with other ways of showing a phone's screen (`site/compare.json`, every figure with its source).
 
 ## What is measured
 
 The release build, minified like the real one, on an emulator (`scripts/perf/perf_test.py`):
 
 - **Start**: cold start of the app's screen, median of 10.
+- **Latency**, on a still screen, ten times, median: Android's pointer location bar is turned on and off, and the time runs from the setting being written to the change reaching a viewer (`probe.py`), then to it being drawn on the viewer page in Chrome (`browser_latency.mjs`): MJPEG, H.264 through WebCodecs (HTTPS, or the same computer) and through the media element (plain HTTP). Anything Android still has to draw counts against Miroir.
 - **Nobody watching** and **paused**, with the screen moving (Android's settings scrolled up and down): screen frames captured, frames encoded, the H.264 encoder, audio reads, CPU. Ideally all zero.
 - **MJPEG** with 1 and 2 viewers, on a still and a moving screen: CPU, encode time per frame, frames and data a viewer gets, allocations, garbage collections, memory, threads.
 - **H.264** with 1 viewer: CPU, data, allocations, garbage collections.
@@ -63,6 +64,18 @@ The latest local run (release build, Android 14 emulator) next to the worst each
 | Metric | Now | Worst seen | Change | Target | |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Connections a browser opens per minute | **0 /min** | 29.8 /min | -100 % | 1 /min | 🟢 better, ✅ on target |
+
+### Latency
+
+| Metric | Now | Worst seen | Change | Target | |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Latency on the page, MJPEG | **194 ms** | 2,064 ms | -91 % | 200 ms | 🟢 better, ✅ on target |
+| Latency on the page, H.264 (HTTPS) | **67 ms** | 67 ms | 0 % | 100 ms | ✅ on target |
+| Latency on the page, H.264 (HTTP) | **336 ms** | 731 ms | -54 % | 300 ms | 🟢 better, 🎯 not yet |
+| Latency to a viewer, MJPEG | **40 ms** | 46 ms | -13 % | 100 ms | ✅ on target |
+| Latency to a viewer, H.264 | **66 ms** | 66 ms | 0 % | 100 ms | ✅ on target |
+
+The worst MJPEG figure is a change on a still screen: a browser shows a picture only once the next one starts, which was the keep-alive two seconds later; the last picture is now sent again after 100 ms. The H.264 one is the media element playing through a still spell before what changed; it now jumps to the newest picture as soon as it arrives.
 
 ### Start
 

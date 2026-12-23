@@ -251,7 +251,7 @@ scripts/light-smoke-test.sh              # the same for Miroir Light
 
 CI runs both on every push (the device test on emulators). A new version on `main` is released by CI once everything passes: tagged, signed, published, and the F-Droid recipe pointed at it (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-Every push also measures both editions (start, idle work, streaming, memory, leaks, sizes) and reports the numbers against `main` and the targets: see [PERFORMANCE.md](PERFORMANCE.md).
+Every push also measures both editions (start, idle work, streaming, memory, leaks, sizes) and reports the numbers against `main` and the targets: see [PERFORMANCE.md](PERFORMANCE.md), and the curves on the [website](https://p6g9yhk6.github.io/Miroir/performance.html).
 
 All pictures are real captures from an emulator. When a push to `main` changes how the app looks, CI takes new ones and commits them, and every release gets fresh ones on the website. To make them yourself:
 
