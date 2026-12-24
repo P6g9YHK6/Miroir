@@ -23,6 +23,7 @@ import argparse
 import json
 import os
 import re
+import select
 import shutil
 import subprocess
 import sys
@@ -208,14 +209,24 @@ class Changer:
         self.on, self.n = not self.on, self.n + 1
         self.p.stdin.write(f'settings put system pointer_location {int(self.on)}; echo done{self.n}\n')
         self.p.stdin.flush()
-        while f'done{self.n}' not in self.p.stdout.readline():
-            pass
-        return time.monotonic()
+        end = time.monotonic() + 15  # a stalled adb shell once hung a run for 9 hours
+        while True:
+            if not select.select([self.p.stdout], [], [], max(0, end - time.monotonic()))[0]:
+                raise RuntimeError('the adb shell stopped answering')
+            line = self.p.stdout.readline()
+            if not line:
+                raise RuntimeError('the adb shell closed')
+            if f'done{self.n}' in line:
+                return time.monotonic()
 
     def close(self):
-        self.p.stdin.write('settings put system pointer_location 0; exit\n')
-        self.p.stdin.flush()
-        self.p.wait(10)
+        try:
+            self.p.stdin.write('settings put system pointer_location 0; exit\n')
+            self.p.stdin.flush()
+            self.p.wait(10)
+        except (OSError, subprocess.TimeoutExpired):
+            self.p.kill()
+            shell('settings put system pointer_location 0')
 
 
 def page_latency(port, h264=False):
@@ -413,6 +424,16 @@ def main():
                 # Through WebCodecs (HTTPS, or the same computer), then the media element (plain HTTP)
                 page = page_latency(a.port, h264=True)
                 m['latency.page_h264_ms'], m['latency.page_h264_http_ms'] = page.get('page'), page.get('page_mse')
+            phone.action('STOP_STREAM')
+            time.sleep(2)
+            phone.set(codec='mjpeg')
+            phone.action('START_STREAM')
+            wait_up(a.port)
+            time.sleep(3)
+    except RuntimeError as e:
+        # No delay for this build, but the rest is still worth measuring, back on MJPEG
+        print(f'warning: no latency: {e}', file=sys.stderr)
+        if not a.light and counted:
             phone.action('STOP_STREAM')
             time.sleep(2)
             phone.set(codec='mjpeg')
