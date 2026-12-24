@@ -397,6 +397,8 @@ try {
   check('the lock screen shows the stream', await until('(navigator.mediaSession.metadata||{}).artwork&&navigator.mediaSession.metadata.artwork[0].src.indexOf("data:image/jpeg")===0', 7000));
   await js('keysFor.pause(),0');
   check('Pause holds this viewer on its last picture', await until('held&&!veil.hidden&&img.src.indexOf("data:")===0&&navigator.mediaSession.playbackState==="paused"'));
+  await sleep(1200);
+  same('and says so, not Live', await js('stxt.textContent'), await js('t("paused_here")'));
   await js('keysFor.play(),0');
   check('Play brings it back live', await until('!held&&veil.hidden&&img.src.indexOf("/stream")>0&&navigator.mediaSession.playbackState==="playing"'));
   await js('keysFor.stop(),0');

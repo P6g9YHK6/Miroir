@@ -644,7 +644,7 @@ setInterval(ping,2000);ping();
 // Green when pings are quick, amber when slow or overdue, red once they stop or the video is down
 var lastSse=Date.now();
 function health(){
-  if(!live||paused||document.hidden)return;
+  if(!live||paused||held||document.hidden)return;
   var age=Date.now()-lastPingOk,sseAge=Date.now()-lastSse;
   var st=age>8000?"dead":(age>4500||lastRtt>250||sseAge>11000)?"slow":"";
   setStatus(st,st==="dead"?t("timed_out"):st==="slow"?t("slow"):t("live"));
