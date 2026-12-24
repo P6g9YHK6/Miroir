@@ -134,7 +134,8 @@ const STATE = `var v=document.getElementById("h264");
     pip:!document.getElementById("btn-pip").hidden,
     opus:!!(MS&&MS.isTypeSupported('video/mp4; codecs="avc1.42c00d, opus"')),
     aac:!!(MS&&MS.isTypeSupported('video/mp4; codecs="avc1.42c00d, mp4a.40.2"')),
-    playing:navigator.mediaSession?navigator.mediaSession.playbackState:null};`;
+    playing:navigator.mediaSession?navigator.mediaSession.playbackState:null,
+    player:!!(presence&&!presence.paused),held:held,shows:navigator.mediaSession&&navigator.mediaSession.metadata?navigator.mediaSession.metadata.title:null};`;
 
 function check(name, ok, got) {
   console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': got ' + JSON.stringify(got)));
@@ -163,6 +164,17 @@ async function scenario(b, server, name, audio) {
   check(`${label}: the video plays`, !z.paused && z.time - a.time > 0.5, {a, z});
   check(`${label}: a click unmutes it`, !z.muted, z);
   check(`${label}: lock-screen controls say playing`, z.playing === 'playing' || z.playing === null, z);
+  if (z.playing === null) return;
+  // The page as a media player: what the media keys' Pause and Play do
+  check(`${label}: the page is a media player`, z.player && z.shows === 'Miroir', z);
+  await b.js('holdHere(true)');
+  await sleep(1000);
+  const p = await b.js(STATE);
+  check(`${label}: Pause holds this viewer`, p.held && p.playing === 'paused', p);
+  await b.js('holdHere(false)');
+  await sleep(2500);
+  const q = await b.js(STATE), r = (await sleep(1000), await b.js(STATE));
+  check(`${label}: Play brings it back live`, !r.held && r.playing === 'playing' && !r.paused && r.time > q.time, {q, r});
 }
 
 const server = await phone();

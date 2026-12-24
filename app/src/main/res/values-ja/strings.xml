@@ -225,6 +225,8 @@
     <string name="viewer_restarted">配信が再起動しました。再接続しています…</string>
     <string name="viewer_paused">一時停止中</string>
     <string name="viewer_paused_body">スマホ側で配信が一時停止されました。再開されるとここで続きが流れます。</string>
+    <string name="viewer_paused_here">このページで一時停止中</string>
+    <string name="viewer_paused_here_body">このページだけが一時停止しています。スマートフォンは配信を続けています。クリックするとライブに戻ります。</string>
     <string name="viewer_unsupported_short">再生できません</string>
     <string name="viewer_unsupported_title">このブラウザは H.264 を再生できません</string>
     <string name="viewer_unsupported_h264">スマホの Miroir で映像コーデックを MJPEG にしてください。どのブラウザでも再生できます。</string>

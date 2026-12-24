@@ -226,6 +226,8 @@
     <string name="viewer_restarted">De uitzending is herstart, opnieuw verbinden…</string>
     <string name="viewer_paused">Gepauzeerd</string>
     <string name="viewer_paused_body">De telefoon heeft de uitzending gepauzeerd. Die gaat hier verder zodra hij wordt hervat.</string>
+    <string name="viewer_paused_here">Hier gepauzeerd</string>
+    <string name="viewer_paused_here_body">Alleen deze pagina is gepauzeerd, de telefoon blijft streamen. Klik om weer live te kijken.</string>
     <string name="viewer_unsupported_short">Kan niet afspelen</string>
     <string name="viewer_unsupported_title">Deze browser kan geen H.264 afspelen</string>
     <string name="viewer_unsupported_h264">Zet in Miroir op de telefoon de videocodec op MJPEG, dat in elke browser werkt.</string>

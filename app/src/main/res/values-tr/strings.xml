@@ -226,6 +226,8 @@
     <string name="viewer_restarted">Yayın yeniden başladı, bağlanılıyor…</string>
     <string name="viewer_paused">Duraklatıldı</string>
     <string name="viewer_paused_body">Telefon yayını duraklattı. Sürdürüldüğü anda burada devam eder.</string>
+    <string name="viewer_paused_here">Burada duraklatıldı</string>
+    <string name="viewer_paused_here_body">Yalnızca bu sayfa duraklatıldı, telefon yayına devam ediyor. Yeniden canlı izlemek için tıklayın.</string>
     <string name="viewer_unsupported_short">Oynatılamıyor</string>
     <string name="viewer_unsupported_title">Bu tarayıcı H.264 oynatamıyor</string>
     <string name="viewer_unsupported_h264">Telefondaki Miroir\'de görüntü kodekini MJPEG yap; her tarayıcıda çalışır.</string>

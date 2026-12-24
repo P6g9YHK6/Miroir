@@ -299,6 +299,8 @@
     <string name="viewer_restarted">The stream restarted, reconnecting…</string>
     <string name="viewer_paused">Paused</string>
     <string name="viewer_paused_body">The phone paused the stream. It continues here as soon as it\'s resumed.</string>
+    <string name="viewer_paused_here">Paused here</string>
+    <string name="viewer_paused_here_body">Only this page is paused, the phone keeps streaming. Click to watch live again.</string>
     <string name="viewer_unsupported_short">Can\'t play</string>
     <string name="viewer_unsupported_title">This browser can\'t play H.264</string>
     <string name="viewer_unsupported_h264">In Miroir on the phone, set Video codec to MJPEG, which plays in any browser.</string>

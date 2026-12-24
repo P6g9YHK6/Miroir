@@ -227,6 +227,8 @@
     <string name="viewer_restarted">La trasmissione è ripartita, riconnessione…</string>
     <string name="viewer_paused">In pausa</string>
     <string name="viewer_paused_body">Il telefono ha messo in pausa la trasmissione. Riprenderà qui non appena viene ripresa.</string>
+    <string name="viewer_paused_here">In pausa qui</string>
+    <string name="viewer_paused_here_body">Solo questa pagina è in pausa, il telefono continua a trasmettere. Fai clic per tornare in diretta.</string>
     <string name="viewer_unsupported_short">Non riproducibile</string>
     <string name="viewer_unsupported_title">Questo browser non riproduce H.264</string>
     <string name="viewer_unsupported_h264">In Miroir sul telefono imposta il codec video su MJPEG, che funziona in qualsiasi browser.</string>

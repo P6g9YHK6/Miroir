@@ -226,6 +226,8 @@
     <string name="viewer_restarted">Die Übertragung wurde neu gestartet, neu verbinden…</string>
     <string name="viewer_paused">Pausiert</string>
     <string name="viewer_paused_body">Das Handy hat die Übertragung pausiert. Sie geht hier weiter, sobald sie fortgesetzt wird.</string>
+    <string name="viewer_paused_here">Hier pausiert</string>
+    <string name="viewer_paused_here_body">Nur diese Seite ist pausiert, das Handy streamt weiter. Klicken, um wieder live zu sehen.</string>
     <string name="viewer_unsupported_short">Nicht abspielbar</string>
     <string name="viewer_unsupported_title">Dieser Browser kann kein H.264 abspielen</string>
     <string name="viewer_unsupported_h264">Stelle in Miroir auf dem Handy den Videocodec auf MJPEG, das in jedem Browser läuft.</string>

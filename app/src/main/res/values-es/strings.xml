@@ -227,6 +227,8 @@
     <string name="viewer_restarted">La transmisión se reinició, reconectando…</string>
     <string name="viewer_paused">En pausa</string>
     <string name="viewer_paused_body">El móvil pausó la transmisión. Seguirá aquí en cuanto se reanude.</string>
+    <string name="viewer_paused_here">En pausa aquí</string>
+    <string name="viewer_paused_here_body">Solo esta página está en pausa, el teléfono sigue transmitiendo. Haz clic para volver al directo.</string>
     <string name="viewer_unsupported_short">No se puede reproducir</string>
     <string name="viewer_unsupported_title">Este navegador no reproduce H.264</string>
     <string name="viewer_unsupported_h264">En Miroir, en el móvil, cambia el códec de vídeo a MJPEG, que funciona en cualquier navegador.</string>

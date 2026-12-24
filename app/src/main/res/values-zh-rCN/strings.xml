@@ -225,6 +225,8 @@
     <string name="viewer_restarted">直播已重新开始，正在重新连接…</string>
     <string name="viewer_paused">已暂停</string>
     <string name="viewer_paused_body">手机暂停了直播。一旦恢复，这里会继续播放。</string>
+    <string name="viewer_paused_here">已在此暂停</string>
+    <string name="viewer_paused_here_body">仅此页面已暂停，手机仍在推流。点击即可重新观看直播。</string>
     <string name="viewer_unsupported_short">无法播放</string>
     <string name="viewer_unsupported_title">此浏览器无法播放 H.264</string>
     <string name="viewer_unsupported_h264">请在手机上的 Miroir 中把视频编码设为 MJPEG，它可在任何浏览器中播放。</string>

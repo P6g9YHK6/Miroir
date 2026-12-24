@@ -40,7 +40,7 @@ final class ViewerPage {
         R.string.viewer_unsupported_h264, R.string.viewer_fps_unit,
         R.string.viewer_viewers_hint, R.string.viewer_mute,
         R.string.viewer_unmute, R.string.viewer_no_sound, R.string.viewer_sound_blocked,
-        R.string.viewer_sound_off_in_app, R.string.viewer_sound_only, R.string.viewer_sound_only_body, R.string.viewer_pip, R.string.viewer_sound_needs_android10, R.string.viewer_snapshot,
+        R.string.viewer_sound_off_in_app, R.string.viewer_sound_only, R.string.viewer_sound_only_body, R.string.viewer_pip, R.string.viewer_paused_here, R.string.viewer_paused_here_body, R.string.viewer_sound_needs_android10, R.string.viewer_snapshot,
         R.string.viewer_snapshot_saved, R.string.viewer_settings, R.string.viewer_sound_delay,
         R.string.viewer_delay_low, R.string.viewer_delay_normal, R.string.viewer_delay_steady,
         R.string.viewer_delay_buffered, R.string.viewer_keep_on, R.string.viewer_diagnostics,

@@ -228,6 +228,8 @@
     <string name="viewer_restarted">Трансляцію перезапущено, підключаємося знову…</string>
     <string name="viewer_paused">Пауза</string>
     <string name="viewer_paused_body">Телефон призупинив трансляцію. Вона продовжиться тут, щойно її відновлять.</string>
+    <string name="viewer_paused_here">Пауза тут</string>
+    <string name="viewer_paused_here_body">На паузі лише ця сторінка, телефон продовжує трансляцію. Натисніть, щоб знову дивитися наживо.</string>
     <string name="viewer_unsupported_short">Не відтворюється</string>
     <string name="viewer_unsupported_title">Цей браузер не відтворює H.264</string>
     <string name="viewer_unsupported_h264">У Miroir на телефоні виберіть відеокодек MJPEG: він працює в будь-якому браузері.</string>

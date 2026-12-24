@@ -420,7 +420,7 @@ setStatus("dead",t("connecting"));
 
 function showVeil(mode,title,text){
   veil.hidden=false;
-  veil.className=mode==="paused"?"paused solid":mode==="solid"?"solid":"";
+  veil.className=mode==="paused"?"paused solid":mode==="held"?"paused":mode==="solid"?"solid":"";
   veilTitle.textContent=title;
   veilTitle.classList.toggle("sheen",mode==="connecting");
   veilText.textContent=text||"";
@@ -600,7 +600,7 @@ var session={id:0,video:"mjpeg",audio:"pcm",av:""},live=false,paused=false,scree
 function mediaEl(){return session.video==="h264"?(canvas.classList.contains("on")?canvas:video):img;}
 function goLive(){
   vRetry=0;clearTimeout(vTimer);vTimer=null;
-  if(paused||screenOff)return;
+  if(paused||screenOff||held)return;
   hideVeil();
   if(!live){live=true;setStatus("",t("live"));wake();}
 }
@@ -660,7 +660,7 @@ document.addEventListener("visibilitychange",function(){
   if(sleeping){sleeping=false;vRetry=0;clearTimeout(vTimer);vTimer=null;connectVideo();}
 });
 function sleepVideo(){
-  if(!document.hidden||sleeping||document.pictureInPictureElement||(liveSync&&soundActive))return;
+  if(!document.hidden||sleeping||held||document.pictureInPictureElement||(liveSync&&soundActive))return;
   sleeping=true;clearTimeout(vTimer);vTimer=null;
   if(h264Pipe){h264Pipe.stop();h264Pipe=null;}
   img.removeAttribute("src");
@@ -884,7 +884,7 @@ function connectH264(){
 }
 
 function connectVideo(){
-  if(sleeping)return;
+  if(sleeping||held)return;
   var was=soundOnlyMode;
   soundOnlyMode=session.video==="none";
   $("listen").hidden=!soundOnlyMode;
@@ -977,6 +977,7 @@ function setPaused(on){
   $("btn-snap").disabled=on;
   camTiles();
   if(on){setStatus("paused",t("paused"));showVeil("paused",t("paused"),t("paused_body"));wake();}
+  else if(held)showVeil("held",t("paused_here"),t("paused_here_body"));
   else{if(screenOff)showVeil("solid",t("screen_off"),t("screen_off_body"));else hideVeil();setStatus(live?"":"dead",live?t("live"):t("connecting"));if(session.video==="h264"&&!h264Pipe)connectVideo();}
 }
 
@@ -995,7 +996,7 @@ function setSoundButton(state){
   big.disabled=state==="none";
   big.textContent=state==="on"?"\u275A\u275A":"\u25B6";
   label(big,state==="on"?t("mute"):t("unmute"));
-  if("mediaSession" in navigator)navigator.mediaSession.playbackState=!soundOnlyMode&&!liveSync?"none":state==="on"?"playing":"paused";
+  lockScreen();
 }
 setSoundButton("on");
 
@@ -1021,23 +1022,57 @@ function newContext(){
     if(!player){player=new Audio();player.setAttribute("playsinline","");}
     player.srcObject=out.stream;
     player.play().catch(function(){});
-    lockScreen(t("sound_only"));
+    lockScreen();
   }else analyser.connect(actx.destination);
   return actx.resume();
 }
 /* Play and pause on the listener's lock screen and headphones */
-function lockScreen(title){
-  if(!("mediaSession" in navigator))return;
-  try{
-    navigator.mediaSession.metadata=new MediaMetadata({title:title,artist:"Miroir",album:location.hostname});
-    navigator.mediaSession.setActionHandler("play",function(){if(!soundWanted)toggleSound();});
-    navigator.mediaSession.setActionHandler("pause",function(){if(soundWanted)toggleSound();});
-    navigator.mediaSession.setActionHandler("stop",function(){if(soundWanted)toggleSound();});
-  }catch(e){}
+/* ---------- Media player: media keys and lock screen go only to a page playing sound, so a silent one plays ---------- */
+var MSS=navigator.mediaSession,held=false,presence=null;
+function present(){
+  if(presence||!MSS)return;
+  var n=8000,d=new DataView(new ArrayBuffer(44+n));
+  [0x52494646,36+n,0x57415645,0x666d7420,16,0x10001,8000,8000,0x80001,0x64617461,n].forEach(function(x,i){d.setUint32(i*4,x,[0,2,3,9].indexOf(i)<0);});
+  new Uint8Array(d.buffer,44).fill(128);
+  presence=new Audio(URL.createObjectURL(new Blob([d.buffer],{type:"audio/wav"})));presence.loop=true;
+  presence.play().then(function(){
+    var h={play:function(){holdHere(false);if(soundOnlyMode&&!soundWanted)toggleSound();},pause:function(){holdHere(true);},stop:function(){holdHere(true);},
+      enterpictureinpicture:function(){if(liveSync)video.requestPictureInPicture().catch(function(){});}};
+    for(var k in h)try{MSS.setActionHandler(k,h[k]);}catch(e){}
+    lockScreen();
+  }).catch(function(){presence=null;});
 }
+function lockScreen(){
+  if(!presence)return;
+  var c=!soundOnlyMode&&!held&&live&&grab(256),m={title:held?t("paused_here"):soundOnlyMode?t("sound_only"):"Miroir",artist:location.host,album:"Miroir"};
+  try{if(c)m.artwork=[{src:c.toDataURL("image/jpeg",0.7),sizes:c.width+"x"+c.height,type:"image/jpeg"}];}catch(e){}
+  MSS.metadata=new MediaMetadata(m);
+  MSS.playbackState=held||paused||soundOnlyMode&&!soundWanted?"paused":"playing";
+}
+setInterval(lockScreen,5000);
+/* Paused here: this page only, on its last picture */
+function holdHere(on){
+  if(held===on)return;
+  var c=on&&!soundOnlyMode&&live&&grab(0);
+  held=on;
+  if(on){
+    stopSound();
+    if(h264Pipe){h264Pipe.stop();h264Pipe=null;}
+    video.classList.remove("on");canvas.classList.remove("on");
+    if(c){img.src=c.toDataURL("image/jpeg",0.9);img.classList.add("on");}else img.removeAttribute("src");
+    if(!soundOnlyMode)showVeil("held",t("paused_here"),t("paused_here_body"));
+    setStatus("paused",t("paused_here"));
+  }else{
+    vRetry=0;connectVideo();
+    if(soundWanted){aRetry=0;startSound();}
+  }
+  if(soundWanted)setSoundButton(on?"off":"on");
+  lockScreen();
+}
+veil.onclick=function(){holdHere(false);};
 
 function startSound(){
-  if(!soundWanted||soundActive)return;
+  if(!soundWanted||soundActive||held)return;
   soundOffInApp=false;
   if(session.audio==="none"){noSound(t("sound_off_in_app"));return;}
   if(liveSync){startLiveSound();return;}
@@ -1050,7 +1085,7 @@ function startSound(){
 function startLiveSound(){
   if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;
   video.muted=false;
-  soundActive=true;setSoundButton("on");lockScreen(t("live"));
+  soundActive=true;setSoundButton("on");
 }
 
 function startOpus(type){
@@ -1127,18 +1162,23 @@ btnSound.onclick=toggleSound;
 $("listen-btn").onclick=toggleSound;
 // Browsers only play sound after a click: retry on the first one
 document.addEventListener("click",function boot(){
-  document.removeEventListener("click",boot);
+  document.removeEventListener("click",boot);present();
   if(soundWanted&&!soundActive){aRetry=0;startSound();}
 });
 
 /* ---------- Snapshot ---------- */
 function pad(n){return String(n).padStart(2,"0");}
-function snapshot(){
-  if(paused||!live)return;
+/* The picture now, at most max px wide (0: full size) */
+function grab(max){
   var el=mediaEl(),w=el.naturalWidth||el.videoWidth||el.width,h=el.naturalHeight||el.videoHeight||el.height;
-  if(!w||!h)return;
-  var c=document.createElement("canvas");c.width=w;c.height=h;
-  c.getContext("2d").drawImage(el,0,0,w,h);
+  if(!w||!h)return null;
+  var k=max&&w>max?max/w:1,c=document.createElement("canvas");c.width=w*k;c.height=h*k;
+  c.getContext("2d").drawImage(el,0,0,c.width,c.height);
+  return c;
+}
+function snapshot(){
+  var c=!paused&&live&&grab(0);
+  if(!c)return;
   c.toBlob(function(blob){
     if(!blob)return;
     var d=new Date(),a=document.createElement("a");

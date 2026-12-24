@@ -190,7 +190,9 @@ try {
   // mouse until it's used, like some browsers do
   await send('Page.enable', {}, tab);
   await send('Page.addScriptToEvaluateOnNewDocument', {source: `Object.defineProperty(navigator,"platform",{get:function(){return "Linux x86_64";}});
-    window.matchMedia=(function(real){return function(q){return q==="(pointer:fine)"?{matches:false}:real.call(window,q);};})(window.matchMedia);`}, tab);
+    window.matchMedia=(function(real){return function(q){return q==="(pointer:fine)"?{matches:false}:real.call(window,q);};})(window.matchMedia);
+    window.keysFor={};if(navigator.mediaSession){var real=navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);
+      navigator.mediaSession.setActionHandler=function(k,f){keysFor[k]=f;real(k,f);};}`}, tab);
   jpeg = Buffer.from((await js('(function(){var c=document.createElement("canvas");c.width=1280;c.height=720;c.getContext("2d").fillRect(0,0,1280,720);return c.toDataURL("image/jpeg");})()')).split(',')[1], 'base64');
   await send('Page.navigate', {url: `http://phone.test:${server.address().port}/`}, tab);
   check('the picture shows', await until('typeof live!=="undefined"&&live&&img.naturalWidth===1280&&phoneRatio>0'));
@@ -389,6 +391,18 @@ try {
   await letter('c', ALT_SHIFT);
   check('giving control back hides the camera button', await until('ctl.state==="off"&&camWrap.offsetParent===null'));
   features = FEATURES;
+
+  // A media player for the system: keys, headphones, notification and lock screen
+  check('after a click the page takes the media keys', await until('presence&&!presence.paused&&keysFor.play&&keysFor.pause&&keysFor.stop'));
+  check('the lock screen shows the stream', await until('(navigator.mediaSession.metadata||{}).artwork&&navigator.mediaSession.metadata.artwork[0].src.indexOf("data:image/jpeg")===0', 7000));
+  await js('keysFor.pause(),0');
+  check('Pause holds this viewer on its last picture', await until('held&&!veil.hidden&&img.src.indexOf("data:")===0&&navigator.mediaSession.playbackState==="paused"'));
+  await js('keysFor.play(),0');
+  check('Play brings it back live', await until('!held&&veil.hidden&&img.src.indexOf("/stream")>0&&navigator.mediaSession.playbackState==="playing"'));
+  await js('keysFor.stop(),0');
+  await click(...await middle('#veil'));
+  check('Stop holds it too, and a click on the picture brings it back', await until('!held&&veil.hidden&&img.src.indexOf("/stream")>0'));
+  same('the phone only notices as a viewer that left and came back', thrown, []);
 
   push({type: 'moved', from: server.address().port, port: other.address().port, https: false});
   check('the page follows the phone to a new port', await until(`location.port==="${other.address().port}"&&typeof live!=="undefined"&&live`, 10000));

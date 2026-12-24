@@ -227,6 +227,8 @@
     <string name="viewer_restarted">A transmissão reiniciou, reconectando…</string>
     <string name="viewer_paused">Pausado</string>
     <string name="viewer_paused_body">O celular pausou a transmissão. Ela continua aqui assim que for retomada.</string>
+    <string name="viewer_paused_here">Pausado aqui</string>
+    <string name="viewer_paused_here_body">Só esta página está pausada, o celular continua transmitindo. Clique para voltar ao vivo.</string>
     <string name="viewer_unsupported_short">Não reproduz</string>
     <string name="viewer_unsupported_title">Este navegador não reproduz H.264</string>
     <string name="viewer_unsupported_h264">No Miroir, no celular, mude o codec de vídeo para MJPEG, que funciona em qualquer navegador.</string>

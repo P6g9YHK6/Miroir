@@ -227,6 +227,8 @@
     <string name="viewer_restarted">La diffusion a redémarré, reconnexion…</string>
     <string name="viewer_paused">En pause</string>
     <string name="viewer_paused_body">Le téléphone a mis la diffusion en pause. Elle reprendra ici dès qu\'il la relance.</string>
+    <string name="viewer_paused_here">En pause ici</string>
+    <string name="viewer_paused_here_body">Seule cette page est en pause, le téléphone continue de diffuser. Cliquez pour revenir au direct.</string>
     <string name="viewer_unsupported_short">Lecture impossible</string>
     <string name="viewer_unsupported_title">Ce navigateur ne lit pas le H.264</string>
     <string name="viewer_unsupported_h264">Dans Miroir sur le téléphone, réglez le codec vidéo sur MJPEG, lisible dans tous les navigateurs.</string>

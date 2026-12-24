@@ -116,6 +116,7 @@ With a camera in the stream, taking control also shows a **Camera** button in th
 | O | Settings | X, P | Phone screen off or on, power |
 | D | Diagnostics | K | Keyboard |
 | I | Picture-in-picture, when picture and sound play in step | | |
+| Play/Pause media key | Pauses this viewer on its last picture, or goes back to live (also headphone buttons, the lock screen and the media notification, which shows a live thumbnail) | | |
 
 The keys on the left also take Alt+Shift while controlling, since plain letters are typed on the phone. To always use Alt+Shift, so stray key presses do nothing, turn off **Single-letter shortcuts** in the page's settings. The less used phone buttons are under **More**.
 

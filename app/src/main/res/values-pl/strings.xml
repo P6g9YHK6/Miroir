@@ -228,6 +228,8 @@
     <string name="viewer_restarted">Transmisja uruchomiła się ponownie, łączenie…</string>
     <string name="viewer_paused">Wstrzymano</string>
     <string name="viewer_paused_body">Telefon wstrzymał transmisję. Będzie kontynuowana tutaj, gdy tylko zostanie wznowiona.</string>
+    <string name="viewer_paused_here">Wstrzymano tutaj</string>
+    <string name="viewer_paused_here_body">Wstrzymana jest tylko ta strona, telefon dalej transmituje. Kliknij, aby wrócić na żywo.</string>
     <string name="viewer_unsupported_short">Nie można odtworzyć</string>
     <string name="viewer_unsupported_title">Ta przeglądarka nie odtwarza H.264</string>
     <string name="viewer_unsupported_h264">W Miroir na telefonie ustaw kodek obrazu na MJPEG, który działa w każdej przeglądarce.</string>
