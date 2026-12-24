@@ -179,8 +179,15 @@ final class H264Streamer {
         if (suspended == on) return;
         suspended = on;
         setParameter(MediaCodec.PARAMETER_KEY_SUSPEND, on ? 1 : 0);
-        if (!on) requestKeyframe();
+        if (!on) {
+            // The frame held from before the rest would reach the next viewer as one picture
+            // lasting the whole rest, before anything live: it goes, the keyframe asked for replaces it
+            dropHeld = true;
+            requestKeyframe();
+        }
     }
+
+    private volatile boolean dropHeld;
 
     boolean suspended() { return suspended; }
 
@@ -234,6 +241,10 @@ final class H264Streamer {
                         sink.onEncoded(size, key);
                         if (sink.wantsRaw()) {
                             sink.onRaw(rawRecord(key ? parameterSets : null, frame, size, info.presentationTimeUs, key), key);
+                        }
+                        if (dropHeld) {
+                            dropHeld = false;
+                            delay.clear();
                         }
                         delay.offer(frame, size, info.presentationTimeUs, key, (f, length, ptsUs, durationUs, k) -> {
                             if (sink.wantsFragments()) sink.onFragment(m.fragment(f, 0, length, ptsUs, durationUs, k), k);
@@ -315,6 +326,9 @@ final class H264Streamer {
             heldPts = ptsUs;
             heldKey = key;
         }
+
+        /** Forgets the held frame without emitting it. */
+        void clear() { held = null; }
     }
 
     /** SPS and PPS arrive as csd-0 and csd-1 once the encoder has settled on its format. */

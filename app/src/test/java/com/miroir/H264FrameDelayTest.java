@@ -68,4 +68,16 @@ public class H264FrameDelayTest {
         offer(2, 50_000, false);
         assertEquals(1_000, out.get(0).duration);
     }
+
+    @Test
+    public void aFrameFromBeforeARestIsDropped() {
+        offer(1, 0, true);
+        // Nobody watched for 50 s; the encoder wakes with a keyframe
+        delay.clear();
+        offer(2, 50_000_000, true);
+        offer(3, 50_040_000, false);
+        assertEquals(1, out.size());
+        assertArrayEquals(new byte[]{2}, out.get(0).frame);
+        assertEquals(40_000, out.get(0).duration);
+    }
 }
