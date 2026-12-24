@@ -571,7 +571,7 @@ function drawDiag(){
   else if(session.video==="h264"&&video.getVideoPlaybackQuality){var pq=video.getVideoPlaybackQuality();dropped=pq.droppedVideoFrames+" / "+pq.totalVideoFrames;}
   var nc=navigator.connection;
   rows("kv-browser",[
-    [t("player"),session.video!=="h264"?"MJPEG":raw?"H.264, WebCodecs":liveSync?"H.264 + "+liveSync.toUpperCase()+", MSE":"H.264, MSE"],[t("dropped"),dropped],
+    [t("player"),session.video!=="h264"?"MJPEG":raw?"H.264, WebCodecs":"H.264"+(liveSync&&" + "+liveSync)+", MSE"],[t("dropped"),dropped],
     [t("network"),nc&&nc.effectiveType?nc.effectiveType.toUpperCase()+(nc.downlink?", "+nc.downlink+" Mbit/s":""):null],
     [t("reconnects"),reconnects],[t("open_for"),clock(Date.now()-opened)]
   ]);
@@ -596,7 +596,7 @@ function drawDiag(){
 window.addEventListener("resize",drawDiag);
 
 /* ---------- Session state ---------- */
-var session={id:0,video:"mjpeg",audio:"pcm",av:"sync"},live=false,paused=false,screenOff=false;
+var session={id:0,video:"mjpeg",audio:"pcm",av:""},live=false,paused=false,screenOff=false;
 function mediaEl(){return session.video==="h264"?(canvas.classList.contains("on")?canvas:video):img;}
 function goLive(){
   vRetry=0;clearTimeout(vTimer);vTimer=null;
@@ -660,7 +660,6 @@ document.addEventListener("visibilitychange",function(){
   if(sleeping){sleeping=false;vRetry=0;clearTimeout(vTimer);vTimer=null;connectVideo();}
 });
 function sleepVideo(){
-  // Still heard, or still shown in its own window
   if(!document.hidden||sleeping||document.pictureInPictureElement||(liveSync&&soundActive))return;
   sleeping=true;clearTimeout(vTimer);vTimer=null;
   if(h264Pipe){h264Pipe.stop();h264Pipe=null;}
@@ -829,38 +828,26 @@ function rawPipe(url,onPlaying,onFail){
   return {stop:close};
 }
 
-/* ---------- Picture and sound in one MP4 (/live.mp4) ---------- */
-// The app's "In sync": one player for both, so they stay in step, and the browser offers
-// picture-in-picture and lock-screen controls. Only where the browser plays the sound inside an
-// MP4: Opus, or else AAC, which the phone then makes for this viewer
-var liveSync=false,syncBroken=false,vctx=null,vAnalyser=null;
+/* ---------- In sync: one MP4 for both (/live.mp4), Opus or else AAC ---------- */
+var liveSync="",syncBroken=false;
 function liveCodec(){
-  if(!MS||syncBroken||session.video!=="h264"||session.audio==="none"||session.av==="low_delay")return "";
-  var base='video/mp4; codecs="avc1.42e01f, ';
-  if(session.audio==="opus"&&MS.isTypeSupported(base+'opus"'))return "opus";
-  if(MS.isTypeSupported(base+'mp4a.40.2"'))return "aac";
-  return "";
-}
-function pipOk(){
-  return !!(document.pictureInPictureEnabled||(video.webkitSupportsPresentationMode&&video.webkitSupportsPresentationMode("picture-in-picture")));
+  if(!MS||syncBroken||session.video!=="h264"||session.audio==="none"||session.av!=="sync")return "";
+  var b='video/mp4; codecs="avc1.42e01f, ';
+  return session.audio==="opus"&&MS.isTypeSupported(b+'opus"')?"opus":MS.isTypeSupported(b+'mp4a.40.2"')?"aac":"";
 }
 $("btn-pip").onclick=function(){
-  if(document.pictureInPictureElement){document.exitPictureInPicture().catch(function(){});return;}
-  if(video.requestPictureInPicture)video.requestPictureInPicture().catch(function(){});
-  else if(video.webkitSetPresentationMode)video.webkitSetPresentationMode(video.webkitPresentationMode==="picture-in-picture"?"inline":"picture-in-picture");
+  (document.pictureInPictureElement?document.exitPictureInPicture():video.requestPictureInPicture()).catch(function(){});
 };
-function connectLive(codec){
+function resound(){stopSound();if(soundWanted){aRetry=0;clearTimeout(aTimer);aTimer=setTimeout(startSound,0);}}
+function connectLive(c){
   canvas.classList.remove("on");video.classList.add("on");
-  video.removeAttribute("disablepictureinpicture");
-  h264Pipe=msePipe(video,"/live.mp4?"+(codec==="aac"?"audio=aac&":"")+"t="+Date.now()+q(),function(r){
+  h264Pipe=msePipe(video,"/live.mp4?"+(c==="aac"?"audio=aac&":"")+"t="+Date.now()+q(),function(r){
     var a=r.headers.get("X-Audio-Codec")||"none";
-    // The phone had no sound for it after all: the sound plays apart
-    if(a==="none"){liveSync="";stopSound();if(soundWanted){aRetry=0;clearTimeout(aTimer);aTimer=setTimeout(startSound,0);}}
+    if(a==="none"){liveSync="";resound();}
     return 'video/mp4; codecs="'+(r.headers.get("X-Video-Codec")||"avc1.42e01f")+(a!=="none"?", "+a:"")+'"';
   },latency,goLive,function(reason){
     h264Pipe=null;
     if(session.video!=="h264")return;
-    // This browser can't play it after all: picture and sound apart from now on
     if(reason==="unsupported"){syncBroken=true;connectH264();return;}
     retryVideo();
   });
@@ -869,13 +856,12 @@ function connectLive(codec){
 var h264Pipe=null;
 function connectH264(){
   if(h264Pipe)h264Pipe.stop();
-  var codec=liveCodec(),was=!!liveSync;
-  liveSync=codec;
-  $("btn-pip").hidden=!(codec&&pipOk());
-  // The sound moves into the video, or back out of it
-  if(was!==!!codec){stopSound();if(soundWanted){aRetry=0;clearTimeout(aTimer);aTimer=setTimeout(startSound,0);}}
-  if(codec){connectLive(codec);return;}
-  video.setAttribute("disablepictureinpicture","");
+  var c=liveCodec(),was=liveSync;
+  liveSync=c;
+  $("btn-pip").hidden=!(c&&document.pictureInPictureEnabled);
+  video.disablePictureInPicture=!c;
+  if(!was!==!c)resound();
+  if(c){connectLive(c);return;}
   canvas.classList.toggle("on",rawOk);video.classList.toggle("on",!rawOk);
   if(rawOk){
     h264Pipe=rawPipe("/video.h264?t="+Date.now()+q(),goLive,function(reason){
@@ -903,7 +889,7 @@ function connectVideo(){
   soundOnlyMode=session.video==="none";
   $("listen").hidden=!soundOnlyMode;
   $("btn-snap").disabled=paused||soundOnlyMode;
-  if(session.video!=="h264"){$("btn-pip").hidden=true;if(liveSync){liveSync="";stopSound();}}
+  if(session.video!=="h264"&&liveSync){liveSync="";$("btn-pip").hidden=true;stopSound();}
   if(soundOnlyMode){
     img.classList.remove("on");img.removeAttribute("src");video.classList.remove("on");canvas.classList.remove("on");
     if(h264Pipe){h264Pipe.stop();h264Pipe=null;}
@@ -949,9 +935,8 @@ function sse(){
     if(d.w&&d.h){shape={w:d.w,h:d.h,sw:d.sw,sh:d.sh};}
     if(d.type==="session"){
       var changed=d.id!==session.id,first=session.id===0;
-      // Sound on or off, or the other way to play them, can move the sound into the video or out
-      var av=d.av||"sync",videoChanged=first||changed||d.video!==session.video||av!==session.av
-        ||(d.video==="h264"&&(av==="sync"||session.av==="sync")&&(d.audio||"pcm")!==session.audio),audioChanged=videoChanged||d.audio!==session.audio;
+      var av=d.av||"",videoChanged=first||changed||d.video!==session.video||av!==session.av
+        ||(av==="sync"&&d.audio!==session.audio),audioChanged=videoChanged||d.audio!==session.audio;
       session={id:d.id,video:d.video||"mjpeg",audio:d.audio||"pcm",av:av};
       if(videoChanged){
         if(!first)showVeil("connecting","Miroir",t("restarted"));
@@ -1061,29 +1046,11 @@ function startSound(){
   else startPcm().catch(function(){});
 }
 
-/* In sync, the sound is the video's own: unmuting it is all there is */
+/* In sync: unmuted after a click, or the browser would stop the video */
 function startLiveSound(){
-  // Unmuted before the first click, the browser would stop the video: the click comes back here
   if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;
   video.muted=false;
   soundActive=true;setSoundButton("on");lockScreen(t("live"));
-  // Browsers without userActivation pause the video rather than play it unmuted: back to muted
-  setTimeout(function(){
-    if(liveSync&&soundActive&&video.paused&&h264Pipe){video.muted=true;soundActive=false;video.play().catch(function(){});toast(t("sound_blocked"),"warn");}
-  },300);
-  levelFromVideo();
-}
-function levelFromVideo(){
-  // The level meter listens to the video. Not with Safari's media source, whose sound then goes quiet
-  if(window.ManagedMediaSource)return;
-  try{
-    if(!vctx){
-      vctx=new(window.AudioContext||window.webkitAudioContext)();
-      vAnalyser=vctx.createAnalyser();vAnalyser.fftSize=128;
-      vctx.createMediaElementSource(video).connect(vAnalyser);vAnalyser.connect(vctx.destination);
-    }
-    vctx.resume();analyser=vAnalyser;meter();
-  }catch(e){}
 }
 
 function startOpus(type){

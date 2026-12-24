@@ -65,7 +65,7 @@ Light is built from the same code. Anything added to Miroir later stays out of L
 - **Follows rotation and foldables**, restarts and reconnects on its own
 - **Crop the edges**: leave out the status bar, a notch or half of a foldable, and stream only the rest, at its full sharpness
 - **Grayscale and flip**: stream in gray, as an e-ink screen shows it and with less data, or mirrored or upside down for a head-up display reflected in a windshield. Remote control follows the flip
-- **Picture and sound in step**: in H.264 with sound, the viewer page plays both in one player, so they never drift apart, with picture-in-picture and play and pause on the lock screen. **Sound → Picture and sound → Low delay** goes back to the fastest player for each, the sound apart
+- **Picture and sound in step**: in H.264 with sound, **Sound → Picture and sound → In sync** has the viewer page play both in one player, so they never drift apart, with picture-in-picture and play and pause on the lock screen. It costs 100 to 200 ms of delay, so **Low delay**, the fastest player for each with the sound apart, stays the default
 - **Sound only**: stream what the phone plays without the picture, to listen on a laptop, another phone with its Bluetooth headphones, or VLC over RTSP. The viewer page shows a player with play and pause on the listener's lock screen. Android 10 and later; Android still asks to record the screen, as it does for any app that records the phone's sound
 - **Quick Settings tile and launcher shortcuts** to start, stop, pause, show the QR code, switch the camera or pick a preset
 - **Every setting over ADB**: start, stop and change anything from a computer or a script, see **[ADB_Shortcuts.md](ADB_Shortcuts.md)**

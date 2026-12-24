@@ -105,7 +105,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `grayscale` | `true`, `false` | The whole picture in gray, as an e-ink screen shows it, with less data. Not in Light |
 | `flip` | `none`, `horizontal`, `vertical` | Mirror the picture left to right, or turn it upside down, for a head-up display reflected in a windshield. Remote control follows it; the date stamp stays readable. Not in Light |
 | `sound_only` | `true`, `false` | Stream the phone's sound without the picture, to listen on other devices; turns the sound on. The picture paths answer 503 and RTSP has only the audio track. Android 10 and later |
-| `av_mode` | `sync`, `low_delay` | With H.264 and sound: `sync` plays both in one player on the viewer page (`/live.mp4`), in step, with picture-in-picture and lock-screen controls; `low_delay` uses the fastest player for each, the sound apart. Open pages switch at once |
+| `av_mode` | `sync`, `low_delay` (default) | With H.264 and sound: `sync` plays both in one player on the viewer page (`/live.mp4`), in step, with picture-in-picture and lock-screen controls; `low_delay` uses the fastest player for each, the sound apart, and over HTTPS 100 to 200 ms sooner. Open pages switch at once |
 | `keep_awake` | `true`, `false` | Keep the phone awake while streaming |
 | `auto_restart` | `true`, `false` | Start again when the system ends the stream |
 | `theme` | `system`, `light`, `dark`, `black`, `contrast`, `you` | `you` needs Android 12 |

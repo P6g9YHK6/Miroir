@@ -212,7 +212,7 @@ public class MainActivity extends AppCompatActivity {
     // Below one frame a second (e-ink): the time between frames, 0 when the rate is selectedFps
     private int     frameMs;
     private boolean audioEnabled       = true;
-    private String  avMode             = MiroirService.AV_SYNC;
+    private String  avMode             = MiroirService.AV_LOW_DELAY;
     private View    groupAv;
     private Button  btnAvSync, btnAvLowDelay;
     private boolean httpsEnabled       = false;
@@ -1371,8 +1371,9 @@ public class MainActivity extends AppCompatActivity {
         switchSoundOnly.setEnabled(MiroirService.canRecordSound());
         if (!MiroirService.canRecordSound()) ((TextView) findViewById(R.id.tv_sound_only_hint)).setText(R.string.sound_only_needs_10);
         switchSoundOnly.setOnCheckedChangeListener((btn, checked) -> setSoundOnly(checked));
-        avMode = MiroirService.AV_LOW_DELAY.equals(settings.getString(Settings.KEY_AV_MODE, MiroirService.AV_SYNC))
-            ? MiroirService.AV_LOW_DELAY : MiroirService.AV_SYNC;
+        // Low delay unless asked: in sync, the picture comes 100 to 200 ms later
+        avMode = MiroirService.AV_SYNC.equals(settings.getString(Settings.KEY_AV_MODE, MiroirService.AV_LOW_DELAY))
+            ? MiroirService.AV_SYNC : MiroirService.AV_LOW_DELAY;
         btnAvSync.setOnClickListener(v -> setAvMode(MiroirService.AV_SYNC));
         btnAvLowDelay.setOnClickListener(v -> setAvMode(MiroirService.AV_LOW_DELAY));
         switchAudio.setOnCheckedChangeListener((btn, checked) -> {

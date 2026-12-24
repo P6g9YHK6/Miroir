@@ -260,7 +260,7 @@ public class MiroirService extends Service {
     private static volatile Crop        crop = Crop.NONE;
     private static volatile boolean     grayscale;
     private static volatile boolean     soundOnly;
-    private static volatile String      avMode = AV_SYNC;
+    private static volatile String      avMode = AV_LOW_DELAY;
     private static volatile String      flip = FLIP_NONE;
     // Privacy pause: viewers get a "Paused" card and no audio until resumed
     private static final AtomicBoolean  paused          = new AtomicBoolean(false);
@@ -813,7 +813,7 @@ public class MiroirService extends Service {
     private static void readPicture(Intent i) {
         jpegQuality.set(i.getIntExtra(EXTRA_QUALITY, 70));
         soundOnly = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && i.getBooleanExtra(EXTRA_SOUND_ONLY, false);
-        avMode = AV_LOW_DELAY.equals(i.getStringExtra(EXTRA_AV_MODE)) ? AV_LOW_DELAY : AV_SYNC;
+        avMode = AV_SYNC.equals(i.getStringExtra(EXTRA_AV_MODE)) ? AV_SYNC : AV_LOW_DELAY;
         autoQuality.set(i.getBooleanExtra(EXTRA_AUTO_QUALITY, false));
         autoLocks = i.getIntExtra(EXTRA_AUTO_LOCKS, 0);
         shareDiagnostics = i.getBooleanExtra(EXTRA_SHARE_DIAGNOSTICS, false);
