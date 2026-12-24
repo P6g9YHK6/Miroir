@@ -506,6 +506,8 @@
     <string name="viewer_phone_private">Телефон не ділиться батареєю, нагріванням і Wi-Fi. Увімкніть у Miroir «Надсилати глядачам додаткові дані діагностики», щоб бачити їх тут.</string>
     <string name="share_diagnostics_label">Надсилати глядачам додаткові дані діагностики</string>
     <string name="share_diagnostics_hint">Батарея, нагрівання й сигнал Wi-Fi у діагностиці сторінки глядача. Для перегляду це не потрібно.</string>
+    <string name="front_app_label">Показувати глядачам відкритий застосунок</string>
+    <string name="front_app_hint">Показує назву застосунку, відкритого на телефоні, у вкладці та медіасповіщенні глядачів. Потрібен дозвіл спеціальних можливостей.</string>
     <string name="value_range">Від %1$s до %2$s</string>
     <string name="value_type">Ввести значення</string>
     <string name="value_now">зараз %1$s</string>

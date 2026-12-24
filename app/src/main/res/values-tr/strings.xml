@@ -504,6 +504,8 @@
     <string name="viewer_phone_private">Telefon pil, ısınma ve Wi-Fi bilgisini paylaşmıyor. Burada görmek için Miroir\'da “İsteğe bağlı tanılama verilerini izleyenlere gönder” seçeneğini aç.</string>
     <string name="share_diagnostics_label">İsteğe bağlı tanılama verilerini izleyenlere gönder</string>
     <string name="share_diagnostics_hint">İzleme sayfasının tanılamasında pil, ısınma ve Wi-Fi sinyali. İzlemek için hiçbiri gerekmez.</string>
+    <string name="front_app_label">İzleyicilere açık uygulamayı göster</string>
+    <string name="front_app_hint">Telefonda açık olan uygulamanın başlığını izleyicilerin sekmesinde ve medya bildiriminde gösterir. Erişilebilirlik izni gerekir.</string>
     <string name="value_range">%1$s ile %2$s arası</string>
     <string name="value_type">Değer yaz</string>
     <string name="value_now">şu an %1$s</string>

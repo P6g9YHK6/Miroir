@@ -504,6 +504,8 @@
     <string name="viewer_phone_private">De telefoon houdt batterij, warmte en wifi voor zich. Zet „Optionele diagnosegegevens naar kijkers sturen” aan in Miroir om ze hier te zien.</string>
     <string name="share_diagnostics_label">Optionele diagnosegegevens naar kijkers sturen</string>
     <string name="share_diagnostics_hint">Batterij, warmte en wifi-signaal in de diagnose van de kijkpagina. Niets daarvan is nodig om te kijken.</string>
+    <string name="front_app_label">Open app aan kijkers tonen</string>
+    <string name="front_app_hint">Zet de titel van de app die open is op de telefoon in het tabblad en de mediamelding van kijkers. Vereist de toegankelijkheidsrechten.</string>
     <string name="value_range">Tussen %1$s en %2$s</string>
     <string name="value_type">Waarde typen</string>
     <string name="value_now">nu %1$s</string>

@@ -505,6 +505,8 @@
     <string name="viewer_phone_private">Le téléphone garde sa batterie, sa chaleur et son Wi-Fi pour lui. Activez « Envoyer des données de diagnostic facultatives aux spectateurs » dans Miroir pour les voir ici.</string>
     <string name="share_diagnostics_label">Envoyer des données de diagnostic facultatives aux spectateurs</string>
     <string name="share_diagnostics_hint">Batterie, chaleur et signal Wi-Fi dans le diagnostic de la page. Rien de cela n\'est nécessaire pour regarder.</string>
+    <string name="front_app_label">Montrer l\'app ouverte aux spectateurs</string>
+    <string name="front_app_hint">Affiche le titre de l\'app ouverte sur le téléphone dans l\'onglet et la notification multimédia des spectateurs. Nécessite l\'autorisation d\'accessibilité.</string>
     <string name="value_range">Entre %1$s et %2$s</string>
     <string name="value_type">Saisir une valeur</string>
     <string name="value_now">maintenant %1$s</string>

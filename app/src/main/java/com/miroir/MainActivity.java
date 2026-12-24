@@ -147,7 +147,8 @@ public class MainActivity extends AppCompatActivity {
     /** Auto quality's locks: quality, size and frame rate. */
     private ImageButton  lockQuality, lockSize, lockFps;
     private int          autoLocks;
-    private SwitchCompat switchMdns, switchShareDiagnostics, switchAdbProtection, switchInternet, switchBoot;
+    private SwitchCompat switchMdns, switchShareDiagnostics, switchAdbProtection, switchInternet, switchBoot, switchFrontApp;
+    private boolean frontApp;
     private TextView tvBootHint;
     private TextView tvNetworksSummary;
     private SwitchCompat switchRtsp, switchOnvif, switchMotion, switchNvrControl, switchTimestamp;
@@ -498,7 +499,7 @@ public class MainActivity extends AppCompatActivity {
         "crop", "grayscale", "flip", "sound_only", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
-        "networks", "internet"};
+        "networks", "internet", "front_app"};
 
     /**
      * Changes settings the way their controls do: checked, saved, shown and sent to a running
@@ -700,11 +701,12 @@ public class MainActivity extends AppCompatActivity {
                     if (ok) setMotionHold(n);
                     break;
                 }
-                case "mdns": case "keep_awake": case "auto_restart": case "https": case "share_diagnostics": {
+                case "mdns": case "keep_awake": case "auto_restart": case "https": case "share_diagnostics": case "front_app": {
                     Boolean b = parseBool(v);
                     ok = b != null;
                     if (ok) (key.equals("mdns") ? switchMdns : key.equals("keep_awake") ? switchKeepAwake
-                        : key.equals("auto_restart") ? switchAutoRestart : key.equals("https") ? switchHttps : switchShareDiagnostics).setChecked(b);
+                        : key.equals("auto_restart") ? switchAutoRestart : key.equals("https") ? switchHttps
+                        : key.equals("front_app") ? switchFrontApp : switchShareDiagnostics).setChecked(b);
                     break;
                 }
                 case "boot": {
@@ -2904,6 +2906,15 @@ public class MainActivity extends AppCompatActivity {
             else setControlRights(picked);
         });
         btnAccessibility.setOnClickListener(v -> explainControl());
+        // Off unless asked: names the app in front through the accessibility service
+        switchFrontApp = findViewById(R.id.switch_front_app);
+        frontApp = supported && settings.getBoolean(Settings.KEY_FRONT_APP, false);
+        switchFrontApp.setChecked(frontApp);
+        switchFrontApp.setOnCheckedChangeListener((btn, checked) -> {
+            frontApp = checked;
+            settings.putBoolean(Settings.KEY_FRONT_APP, checked);
+            applyToStream();
+        });
         if (!Light.ON) btnWireless.setOnClickListener(v -> startActivity(new Intent(this, ControlSetupActivity.class)));
         refreshControlViews();
     }
@@ -3269,6 +3280,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_AV_MODE, avMode);
         svc.putExtra(MiroirService.EXTRA_FLIP, flip);
         svc.putExtra(MiroirService.EXTRA_SHARE_DIAGNOSTICS, shareDiagnostics);
+        svc.putExtra(MiroirService.EXTRA_FRONT_APP, frontApp);
         svc.putExtra(MiroirService.EXTRA_VIDEO_CODEC, videoCodec);
         svc.putExtra(MiroirService.EXTRA_AUDIO_CODEC, audioCodec);
         svc.putExtra(MiroirService.EXTRA_AUDIO_SR, selectedSampleRate);

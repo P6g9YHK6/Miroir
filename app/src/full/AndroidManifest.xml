@@ -2,6 +2,14 @@
 <!-- The full edition only: Miroir Light has no remote control -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The titles of apps in front, for "Show the app in front to viewers" (Android 11+ hides other apps) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application>
         <!-- The other way to remote control, set up by the user once -->
         <activity

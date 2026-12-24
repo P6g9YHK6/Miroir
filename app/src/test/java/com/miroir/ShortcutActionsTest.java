@@ -260,7 +260,7 @@ public class ShortcutActionsTest {
             .putExtra("motion_hold", "20").putExtra("nvr_control", "false").putExtra("timestamp", "true")
             .putExtra("crop", "0,4,0,6").putExtra("networks", "wifi,mobile").putExtra("internet", "true").putExtra("boot", "true").putExtra("h264_profile", "baseline")
             .putExtra("grayscale", "true").putExtra("flip", "vertical").putExtra("sound_only", "true")
-            .putExtra("av_mode", "sync")));
+            .putExtra("av_mode", "sync").putExtra("front_app", "true")));
         java.util.Map<String, ?> after = prefs.getAll();
         java.util.Set<String> untouched = new java.util.TreeSet<>();
         for (String k : kept) if (java.util.Objects.equals(before.get(k), after.get(k))) untouched.add(k);

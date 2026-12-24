@@ -405,6 +405,11 @@ try {
   await click(...await middle('#veil'));
   check('Stop holds it too, and a click on the picture brings it back', await until('!held&&veil.hidden&&img.src.indexOf("/stream")>0'));
   same('the phone only notices as a viewer that left and came back', thrown, []);
+  // The app in front on the phone, when the phone shares it
+  push({type: 'ping', viewers: 1, app: 'YouTube'});
+  check('the tab and the media notification name the app in front', await until('document.title.indexOf("| YouTube · Miroir")>0&&navigator.mediaSession.metadata.title==="YouTube"'));
+  push({type: 'ping', viewers: 1});
+  check('and stop when the phone stops sharing it', await until('/ \| Miroir$/.test(document.title)&&navigator.mediaSession.metadata.title==="Miroir"'));
 
   push({type: 'moved', from: server.address().port, port: other.address().port, https: false});
   check('the page follows the phone to a new port', await until(`location.port==="${other.address().port}"&&typeof live!=="undefined"&&live`, 10000));

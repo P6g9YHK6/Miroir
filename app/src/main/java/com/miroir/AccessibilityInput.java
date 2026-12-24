@@ -24,9 +24,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Basic remote control through Android's accessibility permission. It never looks at what's on
- * screen beyond the text field being typed in, and does nothing unless {@link ControlSession}
- * passes it a viewer's input.
+ * Basic remote control through Android's accessibility permission. It looks at nothing on screen
+ * beyond the text field being typed in, and, only with the front-app switch on, the app title in
+ * front ({@link FrontApp}). It does nothing else unless {@link ControlSession} passes it a viewer's input.
  */
 @TargetApi(Build.VERSION_CODES.N)
 public class AccessibilityInput extends AccessibilityService implements InputBackend {
@@ -51,6 +51,13 @@ public class AccessibilityInput extends AccessibilityService implements InputBac
 
     /** The running service, or null while the user hasn't turned it on. */
     static InputBackend get() { return instance; }
+
+    /** The package of the app in front, or null; asked only by {@link FrontApp}. */
+    static CharSequence frontPackage() {
+        AccessibilityInput s = instance;
+        AccessibilityNodeInfo root = s != null ? s.getRootInActiveWindow() : null;
+        return root != null ? root.getPackageName() : null;
+    }
 
     @Override
     protected void onServiceConnected() {

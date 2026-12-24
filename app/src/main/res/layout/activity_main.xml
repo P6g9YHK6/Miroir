@@ -1073,6 +1073,17 @@
                                     </LinearLayout>
                                 </LinearLayout>
                             </androidx.cardview.widget.CardView>
+                            <androidx.cardview.widget.CardView android:id="@+id/card_front_app" style="@style/Card">
+                                <LinearLayout style="@style/SectionBody" android:paddingTop="10dp" android:paddingBottom="10dp">
+                                    <LinearLayout style="@style/Row">
+                                        <LinearLayout style="@style/RowText">
+                                            <TextView style="@style/Label" android:labelFor="@+id/switch_front_app" android:text="@string/front_app_label"/>
+                                            <TextView style="@style/Hint" android:text="@string/front_app_hint"/>
+                                        </LinearLayout>
+                                        <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_front_app" style="@style/Toggle"/>
+                                    </LinearLayout>
+                                </LinearLayout>
+                            </androidx.cardview.widget.CardView>
                             <androidx.cardview.widget.CardView android:id="@+id/tv_control_http" style="@style/Card">
                                 <LinearLayout style="@style/SettingRow" android:background="@null"
                                     android:paddingStart="16dp" android:paddingEnd="16dp">

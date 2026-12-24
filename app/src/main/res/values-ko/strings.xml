@@ -503,6 +503,8 @@
     <string name="viewer_phone_private">휴대전화가 배터리, 발열, Wi-Fi 정보를 공유하지 않습니다. Miroir에서 ‘선택적 진단 데이터를 시청자에게 보내기’를 켜면 여기에 표시됩니다.</string>
     <string name="share_diagnostics_label">선택적 진단 데이터를 시청자에게 보내기</string>
     <string name="share_diagnostics_hint">시청 페이지의 진단에 배터리, 발열, Wi-Fi 신호를 표시합니다. 시청에는 필요하지 않습니다.</string>
+    <string name="front_app_label">시청자에게 열린 앱 표시</string>
+    <string name="front_app_hint">휴대전화에서 열려 있는 앱 제목을 시청자의 탭과 미디어 알림에 표시합니다. 접근성 권한이 필요합니다.</string>
     <string name="value_range">%1$s~%2$s</string>
     <string name="value_type">값 입력</string>
     <string name="value_now">현재 %1$s</string>

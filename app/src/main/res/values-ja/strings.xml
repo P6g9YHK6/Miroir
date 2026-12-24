@@ -503,6 +503,8 @@
     <string name="viewer_phone_private">スマートフォンはバッテリー、発熱、Wi-Fi を共有していません。Miroir で「任意の診断データを視聴者に送る」をオンにするとここに表示されます。</string>
     <string name="share_diagnostics_label">任意の診断データを視聴者に送る</string>
     <string name="share_diagnostics_hint">視聴ページの診断にバッテリー、発熱、Wi-Fi 信号を表示します。視聴には必要ありません。</string>
+    <string name="front_app_label">表示中のアプリを視聴者に見せる</string>
+    <string name="front_app_hint">スマートフォンで開いているアプリのタイトルを、視聴者のタブとメディア通知に表示します。ユーザー補助の権限が必要です。</string>
     <string name="value_range">%1$s〜%2$s</string>
     <string name="value_type">値を入力</string>
     <string name="value_now">現在 %1$s</string>

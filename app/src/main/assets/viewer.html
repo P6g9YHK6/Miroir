@@ -415,7 +415,8 @@ document.addEventListener("focusin",function(e){
 /* ---------- Status ---------- */
 var TICON={"":"\u{1F7E2}",slow:"\u{1F7E0}",dead:"\u{1F534}",paused:"⏸️"};
 // Screen readers say the status each time it's set
-function setStatus(st,text){dot.className=st;if(stxt.textContent!==text)stxt.textContent=text;document.title=TICON[st]+" "+text+" | Miroir";}
+var front="";
+function setStatus(st,text){dot.className=st;if(stxt.textContent!==text)stxt.textContent=text;document.title=TICON[st]+" "+text+" | "+(front?front+" · ":"")+"Miroir";}
 setStatus("dead",t("connecting"));
 
 function showVeil(mode,title,text){
@@ -917,6 +918,8 @@ function sse(){
     var d;try{d=JSON.parse(e.data);}catch(ex){return;}
     if(d.type==="ping"){
       if(d.viewers!=null)$("viewers").textContent=d.viewers;
+      // The app in front on the phone, when the phone shares it
+      if((d.app||"")!==front){front=d.app||"";setStatus(dot.className,stxt.textContent);lockScreen();}
       if(d.target!=null){
         lastPing=d;
         keep(G.fps,d.fps);keep(G.target,d.target);keep(G.mbps,(d.kbps||0)/1000);keep(G.q,d.quality);
@@ -1044,7 +1047,7 @@ function present(){
 }
 function lockScreen(){
   if(!presence)return;
-  var c=!soundOnlyMode&&!held&&live&&grab(256),m={title:held?t("paused_here"):soundOnlyMode?t("sound_only"):"Miroir",artist:location.host,album:"Miroir"};
+  var c=!soundOnlyMode&&!held&&live&&grab(256),m={title:held?t("paused_here"):soundOnlyMode?t("sound_only"):front||"Miroir",artist:location.host,album:"Miroir"};
   try{if(c)m.artwork=[{src:c.toDataURL("image/jpeg",0.7),sizes:c.width+"x"+c.height,type:"image/jpeg"}];}catch(e){}
   MSS.metadata=new MediaMetadata(m);
   MSS.playbackState=held||paused||soundOnlyMode&&!soundWanted?"paused":"playing";

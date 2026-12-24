@@ -51,6 +51,7 @@ public class Settings {
     public static final String KEY_MOTION_HOLD          = "motion_hold";
     // NVRs may use the flashlight, zoom, focus, the date stamp, and restart the stream
     public static final String KEY_NVR_CONTROL          = "nvr_control";
+    public static final String KEY_FRONT_APP            = "front_app";
     // The date and time in the picture
     public static final String KEY_TIMESTAMP            = "timestamp";
     // What is cut off the screen's edges, in percent: "off" or "left,top,right,bottom"

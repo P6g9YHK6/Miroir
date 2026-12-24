@@ -504,6 +504,8 @@
     <string name="viewer_phone_private">Das Telefon behält Akku, Wärme und WLAN für sich. Schalte in Miroir „Optionale Diagnosedaten an Zuschauer senden“ ein, um sie hier zu sehen.</string>
     <string name="share_diagnostics_label">Optionale Diagnosedaten an Zuschauer senden</string>
     <string name="share_diagnostics_hint">Akku, Wärme und WLAN-Signal in der Diagnose der Zuschauerseite. Nichts davon wird zum Zuschauen gebraucht.</string>
+    <string name="front_app_label">Zuschauern die geöffnete App zeigen</string>
+    <string name="front_app_hint">Zeigt den Titel der App, die auf dem Handy offen ist, im Tab und in der Medienbenachrichtigung der Zuschauer. Braucht die Bedienungshilfen-Berechtigung.</string>
     <string name="value_range">Zwischen %1$s und %2$s</string>
     <string name="value_type">Wert eingeben</string>
     <string name="value_now">jetzt %1$s</string>

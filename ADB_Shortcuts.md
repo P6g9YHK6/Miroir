@@ -16,7 +16,7 @@ It opens Miroir's screen, as a tap on its icon would.
 
 ## Protection is locked until you allow it
 
-Any app on the phone can send these commands, so the settings that decide who can watch and control the phone are locked by default: `auth`, `pin`, `user`, `password`, `https`, `control`, `share_diagnostics`, `networks` and `internet`. Sent while locked, they are left alone and the phone says so.
+Any app on the phone can send these commands, so the settings that decide who can watch and control the phone are locked by default: `auth`, `pin`, `user`, `password`, `https`, `control`, `share_diagnostics`, `networks`, `internet` and `front_app`. Sent while locked, they are left alone and the phone says so.
 
 To change them over ADB, turn on **Settings → Network → Protection over ADB** in the app. That switch has no ADB key on purpose: otherwise any app could turn it on. `control off` and `CONTROL_OFF` always work, since they only take control away.
 
@@ -121,6 +121,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `https` | `true`, `false` | |
 | `control` | `off`, `ask`, `anyone` | Remote control. `off` also works from any app, as `CONTROL_OFF` |
 | `share_diagnostics` | `true`, `false` | Send the phone's battery, heat, Wi-Fi and who is watching to viewers |
+| `front_app` | `true`, `false` | Show the app in front to viewers, in their tab and media notification. Default `false` (not in Light) |
 | `networks` | `wifi`, `ethernet`, `hotspot`, `vpn`, `mobile`, `other`, comma separated, or `all` | Networks viewers can come in through. Default all but `mobile`; at least one |
 | `internet` | `true`, `false` | Let viewers in from public internet addresses, not just your own networks. Default `false` |
 

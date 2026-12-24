@@ -503,6 +503,8 @@
     <string name="viewer_phone_private">手机未共享电池、发热和 Wi-Fi 信息。在 Miroir 中打开“向观看者发送可选诊断数据”即可在此查看。</string>
     <string name="share_diagnostics_label">向观看者发送可选诊断数据</string>
     <string name="share_diagnostics_hint">在观看页面的诊断中显示电池、发热和 Wi-Fi 信号。观看并不需要这些。</string>
+    <string name="front_app_label">向观看者显示前台应用</string>
+    <string name="front_app_hint">在观看者的标签页和媒体通知中显示手机上打开的应用标题。需要无障碍权限。</string>
     <string name="value_range">%1$s 到 %2$s 之间</string>
     <string name="value_type">输入数值</string>
     <string name="value_now">当前 %1$s</string>

@@ -181,6 +181,7 @@ public class MiroirService extends Service {
     public static final String EXTRA_AUTO_LOCKS   = "EXTRA_AUTO_LOCKS";
     /** Lets viewers see the phone's battery, heat and Wi-Fi in the page's Diagnostics. */
     public static final String EXTRA_SHARE_DIAGNOSTICS = "EXTRA_SHARE_DIAGNOSTICS";
+    public static final String EXTRA_FRONT_APP = "EXTRA_FRONT_APP";
     /** 0: no camera, {@link Compositor#INSTEAD} or {@link Compositor#OVER} the screen. */
     public static final String EXTRA_CAMERA        = "EXTRA_CAMERA";
     /** The lens, as {@link CameraFeed.Lens#key} gives it. */
@@ -222,7 +223,7 @@ public class MiroirService extends Service {
     private static final AtomicInteger  livePercent     = new AtomicInteger(100);
     private static final AtomicInteger  liveFps         = new AtomicInteger(24);
     private static volatile int         autoLocks;
-    private static volatile boolean     shareDiagnostics;
+    private static volatile boolean     shareDiagnostics, frontApp;
     /** Everything sent to viewers, and the encoded frames' bytes, for the page's Diagnostics. */
     static final AtomicLong             bytesSent       = new AtomicLong();
     private static final AtomicLong     frameBytes      = new AtomicLong();
@@ -817,6 +818,7 @@ public class MiroirService extends Service {
         autoQuality.set(i.getBooleanExtra(EXTRA_AUTO_QUALITY, false));
         autoLocks = i.getIntExtra(EXTRA_AUTO_LOCKS, 0);
         shareDiagnostics = i.getBooleanExtra(EXTRA_SHARE_DIAGNOSTICS, false);
+        frontApp = !Light.ON && i.getBooleanExtra(EXTRA_FRONT_APP, false);
         // Without screen capture there's only the camera to show, until the app starts one with it
         cameraMode   = Light.ON ? 0 : cameraOnly ? Compositor.INSTEAD : i.getIntExtra(EXTRA_CAMERA, 0);
         cameraLens   = String.valueOf(i.getStringExtra(EXTRA_CAMERA_LENS));
@@ -4128,6 +4130,9 @@ public class MiroirService extends Service {
             fps, viewerCount(), targetText(fps()), kbps, bytesPerFrame, autoQuality.get(), quality(), jpegQuality.get(),
             sizePx ? -1 : percentNow(), sizePx ? -1 : sizePercent, targetText(targetFps.get()), Math.round(lastLoad * 100),
             autoLocks | forcedLocks(sizePx, sessionH264, slowFrameMs.get() > 0)));
+        // The app's title in front, with its switch on and remote control allowed; never during the privacy pause
+        String app = frontApp && controlRights != ControlSession.Rights.NONE && !paused.get() ? FrontApp.title(this) : "";
+        if (!app.isEmpty()) b.append(",\"app\":").append(org.json.JSONObject.quote(app));
         if (shareDiagnostics) {
             b.append(",\"phone\":").append(PhoneHealth.json(this, socket));
             b.append(",\"watching\":").append(watchingJson(you));

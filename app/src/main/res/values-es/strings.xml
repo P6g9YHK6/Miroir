@@ -505,6 +505,8 @@
     <string name="viewer_phone_private">El teléfono se guarda su batería, calor y Wi-Fi. Activa «Enviar datos de diagnóstico opcionales a los espectadores» en Miroir para verlos aquí.</string>
     <string name="share_diagnostics_label">Enviar datos de diagnóstico opcionales a los espectadores</string>
     <string name="share_diagnostics_hint">Batería, calor y señal Wi-Fi en el diagnóstico de la página. Nada de esto hace falta para ver.</string>
+    <string name="front_app_label">Mostrar a los espectadores la app abierta</string>
+    <string name="front_app_hint">Pone el título de la app abierta en el teléfono en la pestaña y la notificación multimedia de quien mira. Necesita el permiso de accesibilidad.</string>
     <string name="value_range">Entre %1$s y %2$s</string>
     <string name="value_type">Escribir un valor</string>
     <string name="value_now">ahora %1$s</string>

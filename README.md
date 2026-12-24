@@ -102,6 +102,7 @@ Then click **Control** on the stream page. If control isn't available, the butto
 With a camera in the stream, taking control also shows a **Camera** button in the dock: torch, autofocus, the date stamp, the privacy pause, zoom and restarting the stream, the same controls an NVR has. With the camera instead of the screen, it is all there is to control, and it needs neither accessibility nor wireless debugging.
 
 - If Android calls the accessibility setting restricted, open Miroir's App info, tap ⋮ and choose **Allow restricted settings**
+- **Show the app in front to viewers** (off by default) puts the title of the app open on the phone in the viewer's tab and media notification, as in "Live | YouTube · Miroir". It uses the accessibility service, so it works only while that is on. The lock screen, the notification shade and Miroir itself are never named, and nothing is sent during the privacy pause
 - Wireless debugging gives Miroir the same access as a computer connected over ADB. It's only used on the setup screen and while a stream with remote control runs, the key stays on the phone, and **Unpair Miroir** deletes it
 - Over plain HTTP, what viewers type can be read on the network. Turn on HTTPS before typing passwords
 
@@ -247,7 +248,7 @@ Apps on the phone can send the same commands. The PIN, password, HTTPS and remot
 | `WAKE_LOCK` | Keep the screen awake while streaming (**Keep the screen on** in Settings) |
 | `RECEIVE_BOOT_COMPLETED` | Start the stream when the phone starts, only with **Start when the phone starts** on (not in Light) |
 | `SYSTEM_ALERT_WINDOW` (Display over other apps) | Lets Miroir open itself after a restart to start the camera; only once you allow it in Android's settings, otherwise a notification asks for a tap (not in Light) |
-| Accessibility service (`BIND_ACCESSIBILITY_SERVICE`) | Remote control, only once you turn it on in Android's settings. It sends touches and types into the focused text field; it asks for no events and sends nothing anywhere ([more](ACCESSIBILITY.md#the-accessibility-permission)) |
+| Accessibility service (`BIND_ACCESSIBILITY_SERVICE`) | Remote control, only once you turn it on in Android's settings. It sends touches and types into the focused text field. With **Show the app in front to viewers** on (off by default), it also reads the app title in front and sends it to the viewers, who already see the screen. It reads no other screen content, asks for no events, and sends nothing outside the stream ([more](ACCESSIBILITY.md#the-accessibility-permission)) |
 | Wireless debugging pairing | The other way to remote control, set up once under Remote control. It adds copying to the browser, rotation, turning the screen off and more; either way is enough on its own |
 | `WRITE_SECURE_SETTINGS` | Only if you ask Miroir to turn wireless debugging back on by itself; granted through the pairing, never by Android |
 

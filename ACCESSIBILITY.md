@@ -35,8 +35,8 @@ Most of this is checked automatically on every change, with Google's Accessibili
 Remote control can use Android's accessibility service. This is separate from everything above, and you don't need it to share your screen.
 
 - It's off until you turn it on in Android's settings
-- It's only used for remote control: touches, the Back, Home, Recents and notifications buttons, volume, and typing into the text field in use
-- It doesn't ask Android to report what happens in other apps, and sends nothing to anyone
+- It's used for remote control: touches, the Back, Home, Recents and notifications buttons, volume, and typing into the text field in use. With **Show the app in front to viewers** on, it also reads the app title in front
+- It doesn't ask Android to report what happens in other apps. With that switch off (the default), it sends nothing to anyone. With it on, every 2 s while someone watches, it reads the app title in front and sends it to the viewers
 - To turn it off, open Android's settings, then Accessibility, then Miroir
 
 ## Reporting a problem

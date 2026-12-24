@@ -538,6 +538,8 @@
     <string name="viewer_phone_private">The phone keeps its battery, heat and Wi-Fi to itself. Turn on “Send optional diagnostic data to viewers” in Miroir to see them here.</string>
     <string name="share_diagnostics_label">Send optional diagnostic data to viewers</string>
     <string name="share_diagnostics_hint">Battery, heat and Wi-Fi signal in the viewer page\'s Diagnostics. None of it is needed to watch.</string>
+    <string name="front_app_label">Show the app in front to viewers</string>
+    <string name="front_app_hint">Puts the app title open on the phone in the viewer\'s tab and media notification. Needs the accessibility permission.</string>
     <string name="value_range">Between %1$s and %2$s</string>
     <string name="value_type">Type a value</string>
     <string name="value_now">now %1$s</string>

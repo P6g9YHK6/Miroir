@@ -506,6 +506,8 @@
     <string name="viewer_phone_private">Telefon nie udostępnia baterii, nagrzania ani Wi-Fi. Włącz w Miroir „Wysyłaj widzom opcjonalne dane diagnostyczne”, by zobaczyć je tutaj.</string>
     <string name="share_diagnostics_label">Wysyłaj widzom opcjonalne dane diagnostyczne</string>
     <string name="share_diagnostics_hint">Bateria, nagrzanie i sygnał Wi-Fi w diagnostyce strony widza. Nic z tego nie jest potrzebne do oglądania.</string>
+    <string name="front_app_label">Pokazuj widzom otwartą aplikację</string>
+    <string name="front_app_hint">Wyświetla tytuł aplikacji otwartej na telefonie w karcie i powiadomieniu multimedialnym widzów. Wymaga uprawnienia ułatwień dostępu.</string>
     <string name="value_range">Od %1$s do %2$s</string>
     <string name="value_type">Wpisz wartość</string>
     <string name="value_now">teraz %1$s</string>

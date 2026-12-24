@@ -505,6 +505,8 @@
     <string name="viewer_phone_private">O celular guarda para si a bateria, o aquecimento e o Wi-Fi. Ative “Enviar dados de diagnóstico opcionais aos espectadores” no Miroir para vê-los aqui.</string>
     <string name="share_diagnostics_label">Enviar dados de diagnóstico opcionais aos espectadores</string>
     <string name="share_diagnostics_hint">Bateria, aquecimento e sinal Wi-Fi no diagnóstico da página. Nada disso é necessário para assistir.</string>
+    <string name="front_app_label">Mostrar aos espectadores o app aberto</string>
+    <string name="front_app_hint">Coloca o título do app aberto no celular na aba e na notificação de mídia de quem assiste. Precisa da permissão de acessibilidade.</string>
     <string name="value_range">Entre %1$s e %2$s</string>
     <string name="value_type">Digitar um valor</string>
     <string name="value_now">agora %1$s</string>
