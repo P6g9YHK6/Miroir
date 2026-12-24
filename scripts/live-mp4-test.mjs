@@ -39,13 +39,14 @@ function split(file) {
   // Each moof with its mdat, due when its first sample was recorded
   const fragments = [];
   for (let i = 2; i + 1 < parts.length; i += 2) {
-    const m = parts[i].data, track = m.readUInt32BE(m.indexOf('tfhd') + 8), tfdt = m.indexOf('tfdt');
-    const time = Number(m.readBigUInt64BE(tfdt + 8)) / (track === 1 ? 90000 : 48000);
-    fragments.push({time, data: Buffer.concat([m, parts[i + 1].data])});
+    const m = parts[i].data, track = m.readUInt32BE(m.indexOf('tfhd') + 8), tfdt = m.indexOf('tfdt') + 8;
+    const scale = track === 1 ? 90000 : 48000, time = Number(m.readBigUInt64BE(tfdt)) / scale;
+    fragments.push({time, scale, tfdt, data: Buffer.concat([m, parts[i + 1].data])});
   }
   const start = fragments[0].time;
   for (const f of fragments) f.time -= start;
-  return {init, video, fragments};
+  // The fixtures last whole seconds (4): the last fragment starts just before the end
+  return {init, video, fragments, length: Math.ceil(fragments[fragments.length - 1].time)};
 }
 const media = {opus: split('live-opus.mp4'), aac: split('live-aac.mp4')};
 
@@ -70,12 +71,21 @@ function phone() {
       res.writeHead(200, {'Content-Type': 'video/mp4', 'X-Video-Codec': m.video, 'X-Audio-Codec': aac ? 'mp4a.40.2' : 'opus',
         'Access-Control-Expose-Headers': 'X-Video-Codec, X-Audio-Codec', 'Cache-Control': 'no-cache'});
       res.write(m.init);
+      // Round and round, each round later on the timeline, so a browser that starts slowly still has
+      // something live to play
       const t0 = Date.now();
-      let i = 0;
+      let i = 0, round = 0;
       const tick = setInterval(() => {
         const now = (Date.now() - t0) / 1000;
-        while (i < m.fragments.length && m.fragments[i].time <= now) res.write(m.fragments[i++].data);
-        if (i >= m.fragments.length) clearInterval(tick); // then quiet, as a phone with nothing new
+        for (;;) {
+          if (i === m.fragments.length) { i = 0; round++; }
+          const f = m.fragments[i], at = f.time + round * m.length;
+          if (at > now) break;
+          const data = Buffer.from(f.data);
+          data.writeBigUInt64BE(data.readBigUInt64BE(f.tfdt) + BigInt(Math.round(round * m.length * f.scale)), f.tfdt);
+          res.write(data);
+          i++;
+        }
       }, 20);
       res.on('close', () => clearInterval(tick));
     } else { res.writeHead(503); res.end('not in this test'); }
@@ -135,7 +145,8 @@ async function scenario(b, server, name, audio) {
   session = {type: 'session', id: 1, w: 320, h: 240, sw: 320, sh: 240, video: 'h264', audio, av: 'sync'};
   hits = [];
   await b.go(`http://127.0.0.1:${server.address().port}/`);
-  await sleep(1500);
+  // SLOW_START_MS stands for a browser that takes its time, past the end of the 4 s media
+  await sleep(1500 + (+process.env.SLOW_START_MS || 0));
   // Browsers play sound only after a click: the page unmutes the video on the first one
   await b.click('#stxt').catch(() => b.click('body'));
   await sleep(1500);
