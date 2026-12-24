@@ -1,0 +1,53 @@
+name: macOS browsers
+
+# Safari, Chrome and Firefox on a Mac play picture and sound in one MP4 (/live.mp4) on the real
+# viewer page: Safari is what decides whether AAC is needed. The MP4s are the ones CI's unit tests
+# made with Miroir's own muxer. Apart from CI so a long wait for a Mac never holds it up; deleting
+# this file drops it.
+
+on:
+  workflow_run:
+    workflows: [ CI ]
+    types: [ completed ]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The CI run whose live-mp4 files to play
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  browsers:
+    name: Safari, Chrome and Firefox
+    runs-on: macos-latest
+    timeout-minutes: 20
+    # Only once CI's unit tests made the files; nothing to play otherwise
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'cancelled')
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Get the MP4s from CI
+        uses: actions/download-artifact@v8
+        with:
+          name: live-mp4
+          path: live-mp4
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      # Safari takes WebDriver only once allowed, which needs an administrator
+      - name: Let Safari be driven
+        run: sudo safaridriver --enable
+
+      - name: Play them
+        shell: bash
+        run: |
+          echo '### Picture and sound in one MP4 (macOS)' >> "$GITHUB_STEP_SUMMARY"
+          node scripts/live-mp4-test.mjs live-mp4 safari chrome firefox 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

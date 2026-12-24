@@ -68,6 +68,14 @@ jobs:
             app/build/reports/lint-results-*Debug.xml
           retention-days: 14
 
+      # Picture and sound in one MP4, as the phone serves them: the macOS workflow plays them in Safari
+      - name: Upload the live MP4s
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-mp4
+          path: app/build/live-mp4
+          retention-days: 7
+
   # Every APK the other jobs use, built once. Release ones unsigned, as F-Droid builds them
   apks:
     name: Build APKs once
