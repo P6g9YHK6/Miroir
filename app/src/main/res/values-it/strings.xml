@@ -582,11 +582,16 @@
     <string name="preset_eink_hint">Grigio, un\'immagine ogni 2 s</string>
     <string name="sound_only_label">Solo audio, senza immagine</string>
     <string name="sound_only_hint">Ascolta su altri dispositivi, come con degli altoparlanti. Chiede comunque di registrare lo schermo, come Android richiede per l\'audio</string>
+    <string name="av_label">Immagine e suono</string>
+    <string name="av_sync">Sincronizzati</string>
+    <string name="av_low_delay">Poco ritardo</string>
+    <string name="av_hint">Sincronizzati: un solo lettore per entrambi, con picture-in-picture e comandi sulla schermata di blocco. Poco ritardo: il lettore più rapido per ciascuno, il suono a parte</string>
     <string name="sound_only_needs_10">Serve Android 10 o successivo, che permette alle app di registrare l\'audio del telefono</string>
     <string name="sound_only_summary">Solo audio</string>
     <string name="preset_music">Musica</string>
     <string name="preset_music_hint">Solo audio, verso altri dispositivi</string>
     <string name="preset_music_spec">Opus, 48 kHz, stereo</string>
     <string name="viewer_sound_only">Solo audio</string>
+    <string name="viewer_pip">Picture-in-picture</string>
     <string name="viewer_sound_only_body">Il telefono invia il suo audio, senza l\'immagine</string>
 </resources>

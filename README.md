@@ -65,6 +65,7 @@ Light is built from the same code. Anything added to Miroir later stays out of L
 - **Follows rotation and foldables**, restarts and reconnects on its own
 - **Crop the edges**: leave out the status bar, a notch or half of a foldable, and stream only the rest, at its full sharpness
 - **Grayscale and flip**: stream in gray, as an e-ink screen shows it and with less data, or mirrored or upside down for a head-up display reflected in a windshield. Remote control follows the flip
+- **Picture and sound in step**: in H.264 with sound, the viewer page plays both in one player, so they never drift apart, with picture-in-picture and play and pause on the lock screen. **Sound → Picture and sound → Low delay** goes back to the fastest player for each, the sound apart
 - **Sound only**: stream what the phone plays without the picture, to listen on a laptop, another phone with its Bluetooth headphones, or VLC over RTSP. The viewer page shows a player with play and pause on the listener's lock screen. Android 10 and later; Android still asks to record the screen, as it does for any app that records the phone's sound
 - **Quick Settings tile and launcher shortcuts** to start, stop, pause, show the QR code, switch the camera or pick a preset
 - **Every setting over ADB**: start, stop and change anything from a computer or a script, see **[ADB_Shortcuts.md](ADB_Shortcuts.md)**
@@ -114,6 +115,7 @@ With a camera in the stream, taking control also shows a **Camera** button in th
 | F | Fullscreen | R | Rotate |
 | O | Settings | X, P | Phone screen off or on, power |
 | D | Diagnostics | K | Keyboard |
+| I | Picture-in-picture, when picture and sound play in step | | |
 
 The keys on the left also take Alt+Shift while controlling, since plain letters are typed on the phone. To always use Alt+Shift, so stray key presses do nothing, turn off **Single-letter shortcuts** in the page's settings. The less used phone buttons are under **More**.
 
@@ -178,6 +180,7 @@ With a PIN, the user name can be anything and the PIN is the password. After a c
 | --- | --- | --- |
 | MJPEG (default) | `/stream` | Any browser, VLC, Home Assistant and other MJPEG tools |
 | H.264 | `/video.mp4` (fragmented MP4) | Chrome, Edge, Firefox, Safari (iPhone: iOS 17.1+) |
+| H.264 with sound | `/live.mp4` (picture and Opus in one MP4; `?audio=aac` for AAC, which the phone encodes only while someone watches it) | Opus: Chrome, Edge, Firefox. AAC: also Safari, and with the sound in PCM. Picture only, with `X-Audio-Codec: none`, when the sound is off |
 | H.264, low latency | `/video.h264` (raw frames for the viewer page) | Browsers with WebCodecs, over HTTPS only; picked automatically |
 | PCM (default) | `/audio` (raw, format in `X-Audio-*` headers) | Any browser with Web Audio |
 | Opus | `/audio.webm`, plus `/audio` as a fallback | Chrome, Edge, Firefox |

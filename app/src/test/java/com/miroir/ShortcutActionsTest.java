@@ -178,6 +178,19 @@ public class ShortcutActionsTest {
     }
 
     @Test
+    public void avModeTakesItsTwoWays() {
+        ActivityController<MainActivity> c = launch(set().putExtra("av_mode", "low_delay"));
+        assertEquals(MiroirService.AV_LOW_DELAY, settings().getString(Settings.KEY_AV_MODE, ""));
+        c.destroy();
+        c = launch(set().putExtra("av_mode", "fast"));
+        assertEquals(MiroirService.AV_LOW_DELAY, settings().getString(Settings.KEY_AV_MODE, ""));
+        c.destroy();
+        c = launch(set().putExtra("av_mode", "sync"));
+        assertEquals(MiroirService.AV_SYNC, settings().getString(Settings.KEY_AV_MODE, ""));
+        c.destroy();
+    }
+
+    @Test
     public void wrongValuesAreRefusedAndTheRestIsSet() {
         ActivityController<MainActivity> c = launch(set().putExtra("fps", 500).putExtra("codec", "vp9")
             .putExtra("colour", "red").putExtra("quality", 60));
@@ -246,7 +259,8 @@ public class ShortcutActionsTest {
             .putExtra("rtsp", "true").putExtra("onvif", "true").putExtra("motion", "true").putExtra("motion_sensitivity", "80")
             .putExtra("motion_hold", "20").putExtra("nvr_control", "false").putExtra("timestamp", "true")
             .putExtra("crop", "0,4,0,6").putExtra("networks", "wifi,mobile").putExtra("internet", "true").putExtra("boot", "true").putExtra("h264_profile", "baseline")
-            .putExtra("grayscale", "true").putExtra("flip", "vertical").putExtra("sound_only", "true")));
+            .putExtra("grayscale", "true").putExtra("flip", "vertical").putExtra("sound_only", "true")
+            .putExtra("av_mode", "low_delay")));
         java.util.Map<String, ?> after = prefs.getAll();
         java.util.Set<String> untouched = new java.util.TreeSet<>();
         for (String k : kept) if (java.util.Objects.equals(before.get(k), after.get(k))) untouched.add(k);

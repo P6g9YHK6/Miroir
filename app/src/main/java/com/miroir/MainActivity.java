@@ -212,6 +212,9 @@ public class MainActivity extends AppCompatActivity {
     // Below one frame a second (e-ink): the time between frames, 0 when the rate is selectedFps
     private int     frameMs;
     private boolean audioEnabled       = true;
+    private String  avMode             = MiroirService.AV_SYNC;
+    private View    groupAv;
+    private Button  btnAvSync, btnAvLowDelay;
     private boolean httpsEnabled       = false;
     private boolean keepAwake          = true;
     private boolean autoQuality;
@@ -492,7 +495,7 @@ public class MainActivity extends AppCompatActivity {
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
         "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
-        "crop", "grayscale", "flip", "sound_only", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
+        "crop", "grayscale", "flip", "sound_only", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
         "networks", "internet"};
@@ -665,6 +668,11 @@ public class MainActivity extends AppCompatActivity {
                     Boolean b = parseBool(v);
                     ok = b != null;
                     if (ok) setGrayscale(b);
+                    break;
+                }
+                case "av_mode": {
+                    ok = MiroirService.AV_SYNC.equals(v) || MiroirService.AV_LOW_DELAY.equals(v);
+                    if (ok) setAvMode(v);
                     break;
                 }
                 case "sound_only": {
@@ -1011,6 +1019,9 @@ public class MainActivity extends AppCompatActivity {
         barFps           = findViewById(R.id.bar_fps);
         btnCodecMjpeg    = findViewById(R.id.btn_codec_mjpeg);
         btnCodecH264     = findViewById(R.id.btn_codec_h264);
+        groupAv          = findViewById(R.id.group_av);
+        btnAvSync        = findViewById(R.id.btn_av_sync);
+        btnAvLowDelay    = findViewById(R.id.btn_av_low_delay);
         btnProfiles[0]   = findViewById(R.id.btn_profile_auto);
         btnProfiles[1]   = findViewById(R.id.btn_profile_baseline);
         btnProfiles[2]   = findViewById(R.id.btn_profile_main);
@@ -1360,6 +1371,10 @@ public class MainActivity extends AppCompatActivity {
         switchSoundOnly.setEnabled(MiroirService.canRecordSound());
         if (!MiroirService.canRecordSound()) ((TextView) findViewById(R.id.tv_sound_only_hint)).setText(R.string.sound_only_needs_10);
         switchSoundOnly.setOnCheckedChangeListener((btn, checked) -> setSoundOnly(checked));
+        avMode = MiroirService.AV_LOW_DELAY.equals(settings.getString(Settings.KEY_AV_MODE, MiroirService.AV_SYNC))
+            ? MiroirService.AV_LOW_DELAY : MiroirService.AV_SYNC;
+        btnAvSync.setOnClickListener(v -> setAvMode(MiroirService.AV_SYNC));
+        btnAvLowDelay.setOnClickListener(v -> setAvMode(MiroirService.AV_LOW_DELAY));
         switchAudio.setOnCheckedChangeListener((btn, checked) -> {
             audioEnabled = checked;
             // Nothing is left to stream without the sound
@@ -1371,8 +1386,26 @@ public class MainActivity extends AppCompatActivity {
                 applyToStream();
             }
             settings.putBoolean(Settings.KEY_AUDIO_ENABLED, checked);
+            refreshAvViews();
             refreshSummaries();
         });
+        refreshAvViews();
+    }
+
+    private void setAvMode(String mode) {
+        if (mode.equals(avMode)) return;
+        avMode = mode;
+        settings.putString(Settings.KEY_AV_MODE, mode);
+        applyToStream();
+        refreshAvViews();
+    }
+
+    /** Only a choice with both a picture in H.264 and sound to go with it. */
+    private void refreshAvViews() {
+        if (groupAv == null) return;
+        groupAv.setVisibility(h264Now() && audioEnabled && !soundOnly && MiroirService.canRecordSound() ? View.VISIBLE : View.GONE);
+        highlight(btnAvSync, MiroirService.AV_SYNC.equals(avMode));
+        highlight(btnAvLowDelay, MiroirService.AV_LOW_DELAY.equals(avMode));
     }
 
     private void setSoundOnly(boolean on) {
@@ -1383,6 +1416,7 @@ public class MainActivity extends AppCompatActivity {
         // The sound is all there is
         if (on && !audioEnabled) switchAudio.setChecked(true);
         applyToStream();
+        refreshAvViews();
         refreshSummaries();
     }
 
@@ -2551,6 +2585,7 @@ public class MainActivity extends AppCompatActivity {
         highlight(btnCodecH264, h264);
         btnCodecMjpeg.setEnabled(!rtspEnabled);
         refreshProfileViews(h264);
+        refreshAvViews();
         refreshPictureViews();
         boolean pcmOptions = !MiroirService.CODEC_OPUS.equals(audioCodec);
         spinnerSampleRate.setEnabled(pcmOptions);
@@ -3230,6 +3265,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_CROP, cropPref.toString());
         svc.putExtra(MiroirService.EXTRA_GRAYSCALE, grayscale);
         svc.putExtra(MiroirService.EXTRA_SOUND_ONLY, soundOnly);
+        svc.putExtra(MiroirService.EXTRA_AV_MODE, avMode);
         svc.putExtra(MiroirService.EXTRA_FLIP, flip);
         svc.putExtra(MiroirService.EXTRA_SHARE_DIAGNOSTICS, shareDiagnostics);
         svc.putExtra(MiroirService.EXTRA_VIDEO_CODEC, videoCodec);

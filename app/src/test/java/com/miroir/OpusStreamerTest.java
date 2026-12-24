@@ -99,7 +99,7 @@ public class OpusStreamerTest {
     public void packetTimesFollowWhenTheSoundWasRecordedAcrossAGap() {
         OpusStreamer opus = new OpusStreamer(2, new FanOut(4, k -> {}));
         // 30 ms at 1 s, then nothing for 5 s, then 30 ms more: an encoder counting on would say 1.03 s
-        opus.start(new long[][]{{1_000_000, 1440}, {6_000_000, 1440}});
+        opus.queued(new long[][]{{1_000_000, 1440}, {6_000_000, 1440}});
         assertEquals(1_000_000, opus.take(960));
         assertEquals(1_020_000, opus.take(960));
         assertEquals(6_010_000, opus.take(960));

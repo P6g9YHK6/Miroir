@@ -583,11 +583,16 @@
     <string name="preset_eink_hint">Szarość, klatka co 2 s</string>
     <string name="sound_only_label">Tylko dźwięk, bez obrazu</string>
     <string name="sound_only_hint">Słuchaj na innych urządzeniach, jak przez głośniki. Nadal pyta o nagrywanie ekranu, bo Android tego wymaga dla dźwięku</string>
+    <string name="av_label">Obraz i dźwięk</string>
+    <string name="av_sync">Synchronicznie</string>
+    <string name="av_low_delay">Małe opóźnienie</string>
+    <string name="av_hint">Synchronicznie: jeden odtwarzacz dla obu, z obrazem w obrazie i sterowaniem na ekranie blokady. Małe opóźnienie: najszybszy odtwarzacz dla każdego, dźwięk osobno</string>
     <string name="sound_only_needs_10">Wymaga Androida 10 lub nowszego, który pozwala nagrywać dźwięk telefonu</string>
     <string name="sound_only_summary">Tylko dźwięk</string>
     <string name="preset_music">Muzyka</string>
     <string name="preset_music_hint">Tylko dźwięk, na inne urządzenia</string>
     <string name="preset_music_spec">Opus, 48 kHz, stereo</string>
     <string name="viewer_sound_only">Tylko dźwięk</string>
+    <string name="viewer_pip">Obraz w obrazie</string>
     <string name="viewer_sound_only_body">Telefon wysyła dźwięk, bez obrazu</string>
 </resources>

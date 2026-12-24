@@ -150,7 +150,7 @@ button{cursor:pointer;border:0;background:none}
 #more .btn{width:100%;height:44px;grid-template-columns:24px auto;grid-template-rows:none;justify-content:start;gap:12px;padding:0 10px}
 #more .lbl{font-size:13px;color:var(--silver)}
 #kbd{position:absolute;left:50%;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px;z-index:-1}
-#btn-ctl[hidden]{display:none}
+#btn-ctl[hidden],#btn-pip[hidden]{display:none}
 #btn-ctl.wait{animation:wait 1s ease-in-out infinite alternate}
 @keyframes wait{to{opacity:.35}}
 
@@ -275,6 +275,7 @@ button{cursor:pointer;border:0;background:none}
       <span id="level"></span>
     </button>
     <button class="btn" id="btn-snap"><svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button class="btn" id="btn-pip" hidden><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11.5" width="6.5" height="5" rx="1"/></svg></button>
     <div style="position:relative">
       <button class="btn" id="btn-settings" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
       <div id="panel" class="glass">
@@ -335,7 +336,7 @@ $("kbd").setAttribute("aria-label",t("keyboard"));
 // Letters work on their own while watching. While controlling they belong to the phone, so they need
 // Alt+Shift too, or Ctrl+Option on a Mac, where Option types characters.
 var isMac=/^(Mac|iP)/.test(navigator.platform||""),controlling=false;
-var SHORTCUTS={c:"btn-ctl",m:"btn-sound",s:"btn-snap",f:"btn-fs",o:"btn-settings",d:"open-log",
+var SHORTCUTS={c:"btn-ctl",m:"btn-sound",s:"btn-snap",i:"btn-pip",f:"btn-fs",o:"btn-settings",d:"open-log",
   b:"back",h:"home",a:"recents",n:"notifications",arrowdown:"volume_down",arrowup:"volume_up",r:"rotate",x:"screen",p:"power",k:"btn-kbd",e:"btn-more",v:"btn-cam"};
 function shortcutButton(name){return $(name)||document.querySelector('#nav [data-btn="'+name+'"]');}
 // Off for those whose speech input or shaky hands press letters by accident
@@ -375,6 +376,7 @@ var tipFor=null;
 label($("btn-snap"),t("snapshot"));
 label($("btn-settings"),t("settings"));
 label($("btn-fs"),t("fullscreen"));
+label($("btn-pip"),t("pip"));
 label($("open-log"),t("diagnostics"));
 label($("close-log"),t("close"));
 hint($("viewers-stat"),t("viewers_hint"));
@@ -569,7 +571,7 @@ function drawDiag(){
   else if(session.video==="h264"&&video.getVideoPlaybackQuality){var pq=video.getVideoPlaybackQuality();dropped=pq.droppedVideoFrames+" / "+pq.totalVideoFrames;}
   var nc=navigator.connection;
   rows("kv-browser",[
-    [t("player"),session.video!=="h264"?"MJPEG":raw?"H.264, WebCodecs":"H.264, MSE"],[t("dropped"),dropped],
+    [t("player"),session.video!=="h264"?"MJPEG":raw?"H.264, WebCodecs":liveSync?"H.264 + "+liveSync.toUpperCase()+", MSE":"H.264, MSE"],[t("dropped"),dropped],
     [t("network"),nc&&nc.effectiveType?nc.effectiveType.toUpperCase()+(nc.downlink?", "+nc.downlink+" Mbit/s":""):null],
     [t("reconnects"),reconnects],[t("open_for"),clock(Date.now()-opened)]
   ]);
@@ -594,7 +596,7 @@ function drawDiag(){
 window.addEventListener("resize",drawDiag);
 
 /* ---------- Session state ---------- */
-var session={id:0,video:"mjpeg",audio:"pcm"},live=false,paused=false,screenOff=false;
+var session={id:0,video:"mjpeg",audio:"pcm",av:"sync"},live=false,paused=false,screenOff=false;
 function mediaEl(){return session.video==="h264"?(canvas.classList.contains("on")?canvas:video):img;}
 function goLive(){
   vRetry=0;clearTimeout(vTimer);vTimer=null;
@@ -658,7 +660,8 @@ document.addEventListener("visibilitychange",function(){
   if(sleeping){sleeping=false;vRetry=0;clearTimeout(vTimer);vTimer=null;connectVideo();}
 });
 function sleepVideo(){
-  if(!document.hidden||sleeping)return;
+  // Still heard, or still shown in its own window
+  if(!document.hidden||sleeping||document.pictureInPictureElement||(liveSync&&soundActive))return;
   sleeping=true;clearTimeout(vTimer);vTimer=null;
   if(h264Pipe){h264Pipe.stop();h264Pipe=null;}
   img.removeAttribute("src");
@@ -826,9 +829,53 @@ function rawPipe(url,onPlaying,onFail){
   return {stop:close};
 }
 
+/* ---------- Picture and sound in one MP4 (/live.mp4) ---------- */
+// The app's "In sync": one player for both, so they stay in step, and the browser offers
+// picture-in-picture and lock-screen controls. Only where the browser plays the sound inside an
+// MP4: Opus, or else AAC, which the phone then makes for this viewer
+var liveSync=false,syncBroken=false,vctx=null,vAnalyser=null;
+function liveCodec(){
+  if(!MS||syncBroken||session.video!=="h264"||session.audio==="none"||session.av==="low_delay")return "";
+  var base='video/mp4; codecs="avc1.42e01f, ';
+  if(session.audio==="opus"&&MS.isTypeSupported(base+'opus"'))return "opus";
+  if(MS.isTypeSupported(base+'mp4a.40.2"'))return "aac";
+  return "";
+}
+function pipOk(){
+  return !!(document.pictureInPictureEnabled||(video.webkitSupportsPresentationMode&&video.webkitSupportsPresentationMode("picture-in-picture")));
+}
+$("btn-pip").onclick=function(){
+  if(document.pictureInPictureElement){document.exitPictureInPicture().catch(function(){});return;}
+  if(video.requestPictureInPicture)video.requestPictureInPicture().catch(function(){});
+  else if(video.webkitSetPresentationMode)video.webkitSetPresentationMode(video.webkitPresentationMode==="picture-in-picture"?"inline":"picture-in-picture");
+};
+function connectLive(codec){
+  canvas.classList.remove("on");video.classList.add("on");
+  video.removeAttribute("disablepictureinpicture");
+  h264Pipe=msePipe(video,"/live.mp4?"+(codec==="aac"?"audio=aac&":"")+"t="+Date.now()+q(),function(r){
+    var a=r.headers.get("X-Audio-Codec")||"none";
+    // The phone had no sound for it after all: the sound plays apart
+    if(a==="none"){liveSync="";stopSound();if(soundWanted){aRetry=0;clearTimeout(aTimer);aTimer=setTimeout(startSound,0);}}
+    return 'video/mp4; codecs="'+(r.headers.get("X-Video-Codec")||"avc1.42e01f")+(a!=="none"?", "+a:"")+'"';
+  },latency,goLive,function(reason){
+    h264Pipe=null;
+    if(session.video!=="h264")return;
+    // This browser can't play it after all: picture and sound apart from now on
+    if(reason==="unsupported"){syncBroken=true;connectH264();return;}
+    retryVideo();
+  });
+}
+
 var h264Pipe=null;
 function connectH264(){
   if(h264Pipe)h264Pipe.stop();
+  var codec=liveCodec(),was=!!liveSync;
+  liveSync=codec;
+  $("btn-pip").hidden=!(codec&&pipOk());
+  // The sound moves into the video, or back out of it
+  if(was!==!!codec){stopSound();if(soundWanted){aRetry=0;clearTimeout(aTimer);aTimer=setTimeout(startSound,0);}}
+  if(codec){connectLive(codec);return;}
+  video.setAttribute("disablepictureinpicture","");
   canvas.classList.toggle("on",rawOk);video.classList.toggle("on",!rawOk);
   if(rawOk){
     h264Pipe=rawPipe("/video.h264?t="+Date.now()+q(),goLive,function(reason){
@@ -856,6 +903,7 @@ function connectVideo(){
   soundOnlyMode=session.video==="none";
   $("listen").hidden=!soundOnlyMode;
   $("btn-snap").disabled=paused||soundOnlyMode;
+  if(session.video!=="h264"){$("btn-pip").hidden=true;if(liveSync){liveSync="";stopSound();}}
   if(soundOnlyMode){
     img.classList.remove("on");img.removeAttribute("src");video.classList.remove("on");canvas.classList.remove("on");
     if(h264Pipe){h264Pipe.stop();h264Pipe=null;}
@@ -901,8 +949,10 @@ function sse(){
     if(d.w&&d.h){shape={w:d.w,h:d.h,sw:d.sw,sh:d.sh};}
     if(d.type==="session"){
       var changed=d.id!==session.id,first=session.id===0;
-      var videoChanged=first||changed||d.video!==session.video,audioChanged=videoChanged||d.audio!==session.audio;
-      session={id:d.id,video:d.video||"mjpeg",audio:d.audio||"pcm"};
+      // Sound on or off, or the other way to play them, can move the sound into the video or out
+      var av=d.av||"sync",videoChanged=first||changed||d.video!==session.video||av!==session.av
+        ||(d.video==="h264"&&(av==="sync"||session.av==="sync")&&(d.audio||"pcm")!==session.audio),audioChanged=videoChanged||d.audio!==session.audio;
+      session={id:d.id,video:d.video||"mjpeg",audio:d.audio||"pcm",av:av};
       if(videoChanged){
         if(!first)showVeil("connecting","Miroir",t("restarted"));
         clearTimeout(vTimer);vTimer=null;vRetry=0;
@@ -960,7 +1010,7 @@ function setSoundButton(state){
   big.disabled=state==="none";
   big.textContent=state==="on"?"\u275A\u275A":"\u25B6";
   label(big,state==="on"?t("mute"):t("unmute"));
-  if("mediaSession" in navigator)navigator.mediaSession.playbackState=!soundOnlyMode?"none":state==="on"?"playing":"paused";
+  if("mediaSession" in navigator)navigator.mediaSession.playbackState=!soundOnlyMode&&!liveSync?"none":state==="on"?"playing":"paused";
 }
 setSoundButton("on");
 
@@ -986,15 +1036,15 @@ function newContext(){
     if(!player){player=new Audio();player.setAttribute("playsinline","");}
     player.srcObject=out.stream;
     player.play().catch(function(){});
-    lockScreen();
+    lockScreen(t("sound_only"));
   }else analyser.connect(actx.destination);
   return actx.resume();
 }
 /* Play and pause on the listener's lock screen and headphones */
-function lockScreen(){
+function lockScreen(title){
   if(!("mediaSession" in navigator))return;
   try{
-    navigator.mediaSession.metadata=new MediaMetadata({title:t("sound_only"),artist:"Miroir",album:location.hostname});
+    navigator.mediaSession.metadata=new MediaMetadata({title:title,artist:"Miroir",album:location.hostname});
     navigator.mediaSession.setActionHandler("play",function(){if(!soundWanted)toggleSound();});
     navigator.mediaSession.setActionHandler("pause",function(){if(soundWanted)toggleSound();});
     navigator.mediaSession.setActionHandler("stop",function(){if(soundWanted)toggleSound();});
@@ -1005,9 +1055,35 @@ function startSound(){
   if(!soundWanted||soundActive)return;
   soundOffInApp=false;
   if(session.audio==="none"){noSound(t("sound_off_in_app"));return;}
+  if(liveSync){startLiveSound();return;}
   var opusType='audio/webm; codecs="opus"';
   if(session.audio==="opus"&&MS&&MS.isTypeSupported(opusType))startOpus(opusType);
   else startPcm().catch(function(){});
+}
+
+/* In sync, the sound is the video's own: unmuting it is all there is */
+function startLiveSound(){
+  // Unmuted before the first click, the browser would stop the video: the click comes back here
+  if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;
+  video.muted=false;
+  soundActive=true;setSoundButton("on");lockScreen(t("live"));
+  // Browsers without userActivation pause the video rather than play it unmuted: back to muted
+  setTimeout(function(){
+    if(liveSync&&soundActive&&video.paused&&h264Pipe){video.muted=true;soundActive=false;video.play().catch(function(){});toast(t("sound_blocked"),"warn");}
+  },300);
+  levelFromVideo();
+}
+function levelFromVideo(){
+  // The level meter listens to the video. Not with Safari's media source, whose sound then goes quiet
+  if(window.ManagedMediaSource)return;
+  try{
+    if(!vctx){
+      vctx=new(window.AudioContext||window.webkitAudioContext)();
+      vAnalyser=vctx.createAnalyser();vAnalyser.fftSize=128;
+      vctx.createMediaElementSource(video).connect(vAnalyser);vAnalyser.connect(vctx.destination);
+    }
+    vctx.resume();analyser=vAnalyser;meter();
+  }catch(e){}
 }
 
 function startOpus(type){
@@ -1072,6 +1148,7 @@ function stopSound(){
   if(opusPipe){opusPipe.stop();opusPipe=null;}
   if(actx){try{actx.close();}catch(e){}actx=null;analyser=null;}
   if(player){player.pause();player.srcObject=null;}
+  video.muted=true;
   $("level").style.transform=$("listen-level").style.transform="scaleX(0)";
 }
 function toggleSound(){

@@ -580,11 +580,16 @@
     <string name="preset_eink_hint">灰度，每 2 秒一帧</string>
     <string name="sound_only_label">仅声音，无画面</string>
     <string name="sound_only_hint">像音箱一样在其他设备上收听。仍会请求录制屏幕，因为 Android 录制声音需要它</string>
+    <string name="av_label">画面和声音</string>
+    <string name="av_sync">同步</string>
+    <string name="av_low_delay">低延迟</string>
+    <string name="av_hint">同步：画面和声音用同一个播放器，支持画中画和锁屏控制。低延迟：各用最快的播放器，声音单独播放</string>
     <string name="sound_only_needs_10">需要 Android 10 或更高版本，才能录制手机播放的声音</string>
     <string name="sound_only_summary">仅声音</string>
     <string name="preset_music">音乐</string>
     <string name="preset_music_hint">仅声音，发到其他设备</string>
     <string name="preset_music_spec">Opus，48 kHz，立体声</string>
     <string name="viewer_sound_only">仅声音</string>
+    <string name="viewer_pip">画中画</string>
     <string name="viewer_sound_only_body">手机正在发送声音，不含画面</string>
 </resources>

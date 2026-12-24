@@ -9,7 +9,8 @@ import java.util.Locale;
 
 /**
  * Fragmented MP4 (ISO BMFF) for one live H.264 track, as a browser's MediaSource expects it:
- * an init segment (ftyp + moov), then one moof + mdat fragment per frame.
+ * an init segment (ftyp + moov), then one moof + mdat fragment per frame. A sound track can go
+ * along as track 2 (see {@link Sound}), in fragments of its own between the frames.
  */
 final class Fmp4Muxer {
 
@@ -32,11 +33,14 @@ final class Fmp4Muxer {
         return String.format(Locale.ROOT, "avc1.%02x%02x%02x", sps[1] & 0xff, sps[2] & 0xff, sps[3] & 0xff);
     }
 
-    byte[] initSegment() {
+    byte[] initSegment() { return initSegment(null); }
+
+    /** With {@code sound}, the picture is track 1 and the sound track 2. */
+    byte[] initSegment(Sound sound) {
         Box ftyp = new Box("ftyp").ascii("iso5").u32(512).ascii("iso5").ascii("iso6").ascii("avc1").ascii("mp41");
 
         Box mvhd = new Box("mvhd").u32(0).u32(0).u32(0).u32(1000).u32(0)
-            .u32(0x00010000).u16(0x0100).zeros(10).matrix().zeros(24).u32(2);
+            .u32(0x00010000).u16(0x0100).zeros(10).matrix().zeros(24).u32(sound != null ? 3 : 2);
 
         Box tkhd = new Box("tkhd").u32(3).u32(0).u32(0).u32(1).u32(0).u32(0).zeros(8)
             .u16(0).u16(0).u16(0).u16(0).matrix().u32(width << 16).u32(height << 16);
@@ -64,7 +68,12 @@ final class Fmp4Muxer {
         Box minf = new Box("minf").child(vmhd).child(dinf).child(stbl);
         Box trak = new Box("trak").child(tkhd).child(new Box("mdia").child(mdhd).child(hdlr).child(minf));
         Box mvex = new Box("mvex").child(new Box("trex").u32(0).u32(1).u32(1).u32(0).u32(0).u32(0));
-        Box moov = new Box("moov").child(mvhd).child(trak).child(mvex);
+        Box moov = new Box("moov").child(mvhd).child(trak);
+        if (sound != null) {
+            moov.child(sound.trak(dinf));
+            mvex.child(new Box("trex").u32(0).u32(Sound.TRACK).u32(1).u32(0).u32(0).u32(0));
+        }
+        moov.child(mvex);
 
         ByteArrayOutputStream o = new ByteArrayOutputStream(1024);
         ftyp.writeTo(o);
@@ -105,6 +114,82 @@ final class Fmp4Muxer {
         }
         sequence++;
         return o.array();
+    }
+
+    /** What a sound track is: its sample entry, its rate and its codec string. */
+    static final class Sound {
+        static final int TRACK = 2;
+
+        final String codec;
+        final int rate, channels;
+        private final Box entry;
+        private int sequence;
+
+        private Sound(String codec, int rate, int channels, Box entry) {
+            this.codec = codec;
+            this.rate = rate;
+            this.channels = channels;
+            this.entry = entry;
+        }
+
+        /** Opus in MP4 (the "Opus" sample entry and its dOps box, from the Opus-in-ISOBMFF spec). */
+        static Sound opus(int channels, int preSkip) {
+            Box dOps = new Box("dOps").u8(0).u8(channels).u16(preSkip).u32(48_000).u16(0).u8(0);
+            return new Sound("opus", 48_000, channels, audioEntry("Opus", channels, 48_000).child(dOps));
+        }
+
+        /** AAC-LC from its two-byte AudioSpecificConfig, as an encoder hands it over (csd-0). */
+        static Sound aac(byte[] config, int rate, int channels) {
+            // ES descriptor: the decoder config with the AudioSpecificConfig inside, then the SL config
+            Box esds = new Box("esds").u32(0)
+                .u8(0x03).u8(23 + config.length).u16(0).u8(0)
+                .u8(0x04).u8(15 + config.length).u8(0x40).u8(0x15).zeros(3).u32(0).u32(0)
+                .u8(0x05).u8(config.length).bytes(config)
+                .u8(0x06).u8(1).u8(0x02);
+            return new Sound("mp4a.40.2", rate, channels, audioEntry("mp4a", channels, rate).child(esds));
+        }
+
+        private static Box audioEntry(String type, int channels, int rate) {
+            return new Box(type).zeros(6).u16(1)   // data_reference_index
+                .zeros(8).u16(channels).u16(16).u16(0).u16(0).u32(rate << 16);
+        }
+
+        private Box trak(Box dinf) {
+            Box tkhd = new Box("tkhd").u32(3).u32(0).u32(0).u32(TRACK).u32(0).u32(0).zeros(8)
+                .u16(0).u16(1).u16(0x0100).u16(0).matrix().u32(0).u32(0);
+            Box mdhd = new Box("mdhd").u32(0).u32(0).u32(0).u32(rate).u32(0).u16(0x55c4).u16(0);
+            Box hdlr = new Box("hdlr").u32(0).u32(0).ascii("soun").zeros(12).bytes("Miroir\0".getBytes(StandardCharsets.US_ASCII));
+            Box stbl = new Box("stbl")
+                .child(new Box("stsd").u32(0).u32(1).child(entry))
+                .child(new Box("stts").u32(0).u32(0))
+                .child(new Box("stsc").u32(0).u32(0))
+                .child(new Box("stsz").u32(0).u32(0).u32(0))
+                .child(new Box("stco").u32(0).u32(0));
+            Box minf = new Box("minf").child(new Box("smhd").u32(0).u32(0)).child(dinf).child(stbl);
+            return new Box("trak").child(tkhd).child(new Box("mdia").child(mdhd).child(hdlr).child(minf));
+        }
+
+        /**
+         * Packets as one moof + mdat on track 2: {@code packets[i]} holds {@code samples[i]}
+         * samples, the first of them starting at {@code ptsUs}.
+         */
+        synchronized byte[] fragment(List<byte[]> packets, int[] samples, long ptsUs) {
+            int n = packets.size(), data = 0;
+            for (byte[] p : packets) data += p.length;
+            int trun = 20 + 8 * n, traf = 8 + 16 + 20 + trun, moof = 8 + 16 + traf;
+            ByteBuffer o = ByteBuffer.allocate(moof + 8 + data);
+            head(o, moof, "moof");
+            head(o, 16, "mfhd").putInt(0).putInt(++sequence);
+            head(o, traf, "traf");
+            head(o, 16, "tfhd").putInt(0x020000).putInt(TRACK);
+            head(o, 20, "tfdt").putInt(0x01000000).putLong(ptsUs * rate / 1_000_000);
+            // data-offset, sample-duration and sample-size present; sound samples all stand alone
+            head(o, trun, "trun").putInt(0x000301).putInt(n).putInt(moof + 8);
+            for (int i = 0; i < n; i++) o.putInt(samples[i]).putInt(packets.get(i).length);
+            head(o, 8 + data, "mdat");
+            for (byte[] p : packets) o.put(p);
+            return o.array();
+        }
     }
 
     /** moof with mfhd, and traf holding tfhd, tfdt and a one-sample trun. */

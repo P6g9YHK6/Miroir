@@ -105,4 +105,52 @@ public class Fmp4MuxerTest {
         assertEquals(2, ByteBuffer.wrap(b).getInt(find(b, "mfhd") + 12));
         assertEquals(0x01010000, ByteBuffer.wrap(a).getInt(find(a, "trun") + 28));
     }
+
+    @Test
+    public void soundGoesAlongAsTrackTwo() {
+        Fmp4Muxer.Sound opus = Fmp4Muxer.Sound.opus(2, 0);
+        byte[] init = new Fmp4Muxer(SPS, PPS, 640, 480).initSegment(opus);
+        assertEquals(List.of("ftyp", "moov"), boxes(init, 0, init.length));
+        int moov = find(init, "moov");
+        List<String> inMoov = boxes(init, moov + 8, moov + ByteBuffer.wrap(init).getInt(moov));
+        assertEquals(List.of("mvhd", "trak", "trak", "mvex"), inMoov);
+        assertTrue(find(init, "soun") > 0);
+        assertTrue(find(init, "dOps") > find(init, "Opus"));
+        // Two trex, for tracks 1 and 2
+        int trex2 = find(init, "trex") + 32;
+        assertEquals("trex", new String(init, trex2 + 4, 4, StandardCharsets.US_ASCII));
+        assertEquals(2, ByteBuffer.wrap(init).getInt(trex2 + 12));
+        assertEquals("opus", opus.codec);
+    }
+
+    @Test
+    public void aacCarriesItsConfigInEsds() {
+        byte[] config = {0x11, (byte) 0x90}; // AAC-LC, 48 kHz, stereo
+        Fmp4Muxer.Sound aac = Fmp4Muxer.Sound.aac(config, 48_000, 2);
+        byte[] init = new Fmp4Muxer(SPS, PPS, 640, 480).initSegment(aac);
+        int esds = find(init, "esds");
+        int size = ByteBuffer.wrap(init).getInt(esds);
+        assertEquals(8 + 4 + 25 + config.length, size);
+        assertEquals(0x11, init[esds + size - 5] & 0xff);
+        assertEquals("mp4a.40.2", aac.codec);
+    }
+
+    @Test
+    public void soundFragmentsPointAtTheirPackets() {
+        Fmp4Muxer.Sound opus = Fmp4Muxer.Sound.opus(2, 0);
+        List<byte[]> packets = List.of(new byte[]{1, 2, 3}, new byte[]{4, 5});
+        byte[] f = opus.fragment(packets, new int[]{960, 960}, 2_000_000);
+        assertEquals(List.of("moof", "mdat"), boxes(f, 0, f.length));
+        ByteBuffer b = ByteBuffer.wrap(f);
+        assertEquals(2, b.getInt(find(f, "tfhd") + 12));
+        assertEquals(96_000, b.getLong(find(f, "tfdt") + 12)); // 2 s at 48 kHz
+        int trun = find(f, "trun");
+        assertEquals(2, b.getInt(trun + 12));
+        int dataOffset = b.getInt(trun + 16);
+        assertEquals(1, f[dataOffset]);
+        assertEquals(4, f[dataOffset + 3]);
+        assertEquals(960, b.getInt(trun + 20));
+        assertEquals(3, b.getInt(trun + 24));
+        assertEquals(2, b.getInt(trun + 32));
+    }
 }

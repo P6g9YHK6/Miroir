@@ -581,11 +581,16 @@
     <string name="preset_eink_hint">Grijs, een beeld per 2 s</string>
     <string name="sound_only_label">Alleen geluid, geen beeld</string>
     <string name="sound_only_hint">Luister op andere apparaten, zoals met luidsprekers. Vraagt toch om het scherm op te nemen, zoals Android voor het geluid eist</string>
+    <string name="av_label">Beeld en geluid</string>
+    <string name="av_sync">Synchroon</string>
+    <string name="av_low_delay">Weinig vertraging</string>
+    <string name="av_hint">Synchroon: één speler voor beide, met beeld-in-beeld en bediening op het vergrendelscherm. Weinig vertraging: de snelste speler voor elk, het geluid apart</string>
     <string name="sound_only_needs_10">Vereist Android 10 of later, waarmee apps het geluid van de telefoon kunnen opnemen</string>
     <string name="sound_only_summary">Alleen geluid</string>
     <string name="preset_music">Muziek</string>
     <string name="preset_music_hint">Alleen geluid, naar andere apparaten</string>
     <string name="preset_music_spec">Opus, 48 kHz, stereo</string>
     <string name="viewer_sound_only">Alleen geluid</string>
+    <string name="viewer_pip">Beeld-in-beeld</string>
     <string name="viewer_sound_only_body">De telefoon stuurt zijn geluid, zonder beeld</string>
 </resources>

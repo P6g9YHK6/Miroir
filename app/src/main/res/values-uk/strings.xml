@@ -583,11 +583,16 @@
     <string name="preset_eink_hint">Сіре, кадр раз на 2 с</string>
     <string name="sound_only_label">Лише звук, без зображення</string>
     <string name="sound_only_hint">Слухайте на інших пристроях, як через колонки. Запис екрана все одно запитується: Android вимагає його для звуку</string>
+    <string name="av_label">Зображення і звук</string>
+    <string name="av_sync">Синхронно</string>
+    <string name="av_low_delay">Мала затримка</string>
+    <string name="av_hint">Синхронно: один плеєр для обох, з «картинкою в картинці» та керуванням на екрані блокування. Мала затримка: найшвидший плеєр для кожного, звук окремо</string>
     <string name="sound_only_needs_10">Потрібен Android 10 або новіший, де застосунки можуть записувати звук телефона</string>
     <string name="sound_only_summary">Лише звук</string>
     <string name="preset_music">Музика</string>
     <string name="preset_music_hint">Лише звук, на інші пристрої</string>
     <string name="preset_music_spec">Opus, 48 кГц, стерео</string>
     <string name="viewer_sound_only">Лише звук</string>
+    <string name="viewer_pip">Картинка в картинці</string>
     <string name="viewer_sound_only_body">Телефон передає звук без зображення</string>
 </resources>

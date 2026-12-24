@@ -147,6 +147,11 @@ view switch_audio
 view switch_sound_only
 view divider_sound_only
 view tv_sound_only_hint
+view group_av
+view row_av
+view btn_av_sync
+view btn_av_low_delay
+view tv_av_hint
 view switch_auto_quality
 view switch_auto_restart
 view switch_internet
@@ -208,6 +213,7 @@ key auto_locks
 key audio
 key audio_codec
 key sound_only
+key av_mode
 key sample_rate
 key channels
 key encoding

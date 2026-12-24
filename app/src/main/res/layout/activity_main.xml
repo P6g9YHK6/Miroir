@@ -833,6 +833,18 @@
                                 style="@style/Picker"
                                 android:layout_width="match_parent"
                                 android:layout_marginTop="4dp"/>
+                            <!-- With H.264: picture and sound in one player, or the fastest player for each -->
+                            <LinearLayout android:id="@+id/group_av" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical">
+                                <TextView style="@style/Label" android:text="@string/av_label"/>
+                                <LinearLayout android:id="@+id/row_av" style="@style/Row" android:layout_marginTop="8dp">
+                                    <Button android:id="@+id/btn_av_sync" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/av_sync"/>
+                                    <Button android:id="@+id/btn_av_low_delay" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:text="@string/av_low_delay"/>
+                                </LinearLayout>
+                                <TextView android:id="@+id/tv_av_hint" style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/av_hint"/>
+                            </LinearLayout>
                             <TextView
                                 style="@style/Label"
                                 android:layout_marginTop="14dp"

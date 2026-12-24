@@ -159,6 +159,12 @@ final class H264Streamer {
         }
     }
 
+    /** The init segment with a sound track beside the picture, or null before the encoder has one. */
+    byte[] initSegment(Fmp4Muxer.Sound sound) {
+        Fmp4Muxer m = muxer;
+        return m != null ? m.initSegment(sound) : null;
+    }
+
     String codecString() {
         Fmp4Muxer m = muxer;
         return m != null ? m.codecString() : "avc1.42e01f";

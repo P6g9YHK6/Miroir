@@ -1,0 +1,53 @@
+package com.miroir;
+
+import android.media.MediaCodecInfo;
+import android.media.MediaFormat;
+
+/**
+ * AAC-LC for {@code /live.mp4} viewers whose browser can't play Opus in MP4 (Safari). Runs only
+ * while such a viewer watches.
+ */
+final class AacStreamer extends SoundEncoder {
+
+    /** Samples per AAC-LC frame. */
+    static final int FRAME = 1024;
+
+    private final LiveSound live;
+
+    AacStreamer(int rate, int channels, LiveSound.Out out) {
+        super("AAC", rate, channels);
+        this.live = new LiveSound(sound(rate, channels), out);
+    }
+
+    Fmp4Muxer.Sound sound() { return live.sound; }
+
+    /** Throws if the device has no AAC encoder. */
+    void start() throws Exception {
+        MediaFormat f = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, channels);
+        f.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
+        f.setInteger(MediaFormat.KEY_BIT_RATE, channels == 1 ? 64_000 : 128_000);
+        start(f);
+    }
+
+    @Override int samples(byte[] packet, int size) { return FRAME; }
+
+    @Override void onPacket(byte[] packet, int size, int count, long ptsUs) {
+        live.add(java.util.Arrays.copyOf(packet, size), count, ptsUs);
+    }
+
+    static Fmp4Muxer.Sound sound(int rate, int channels) {
+        return Fmp4Muxer.Sound.aac(config(rate, channels), rate, channels);
+    }
+
+    /**
+     * The AudioSpecificConfig of AAC-LC (ISO/IEC 14496-3): object type 2, the rate's index and
+     * the channel count, the same as the encoder's csd-0.
+     */
+    static byte[] config(int rate, int channels) {
+        int[] rates = {96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350};
+        int index = 4;
+        for (int i = 0; i < rates.length; i++) if (rates[i] == rate) index = i;
+        int bits = (2 << 11) | (index << 7) | (channels << 3);
+        return new byte[]{(byte) (bits >> 8), (byte) bits};
+    }
+}
