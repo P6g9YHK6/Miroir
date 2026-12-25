@@ -400,6 +400,37 @@ try {
   check('giving control back hides the camera button', await until('ctl.state==="off"&&camWrap.offsetParent===null'));
   features = FEATURES;
 
+  // A TV: its remote in place of the phone's touch, Recents and notifications
+  features = ['text', 'back', 'home', 'volume_down', 'volume_up', 'up', 'down', 'left', 'right', 'select', 'play_pause'];
+  await letter('c');
+  check('a TV offers its remote', await until('ctl.state==="on"&&$("tv-wrap").offsetParent!==null'));
+  same('and no Recents', await js('document.querySelector(\'#nav [data-btn="recents"]\').offsetParent'), null);
+  await click(...await middle('#btn-tv'));
+  check('the remote opens', await until('$("tv").classList.contains("open")'));
+  await accessible('with the TV remote open');
+  got = [];
+  await js('[...$("tv").querySelectorAll("button")].forEach(b=>b.click());0');
+  same('each key asks the TV', got.map(m => m.name), ['up', 'left', 'select', 'right', 'down', 'play_pause', 'volume_down', 'volume_up']);
+  same('the arrows have names', await js('[...$("tv").querySelectorAll(".x button")].map(b=>b.getAttribute("aria-label"))'), ['dpad_up', 'dpad_left', 'OK', 'dpad_right', 'dpad_down']);
+  got = [];
+  await js('kbd.focus();0');
+  await key('ArrowUp', 'ArrowUp', 38);
+  await key('Enter', 'Enter', 13);
+  await key('Escape', 'Escape', 27);
+  same('arrows, Enter and Escape are the remote\'s', got.map(m => m.name), ['up', 'select', 'back']);
+  await letter('c', ALT_SHIFT);
+  check('giving control back hides the remote', await until('ctl.state==="off"&&$("tv-wrap").offsetParent===null'));
+  features = FEATURES;
+  got = [];
+  await letter('c');
+  await until('ctl.state==="on"');
+  same('a phone has no remote', await js('$("tv-wrap").offsetParent'), null);
+  await js('kbd.focus();0');
+  await key('ArrowUp', 'ArrowUp', 38);
+  same('and its arrows stay keys', got.map(m => m.t + ':' + (m.key || m.name)), ['key:ArrowUp']);
+  await letter('c', ALT_SHIFT);
+  await until('ctl.state==="off"');
+
   // A media player for the system: keys, headphones, notification and lock screen
   check('after a click the page takes the media keys', await until('presence&&!presence.paused&&keysFor.play&&keysFor.pause&&keysFor.stop'));
   check('the lock screen shows the stream', await until('(navigator.mediaSession.metadata||{}).artwork&&navigator.mediaSession.metadata.artwork[0].src.indexOf("data:image/jpeg")===0', 7000));

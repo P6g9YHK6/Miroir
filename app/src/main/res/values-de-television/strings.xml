@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">Bereit, den Fernseher zu teilen</string>
+    <string name="control_switch">Zuschauer diesen Fernseher steuern lassen</string>
+    <string name="boot_label">Beim Start des Fernsehers starten</string>
+    <string name="viewer_bonjour">Bonjour! Verbindung zum Fernseher wird hergestellt…</string>
+    <string name="viewer_paused_body">Der Fernseher hat die Übertragung pausiert. Sie geht hier weiter, sobald sie fortgesetzt wird.</string>
+    <string name="viewer_paused_here_body">Nur diese Seite ist pausiert, der Fernseher streamt weiter. Klicken, um wieder live zu sehen.</string>
+    <string name="viewer_picture">Der Bildschirm des Fernsehers</string>
+    <string name="viewer_lang_phone">Wie auf dem Fernseher</string>
+    <string name="login_hint">Sie steht in Miroir auf dem Fernseher.</string>
+    <string name="viewer_control">Fernseher steuern</string>
+    <string name="viewer_control_ask">Warte auf die Erlaubnis am Fernseher</string>
+    <string name="viewer_control_denied">Die Steuerung wurde am Fernseher abgelehnt</string>
+    <string name="viewer_control_no_answer">Am Fernseher hat niemand geantwortet</string>
+    <string name="viewer_control_ended">Steuerung beendet: am Fernseher gestoppt oder von jemand anderem übernommen</string>
+    <string name="viewer_phone">Fernseher</string>
+    <string name="viewer_phone_screen">Bildschirm des Fernsehers</string>
+    <string name="viewer_screen_off">Der Fernseher ist im Standby</string>
+    <string name="screen_off_subtitle">Das Bild kommt zurück, wenn der Fernseher aufwacht</string>
+    <string name="control_request_text">%1$s möchte diesen Fernseher steuern</string>
+    <string name="viewer_sound_only_body">Der Fernseher sendet seinen Ton, ohne Bild</string>
+    <string name="audio_hint">Nimmt den Ton des Fernsehers auf (Android 10+). Ton, der als Dolby oder DTS direkt an den Fernseher geht, lässt sich nicht aufnehmen.</string>
+</resources>

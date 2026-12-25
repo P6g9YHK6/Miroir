@@ -82,6 +82,18 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back virtualscene
           script: node scripts/media/capture.mjs app/build/outputs/apk/full/release/app-full-release.apk
 
+      # The same app on an Android TV, which has no camera and is worked with the remote
+      - name: Take the TV screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          avd-name: tv
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: node scripts/media/capture-tv.mjs app/build/outputs/apk/full/release/app-full-release.apk
+
       - name: Upload what was captured before it failed
         if: failure()
         uses: actions/upload-artifact@v7

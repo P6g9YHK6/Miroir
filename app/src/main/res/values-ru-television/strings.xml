@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">Всё готово для показа телевизора</string>
+    <string name="control_switch">Разрешить зрителям управлять телевизором</string>
+    <string name="boot_label">Запускать при включении телевизора</string>
+    <string name="viewer_bonjour">Bonjour! Подключение к телевизору…</string>
+    <string name="viewer_paused_body">Телевизор приостановил трансляцию. Она продолжится здесь, как только её возобновят.</string>
+    <string name="viewer_paused_here_body">На паузе только эта страница, телевизор продолжает трансляцию. Нажмите, чтобы снова смотреть в прямом эфире.</string>
+    <string name="viewer_picture">Экран телевизора</string>
+    <string name="viewer_lang_phone">Как на телевизоре</string>
+    <string name="login_hint">Он показан в Miroir на телевизоре.</string>
+    <string name="viewer_control">Управлять телевизором</string>
+    <string name="viewer_control_ask">Ожидание разрешения на телевизоре</string>
+    <string name="viewer_control_denied">На телевизоре отказали в управлении</string>
+    <string name="viewer_control_no_answer">На телевизоре никто не ответил</string>
+    <string name="viewer_control_ended">Управление завершено: остановлено на телевизоре или перешло к другому зрителю</string>
+    <string name="viewer_phone">Телевизор</string>
+    <string name="viewer_phone_screen">Экран телевизора</string>
+    <string name="viewer_screen_off">Телевизор в режиме ожидания</string>
+    <string name="screen_off_subtitle">Изображение вернётся, когда телевизор проснётся</string>
+    <string name="control_request_text">%1$s хочет управлять этим телевизором</string>
+    <string name="viewer_sound_only_body">Телевизор передаёт звук без изображения</string>
+    <string name="audio_hint">Записывает звук телевизора (Android 10+). Звук, который идёт на телевизор напрямую в Dolby или DTS, записать нельзя.</string>
+</resources>

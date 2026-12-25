@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">Усе готово для показу телевізора</string>
+    <string name="control_switch">Дозволити глядачам керувати телевізором</string>
+    <string name="boot_label">Запускати під час увімкнення телевізора</string>
+    <string name="viewer_bonjour">Bonjour! Підключення до телевізора…</string>
+    <string name="viewer_paused_body">Телевізор призупинив трансляцію. Вона продовжиться тут, щойно її відновлять.</string>
+    <string name="viewer_paused_here_body">На паузі лише ця сторінка, телевізор продовжує трансляцію. Натисніть, щоб знову дивитися наживо.</string>
+    <string name="viewer_picture">Екран телевізора</string>
+    <string name="viewer_lang_phone">Як на телевізорі</string>
+    <string name="login_hint">Він показаний у Miroir на телевізорі.</string>
+    <string name="viewer_control">Керувати телевізором</string>
+    <string name="viewer_control_ask">Очікування дозволу на телевізорі</string>
+    <string name="viewer_control_denied">На телевізорі відмовили в керуванні</string>
+    <string name="viewer_control_no_answer">На телевізорі ніхто не відповів</string>
+    <string name="viewer_control_ended">Керування завершено: зупинено на телевізорі або перейшло до іншого глядача</string>
+    <string name="viewer_phone">Телевізор</string>
+    <string name="viewer_phone_screen">Екран телевізора</string>
+    <string name="viewer_screen_off">Телевізор у режимі очікування</string>
+    <string name="screen_off_subtitle">Зображення повернеться, коли телевізор прокинеться</string>
+    <string name="control_request_text">%1$s хоче керувати цим телевізором</string>
+    <string name="viewer_sound_only_body">Телевізор передає звук без зображення</string>
+    <string name="audio_hint">Записує звук телевізора (Android 10+). Звук, що йде на телевізор напряму в Dolby чи DTS, записати не можна.</string>
+</resources>

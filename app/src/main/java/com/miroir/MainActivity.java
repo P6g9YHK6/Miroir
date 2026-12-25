@@ -368,6 +368,9 @@ public class MainActivity extends AppCompatActivity {
         };
         getOnBackPressedDispatcher().addCallback(this, backToStart);
         layout = new AdaptiveLayout(this, savedInstanceState, this::onPageChanged);
+        if (AdaptiveLayout.isTv(this)) TvFocus.setUp(this);
+        // Most TVs, and some phones, have no camera: nothing to set up then
+        if (!getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) findViewById(R.id.header_camera).setVisibility(View.GONE);
         bindViewsAndListeners();
         onPageChanged();
         Light.hideUnlisted(getWindow().getDecorView());
@@ -2008,7 +2011,8 @@ public class MainActivity extends AppCompatActivity {
         // Wallpaper colors only exist from Android 12, earlier ones fall back to following the system
         if (theme.equals("you") && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) theme = "system";
         if (!Arrays.asList(THEME_KEYS).subList(0, themeCount()).contains(theme)) theme = "system";
-        if (theme.equals("system")) theme = night ? "dark" : "light";
+        // A TV is watched in a dim room and seldom says it's in night mode
+        if (theme.equals("system")) theme = night || AdaptiveLayout.isTv(a) ? "dark" : "light";
         switch (theme) {
             case "you":
                 a.setTheme(night ? R.style.Theme_Miroir_You : R.style.Theme_Miroir_You_Light);
@@ -3210,7 +3214,13 @@ public class MainActivity extends AppCompatActivity {
     private void launchCapturePermission() {
         MediaProjectionManager mpm =
             (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-        projectionLauncher.launch(mpm.createScreenCaptureIntent());
+        try {
+            projectionLauncher.launch(mpm.createScreenCaptureIntent());
+        } catch (android.content.ActivityNotFoundException e) {
+            // Some TVs leave out the screen capture question, and with it screen capture
+            Toast.makeText(this, R.string.no_capture_prompt, Toast.LENGTH_LONG).show();
+            ErrorReporter.get().error(ErrorReporter.Source.SCREEN_CAPTURE, "This device has no screen capture prompt", e);
+        }
     }
 
     /** The camera instead of the screen, with the camera allowed. */
@@ -3517,4 +3527,11 @@ public class MainActivity extends AppCompatActivity {
         // Leaving the app doesn't stop the stream
         try { unregisterReceiver(stoppedReceiver); } catch (Exception ignored) {}
     }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (AdaptiveLayout.isTv(this) && TvFocus.left(this, e)) return true;
+        return super.dispatchKeyEvent(e);
+    }
+
 }

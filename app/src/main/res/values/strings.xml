@@ -43,7 +43,7 @@
     <string name="theme_you">Material You</string>
     <string name="status_label">STATUS</string>
     <string name="status_stopped">○ STOPPED</string>
-    <string name="vpn_warning">VPN active: viewers on your local network may be blocked; if so, exclude Miroir in your VPN app</string>
+    <string name="vpn_warning">VPN active: viewers on the local network may be blocked; if so, exclude Miroir in the VPN app</string>
     <string name="section_picture">Picture</string>
     <string name="section_sound">Sound</string>
     <string name="section_access">Who can watch</string>
@@ -168,7 +168,7 @@
     <string name="profile_high" translatable="false">High</string>
     <string name="bitrate_label">Bitrate</string>
     <string name="auto_quality_label">Adjust to the viewers</string>
-    <string name="auto_quality_hint">Lowers the quality, size or frame rate when a viewer or this phone can\'t keep up, and raises them again. Never above your settings. Lock any of them to keep it as set.</string>
+    <string name="auto_quality_hint">Lowers the quality, size or frame rate when a viewer or this phone can\'t keep up, and raises them again. Never above the settings. Lock any of them to keep it as set.</string>
     <string name="highest_quality_label">Highest quality</string>
     <string name="highest_bitrate_label">Highest bitrate</string>
     <!-- While streaming, with the quality adjusting by itself: the quality or bitrate it uses right now -->
@@ -205,7 +205,7 @@
 
     <!-- HTTPS and certificate -->
     <string name="https_label">HTTPS</string>
-    <string name="https_hint">Encrypts the stream. Import your own certificate to avoid browser warnings</string>
+    <string name="https_hint">Encrypts the stream. Import a certificate to avoid browser warnings</string>
     <string name="cert_label">Certificate</string>
     <string name="cert_self_signed_short">Self-signed, generated on this phone</string>
     <string name="cert_self_signed">Self-signed, generated on this phone (browsers will show a warning)</string>
@@ -251,9 +251,9 @@
     <string name="networks_none">Keep at least one network, or nobody can watch.</string>
     <string name="done">Done</string>
     <string name="internet_label">Viewers from the internet</string>
-    <string name="internet_hint">Off: only addresses on your own networks get in, even through a network that reaches the internet</string>
+    <string name="internet_hint">Off: only addresses on the local networks get in, even through a network that reaches the internet</string>
     <string name="internet_summary">From the internet</string>
-    <string name="ip_kind_cert">Covered by your certificate, no browser warning</string>
+    <string name="ip_kind_cert">Covered by the imported certificate, no browser warning</string>
     <string name="no_address">No network address found</string>
     <string name="qr_title">SCAN TO WATCH</string>
     <string name="qr_subtitle">Open the stream on another device</string>
@@ -355,7 +355,7 @@
     <string name="control_open_settings">Open settings</string>
     <string name="control_app_info">App info</string>
     <string name="control_open_title">Let anyone control this phone?</string>
-    <string name="control_open_message">There is no PIN or password, so anyone on your network who opens the stream could use this phone. Add a PIN first, or pick Ask me each time.</string>
+    <string name="control_open_message">There is no PIN or password, so anyone on the network who opens the stream could use this phone. Add a PIN first, or pick Ask me each time.</string>
     <string name="control_allow_all">Allow anyone</string>
     <string name="control_service_desc">Lets viewers you allow tap, scroll and type on this phone from the stream page. Used only for remote control.</string>
     <string name="control_channel">Control requests</string>
@@ -382,7 +382,7 @@
     <string name="viewer_volume_up">Volume up</string>
     <string name="viewer_volume_down">Volume down</string>
     <string name="viewer_keyboard">Keyboard</string>
-    <string name="viewer_typing">Just type: your keyboard writes on the phone. Click a text field there first.</string>
+    <string name="viewer_typing">Just type: the keyboard writes on the phone. Click a text field there first.</string>
     <!-- The two ways to control the phone -->
     <string name="control_on">On</string>
     <string name="control_off">Off</string>
@@ -445,7 +445,7 @@
     <!-- Redesigned screens -->
     <string name="settings">Settings</string>
     <string name="back">Back</string>
-    <string name="ready_title">Ready to share your screen</string>
+    <string name="ready_title">Ready to share the screen</string>
     <string name="ready_hint">Others watch in their browser, on the same Wi-Fi.</string>
     <string name="what_sharing">What are you sharing?</string>
     <string name="preset_presentation_hint">Slides, documents</string>
@@ -453,7 +453,7 @@
     <string name="preset_dashboard_hint">Left on all day</string>
     <string name="preset_low_bw_hint">Slow or busy Wi-Fi</string>
     <string name="muted">muted</string>
-    <string name="own_settings">Your own settings</string>
+    <string name="own_settings">Custom settings</string>
     <string name="add_pin">Add a PIN</string>
     <string name="home_open">Anyone on this Wi-Fi can watch</string>
     <string name="home_no_pin">No PIN set</string>
@@ -583,7 +583,7 @@
     <string name="viewer_screen_off_body">The picture comes back when it turns on</string>
     <string name="rtsp_label">RTSP for NVRs</string>
     <string name="rtsp_hint">Frigate, Scrypted, Blue Iris, VLC. Puts the stream in H.264</string>
-    <string name="rtsp_address">For your NVR: %1$s</string>
+    <string name="rtsp_address">For the NVR: %1$s</string>
     <string name="onvif_label">Found by NVRs (ONVIF)</string>
     <string name="onvif_hint">NVRs and camera apps find the phone and add it by themselves</string>
     <string name="section_nvr">Security camera</string>
@@ -595,7 +595,7 @@
     <string name="nvr_login_none">No login needed.</string>
     <string name="nvr_login_pin">Any user name, the PIN as password.</string>
     <string name="nvr_login_password">User %1$s, and its password.</string>
-    <string name="nvr_add_discovery">Not found by itself? Your Wi-Fi may block discovery: add it by address.</string>
+    <string name="nvr_add_discovery">Not found by itself? The Wi-Fi may block discovery: add it by address.</string>
     <string name="motion_label">Motion detection</string>
     <string name="motion_hint">Tells NVRs and Home Assistant when something moves in the picture</string>
     <string name="motion_sensitivity_label">Sensitivity</string>
@@ -643,4 +643,12 @@
     <string name="viewer_sound_only">Sound only</string>
     <string name="viewer_pip">Picture in picture</string>
     <string name="viewer_sound_only_body">The phone sends its sound, without the picture</string>
+    <string name="no_capture_prompt">This device can\'t ask to capture its screen, so Miroir can\'t share it.</string>
+    <string name="viewer_remote">Remote</string>
+    <string name="viewer_tv_remote">TV remote</string>
+    <string name="viewer_play_pause">Play/Pause</string>
+    <string name="viewer_dpad_up">Up</string>
+    <string name="viewer_dpad_down">Down</string>
+    <string name="viewer_dpad_left">Left</string>
+    <string name="viewer_dpad_right">Right</string>
 </resources>

@@ -123,6 +123,26 @@ The keys on the left also take Alt+Shift while controlling, since plain letters 
 
 ---
 
+## On a TV
+
+Miroir runs on Android TV and Google TV (Android 6 and later), and shares the TV's screen and sound like a phone's. It's the same app and the same APK: on a TV it shows in the TV's own launcher and is worked with the remote.
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/tvScreenshots/1.png" width="80%" alt="Miroir live on a TV: the address and its QR code, the number of viewers, and Stop with the remote's focus on it" />
+</p>
+
+- **Start** has the focus when Miroir opens: OK starts the stream. Up reaches the settings, Left always comes back to Start, and Back leaves a settings page
+- The address and its QR code are bigger, to read from the sofa; Share and Copy are left out, and so is the camera without one
+- With remote control on, viewers get a **Remote** in the dock instead of touch: arrows around OK, Back, Home, play/pause and volume. The keyboard's arrows, Enter and Escape work too. Recents, notifications and rotation aren't offered
+- A TV has no notification shade, so Stop and Pause are in the app. With a TV in standby, viewers see "The TV is asleep"
+- Some TVs don't let apps capture the screen at all; Miroir says so instead of starting
+- Sound sent to an amplifier as Dolby or DTS can't be captured: set the TV's sound to stereo or PCM for viewers to hear it
+- On older TVs (before Android 13) remote control through accessibility moves the focus from control to control, as the remote does; wireless debugging presses the remote's real keys
+
+To install it without the Play Store, send the APK with an app like Send Files to TV, or over ADB: `adb connect` to the TV's address, then `adb install`.
+
+---
+
 ## Camera
 
 **Camera** in the settings: **Instead of the screen**, or **On top of the screen** in a corner and size of your choice. **Turn the picture** keeps it upright as the phone turns, or fixes it at 0°, 90°, 180° or 270° for a phone on a stand or a mount. Tap **Back** or **Front** to pick a side, and long press it for every lens on that side (ultra wide, main, telephoto) where the phone lets apps use them. Changes reach viewers right away. While the camera replaces the screen, remote control is the camera menu alone.

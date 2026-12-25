@@ -606,4 +606,12 @@
     <string name="viewer_sound_only">Nur Ton</string>
     <string name="viewer_pip">Bild im Bild</string>
     <string name="viewer_sound_only_body">Das Telefon sendet seinen Ton, ohne Bild</string>
+    <string name="no_capture_prompt">Dieses Gerät kann nicht nach der Bildschirmaufnahme fragen, daher kann Miroir ihn nicht teilen.</string>
+    <string name="viewer_remote">Fernbedienung</string>
+    <string name="viewer_tv_remote">TV-Fernbedienung</string>
+    <string name="viewer_play_pause">Wiedergabe/Pause</string>
+    <string name="viewer_dpad_up">Hoch</string>
+    <string name="viewer_dpad_down">Runter</string>
+    <string name="viewer_dpad_left">Links</string>
+    <string name="viewer_dpad_right">Rechts</string>
 </resources>

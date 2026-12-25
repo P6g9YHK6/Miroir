@@ -606,4 +606,12 @@
     <string name="viewer_sound_only">Yalnızca ses</string>
     <string name="viewer_pip">Resim içinde resim</string>
     <string name="viewer_sound_only_body">Telefon sesini görüntü olmadan gönderiyor</string>
+    <string name="no_capture_prompt">Bu cihaz ekran yakalama izni isteyemiyor, bu yüzden Miroir ekranı paylaşamaz.</string>
+    <string name="viewer_remote">Kumanda</string>
+    <string name="viewer_tv_remote">TV kumandası</string>
+    <string name="viewer_play_pause">Oynat/Duraklat</string>
+    <string name="viewer_dpad_up">Yukarı</string>
+    <string name="viewer_dpad_down">Aşağı</string>
+    <string name="viewer_dpad_left">Sol</string>
+    <string name="viewer_dpad_right">Sağ</string>
 </resources>

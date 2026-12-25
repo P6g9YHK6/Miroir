@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">Televizyonu paylaşmaya hazır</string>
+    <string name="control_switch">İzleyenler bu televizyonu kontrol edebilsin</string>
+    <string name="boot_label">Televizyon açılınca başlat</string>
+    <string name="viewer_bonjour">Bonjour! Televizyona bağlanılıyor…</string>
+    <string name="viewer_paused_body">Televizyon yayını duraklattı. Sürdürüldüğü anda burada devam eder.</string>
+    <string name="viewer_paused_here_body">Yalnızca bu sayfa duraklatıldı, televizyon yayına devam ediyor. Yeniden canlı izlemek için tıklayın.</string>
+    <string name="viewer_picture">Televizyonun ekranı</string>
+    <string name="viewer_lang_phone">Televizyonla aynı</string>
+    <string name="login_hint">Televizyondaki Miroir uygulamasında görünür.</string>
+    <string name="viewer_control">Televizyonu kontrol et</string>
+    <string name="viewer_control_ask">Televizyonda izin verilmesi bekleniyor</string>
+    <string name="viewer_control_denied">Kontrol televizyonda reddedildi</string>
+    <string name="viewer_control_no_answer">Televizyonda kimse yanıt vermedi</string>
+    <string name="viewer_control_ended">Kontrol sona erdi: televizyonda durduruldu veya başka biri devraldı</string>
+    <string name="viewer_phone">Televizyon</string>
+    <string name="viewer_phone_screen">Televizyon ekranı</string>
+    <string name="viewer_screen_off">Televizyon bekleme modunda</string>
+    <string name="screen_off_subtitle">Televizyon uyanınca görüntü geri gelir</string>
+    <string name="control_request_text">%1$s bu televizyonu kontrol etmek istiyor</string>
+    <string name="viewer_sound_only_body">Televizyon sesini görüntü olmadan gönderiyor</string>
+    <string name="audio_hint">Televizyonun sesini kaydeder (Android 10+). Televizyona doğrudan Dolby veya DTS olarak giden ses kaydedilemez.</string>
+</resources>

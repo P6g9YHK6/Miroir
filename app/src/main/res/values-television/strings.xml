@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">Ready to share the TV</string>
+    <string name="control_switch">Let viewers control this TV</string>
+    <string name="boot_label">Start when the TV starts</string>
+    <string name="viewer_bonjour">Bonjour! Connecting to the TV…</string>
+    <string name="viewer_paused_body">The TV paused the stream. It continues here as soon as it\'s resumed.</string>
+    <string name="viewer_paused_here_body">Only this page is paused, the TV keeps streaming. Click to watch live again.</string>
+    <string name="viewer_picture">The TV\'s screen</string>
+    <string name="viewer_lang_phone">Same as the TV</string>
+    <string name="login_hint">It\'s shown in Miroir on the TV.</string>
+    <string name="viewer_control">Control the TV</string>
+    <string name="viewer_control_ask">Waiting for someone to allow it on the TV</string>
+    <string name="viewer_control_denied">Control was refused on the TV</string>
+    <string name="viewer_control_no_answer">Nobody answered on the TV</string>
+    <string name="viewer_control_ended">Control ended: it was stopped on the TV, or someone else took over</string>
+    <string name="viewer_phone">TV</string>
+    <string name="viewer_phone_screen">TV screen</string>
+    <string name="viewer_screen_off">The TV is asleep</string>
+    <string name="screen_off_subtitle">The picture comes back when the TV wakes up</string>
+    <string name="control_request_text">%1$s wants to control this TV</string>
+    <string name="viewer_sound_only_body">The TV sends its sound, without the picture</string>
+    <string name="audio_hint">Captures the TV\'s sound (Android 10+). Sound sent straight to the TV as Dolby or DTS can\'t be captured.</string>
+</resources>

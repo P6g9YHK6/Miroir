@@ -126,13 +126,18 @@ button{cursor:pointer;border:0;background:none}
 .lbl{font-size:11px;line-height:1.1;color:var(--pewter);white-space:nowrap}
 .btn[aria-pressed="true"] .lbl,.btn[aria-expanded="true"] .lbl{color:currentColor}
 .more-wrap,#cam-wrap{position:relative}
+#tv .x{display:grid;grid-template-columns:repeat(3,64px);grid-auto-rows:64px;gap:6px;justify-content:center}
+#tv .k{border-radius:12px;background:#ffffff0d;display:grid;place-items:center;font-weight:700}
+#tv .ok{border-radius:50%;background:#4f8ef738;color:var(--blue)}
+#tv .r{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#tv .r .k{height:58px;gap:2px;font:11px var(--ui)}
 #more{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);display:none;flex-direction:column;gap:2px;padding:6px;border-radius:12px;min-width:200px}
 #more.open{display:flex}
 /* Camera menu: torch, focus, stamp and pause, zoom, restart */
 #cam-wrap[hidden]{display:none}
-#cam{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));padding:14px;border-radius:14px;display:none;flex-direction:column;gap:12px;background:var(--glass-hi)}
-#cam.open{display:flex}
-#cam h2{font-size:13px;font-weight:600;color:var(--pewter)}
+#cam,#tv{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));padding:14px;border-radius:14px;display:none;flex-direction:column;gap:12px;background:var(--glass-hi)}
+#cam.open,#tv.open{display:flex}
+#cam h2,#tv h2{font-size:13px;font-weight:600;color:var(--pewter)}
 #cam .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #cam .tile{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.05);text-align:left;line-height:1.2}
 #cam .tile:hover{background:rgba(255,255,255,.09)}
@@ -140,7 +145,7 @@ button{cursor:pointer;border:0;background:none}
 #cam .tile:disabled{color:var(--dim);cursor:default;background:rgba(255,255,255,.03)}
 #cam .tile b{display:block;font-weight:600}
 #cam .tile small{display:block;font-size:12px;opacity:.8}
-#cam svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#cam svg,#tv svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #cam .zoom{display:flex;align-items:center;gap:6px}
 #cam .zoom input{flex:1 1 auto;min-width:0;accent-color:var(--blue);cursor:pointer}
 #cam .zoom output{width:48px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
@@ -234,6 +239,10 @@ button{cursor:pointer;border:0;background:none}
     <div id="nav">
       <button class="btn" data-btn="back"><svg viewBox="0 0 24 24"><path d="M16 5l-9 7 9 7z"/></svg></button>
       <button class="btn" data-btn="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></svg></button>
+      <div id="tv-wrap" class="more-wrap" hidden>
+        <button class="btn" id="btn-tv" aria-expanded="false" aria-controls="tv"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M10 15h4"/></svg></button>
+        <div id="tv" class="glass"><h2></h2><div class="x"></div><div class="r"></div></div>
+      </div>
       <button class="btn" data-btn="recents"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
       <div class="more-wrap">
         <button class="btn" id="btn-more" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></svg></button>
@@ -1272,6 +1281,21 @@ btnMore.onclick=function(){showMore(!moreMenu.classList.contains("open"));};
 moreMenu.addEventListener("click",function(){showMore(false);});
 document.addEventListener("click",function(e){if(!e.target.closest(".more-wrap"))showMore(false);});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&moreMenu.classList.contains("open")){showMore(false);btnMore.focus();}});
+// A TV's remote
+var btnTv=$("btn-tv"),tvPad=$("tv");
+label(btnTv,t("remote"));short(btnTv,t("remote"));tvPad.firstChild.textContent=t("tv_remote");
+function showTv(open){tvPad.classList.toggle("open",open);btnTv.setAttribute("aria-expanded",String(open));}
+btnTv.onclick=function(){showTv(!tvPad.classList.contains("open"));};
+document.addEventListener("click",function(e){if(!e.target.closest("#tv-wrap"))showTv(false);});
+",up,,left,select,right,,down,|play_pause|volume_down|volume_up".split(/[,|]/).forEach(function(k,i){
+  var b=document.createElement(k?"button":"span"),row=i>8,d={up:"6 15l6-6 6 6",down:"6 9l6 6 6-6",left:"15 6l-6 6 6 6",right:"9 6l6 6-6 6",play_pause:"5 6v12l7-6zM15 6v12M19 6v12"}[k];
+  tvPad.children[row?2:1].appendChild(b);if(!k)return;
+  b.className="k"+(k==="select"?" ok":"");
+  var name=k==="select"?"OK":t(d&&!row?"dpad_"+k:k);
+  if(k==="select")b.textContent=name;else{b.innerHTML=d?'<svg viewBox="0 0 24 24"><path d="M'+d+'"/></svg>':document.querySelector('#more [data-btn="'+k+'"]').innerHTML.replace(/<span.*$/,"");if(row){var s=document.createElement("span");s.textContent=name;b.appendChild(s);}}
+  if(!row)label(b,name);
+  b.onclick=function(){ctlSend({t:"button",name:k});refocus();};
+});
 // Shown only when the phone offers at least one of them
 function refreshMore(){btnMore.hidden=!Array.prototype.some.call(moreMenu.querySelectorAll("[data-btn]"),function(b){return !b.hidden;});}
 ["btn-sound","btn-snap","btn-settings","btn-fs"].forEach(function(id,i){short($(id),t(["short_sound","short_snapshot","settings","fullscreen"][i]));});
@@ -1357,6 +1381,7 @@ function ctlConnect(){
       ctl.grant=m.grant||"";ctl.retries=0;ctl.features=m.features||[];
       document.querySelectorAll("#nav [data-btn]").forEach(function(b){b.hidden=!ctlHas(b.dataset.btn);});
       $("btn-kbd").hidden=!ctlHas("text");refreshMore();
+      $("tv-wrap").hidden=!ctlHas("select");
       ctlState("on");refocus();
       var notes=[];
       if(ctl.why==="partial")notes.push(t("why_partial"));
@@ -1556,6 +1581,8 @@ kbd.addEventListener("paste",function(e){
 });
 kbd.addEventListener("keydown",function(e){
   if(e.isComposing||e.keyCode===229)return;
+  var tv={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",Enter:"select",Escape:"back"}[e.key];
+  if(tv&&ctlHas("select")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();ctlSend({t:"button",name:tv});return;}
   if(ctlHas("keys")){
     var held=(e.ctrlKey||e.metaKey?"Control+":"")+(e.altKey?"Alt+":"")+(e.shiftKey?"Shift+":"");
     // Ctrl+V pastes this computer's clipboard instead. AltGr types characters on many layouts.

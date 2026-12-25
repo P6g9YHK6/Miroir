@@ -364,6 +364,12 @@ public final class ControlHelper {
             case InputBackend.POWER:         setScreenOff(false); press(KeyEvent.KEYCODE_POWER, 0); break;
             case InputBackend.SCREEN:        setScreenOff(!screenOff); break;
             case InputBackend.ROTATE:        rotate(); break;
+            case InputBackend.DPAD_UP:       press(KeyEvent.KEYCODE_DPAD_UP, 0); break;
+            case InputBackend.DPAD_DOWN:     press(KeyEvent.KEYCODE_DPAD_DOWN, 0); break;
+            case InputBackend.DPAD_LEFT:     press(KeyEvent.KEYCODE_DPAD_LEFT, 0); break;
+            case InputBackend.DPAD_RIGHT:    press(KeyEvent.KEYCODE_DPAD_RIGHT, 0); break;
+            case InputBackend.SELECT:        press(KeyEvent.KEYCODE_DPAD_CENTER, 0); break;
+            case InputBackend.PLAY_PAUSE:    press(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0); break;
             default: break;
         }
     }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">Prêt à partager la télé</string>
+    <string name="control_switch">Laisser les spectateurs contrôler cette télé</string>
+    <string name="boot_label">Démarrer avec la télé</string>
+    <string name="viewer_bonjour">Bonjour ! Connexion à la télé…</string>
+    <string name="viewer_paused_body">La télé a mis la diffusion en pause. Elle reprendra ici dès qu\'elle la relance.</string>
+    <string name="viewer_paused_here_body">Seule cette page est en pause, la télé continue de diffuser. Cliquez pour revenir au direct.</string>
+    <string name="viewer_picture">L’écran de la télé</string>
+    <string name="viewer_lang_phone">Comme la télé</string>
+    <string name="login_hint">Il est affiché dans Miroir sur la télé.</string>
+    <string name="viewer_control">Contrôler la télé</string>
+    <string name="viewer_control_ask">En attente d’une autorisation sur la télé</string>
+    <string name="viewer_control_denied">Contrôle refusé sur la télé</string>
+    <string name="viewer_control_no_answer">Personne n’a répondu sur la télé</string>
+    <string name="viewer_control_ended">Contrôle terminé : arrêté sur la télé ou repris par quelqu’un d’autre</string>
+    <string name="viewer_phone">Télé</string>
+    <string name="viewer_phone_screen">Écran de la télé</string>
+    <string name="viewer_screen_off">La télé est en veille</string>
+    <string name="screen_off_subtitle">L\'image revient quand la télé sort de veille</string>
+    <string name="control_request_text">%1$s veut contrôler cette télé</string>
+    <string name="viewer_sound_only_body">La télé envoie son son, sans l\'image</string>
+    <string name="audio_hint">Capture le son de la télé (Android 10+). Le son envoyé directement à la télé en Dolby ou DTS ne peut pas être capturé.</string>
+</resources>

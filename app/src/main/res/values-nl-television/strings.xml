@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">Klaar om de tv te delen</string>
+    <string name="control_switch">Kijkers deze tv laten bedienen</string>
+    <string name="boot_label">Starten als de tv opstart</string>
+    <string name="viewer_bonjour">Bonjour! Verbinden met de tv…</string>
+    <string name="viewer_paused_body">De tv heeft de uitzending gepauzeerd. Die gaat hier verder zodra hij wordt hervat.</string>
+    <string name="viewer_paused_here_body">Alleen deze pagina is gepauzeerd, de tv blijft streamen. Klik om weer live te kijken.</string>
+    <string name="viewer_picture">Het scherm van de tv</string>
+    <string name="viewer_lang_phone">Zoals de tv</string>
+    <string name="login_hint">Die staat in Miroir op de tv.</string>
+    <string name="viewer_control">Tv bedienen</string>
+    <string name="viewer_control_ask">Wachten op toestemming op de tv</string>
+    <string name="viewer_control_denied">Bediening is op de tv geweigerd</string>
+    <string name="viewer_control_no_answer">Niemand reageerde op de tv</string>
+    <string name="viewer_control_ended">Bediening beëindigd: gestopt op de tv of overgenomen door iemand anders</string>
+    <string name="viewer_phone">Tv</string>
+    <string name="viewer_phone_screen">Scherm van de tv</string>
+    <string name="viewer_screen_off">De tv staat op stand-by</string>
+    <string name="screen_off_subtitle">Het beeld komt terug als de tv ontwaakt</string>
+    <string name="control_request_text">%1$s wil deze tv bedienen</string>
+    <string name="viewer_sound_only_body">De tv stuurt zijn geluid, zonder beeld</string>
+    <string name="audio_hint">Neemt het geluid van de tv op (Android 10+). Geluid dat als Dolby of DTS rechtstreeks naar de tv gaat, kan niet worden opgenomen.</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">可以开始共享电视了</string>
+    <string name="control_switch">允许观看者控制这台电视</string>
+    <string name="boot_label">电视开机时启动</string>
+    <string name="viewer_bonjour">Bonjour！正在连接电视…</string>
+    <string name="viewer_paused_body">电视暂停了直播。一旦恢复，这里会继续播放。</string>
+    <string name="viewer_paused_here_body">仅此页面已暂停，电视仍在推流。点击即可重新观看直播。</string>
+    <string name="viewer_picture">电视屏幕</string>
+    <string name="viewer_lang_phone">与电视相同</string>
+    <string name="login_hint">可在电视上的 Miroir 中查看。</string>
+    <string name="viewer_control">控制电视</string>
+    <string name="viewer_control_ask">正在等待电视上的允许</string>
+    <string name="viewer_control_denied">电视上拒绝了控制</string>
+    <string name="viewer_control_no_answer">电视上无人回应</string>
+    <string name="viewer_control_ended">控制已结束：已在电视上停止，或被其他人接管</string>
+    <string name="viewer_phone">电视</string>
+    <string name="viewer_phone_screen">电视屏幕</string>
+    <string name="viewer_screen_off">电视处于待机状态</string>
+    <string name="screen_off_subtitle">电视唤醒后画面会恢复</string>
+    <string name="control_request_text">%1$s 想要控制这台电视</string>
+    <string name="viewer_sound_only_body">电视正在发送声音，不含画面</string>
+    <string name="audio_hint">采集电视声音（Android 10+）。以 Dolby 或 DTS 直接送到电视的声音无法采集。</string>
+</resources>

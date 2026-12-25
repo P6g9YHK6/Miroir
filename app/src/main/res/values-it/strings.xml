@@ -607,4 +607,12 @@
     <string name="viewer_sound_only">Solo audio</string>
     <string name="viewer_pip">Picture-in-picture</string>
     <string name="viewer_sound_only_body">Il telefono invia il suo audio, senza l\'immagine</string>
+    <string name="no_capture_prompt">Questo dispositivo non può chiedere di catturare lo schermo, quindi Miroir non può condividerlo.</string>
+    <string name="viewer_remote">Telecomando</string>
+    <string name="viewer_tv_remote">Telecomando della TV</string>
+    <string name="viewer_play_pause">Riproduci/Pausa</string>
+    <string name="viewer_dpad_up">Su</string>
+    <string name="viewer_dpad_down">Giù</string>
+    <string name="viewer_dpad_left">Sinistra</string>
+    <string name="viewer_dpad_right">Destra</string>
 </resources>

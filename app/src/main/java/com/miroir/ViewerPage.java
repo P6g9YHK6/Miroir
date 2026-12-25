@@ -104,6 +104,8 @@ final class ViewerPage {
         R.string.viewer_camera, R.string.viewer_cam_torch, R.string.viewer_cam_no_torch, R.string.viewer_cam_focus,
         R.string.viewer_cam_stamp, R.string.viewer_cam_pause, R.string.viewer_cam_swap, R.string.viewer_cam_zoom, R.string.viewer_cam_zoom_in,
         R.string.viewer_cam_zoom_out, R.string.viewer_cam_restart, R.string.viewer_cam_restart_confirm,
+        R.string.viewer_remote, R.string.viewer_tv_remote, R.string.viewer_play_pause,
+        R.string.viewer_dpad_up, R.string.viewer_dpad_down, R.string.viewer_dpad_left, R.string.viewer_dpad_right,
     };
 
     private final Context ctx;

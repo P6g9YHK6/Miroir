@@ -606,4 +606,12 @@
     <string name="viewer_sound_only">Alleen geluid</string>
     <string name="viewer_pip">Beeld-in-beeld</string>
     <string name="viewer_sound_only_body">De telefoon stuurt zijn geluid, zonder beeld</string>
+    <string name="no_capture_prompt">Dit apparaat kan niet om schermopname vragen, dus Miroir kan het scherm niet delen.</string>
+    <string name="viewer_remote">Afstandsbediening</string>
+    <string name="viewer_tv_remote">Tv-afstandsbediening</string>
+    <string name="viewer_play_pause">Afspelen/pauzeren</string>
+    <string name="viewer_dpad_up">Omhoog</string>
+    <string name="viewer_dpad_down">Omlaag</string>
+    <string name="viewer_dpad_left">Links</string>
+    <string name="viewer_dpad_right">Rechts</string>
 </resources>

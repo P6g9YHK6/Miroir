@@ -112,6 +112,11 @@ final class ControlSession {
         this(host, backends, NO_CAMERA, clock);
     }
 
+    /** The device is a TV: viewers get its remote's keys instead of touch. */
+    private volatile boolean tv;
+
+    void setTv(boolean tv) { this.tv = tv; }
+
     ControlSession(Host host, Backends backends, Camera camera, AuthLimiter.Clock clock) {
         this.host = host;
         this.backends = backends;
@@ -127,6 +132,10 @@ final class ControlSession {
         InputBackend b = screen();
         List<String> f = new ArrayList<>();
         if (b != null) f.addAll(b.features());
+        if (b != null && tv) {
+            f.removeAll(InputBackend.TV_REMOVES);
+            f.addAll(InputBackend.TV_ADDS);
+        }
         if (camera.on()) f.add(CAMERA);
         return b == null && f.isEmpty() ? null : f;
     }
@@ -259,6 +268,8 @@ final class ControlSession {
         if (controller != c) return;
         switch (type) {
             case "touch": {
+                // A TV has no touch screen to act on
+                if (tv) break;
                 int action = m.getInt("a"), pointer = m.getInt("p");
                 float x = screenX(fraction(m, "x")), y = screenY(fraction(m, "y"));
                 if (action < InputBackend.DOWN || action > InputBackend.CANCEL) throw new JSONException("action");
@@ -284,7 +295,7 @@ final class ControlSession {
             }
             case "button": {
                 String name = m.getString("name");
-                input(c, b -> { if (b.features().contains(name)) b.button(name); });
+                input(c, b -> { List<String> f = features(); if (f != null && f.contains(name)) b.button(name); });
                 break;
             }
             case CAMERA: {

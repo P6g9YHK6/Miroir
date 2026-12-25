@@ -141,6 +141,17 @@ code{font:inherit;font-weight:600}
 .tools dd{color:#c9dde7;margin-top:2px}
 .cams :focus-visible{outline-color:var(--sun)}
 
+/* Evening in the living room: the TV across the lake */
+.tv{display:grid;grid-template-columns:1fr 1.25fr;gap:64px;align-items:center;padding-block:clamp(72px,9vw,120px)}
+.tv .words p{margin:20px 0 8px}
+.tv ul{list-style:none}
+.tv li{padding-block:10px;border-top:1px solid rgb(8 47 74/.18)}
+.tv li b{display:block}
+.screens{position:relative;padding:0 0 18% 0}
+.set{border:10px solid #05121b;border-radius:10px;background:#05121b;box-shadow:0 30px 60px -30px rgb(8 47 74/.7)}
+.set img,.screens .feed img{display:block;width:100%;height:auto}
+.screens .feed{position:absolute;right:-4%;bottom:0;width:52%;box-shadow:0 24px 48px -16px rgb(8 47 74/.6)}
+
 .local{background:#cfe4ee;padding-block:clamp(64px,8vw,100px)}
 .local>.wrap{display:grid;grid-template-columns:1fr 1fr;gap:20px 64px}
 .local h2{grid-column:1/-1;margin-bottom:8px}
@@ -246,7 +257,8 @@ footer a+a{margin-left:20px}
   .shift li{grid-template-columns:1fr 4em;gap:2px 12px}
   .shift .what,.shift .was{grid-column:1/-1}
   .stats dd{font-size:1.9rem}
-  .cams>.wrap:first-child,.tools,.tools dl{grid-template-columns:1fr;gap:28px}
+  .cams>.wrap:first-child,.tools,.tools dl,.tv{grid-template-columns:1fr;gap:28px}
+  .screens .feed{right:0}
   .tools dl{gap:0}
   .pair{padding:0 0 14% 18%}
   .lens{width:32%;border-width:4px;border-radius:12px}

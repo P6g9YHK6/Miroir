@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">Pronto a condividere la TV</string>
+    <string name="control_switch">Lascia controllare questa TV a chi guarda</string>
+    <string name="boot_label">Avvia all\'accensione della TV</string>
+    <string name="viewer_bonjour">Bonjour! Connessione alla TV…</string>
+    <string name="viewer_paused_body">La TV ha messo in pausa la trasmissione. Riprenderà qui non appena viene ripresa.</string>
+    <string name="viewer_paused_here_body">Solo questa pagina è in pausa, la TV continua a trasmettere. Fai clic per tornare in diretta.</string>
+    <string name="viewer_picture">Lo schermo della TV</string>
+    <string name="viewer_lang_phone">Come la TV</string>
+    <string name="login_hint">Lo trovi in Miroir sulla TV.</string>
+    <string name="viewer_control">Controlla la TV</string>
+    <string name="viewer_control_ask">In attesa del consenso sulla TV</string>
+    <string name="viewer_control_denied">Il controllo è stato rifiutato sulla TV</string>
+    <string name="viewer_control_no_answer">Nessuno ha risposto sulla TV</string>
+    <string name="viewer_control_ended">Controllo terminato: interrotto sulla TV o preso da qualcun altro</string>
+    <string name="viewer_phone">TV</string>
+    <string name="viewer_phone_screen">Schermo della TV</string>
+    <string name="viewer_screen_off">La TV è in standby</string>
+    <string name="screen_off_subtitle">L\'immagine torna quando la TV si riattiva</string>
+    <string name="control_request_text">%1$s vuole controllare questa TV</string>
+    <string name="viewer_sound_only_body">La TV invia il suo audio, senza l\'immagine</string>
+    <string name="audio_hint">Cattura l\'audio della TV (Android 10+). L\'audio inviato direttamente alla TV come Dolby o DTS non si può catturare.</string>
+</resources>

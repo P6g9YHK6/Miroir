@@ -21,13 +21,18 @@ for (const dir of [repo, site]) rmSync(dir, {recursive: true, force: true});
 const IMAGES = 'fastlane/metadata/android/en-US/images', store = `${repo}/${IMAGES}`;
 mkdirSync(store + '/phoneScreenshots', {recursive: true});
 mkdirSync(repo + '/graphics', {recursive: true});
+mkdirSync(repo + '/app/src/full/res/drawable-xhdpi', {recursive: true});
 cpSync(root + 'site', site, {recursive: true});
 mkdirSync(site + '/media');
 copyFileSync(root + 'graphics/icon.svg', site + '/icon.svg');
 
 const STORE = ['app-live', 'viewer', 'viewer-control', 'app-home', 'app-settings', 'app-picture', 'app-access', 'app-control', 'app-dark', 'app-camera', 'viewer-camera'];
-const shotPath = name => `${IMAGES}/phoneScreenshots/${STORE.indexOf(name) + 1}.png`;
-STORE.forEach((name, i) => copyFileSync(`${raw}/${name}.png`, `${store}/phoneScreenshots/${i + 1}.png`));
+// The store's TV screenshots, taken on an Android TV emulator by capture-tv.mjs
+const TV = ['tv-live', 'tv-home', 'tv-settings'];
+const shotPath = name => TV.includes(name) ? `${IMAGES}/tvScreenshots/${TV.indexOf(name) + 1}.png`
+  : `${IMAGES}/phoneScreenshots/${STORE.indexOf(name) + 1}.png`;
+mkdirSync(store + '/tvScreenshots');
+for (const name of [...STORE, ...TV]) copyFileSync(`${raw}/${name}.png`, repo + '/' + shotPath(name));
 
 const browser = await openChrome();
 try {
@@ -52,7 +57,9 @@ try {
     banner('hero', 1200, 650, 2, repo + '/graphics/hero.png'),
     banner('social', 1280, 640, 1, repo + '/graphics/social-preview.png'),
     banner('feature', 1024, 500, 1, store + '/featureGraphic.png'),
+    banner('tv', 320, 180, 2, repo + '/app/src/full/res/drawable-xhdpi/tv_banner.png'),
     picture('viewer', 1920, 1200), picture('viewer-control', 1600, 1000), picture('viewer-camera', 1600, 1000), picture('phone-lake', 1200, 540),
+    picture('tv-live', 1600, 900), picture('tv-settings', 1600, 900), picture('viewer-tv', 1600, 1000),
     ...['app-home', 'app-live', 'app-settings', 'app-picture', 'app-access', 'app-control', 'app-dark', 'app-camera'].map(n => picture(n, 720, 1600)),
   ]);
 
@@ -77,7 +84,7 @@ try {
   // counts, and it's taken along whenever another picture really changed, so it never falls behind
   const camera = shotPath('viewer-camera');
   const changed = [], kept = [];
-  for (const path of [...live, ...STORE.filter(n => n !== 'viewer' && n !== 'viewer-control').map(shotPath)]) {
+  for (const path of [...live, ...[...STORE, ...TV].filter(n => n !== 'viewer' && n !== 'viewer-control').map(shotPath)]) {
     const d = await difference(path);
     console.log(`     ${(d * 100).toFixed(3)}% of ${path} changed`);
     if (d > (path === camera ? .12 : live.includes(path) ? .01 : .00002)) changed.push(path);

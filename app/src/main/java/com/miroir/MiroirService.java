@@ -701,6 +701,7 @@ public class MiroirService extends Service {
         ErrorReporter.get().init(this);
         ErrorReporter.get().setSsePusher(this::pushSseEvent);
         createNotificationChannel();
+        control.setTv(AdaptiveLayout.isTv(this));
         InputSources.setListener(control::backendChanged);
         InputSources.setCopyListener(control::copied);
         displayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);

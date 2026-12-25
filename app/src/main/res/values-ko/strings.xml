@@ -605,4 +605,12 @@
     <string name="viewer_sound_only">소리만</string>
     <string name="viewer_pip">PIP 모드</string>
     <string name="viewer_sound_only_body">휴대전화가 화면 없이 소리를 보내고 있어요</string>
+    <string name="no_capture_prompt">이 기기는 화면 캡처 허용을 요청할 수 없어 Miroir가 화면을 공유할 수 없습니다.</string>
+    <string name="viewer_remote">리모컨</string>
+    <string name="viewer_tv_remote">TV 리모컨</string>
+    <string name="viewer_play_pause">재생/일시정지</string>
+    <string name="viewer_dpad_up">위</string>
+    <string name="viewer_dpad_down">아래</string>
+    <string name="viewer_dpad_left">왼쪽</string>
+    <string name="viewer_dpad_right">오른쪽</string>
 </resources>

@@ -85,12 +85,19 @@ final class AdaptiveLayout {
     void open(int to) {
         if (to == page) return;
         if (to >= 0 && page < 0) from = page;
+        int left = page;
         page = to;
         show();
         ((ScrollView) find(R.id.scroll_settings)).scrollTo(0, 0);
         // Screen readers go to the new page's top, and say its name
         View top = find(page >= 0 ? R.id.btn_detail_back : page == SETTINGS && format != Format.TABLET ? R.id.btn_settings_back : R.id.btn_toggle);
         top.post(() -> top.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED));
+        // A TV remote's focus goes into the new page, or back to the section it came out of
+        if (isTv(activity)) {
+            View into = left >= 0 && page < 0 ? find(HEADERS[left]) : null;
+            View pageView = find(page >= 0 ? SECTIONS[page] : page == SETTINGS ? R.id.page_settings : R.id.btn_toggle);
+            pageView.post(() -> TvFocus.focusIn(into != null && into.isShown() ? into : pageView));
+        }
         onPage.run();
     }
 
@@ -124,8 +131,12 @@ final class AdaptiveLayout {
         boolean wideCard = format == Format.LANDSCAPE;
         move(find(R.id.card_stream), wideCard ? find(R.id.page_home) : find(R.id.block_stream), wideCard ? 0 : -1);
         ((LinearLayout) find(R.id.layout_stream_card)).setOrientation(wideCard ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        int qr = px(wideCard ? 132 : 200);
-        ((TextView) find(R.id.tv_url)).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, wideCard ? 18 : 22);
+        // A TV is read from across the room: a bigger code and address
+        boolean tv = isTv(activity);
+        int qr = px(tv ? 200 : wideCard ? 132 : 200);
+        ((TextView) find(R.id.tv_url)).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, tv ? 22 : wideCard ? 18 : 22);
+        // A TV has no share sheet, and its clipboard reaches nobody
+        find(R.id.row_url_actions).setVisibility(tv ? View.GONE : View.VISIBLE);
         // Big text puts Share and Copy one above the other anyway
         stack(find(R.id.row_url_actions), wideCard || activity.getResources().getConfiguration().fontScale >= 1.3f);
         // Three across split their words with big text
@@ -138,7 +149,13 @@ final class AdaptiveLayout {
             ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1)
             : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        boolean fourPresets = mainDp >= 520;
+        // On a TV, three across in two rows: four across split their names at TV sizes
+        if (tv) {
+            move(find(R.id.btn_preset_dashboard), find(R.id.row_presets_1), -1);
+            move(find(R.id.btn_preset_low_bandwidth), find(R.id.row_presets_3), 0);
+            find(R.id.row_presets_2).setVisibility(View.GONE);
+        }
+        boolean fourPresets = mainDp >= 520 && !tv;
         ((LinearLayout) find(R.id.grid_presets)).setOrientation(fourPresets ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         presetRow(R.id.row_presets_1, fourPresets, false);
         presetRow(R.id.row_presets_2, fourPresets, true);
@@ -152,7 +169,7 @@ final class AdaptiveLayout {
                     ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
                 lp.bottomMargin = px(10);
-                if (!onePerLine && i == 0) lp.setMarginEnd(px(10));
+                if (!onePerLine && i < r.getChildCount() - 1) lp.setMarginEnd(px(10));
                 r.getChildAt(i).setLayoutParams(lp);
             }
         }
@@ -228,6 +245,11 @@ final class AdaptiveLayout {
         old.removeView(v);
         parent.addView(v, index < 0 ? -1 : Math.min(index, parent.getChildCount()),
             new ViewGroup.MarginLayoutParams((ViewGroup.MarginLayoutParams) v.getLayoutParams()));
+    }
+
+    /** Android TV and Google TV, told by the system rather than by size: a 1080p TV is as big as a landscape phone. */
+    static boolean isTv(android.content.Context c) {
+        return (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION;
     }
 
     private int px(int dp) { return Math.round(dp * density); }

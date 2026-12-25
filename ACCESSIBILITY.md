@@ -10,6 +10,7 @@ Miroir should work for everyone, whether you see, hear, touch or type differentl
 - Every control has a name for TalkBack, and starting, stopping and errors are announced
 - Every control is at least 48 dp in size
 - Text can be set to twice its size in Android without any button losing part of its label
+- On a TV, everything is reached with the remote's arrows, and the control in focus has a thick ring in the theme's text colour
 
 **On the viewer page**
 
@@ -19,6 +20,7 @@ Miroir should work for everyone, whether you see, hear, touch or type differentl
 - The controls don't fade out while you are on them with the keyboard
 - Nothing moves if your system asks for reduced motion
 - What is on or off is never shown by colour alone
+- Controlling a TV, the remote in the dock has a name on each key, and the keyboard's arrows, Enter and Escape do the same
 
 Both come in 14 languages.
 

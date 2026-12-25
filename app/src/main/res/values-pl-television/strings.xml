@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">Gotowe do udostępnienia telewizora</string>
+    <string name="control_switch">Pozwól widzom sterować tym telewizorem</string>
+    <string name="boot_label">Uruchom przy starcie telewizora</string>
+    <string name="viewer_bonjour">Bonjour! Łączenie z telewizorem…</string>
+    <string name="viewer_paused_body">Telewizor wstrzymał transmisję. Będzie kontynuowana tutaj, gdy tylko zostanie wznowiona.</string>
+    <string name="viewer_paused_here_body">Wstrzymana jest tylko ta strona, telewizor dalej transmituje. Kliknij, aby wrócić na żywo.</string>
+    <string name="viewer_picture">Ekran telewizora</string>
+    <string name="viewer_lang_phone">Jak w telewizorze</string>
+    <string name="login_hint">Znajdziesz go w Miroir na telewizorze.</string>
+    <string name="viewer_control">Steruj telewizorem</string>
+    <string name="viewer_control_ask">Oczekiwanie na zgodę na telewizorze</string>
+    <string name="viewer_control_denied">Odmówiono sterowania na telewizorze</string>
+    <string name="viewer_control_no_answer">Nikt nie odpowiedział na telewizorze</string>
+    <string name="viewer_control_ended">Sterowanie zakończone: zatrzymane na telewizorze lub przejęte przez kogoś innego</string>
+    <string name="viewer_phone">Telewizor</string>
+    <string name="viewer_phone_screen">Ekran telewizora</string>
+    <string name="viewer_screen_off">Telewizor jest w trybie czuwania</string>
+    <string name="screen_off_subtitle">Obraz wróci, gdy telewizor się wybudzi</string>
+    <string name="control_request_text">%1$s chce sterować tym telewizorem</string>
+    <string name="viewer_sound_only_body">Telewizor wysyła dźwięk, bez obrazu</string>
+    <string name="audio_hint">Przechwytuje dźwięk telewizora (Android 10+). Dźwięku wysyłanego prosto do telewizora jako Dolby lub DTS nie da się przechwycić.</string>
+</resources>

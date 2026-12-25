@@ -139,6 +139,22 @@ public class ControlSessionTest {
     }
 
     @Test
+    public void aTvOffersItsRemoteInsteadOfTouch() throws Exception {
+        input.features = Arrays.asList(InputBackend.TOUCH, InputBackend.TEXT, InputBackend.BACK, InputBackend.RECENTS,
+            InputBackend.NOTIFICATIONS, InputBackend.ROTATE, InputBackend.VOLUME_UP);
+        session.setTv(true);
+        session.open(ControlSession.Rights.UNLIMITED);
+        Viewer a = new Viewer("a").start();
+        assertEquals("[\"text\",\"back\",\"volume_up\",\"up\",\"down\",\"left\",\"right\",\"select\",\"play_pause\"]",
+            a.next().getJSONArray("features").toString());
+        a.send("{\"t\":\"touch\",\"a\":0,\"p\":1,\"x\":0.5,\"y\":0.5}").send("{\"t\":\"button\",\"name\":\"select\"}")
+            .send("{\"t\":\"button\",\"name\":\"recents\"}").send("{\"t\":\"button\",\"name\":\"play_pause\"}");
+        settle();
+        // No touch screen, no Recents: only the remote's keys reach the TV
+        assertEquals(Arrays.asList("button select", "button play_pause"), input.log);
+    }
+
+    @Test
     public void unlimitedPassesInputOnAndLetsANewcomerTakeOver() throws Exception {
         session.open(ControlSession.Rights.UNLIMITED);
         Viewer a = new Viewer("a").start();

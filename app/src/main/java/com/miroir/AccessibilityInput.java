@@ -13,6 +13,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -360,8 +361,58 @@ public class AccessibilityInput extends AccessibilityService implements InputBac
             case NOTIFICATIONS: performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS); break;
             case VOLUME_UP:     volume(AudioManager.ADJUST_RAISE); break;
             case VOLUME_DOWN:   volume(AudioManager.ADJUST_LOWER); break;
+            case DPAD_UP:       dpad(View.FOCUS_UP, 16); break;
+            case DPAD_DOWN:     dpad(View.FOCUS_DOWN, 17); break;
+            case DPAD_LEFT:     dpad(View.FOCUS_LEFT, 18); break;
+            case DPAD_RIGHT:    dpad(View.FOCUS_RIGHT, 19); break;
+            case SELECT:        select(); break;
+            case PLAY_PAUSE:    media(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE); break;
             default: break;
         }
+    }
+
+    /**
+     * A TV remote's arrow. Android 13 lets this service press it (GLOBAL_ACTION_DPAD_*, 16 to 20);
+     * before that, the focus moves to the next item that way, as the arrow would.
+     */
+    private void dpad(int direction, int globalAction) {
+        if (Build.VERSION.SDK_INT >= 33) { performGlobalAction(globalAction); return; }
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return;
+        AccessibilityNodeInfo focus = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        AccessibilityNodeInfo next = focus != null ? focus.focusSearch(direction) : firstFocusable(root);
+        if (next != null) next.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+    }
+
+    /** The remote's OK: clicks what has the focus, or the nearest thing around it that can be clicked. */
+    private void select() {
+        if (Build.VERSION.SDK_INT >= 33) { performGlobalAction(20); return; }
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return;
+        for (AccessibilityNodeInfo n = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT); n != null; n = n.getParent()) {
+            if (n.isClickable()) { n.performAction(AccessibilityNodeInfo.ACTION_CLICK); return; }
+        }
+    }
+
+    private static AccessibilityNodeInfo firstFocusable(AccessibilityNodeInfo node) {
+        java.util.ArrayDeque<AccessibilityNodeInfo> queue = new java.util.ArrayDeque<>();
+        queue.add(node);
+        while (!queue.isEmpty()) {
+            AccessibilityNodeInfo n = queue.poll();
+            if (n.isFocusable() && n.isVisibleToUser()) return n;
+            for (int i = 0; i < n.getChildCount(); i++) {
+                AccessibilityNodeInfo child = n.getChild(i);
+                if (child != null) queue.add(child);
+            }
+        }
+        return null;
+    }
+
+    /** A media key, to whichever app is playing: no permission needed for that. */
+    private void media(int code) {
+        AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
     }
 
     private void volume(int direction) {

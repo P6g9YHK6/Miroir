@@ -11,7 +11,13 @@ interface InputBackend {
     String TOUCH = "touch", TEXT = "text", BACK = "back", HOME = "home", RECENTS = "recents",
         NOTIFICATIONS = "notifications", VOLUME_UP = "volume_up", VOLUME_DOWN = "volume_down",
         // Only with wireless debugging
-        KEYS = "keys", ROTATE = "rotate", POWER = "power", SCREEN = "screen", CLIPBOARD = "clipboard";
+        KEYS = "keys", ROTATE = "rotate", POWER = "power", SCREEN = "screen", CLIPBOARD = "clipboard",
+        // A TV remote's keys, offered by every backend when the device is a TV
+        DPAD_UP = "up", DPAD_DOWN = "down", DPAD_LEFT = "left", DPAD_RIGHT = "right", SELECT = "select", PLAY_PAUSE = "play_pause";
+
+    /** On a TV: its remote's keys, in place of the touch screen, Recents, the notification shade and rotating. */
+    List<String> TV_ADDS = java.util.Arrays.asList(DPAD_UP, DPAD_DOWN, DPAD_LEFT, DPAD_RIGHT, SELECT, PLAY_PAUSE);
+    List<String> TV_REMOVES = java.util.Arrays.asList(TOUCH, RECENTS, NOTIFICATIONS, ROTATE);
 
     List<String> features();
 

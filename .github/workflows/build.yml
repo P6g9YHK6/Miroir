@@ -174,6 +174,17 @@ jobs:
             api-level: 28
             flavor: light
             script: light-smoke-test.sh
+          # A TV image: no touch screen and no camera, worked with the D-pad. Android 14 takes the
+          # remote's arrows as system actions; the focus search older TVs use is tried on a real one.
+          - name: Android TV 14
+            id: android-tv-14
+            api-level: 34
+            target: android-tv
+            arch: x86
+            profile: tv_1080p
+            cameras: -camera-back none -camera-front none
+            flavor: full
+            script: tv-smoke-test.sh
 
     steps:
       - uses: actions/checkout@v7
@@ -198,10 +209,11 @@ jobs:
           SMOKE_OUT: device-test-out
         with:
           api-level: ${{ matrix.api-level }}
-          target: google_apis
-          arch: x86_64
+          target: ${{ matrix.target || 'google_apis' }}
+          arch: ${{ matrix.arch || 'x86_64' }}
+          profile: ${{ matrix.profile }}
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back emulated -camera-front emulated
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot ${{ matrix.cameras || '-camera-back emulated -camera-front emulated' }}
           script: scripts/${{ matrix.script }} app/build/outputs/apk/${{ matrix.flavor }}/debug/app-${{ matrix.flavor }}-debug.apk
 
       - name: Summarize device test

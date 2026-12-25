@@ -605,4 +605,12 @@
     <string name="viewer_sound_only">仅声音</string>
     <string name="viewer_pip">画中画</string>
     <string name="viewer_sound_only_body">手机正在发送声音，不含画面</string>
+    <string name="no_capture_prompt">此设备无法请求屏幕捕获，因此 Miroir 无法共享屏幕。</string>
+    <string name="viewer_remote">遥控器</string>
+    <string name="viewer_tv_remote">电视遥控器</string>
+    <string name="viewer_play_pause">播放/暂停</string>
+    <string name="viewer_dpad_up">上</string>
+    <string name="viewer_dpad_down">下</string>
+    <string name="viewer_dpad_left">左</string>
+    <string name="viewer_dpad_right">右</string>
 </resources>

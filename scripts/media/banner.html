@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Banner</title>
-<!-- The README, store and social banners: ?kind=hero|feature|social&raw=<directory of the screenshots> -->
+<!-- The README, store, social and TV launcher banners: ?kind=hero|feature|social|tv&raw=<directory of the screenshots> -->
 <style>
 @font-face{font-family:Bricolage;src:url(../../site/fonts/bricolage.woff2);font-weight:200 800}
 *{box-sizing:border-box;margin:0}
@@ -26,6 +26,12 @@ p{margin-top:calc(1.8*var(--u));font-size:calc(1.75*var(--u));line-height:1.35;c
 .social h1,.feature h1{font-size:calc(4.6*var(--u));margin-top:calc(2*var(--u))}
 .social .browser,.feature .browser{width:calc(50*var(--u))}
 .social .phone,.feature .phone{width:calc(23*var(--u));right:calc(44*var(--u))}
+/* The TV launcher's banner: the name and the icon, big enough across a room */
+.tv{--shore:24vh;--top:0;background:linear-gradient(#e6f1f6 76%,#0c6aba 76%,#083c63)}
+.tv .water,.tv .set,.tv h1,.tv p{display:none}
+.tv .copy{inset:0 0 24vh;width:auto;display:grid;place-items:center}
+.tv .brand{font-size:calc(13*var(--u));gap:calc(4*var(--u))}
+.tv .brand img{width:calc(21*var(--u))}
 </style>
 <body>
 <div class="water"></div>

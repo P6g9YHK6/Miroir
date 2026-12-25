@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">TV를 공유할 준비가 됐어요</string>
+    <string name="control_switch">시청자가 이 TV를 조작하도록 허용</string>
+    <string name="boot_label">TV가 켜지면 시작</string>
+    <string name="viewer_bonjour">Bonjour! TV에 연결하는 중…</string>
+    <string name="viewer_paused_body">TV에서 방송을 일시중지했습니다. 다시 시작하면 여기서 이어집니다.</string>
+    <string name="viewer_paused_here_body">이 페이지만 일시정지되었으며 TV는 계속 스트리밍합니다. 클릭하면 다시 실시간으로 봅니다.</string>
+    <string name="viewer_picture">TV 화면</string>
+    <string name="viewer_lang_phone">TV와 같게</string>
+    <string name="login_hint">TV의 Miroir에 표시됩니다.</string>
+    <string name="viewer_control">TV 제어</string>
+    <string name="viewer_control_ask">TV에서 허용하기를 기다리는 중</string>
+    <string name="viewer_control_denied">TV에서 제어를 거부했습니다</string>
+    <string name="viewer_control_no_answer">TV에서 응답이 없습니다</string>
+    <string name="viewer_control_ended">제어가 끝났습니다. TV에서 중지했거나 다른 사람이 넘겨받았습니다</string>
+    <string name="viewer_phone">TV</string>
+    <string name="viewer_phone_screen">TV 화면</string>
+    <string name="viewer_screen_off">TV가 대기 모드입니다</string>
+    <string name="screen_off_subtitle">TV가 켜지면 화면이 다시 나옵니다</string>
+    <string name="control_request_text">%1$s에서 이 TV를 제어하려고 합니다</string>
+    <string name="viewer_sound_only_body">TV가 화면 없이 소리를 보내고 있어요</string>
+    <string name="audio_hint">TV 소리를 캡처합니다(Android 10 이상). Dolby나 DTS로 TV에 바로 보내는 소리는 캡처할 수 없습니다.</string>
+</resources>

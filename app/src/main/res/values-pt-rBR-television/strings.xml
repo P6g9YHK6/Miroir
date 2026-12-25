@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">Pronto para compartilhar a TV</string>
+    <string name="control_switch">Deixar quem assiste controlar esta TV</string>
+    <string name="boot_label">Iniciar quando a TV ligar</string>
+    <string name="viewer_bonjour">Bonjour! Conectando à TV…</string>
+    <string name="viewer_paused_body">A TV pausou a transmissão. Ela continua aqui assim que for retomada.</string>
+    <string name="viewer_paused_here_body">Só esta página está pausada, a TV continua transmitindo. Clique para voltar ao vivo.</string>
+    <string name="viewer_picture">A tela da TV</string>
+    <string name="viewer_lang_phone">Igual à TV</string>
+    <string name="login_hint">Ele aparece no Miroir, na TV.</string>
+    <string name="viewer_control">Controlar a TV</string>
+    <string name="viewer_control_ask">Aguardando permissão na TV</string>
+    <string name="viewer_control_denied">O controle foi recusado na TV</string>
+    <string name="viewer_control_no_answer">Ninguém respondeu na TV</string>
+    <string name="viewer_control_ended">Controle encerrado: parado na TV ou assumido por outra pessoa</string>
+    <string name="viewer_phone">TV</string>
+    <string name="viewer_phone_screen">Tela da TV</string>
+    <string name="viewer_screen_off">A TV está em espera</string>
+    <string name="screen_off_subtitle">A imagem volta quando a TV despertar</string>
+    <string name="control_request_text">%1$s quer controlar esta TV</string>
+    <string name="viewer_sound_only_body">A TV envia o som, sem a imagem</string>
+    <string name="audio_hint">Captura o som da TV (Android 10+). O som enviado direto para a TV como Dolby ou DTS não pode ser capturado.</string>
+</resources>

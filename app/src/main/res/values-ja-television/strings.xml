@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On Android TV and Google TV: the same strings, saying TV where they say phone -->
+<resources>
+    <string name="ready_title">テレビを共有する準備ができました</string>
+    <string name="control_switch">視聴者がこのテレビを操作できるようにする</string>
+    <string name="boot_label">テレビの起動時に開始</string>
+    <string name="viewer_bonjour">Bonjour! テレビに接続しています…</string>
+    <string name="viewer_paused_body">テレビ側で配信が一時停止されました。再開されるとここで続きが流れます。</string>
+    <string name="viewer_paused_here_body">このページだけが一時停止しています。テレビは配信を続けています。クリックするとライブに戻ります。</string>
+    <string name="viewer_picture">テレビの画面</string>
+    <string name="viewer_lang_phone">テレビと同じ</string>
+    <string name="login_hint">テレビの Miroir に表示されています。</string>
+    <string name="viewer_control">テレビを操作</string>
+    <string name="viewer_control_ask">テレビでの許可を待っています</string>
+    <string name="viewer_control_denied">テレビで操作が拒否されました</string>
+    <string name="viewer_control_no_answer">テレビで応答がありませんでした</string>
+    <string name="viewer_control_ended">操作が終了しました。テレビで停止されたか、ほかの人に引き継がれました</string>
+    <string name="viewer_phone">テレビ</string>
+    <string name="viewer_phone_screen">テレビの画面</string>
+    <string name="viewer_screen_off">テレビはスリープ中です</string>
+    <string name="screen_off_subtitle">テレビが起動すると映像が戻ります</string>
+    <string name="control_request_text">%1$s がこのテレビを操作しようとしています</string>
+    <string name="viewer_sound_only_body">テレビが映像なしで音声を送っています</string>
+    <string name="audio_hint">テレビの音声をキャプチャ（Android 10 以上）。Dolby や DTS のままテレビに直接送られる音声はキャプチャできません。</string>
+</resources>

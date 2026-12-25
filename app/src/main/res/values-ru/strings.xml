@@ -608,4 +608,12 @@
     <string name="viewer_sound_only">Только звук</string>
     <string name="viewer_pip">Картинка в картинке</string>
     <string name="viewer_sound_only_body">Телефон передаёт звук без изображения</string>
+    <string name="no_capture_prompt">Это устройство не может запросить захват экрана, поэтому Miroir не может его показать.</string>
+    <string name="viewer_remote">Пульт</string>
+    <string name="viewer_tv_remote">Пульт телевизора</string>
+    <string name="viewer_play_pause">Воспроизведение/пауза</string>
+    <string name="viewer_dpad_up">Вверх</string>
+    <string name="viewer_dpad_down">Вниз</string>
+    <string name="viewer_dpad_left">Влево</string>
+    <string name="viewer_dpad_right">Вправо</string>
 </resources>

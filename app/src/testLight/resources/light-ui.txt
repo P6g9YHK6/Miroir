@@ -13,7 +13,7 @@ access section_access
 access slot_detail
 access tv_detail_title "Who can watch"
 home - "Miroir Light"
-home - "Ready to share your screen"
+home - "Ready to share the screen"
 home - "What are you sharing?"
 home block_actions
 home block_ready
@@ -62,7 +62,7 @@ network - "1 to 65535"
 network - "Battery, heat and Wi-Fi signal in the viewer page's Diagnostics. None of it is needed to watch."
 network - "Lets ADB and other apps change the PIN, password and shared data. Off, only this screen can."
 network - "Networks that can watch"
-network - "Off: only addresses on your own networks get in, even through a network that reaches the internet"
+network - "Off: only addresses on the local networks get in, even through a network that reaches the internet"
 network - "Port"
 network - "Protection over ADB"
 network - "Send optional diagnostic data to viewers"
@@ -85,7 +85,7 @@ network switch_share_diagnostics
 network tv_detail_title "Network"
 network tv_networks_summary "Wi-Fi, Ethernet, Hotspot, VPN, other networks"
 picture - "Adjust to the viewers"
-picture - "Lowers the quality, size or frame rate when a viewer or this phone can't keep up, and raises them again. Never above your settings. Lock any of them to keep it as set."
+picture - "Lowers the quality, size or frame rate when a viewer or this phone can't keep up, and raises them again. Never above the settings. Lock any of them to keep it as set."
 picture - "Video format"
 picture bar_fps
 picture bar_quality
@@ -181,10 +181,10 @@ sound tv_sound_only_hint "Listen on other devices, as with speakers. Still asks 
 tablet - "Adjust to the viewers"
 tablet - "If the stream is interrupted"
 tablet - "Keep the screen on"
-tablet - "Lowers the quality, size or frame rate when a viewer or this phone can't keep up, and raises them again. Never above your settings. Lock any of them to keep it as set."
+tablet - "Lowers the quality, size or frame rate when a viewer or this phone can't keep up, and raises them again. Never above the settings. Lock any of them to keep it as set."
 tablet - "Miroir Light"
 tablet - "Network"
-tablet - "Ready to share your screen"
+tablet - "Ready to share the screen"
 tablet - "Sound"
 tablet - "Start again by itself"
 tablet - "Theme"
