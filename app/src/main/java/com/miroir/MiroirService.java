@@ -1696,9 +1696,11 @@ public class MiroirService extends Service {
 
     /** The camera off, the compositor kept for the stamp or motion detection. */
     private void closeCamera() {
+        cameraGeneration.incrementAndGet();
         closeSecond();
         CameraFeed f = camera;
         camera = null;
+        if (f != null) cameraClosedAt = android.os.SystemClock.uptimeMillis();
         if (f != null) {
             f.close();
             ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera off");
@@ -1826,12 +1828,26 @@ public class MiroirService extends Service {
 
     /** Opens the chosen lens, and the second one when asked, closing the ones before. */
     private void openCamera() {
-        Compositor c = compositor;
-        if (c == null) return;
+        if (compositor == null) return;
         CameraFeed old = camera;
         camera = null;
-        if (old != null) old.close();
+        if (old != null) { old.close(); cameraClosedAt = android.os.SystemClock.uptimeMillis(); }
         closeSecond();
+        // A camera closes in the background: opened again at once, Android may still count it as taken
+        int gen = cameraGeneration.incrementAndGet();
+        long wait = cameraClosedAt + REOPEN_MS - android.os.SystemClock.uptimeMillis();
+        if (wait > 0) mainHandler.postDelayed(() -> { if (gen == cameraGeneration.get() && running) openNow(); }, wait);
+        else openNow();
+    }
+
+    /** When a camera last closed, and the opens still to come: a newer one replaces an older one. */
+    private volatile long cameraClosedAt = -REOPEN_MS;
+    private final java.util.concurrent.atomic.AtomicInteger cameraGeneration = new java.util.concurrent.atomic.AtomicInteger();
+    private static final long REOPEN_MS = 600;
+
+    private void openNow() {
+        Compositor c = compositor;
+        if (c == null || camera != null) return;
         CameraFeed.Lens lens = CameraFeed.find(CameraFeed.lenses(this), cameraLens, cameraFront);
         if (lens == null) {
             ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "This phone has no camera an app can use");
@@ -1892,6 +1908,7 @@ public class MiroirService extends Service {
         camera2 = null;
         if (f == null) return;
         f.close();
+        cameraClosedAt = android.os.SystemClock.uptimeMillis();
         Compositor c = compositor;
         if (c != null) c.camera2Gone();
     }
@@ -1937,9 +1954,11 @@ public class MiroirService extends Service {
 
     /** Back to the screen going straight into the stream. */
     private void stopCamera() {
+        cameraGeneration.incrementAndGet();
         closeSecond();
         CameraFeed f = camera;
         camera = null;
+        if (f != null) cameraClosedAt = android.os.SystemClock.uptimeMillis();
         if (f != null) {
             f.close();
             ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera off");
