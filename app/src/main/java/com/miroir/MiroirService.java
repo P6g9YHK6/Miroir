@@ -1662,10 +1662,10 @@ public class MiroirService extends Service {
         if (!motion) onvifEvents.motion(false, System.currentTimeMillis());
         // Paused, the camera closes (its light goes off) but its place in the picture stays
         boolean open = camera && !paused.get();
-        if (open && this.camera == null) {
+        if (open && this.camera == null && !cameraOpening) {
             goForeground(savedPort);
             openCamera();
-        } else if (!open && this.camera != null) {
+        } else if (!open && (this.camera != null || cameraOpening)) {
             closeCamera();
         }
     }
@@ -1697,18 +1697,20 @@ public class MiroirService extends Service {
     /** The camera off, the compositor kept for the stamp or motion detection. */
     private void closeCamera() {
         cameraGeneration.incrementAndGet();
+        boolean waiting = cameraOpening;
+        cameraOpening = false;
         closeSecond();
         CameraFeed f = camera;
         camera = null;
-        if (f != null) cameraClosedAt = android.os.SystemClock.uptimeMillis();
         if (f != null) {
+            cameraClosedAt = android.os.SystemClock.uptimeMillis();
             f.close();
-            ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera off");
         }
+        if (f != null || waiting) ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera off");
         Compositor c = compositor;
         if (c != null) c.cameraGone();
         if (running) goForeground(savedPort);
-        if (f != null) cameraChanged();
+        if (f != null || waiting) cameraChanged();
     }
 
     /** Hands the flashlight, focus and zoom NVRs asked for to the camera; the light to whichever camera has one. */
@@ -1836,16 +1838,21 @@ public class MiroirService extends Service {
         // A camera closes in the background: opened again at once, Android may still count it as taken
         int gen = cameraGeneration.incrementAndGet();
         long wait = cameraClosedAt + REOPEN_MS - android.os.SystemClock.uptimeMillis();
-        if (wait > 0) mainHandler.postDelayed(() -> { if (gen == cameraGeneration.get() && running) openNow(); }, wait);
-        else openNow();
+        if (wait > 0) {
+            cameraOpening = true;
+            mainHandler.postDelayed(() -> { if (gen == cameraGeneration.get() && running) openNow(); }, wait);
+        } else openNow();
     }
 
     /** When a camera last closed, and the opens still to come: a newer one replaces an older one. */
     private volatile long cameraClosedAt = -REOPEN_MS;
+    /** An open is waiting for the last close: the camera counts as on, and turning it off cancels the wait. */
+    private volatile boolean cameraOpening;
     private final java.util.concurrent.atomic.AtomicInteger cameraGeneration = new java.util.concurrent.atomic.AtomicInteger();
     private static final long REOPEN_MS = 600;
 
     private void openNow() {
+        cameraOpening = false;
         Compositor c = compositor;
         if (c == null || camera != null) return;
         CameraFeed.Lens lens = CameraFeed.find(CameraFeed.lenses(this), cameraLens, cameraFront);
@@ -1955,14 +1962,16 @@ public class MiroirService extends Service {
     /** Back to the screen going straight into the stream. */
     private void stopCamera() {
         cameraGeneration.incrementAndGet();
+        boolean waiting = cameraOpening;
+        cameraOpening = false;
         closeSecond();
         CameraFeed f = camera;
         camera = null;
-        if (f != null) cameraClosedAt = android.os.SystemClock.uptimeMillis();
         if (f != null) {
+            cameraClosedAt = android.os.SystemClock.uptimeMillis();
             f.close();
-            ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera off");
         }
+        if (f != null || waiting) ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera off");
         Compositor c = compositor;
         compositor = null;
         VirtualDisplay vd = virtualDisplay;
@@ -1977,7 +1986,7 @@ public class MiroirService extends Service {
             try { vd.setSurface(displaySurface()); } catch (Exception ignored) {}
         }
         if (running) goForeground(savedPort);
-        if (f != null) cameraChanged();
+        if (f != null || waiting) cameraChanged();
     }
 
     /** The surface the stream itself takes its pictures from: the encoder's, or the JPEG reader's. */
