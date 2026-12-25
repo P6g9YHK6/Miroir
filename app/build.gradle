@@ -59,6 +59,8 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            // Only for the site's screenshots: a TV emulator has no root, and run-as needs this to set up Miroir
+            if (project.hasProperty('screenshots')) debuggable = true
             minifyEnabled = true
             shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

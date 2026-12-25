@@ -3,7 +3,8 @@
 //
 //   node scripts/media/capture-tv.mjs app-full-release.apk [output directory, build/media/raw by default]
 //
-// It wipes Miroir's settings, so it only runs on an emulator with root (an android-tv image).
+// It wipes Miroir's settings, so it only runs on an emulator. An android-tv image has no root: the APK
+// must then be built debuggable, with ./gradlew assembleFullRelease -Pscreenshots, for run-as.
 // With several devices connected, set ANDROID_SERIAL.
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, writeFileSync} from 'node:fs';
@@ -41,9 +42,7 @@ async function settings(control = 'REQUEST') {
   const xml = `<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map><string name="auth_mode">PIN</string><string name="pin">${PIN}</string><string name="control">${control}</string>
 <int name="quality" value="95" /><boolean name="audio_enabled" value="false" /></map>`;
-  const dir = `/data/data/${PKG}/shared_prefs`;
-  const owner = shell(`stat -c %u:%g /data/data/${PKG}`);
-  execFileSync('adb', ['shell', `mkdir -p ${dir} && cat > ${dir}/miroir_settings.xml && chown -R ${owner} ${dir} && restorecon -R ${dir} 2>/dev/null`], {input: xml, stdio: ['pipe', 'ignore', 'inherit']});
+  execFileSync('adb', ['shell', `run-as ${PKG} sh -c 'mkdir -p shared_prefs && cat > shared_prefs/miroir_settings.xml'`], {input: xml, stdio: ['pipe', 'ignore', 'inherit']});
 }
 async function stream(control) {
   await settings(control);
@@ -54,12 +53,8 @@ async function stream(control) {
   await sleep(1500);
 }
 
-for (let i = 0; ; i++) {
-  try { adb('root'); adb('wait-for-device'); if (shell('id -u') === '0') break; } catch { /* not back yet */ }
-  if (i > 20) throw new Error('no root on this emulator, use an android-tv image');
-  await sleep(1000);
-}
 adb('install', '-r', '-g', apk);
+try { shell(`run-as ${PKG} id -u`); } catch { throw new Error('run-as refused: build the APK with -Pscreenshots'); }
 shell(`pm clear ${PKG}`);
 shell(`pm grant ${PKG} android.permission.RECORD_AUDIO; appops set ${PKG} PROJECT_MEDIA allow; input keyevent KEYCODE_WAKEUP`);
 shell('settings put global hide_error_dialogs 1');

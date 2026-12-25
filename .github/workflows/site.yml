@@ -64,7 +64,7 @@ jobs:
         run: |
           keytool -genkeypair -keystore "$KEYSTORE_PATH" -storepass android -alias media -keyalg RSA -validity 30 -dname CN=media
           chmod +x gradlew
-          ./gradlew assembleFullRelease --no-daemon
+          ./gradlew assembleFullRelease -Pscreenshots --no-daemon
 
       - name: Enable KVM
         run: |
