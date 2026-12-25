@@ -414,6 +414,14 @@
     <string name="lens_back">后置</string>
     <string name="lens_front">前置</string>
     <string name="lens_long_press">长按可查看该侧的所有镜头。</string>
+    <string name="camera_second_label">第二个摄像头</string>
+    <string name="camera_second_hint">同时在同一画面中显示另一侧的摄像头。摄像头耗电和发热约为两倍；并非所有手机都能同时使用两个。</string>
+    <string name="camera_second_swap">另一侧显示为第二个摄像头。上方的“后置”或“前置”用于选择主摄像头。</string>
+    <string name="camera_layout">布局</string>
+    <string name="layout_bubble">气泡</string>
+    <string name="layout_side">左右并排</string>
+    <string name="layout_stack">上下排列</string>
+    <string name="camera_second_failed">此手机无法同时使用两个摄像头：主摄像头将单独继续。</string>
     <string name="lens_choose">选择镜头</string>
     <string name="lenses_back">后置镜头</string>
     <string name="lenses_front">前置镜头</string>
@@ -520,6 +528,7 @@
     <string name="viewer_cam_focus">自动对焦</string>
     <string name="viewer_cam_stamp">日期时间</string>
     <string name="viewer_cam_pause">隐私暂停</string>
+    <string name="viewer_cam_swap">互换</string>
     <string name="viewer_cam_zoom">缩放</string>
     <string name="viewer_cam_zoom_in">放大</string>
     <string name="viewer_cam_zoom_out">缩小</string>

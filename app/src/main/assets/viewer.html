@@ -145,6 +145,7 @@ button{cursor:pointer;border:0;background:none}
 #cam .zoom input{flex:1 1 auto;min-width:0;accent-color:var(--blue);cursor:pointer}
 #cam .zoom output{width:48px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 #cam-restart{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;text-align:left;border-radius:12px;background:rgba(255,255,255,.05)}
+#cam .tile[hidden]{display:none}
 #cam-restart:hover{background:rgba(255,255,255,.09)}
 #cam-restart.ask{color:#ffd48a;background:rgba(245,165,36,.14)}
 #more .btn{width:100%;height:44px;grid-template-columns:24px auto;grid-template-rows:none;justify-content:start;gap:12px;padding:0 10px}
@@ -254,6 +255,7 @@ button{cursor:pointer;border:0;background:none}
             <button class="tile" id="cam-focus" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><circle cx="12" cy="12" r="3"/></svg><span><b></b><small></small></span></button>
             <button class="tile" id="cam-stamp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span><b></b><small></small></span></button>
             <button class="tile" id="cam-pause" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg><span><b></b><small></small></span></button>
+            <button class="tile" id="cam-swap" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg><span><b></b><small></small></span></button>
           </div>
           <div class="zoom">
             <button class="btn" id="cam-out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -1398,7 +1400,7 @@ var camWrap=$("cam-wrap"),btnCam=$("btn-cam"),camMenu=$("cam"),camZoom=$("cam-zo
 var camAsked=0,camDragging=false,camRaf=0;
 label(btnCam,t("camera"));short(btnCam,t("camera"));
 label($("cam-out"),t("cam_zoom_out"));label($("cam-in"),t("cam_zoom_in"));camZoom.setAttribute("aria-label",t("cam_zoom"));
-[["torch","cam_torch"],["focus","cam_focus"],["stamp","cam_stamp"],["pause","cam_pause"]].forEach(function(p){$("cam-"+p[0]).querySelector("b").textContent=t(p[1]);});
+[["torch","cam_torch"],["focus","cam_focus"],["stamp","cam_stamp"],["pause","cam_pause"],["swap","cam_swap"]].forEach(function(p){$("cam-"+p[0]).querySelector("b").textContent=t(p[1]);});
 function camOpen(open){camMenu.classList.toggle("open",open);btnCam.setAttribute("aria-expanded",String(open));if(!open)camAsk(false);}
 function camShow(){
   if(!camWrap)return; // Control settles before this part of the page has run
@@ -1415,6 +1417,8 @@ function camTiles(){
   if(!camWrap)return;
   camTile("torch",cam.torch,!cam.light,cam.light?"":t("cam_no_torch"));
   camTile("focus",cam.focus);camTile("stamp",cam.stamp);camTile("pause",paused);
+  // Two cameras: the second becomes the main one
+  $("cam-swap").hidden=!cam.two;$("cam-swap").querySelector("small").textContent="";
   if(!camDragging)camZoom.value=Math.round(cam.zoom*1000);
   $("cam-x").textContent=camRatio(camDragging?camZoom.value/1000:cam.zoom).toFixed(1)+"\u00d7";
   // Nothing to zoom on a lens with one ratio
@@ -1427,6 +1431,7 @@ $("cam-torch").onclick=function(){camSend({torch:!cam.torch});};
 $("cam-focus").onclick=function(){camSend({focus:!cam.focus});};
 $("cam-stamp").onclick=function(){camSend({stamp:!cam.stamp});};
 $("cam-pause").onclick=function(){camSend({pause:!paused});};
+$("cam-swap").onclick=function(){camSend({swap:true});};
 // Each step multiplies the zoom by the same amount, at the wide end as at the long one
 function camStep(d){camSend({zoom:Math.max(0,Math.min(1,Math.round((cam.zoom+d)*1e4)/1e4))});}
 $("cam-in").onclick=function(){camStep(0.1);};

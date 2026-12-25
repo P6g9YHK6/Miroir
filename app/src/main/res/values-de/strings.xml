@@ -415,6 +415,14 @@
     <string name="lens_back">Hinten</string>
     <string name="lens_front">Vorne</string>
     <string name="lens_long_press">Lange drücken für alle Objektive dieser Seite.</string>
+    <string name="camera_second_label">Zweite Kamera</string>
+    <string name="camera_second_hint">Zusätzlich die Kamera der anderen Seite im selben Bild. Braucht etwa doppelt so viel Strom und Wärme; nicht jedes Handy kann beide gleichzeitig.</string>
+    <string name="camera_second_swap">Die andere Seite erscheint als zweite Kamera. Rückseite oder Vorderseite oben wählt die Hauptkamera.</string>
+    <string name="camera_layout">Anordnung</string>
+    <string name="layout_bubble">Blase</string>
+    <string name="layout_side">Nebeneinander</string>
+    <string name="layout_stack">Übereinander</string>
+    <string name="camera_second_failed">Dieses Handy kann nicht beide Kameras gleichzeitig nutzen: Die Hauptkamera läuft allein weiter.</string>
     <string name="lens_choose">Objektiv wählen</string>
     <string name="lenses_back">Objektive hinten</string>
     <string name="lenses_front">Objektive vorne</string>
@@ -521,6 +529,7 @@
     <string name="viewer_cam_focus">Autofokus</string>
     <string name="viewer_cam_stamp">Datumsstempel</string>
     <string name="viewer_cam_pause">Privatsphäre-Pause</string>
+    <string name="viewer_cam_swap">Tauschen</string>
     <string name="viewer_cam_zoom">Zoom</string>
     <string name="viewer_cam_zoom_in">Vergrößern</string>
     <string name="viewer_cam_zoom_out">Verkleinern</string>

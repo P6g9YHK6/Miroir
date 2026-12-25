@@ -592,6 +592,30 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     rotate 0
     action CAMERA_INSTEAD --es turn auto
     pass "and its turn can be fixed"
+    # Both cameras at once, where the emulator has a front and a back one
+    if [ "$(adb shell dumpsys media.camera 2>/dev/null | grep -c 'Facing: ')" -ge 2 ]; then
+        mark_log
+        action SET --es camera_second true --es camera_layout side
+        if wait_log 'Second camera picture in the stream' 20; then
+            sleep 1
+            curl -s -m 3 "$BASE/stream" -o "$TMP/two.bin" || true
+            first_jpeg "$TMP/two.bin" "$TMP/two.jpg" || fail "no frame with two cameras"
+            keep "$TMP/two.jpg" frame-two-cameras.jpg
+            pass "two cameras side by side, from adb"
+            mark_log
+            action SET --es camera_swap true
+            wait_log 'Second camera picture in the stream' 20 || fail "the cameras didn't come back after a swap"
+            pass "and they swap"
+        else
+            # A phone that can't run both must still stream the main camera, and say so
+            since_mark | grep -q "can't run both cameras" || fail "the second camera neither showed nor said why"
+            curl -s -m 3 "$BASE/stream" -o "$TMP/one.bin" || true
+            first_jpeg "$TMP/one.bin" - || fail "the main camera stopped when the second failed"
+            pass "this emulator can't run two cameras: the main one carries on and says so"
+        fi
+        action SET --es camera_second false --es camera_swap true
+        mark_log
+    fi
     mark_log
     action CAMERA_OFF
     wait_log 'Camera off' || fail "CAMERA_OFF left the camera on"

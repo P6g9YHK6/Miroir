@@ -376,6 +376,14 @@ try {
   same('with the zoom as a ratio', await js('$("cam-x").textContent'), '2.8\u00d7');
   push({...camera, light: false});
   check('a lens without a light says so', await until('$("cam-torch").disabled&&$("cam-torch").querySelector("small").textContent==="cam_no_torch"'));
+  same('one camera has nothing to swap', await js('$("cam-swap").offsetParent===null'), true);
+  push({...camera, two: true});
+  check('two cameras offer Swap', await until('$("cam-swap").offsetParent!==null'));
+  got = [];
+  await click(...await middle('#cam-swap'));
+  same('which asks the phone to swap them', got.map(m => m.swap), [true]);
+  await accessible('with two cameras');
+  push(camera);
   got = [];
   await click(...await middle('#cam-restart'));
   same('restart asks first', [got.length, await js('camRestart.querySelector("span").textContent')], [0, 'cam_restart_confirm']);

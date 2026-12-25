@@ -417,6 +417,14 @@
     <string name="lens_back">Задня</string>
     <string name="lens_front">Передня</string>
     <string name="lens_long_press">Утримуйте, щоб побачити всі об’єктиви цього боку.</string>
+    <string name="camera_second_label">Друга камера</string>
+    <string name="camera_second_hint">Ще й камера з іншого боку, в тому самому зображенні. Витрачає приблизно вдвічі більше енергії й гріється; не кожен телефон може працювати з обома.</string>
+    <string name="camera_second_swap">Інший бік показується як друга камера. «Задня» чи «Передня» вище обирає основну.</string>
+    <string name="camera_layout">Розташування</string>
+    <string name="layout_bubble">Бульбашка</string>
+    <string name="layout_side">Поруч</string>
+    <string name="layout_stack">Одна над одною</string>
+    <string name="camera_second_failed">Цей телефон не може працювати з обома камерами одночасно: основна продовжує сама.</string>
     <string name="lens_choose">Вибрати об’єктив</string>
     <string name="lenses_back">Задні об’єктиви</string>
     <string name="lenses_front">Передні об’єктиви</string>
@@ -523,6 +531,7 @@
     <string name="viewer_cam_focus">Автофокус</string>
     <string name="viewer_cam_stamp">Дата й час</string>
     <string name="viewer_cam_pause">Пауза для приватності</string>
+    <string name="viewer_cam_swap">Поміняти</string>
     <string name="viewer_cam_zoom">Масштаб</string>
     <string name="viewer_cam_zoom_in">Наблизити</string>
     <string name="viewer_cam_zoom_out">Віддалити</string>

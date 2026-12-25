@@ -63,6 +63,14 @@
     <!-- On the lens buttons: the side, then the lens it uses, on two lines -->
     <string name="lens_button" translatable="false">%1$s\n%2$s</string>
     <string name="lens_long_press">Long press for every lens on that side.</string>
+    <string name="camera_second_label">Second camera</string>
+    <string name="camera_second_hint">The other side\'s camera too, in the same picture. Uses about twice the camera\'s power and heat; not every phone can run both.</string>
+    <string name="camera_second_swap">The other side shows as the second camera. Back or Front above picks the main one.</string>
+    <string name="camera_layout">Layout</string>
+    <string name="layout_bubble">Bubble</string>
+    <string name="layout_side">Side by side</string>
+    <string name="layout_stack">Above and below</string>
+    <string name="camera_second_failed">This phone can\'t run both cameras at once: the main camera continues alone.</string>
     <string name="lens_choose">Choose lens</string>
     <string name="lenses_back">Back lenses</string>
     <string name="lenses_front">Front lenses</string>
@@ -557,6 +565,7 @@
     <string name="viewer_cam_focus">Autofocus</string>
     <string name="viewer_cam_stamp">Date stamp</string>
     <string name="viewer_cam_pause">Privacy pause</string>
+    <string name="viewer_cam_swap">Swap</string>
     <string name="viewer_cam_zoom">Zoom</string>
     <string name="viewer_cam_zoom_in">Zoom in</string>
     <string name="viewer_cam_zoom_out">Zoom out</string>

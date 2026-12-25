@@ -80,6 +80,8 @@ final class CameraFeed {
     /** The stream's frame rate: the camera needn't run faster. 0 leaves it to the camera. */
     private volatile int fps;
     private volatile CameraCharacteristics characteristics;
+    /** Told once when the camera fails or is taken away, not when it's closed. */
+    private volatile Runnable onFail;
 
     CameraFeed(Context context, Lens lens, Surface target, Handler handler) {
         this.manager = context.getSystemService(CameraManager.class);
@@ -244,6 +246,30 @@ final class CameraFeed {
 
     Lens lens() { return lens; }
 
+    void setOnFail(Runnable r) { onFail = r; }
+
+    /**
+     * Whether Android lists the two lenses' cameras as able to run at once (Android 11 and newer).
+     * Older phones, and phones that list nothing, may still manage: true then, and Miroir tries.
+     */
+    static boolean together(Context context, Lens a, Lens b) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true;
+        try {
+            java.util.Set<java.util.Set<String>> sets = context.getSystemService(CameraManager.class).getConcurrentCameraIds();
+            if (sets.isEmpty()) return true;
+            for (java.util.Set<String> s : sets) if (s.contains(a.cameraId) && s.contains(b.cameraId)) return true;
+            return false;
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private void failed() {
+        Runnable r = onFail;
+        onFail = null;
+        if (r != null && !closed) r.run();
+    }
+
     @SuppressLint("MissingPermission") // checked by the caller, which knows what to say
     void open() throws CameraAccessException {
         manager.openCamera(lens.cameraId, new CameraDevice.StateCallback() {
@@ -255,10 +281,12 @@ final class CameraFeed {
             @Override public void onDisconnected(CameraDevice d) {
                 ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera taken by another app");
                 d.close();
+                failed();
             }
             @Override public void onError(CameraDevice d, int error) {
                 ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera error " + error);
                 d.close();
+                failed();
             }
         }, handler);
     }
@@ -280,6 +308,7 @@ final class CameraFeed {
             }
             @Override public void onConfigureFailed(CameraCaptureSession s) {
                 ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera refused its output");
+                failed();
             }
         };
         try {
@@ -292,6 +321,7 @@ final class CameraFeed {
             }
         } catch (Exception e) {
             ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "Camera session failed: " + e.getMessage());
+            failed();
         }
     }
 

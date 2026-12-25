@@ -271,6 +271,13 @@ public class MainActivity extends AppCompatActivity {
                     intent.getFloatExtra(MiroirService.EXTRA_MOTION_LEVEL, 0), intent.getFloatExtra(MiroirService.EXTRA_MOTION_THRESHOLD, 0));
                 return;
             }
+            if (MiroirService.ACTION_CAMERA_SWAPPED.equals(intent.getAction())) {
+                // A viewer's Swap is in the settings already; a failed second camera is said once
+                if (cameraPage != null) cameraPage.refresh();
+                if (intent.getBooleanExtra(MiroirService.EXTRA_SECOND_FAILED, false))
+                    Toast.makeText(MainActivity.this, R.string.camera_second_failed, Toast.LENGTH_LONG).show();
+                return;
+            }
             if (MiroirService.ACTION_TIMESTAMP_CHANGED.equals(intent.getAction())) {
                 // An NVR's button: the service already has it
                 showingServiceChange = true;
@@ -384,6 +391,7 @@ public class MainActivity extends AppCompatActivity {
         serviceEvents.addAction(MiroirService.ACTION_CONTROL_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_MOTION);
         serviceEvents.addAction(MiroirService.ACTION_TIMESTAMP_CHANGED);
+        serviceEvents.addAction(MiroirService.ACTION_CAMERA_SWAPPED);
         ContextCompat.registerReceiver(this, stoppedReceiver, serviceEvents, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         if (MiroirService.isStreamActive()) {
@@ -496,7 +504,8 @@ public class MainActivity extends AppCompatActivity {
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
         "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
-        "crop", "grayscale", "flip", "sound_only", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn"};
+        "crop", "grayscale", "flip", "sound_only", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
+        "camera_second", "camera_layout", "camera_swap"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
         "networks", "internet", "front_app"};
@@ -729,6 +738,17 @@ public class MainActivity extends AppCompatActivity {
                 case "camera_lens": case "camera_corner": case "camera_size": case "camera_turn": {
                     camera.putExtra(key.substring("camera_".length()), v);
                     cameraChanged = true;
+                    break;
+                }
+                case "camera_second": case "camera_swap": {
+                    Boolean b = parseBool(v);
+                    ok = b != null;
+                    if (ok) { camera.putExtra(key.substring("camera_".length()), String.valueOf(b)); cameraChanged = true; }
+                    break;
+                }
+                case "camera_layout": {
+                    ok = Arrays.asList(CameraPage.LAYOUTS).contains(v);
+                    if (ok) { camera.putExtra("layout", v); cameraChanged = true; }
                     break;
                 }
                 case "auth": {

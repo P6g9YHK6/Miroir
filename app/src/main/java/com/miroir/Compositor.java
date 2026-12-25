@@ -45,6 +45,8 @@ final class Compositor {
     static final int INSTEAD = 1, OVER = 2;
     static final int TOP_LEFT = 0, TOP_RIGHT = 1, BOTTOM_LEFT = 2, BOTTOM_RIGHT = 3;
     static final int SMALL = 0, MEDIUM = 1, LARGE = 2;
+    /** With a second camera, the camera alone: one big and the other in a corner, side by side, or one above the other. */
+    static final int BUBBLE = 0, SIDE = 1, STACK = 2;
     /** The bubble's width as a share of the stream's short side, for each size. */
     private static final float[] SIZES = {.22f, .3f, .4f};
 
@@ -134,20 +136,21 @@ final class Compositor {
     private final Runnable tick = this::tick;
     private FloatBuffer quad;
 
-    private int screenTex, cameraTex;
-    private SurfaceTexture screenTexture, cameraTexture;
-    private Surface screenSurface, cameraSurface;
-    private final float[] screenMatrix = new float[16], cameraMatrix = new float[16];
+    private int screenTex, cameraTex, camera2Tex;
+    private SurfaceTexture screenTexture, cameraTexture, camera2Texture;
+    private Surface screenSurface, cameraSurface, camera2Surface;
+    private final float[] screenMatrix = new float[16], cameraMatrix = new float[16], camera2Matrix = new float[16];
     private final float[] turn = new float[16], mixed = new float[16];
     private final float[] cut = new float[16], cropped = new float[16];
     /** The whole screen's size as the virtual display draws it, and what is cut off it. */
     private volatile int screenW, screenH;
     private volatile Crop crop = Crop.NONE;
-    private boolean screenNew, cameraNew, haveScreen, haveCamera, drawPending;
+    private boolean screenNew, cameraNew, camera2New, haveScreen, haveCamera, haveCamera2, drawPending;
     private long lastDraw;
 
     private volatile int mode = OVER, corner = BOTTOM_RIGHT, size = MEDIUM, fps;
     private volatile int cameraRotation, cameraW = 1280, cameraH = 720;
+    private volatile int camera2Rotation, camera2W = 1280, camera2H = 720, layout = BUBBLE;
     /** The stream surface stopped taking pictures, already reported. */
     private boolean lostOutput;
 
@@ -176,6 +179,10 @@ final class Compositor {
                 cameraTexture = new SurfaceTexture(cameraTex);
                 cameraTexture.setOnFrameAvailableListener(t -> { cameraNew = true; schedule(); }, handler);
                 cameraSurface = new Surface(cameraTexture);
+                camera2Tex = texture();
+                camera2Texture = new SurfaceTexture(camera2Tex);
+                camera2Texture.setOnFrameAvailableListener(t -> { camera2New = true; schedule(); }, handler);
+                camera2Surface = new Surface(camera2Texture);
                 attach(output, w, h);
                 return null;
             });
@@ -192,6 +199,12 @@ final class Compositor {
     Surface cameraInput(int w, int h) {
         cameraTexture.setDefaultBufferSize(w, h);
         return cameraSurface;
+    }
+
+    /** Where the second camera draws. */
+    Surface camera2Input(int w, int h) {
+        camera2Texture.setDefaultBufferSize(w, h);
+        return camera2Surface;
     }
 
     Handler handler() { return handler; }
@@ -256,7 +269,12 @@ final class Compositor {
 
     /** The camera went away: draw the screen alone until it comes back. */
     void cameraGone() {
-        handler.post(() -> { haveCamera = false; draw(); });
+        handler.post(() -> { haveCamera = false; haveCamera2 = false; draw(); });
+    }
+
+    /** The second camera went away: the first takes its place alone. */
+    void camera2Gone() {
+        handler.post(() -> { haveCamera2 = false; draw(); });
     }
 
     /** A timer while the stamp or motion need one: a still screen sends no frames to draw on. */
@@ -284,10 +302,25 @@ final class Compositor {
     }
 
     void setLayout(int mode, int corner, int size) {
+        setLayout(mode, corner, size, layout);
+    }
+
+    /** As {@link #setLayout(int, int, int)}, with how two cameras share the picture when the camera is alone. */
+    void setLayout(int mode, int corner, int size, int layout) {
         this.mode = mode;
         this.corner = corner;
         this.size = Math.max(SMALL, Math.min(LARGE, size));
+        this.layout = layout == SIDE || layout == STACK ? layout : BUBBLE;
         handler.post(draw);
+    }
+
+    /** As {@link #setCamera}, for the second camera. */
+    void setCamera2(int rotation, int w, int h) {
+        if (rotation == camera2Rotation && w == camera2W && h == camera2H) return;
+        camera2Rotation = rotation;
+        camera2W = w;
+        camera2H = h;
+        handler.post(() -> { haveCamera2 = false; draw(); });
     }
 
     /** How the camera's picture turns to stand up, and its size as it comes from the camera. */
@@ -305,6 +338,8 @@ final class Compositor {
             handler.removeCallbacks(tick);
             if (screenSurface != null) screenSurface.release();
             if (cameraSurface != null) cameraSurface.release();
+            if (camera2Surface != null) camera2Surface.release();
+            if (camera2Texture != null) camera2Texture.release();
             if (screenTexture != null) screenTexture.release();
             if (cameraTexture != null) cameraTexture.release();
             detach();
@@ -468,6 +503,13 @@ final class Compositor {
                 if (!haveCamera) ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera picture in the stream");
                 haveCamera = true;
             }
+            if (camera2New) {
+                camera2New = false;
+                camera2Texture.updateTexImage();
+                camera2Texture.getTransformMatrix(camera2Matrix);
+                if (!haveCamera2) ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Second camera picture in the stream");
+                haveCamera2 = true;
+            }
             lastDraw = SystemClock.uptimeMillis();
             GLES20.glViewport(0, 0, outW, outH);
             GLES20.glClearColor(0, 0, 0, 1);
@@ -488,11 +530,7 @@ final class Compositor {
             GLES20.glUniform2f(uOut, outW, outH);
             look();
             if (m != INSTEAD && haveScreen) drawScreen();
-            if (camera) {
-                float[] r = m == INSTEAD ? new float[]{0, 0, outW, outH} : bubble(outW, outH, corner, size);
-                fit(r[2] / r[3]);
-                quad(cameraTex, mixed, r[0], r[1], r[2], r[3], m == INSTEAD ? 0 : r[2] * .12f);
-            }
+            if (camera) drawCameras(m, true);
             if (stamp) drawStamp();
             EGLExt.eglPresentationTimeANDROID(display, out, System.nanoTime());
             EGL14.eglSwapBuffers(display, out);
@@ -532,11 +570,7 @@ final class Compositor {
         GLES20.glUniform2f(uOut, outW, outH);
         look();
         if (m != INSTEAD && haveScreen) drawScreen();
-        if (camera) {
-            float[] r = m == INSTEAD ? new float[]{0, 0, outW, outH} : bubble(outW, outH, corner, size);
-            fit(r[2] / r[3]);
-            quad(cameraTex, mixed, r[0], r[1], r[2], r[3], 0);
-        }
+        if (camera) drawCameras(m, false);
         sampleBuf.position(0);
         GLES20.glReadPixels(0, 0, SAMPLE_W, SAMPLE_H, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, sampleBuf);
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
@@ -681,10 +715,55 @@ final class Compositor {
         return new float[]{left ? margin : w - bw - margin, top ? margin : h - bh - margin, bw, bh};
     }
 
-    /** Turns the camera upright and crops it to fill a box of shape {@code boxAspect}, into {@link #mixed}. */
-    private void fit(float boxAspect) {
-        int r = cameraRotation;
-        float aspect = r % 180 == 0 ? cameraW / (float) cameraH : cameraH / (float) cameraW;
+    /** The camera, and the second one once it sends pictures, where {@link #place} puts them. */
+    private void drawCameras(int m, boolean round) {
+        boolean two = haveCamera2;
+        float[][] r = place(m, layout, two, outW, outH, corner, size,
+            upright(cameraRotation, cameraW, cameraH), upright(camera2Rotation, camera2W, camera2H));
+        fit(r[0][2] / r[0][3], cameraRotation, cameraW, cameraH, cameraMatrix);
+        quad(cameraTex, mixed, r[0][0], r[0][1], r[0][2], r[0][3], round ? r[0][4] : 0);
+        if (!two) return;
+        fit(r[1][2] / r[1][3], camera2Rotation, camera2W, camera2H, camera2Matrix);
+        quad(camera2Tex, mixed, r[1][0], r[1][1], r[1][2], r[1][3], round ? r[1][4] : 0);
+    }
+
+    /** The shape of a camera's picture once it stands up. */
+    static float upright(int rotation, int w, int h) {
+        return rotation % 180 == 0 ? w / (float) h : h / (float) w;
+    }
+
+    /**
+     * Where the camera goes, and the second one when {@code two}: left, top, width, height and the
+     * corner radius, in a {@code w} by {@code h} stream. Bubbles and the camera alone are filled
+     * (cropped); side by side and one above the other, each camera shows whole at its own shape
+     * {@code a1} and {@code a2}, with bars.
+     */
+    static float[][] place(int mode, int layout, boolean two, int w, int h, int corner, int size, float a1, float a2) {
+        if (mode != INSTEAD) {
+            float[] b = round(bubble(w, h, corner, size));
+            // The second bubble goes across from the first, on the same edge
+            int across = corner == TOP_LEFT ? TOP_RIGHT : corner == TOP_RIGHT ? TOP_LEFT : corner == BOTTOM_LEFT ? BOTTOM_RIGHT : BOTTOM_LEFT;
+            return new float[][]{b, two ? round(bubble(w, h, across, size)) : null};
+        }
+        float[] full = {0, 0, w, h, 0};
+        if (!two) return new float[][]{full, null};
+        if (layout == SIDE) return new float[][]{within(0, 0, w / 2f, h, a1), within(w / 2f, 0, w / 2f, h, a2)};
+        if (layout == STACK) return new float[][]{within(0, 0, w, h / 2f, a1), within(0, h / 2f, w, h / 2f, a2)};
+        return new float[][]{full, round(bubble(w, h, corner, size))};
+    }
+
+    private static float[] round(float[] r) { return new float[]{r[0], r[1], r[2], r[3], r[2] * .12f}; }
+
+    /** The biggest box of shape {@code aspect} centred in the given one. */
+    private static float[] within(float x, float y, float w, float h, float aspect) {
+        if (w / h > aspect) { float bw = h * aspect; return new float[]{x + (w - bw) / 2, y, bw, h, 0}; }
+        float bh = w / aspect;
+        return new float[]{x, y + (h - bh) / 2, w, bh, 0};
+    }
+
+    /** Turns a camera upright and crops it to fill a box of shape {@code boxAspect}, into {@link #mixed}. */
+    private void fit(float boxAspect, int r, int camW, int camH, float[] cameraMatrix) {
+        float aspect = upright(r, camW, camH);
         float sx = 1, sy = 1;
         if (aspect > boxAspect) sx = boxAspect / aspect; else sy = aspect / boxAspect;
         Matrix.setIdentityM(turn, 0);

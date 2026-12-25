@@ -414,6 +414,14 @@
     <string name="lens_back">후면</string>
     <string name="lens_front">전면</string>
     <string name="lens_long_press">길게 누르면 그쪽의 모든 렌즈가 나옵니다.</string>
+    <string name="camera_second_label">두 번째 카메라</string>
+    <string name="camera_second_hint">반대쪽 카메라도 같은 화면에 표시합니다. 카메라 전력과 발열이 약 두 배가 되며, 모든 휴대전화가 두 카메라를 함께 쓸 수 있지는 않습니다.</string>
+    <string name="camera_second_swap">반대쪽이 두 번째 카메라로 표시됩니다. 위의 후면 또는 전면으로 기본 카메라를 고릅니다.</string>
+    <string name="camera_layout">배치</string>
+    <string name="layout_bubble">버블</string>
+    <string name="layout_side">나란히</string>
+    <string name="layout_stack">위아래로</string>
+    <string name="camera_second_failed">이 휴대전화는 두 카메라를 동시에 쓸 수 없습니다. 기본 카메라만 계속됩니다.</string>
     <string name="lens_choose">렌즈 선택</string>
     <string name="lenses_back">후면 렌즈</string>
     <string name="lenses_front">전면 렌즈</string>
@@ -520,6 +528,7 @@
     <string name="viewer_cam_focus">자동 초점</string>
     <string name="viewer_cam_stamp">날짜 스탬프</string>
     <string name="viewer_cam_pause">개인정보 보호 일시정지</string>
+    <string name="viewer_cam_swap">바꾸기</string>
     <string name="viewer_cam_zoom">확대/축소</string>
     <string name="viewer_cam_zoom_in">확대</string>
     <string name="viewer_cam_zoom_out">축소</string>

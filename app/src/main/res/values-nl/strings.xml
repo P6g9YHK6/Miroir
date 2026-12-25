@@ -415,6 +415,14 @@
     <string name="lens_back">Achter</string>
     <string name="lens_front">Voor</string>
     <string name="lens_long_press">Lang indrukken voor alle lenzen aan die kant.</string>
+    <string name="camera_second_label">Tweede camera</string>
+    <string name="camera_second_hint">Ook de camera aan de andere kant, in hetzelfde beeld. Kost ongeveer twee keer zoveel stroom en warmte; niet elke telefoon kan beide tegelijk.</string>
+    <string name="camera_second_swap">De andere kant verschijnt als tweede camera. Achter of Voor hierboven kiest de hoofdcamera.</string>
+    <string name="camera_layout">Indeling</string>
+    <string name="layout_bubble">Bel</string>
+    <string name="layout_side">Naast elkaar</string>
+    <string name="layout_stack">Boven elkaar</string>
+    <string name="camera_second_failed">Deze telefoon kan niet beide camera\'s tegelijk gebruiken: de hoofdcamera gaat alleen door.</string>
     <string name="lens_choose">Lens kiezen</string>
     <string name="lenses_back">Lenzen achter</string>
     <string name="lenses_front">Lenzen voor</string>
@@ -521,6 +529,7 @@
     <string name="viewer_cam_focus">Autofocus</string>
     <string name="viewer_cam_stamp">Datumstempel</string>
     <string name="viewer_cam_pause">Privacypauze</string>
+    <string name="viewer_cam_swap">Wisselen</string>
     <string name="viewer_cam_zoom">Zoom</string>
     <string name="viewer_cam_zoom_in">Inzoomen</string>
     <string name="viewer_cam_zoom_out">Uitzoomen</string>

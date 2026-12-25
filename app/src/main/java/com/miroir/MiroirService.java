@@ -110,6 +110,9 @@ public class MiroirService extends Service {
     static final String EXTRA_MOTION_THRESHOLD      = "EXTRA_MOTION_THRESHOLD";
     /** An NVR turned the date stamp on or off: the app's switch follows. */
     static final String ACTION_TIMESTAMP_CHANGED    = "com.miroir.ACTION_TIMESTAMP_CHANGED";
+    /** A viewer swapped the cameras, or the second one failed ({@link #EXTRA_SECOND_FAILED}): the camera page refreshes. */
+    static final String ACTION_CAMERA_SWAPPED       = "com.miroir.ACTION_CAMERA_SWAPPED";
+    static final String EXTRA_SECOND_FAILED         = "EXTRA_SECOND_FAILED";
     private static final int CERT_CHECK_S = 30;
     /** A new port or HTTPS couldn't be used, so the stream stayed where it was. */
     static final String ACTION_ADDRESS_KEPT         = "com.miroir.ACTION_ADDRESS_KEPT";
@@ -191,6 +194,9 @@ public class MiroirService extends Service {
     public static final String EXTRA_CAMERA_SIZE   = "EXTRA_CAMERA_SIZE";
     /** Below 0: the picture turns with the phone. 0, 90, 180 or 270: it stays turned that far clockwise. */
     public static final String EXTRA_CAMERA_TURN   = "EXTRA_CAMERA_TURN";
+    /** The other side's lens as a second camera, "" for none, and how the two share the picture. */
+    public static final String EXTRA_CAMERA_LENS2  = "EXTRA_CAMERA_LENS2";
+    public static final String EXTRA_CAMERA_LAYOUT = "EXTRA_CAMERA_LAYOUT";
     /** True: the size is in pixels (EXTRA_MAX_WIDTH/HEIGHT, EXTRA_EXACT_SIZE). False: a share of the screen. */
     public static final String EXTRA_SIZE_PX       = "EXTRA_SIZE_PX";
     /** The share of the screen's own resolution, 10 to 100. */
@@ -230,8 +236,11 @@ public class MiroirService extends Service {
     /** The share of the time the phone spent encoding at the last look, MJPEG only. */
     private volatile float              lastLoad;
     private static volatile int         cameraMode, cameraCorner = Compositor.BOTTOM_RIGHT, cameraSize = Compositor.MEDIUM, cameraTurn = -1;
-    private static volatile String      cameraLens = "";
+    private static volatile String      cameraLens = "", cameraLens2 = "";
     private static volatile boolean     cameraFront;
+    private static volatile int         cameraLayout = Compositor.BUBBLE;
+    /** The second camera failed on this phone: not tried again until its settings change. */
+    private volatile boolean            secondFailed;
     // While a camera is on, the screen and the camera are mixed here before the stream gets them
     private volatile Compositor         compositor;
     private volatile CameraFeed         camera;
@@ -438,8 +447,7 @@ public class MiroirService extends Service {
         @Override public boolean cameraOn() { return camera != null; }
         @Override public boolean torch() { return torchOn; }
         @Override public boolean setTorch(boolean on) {
-            CameraFeed f = camera;
-            if (f == null || (on && !f.hasTorch())) return false;
+            if (camera == null || (on && torchFeed() == null)) return false;
             torchOn = on;
             applyCameraControls();
             return true;
@@ -823,6 +831,8 @@ public class MiroirService extends Service {
         cameraMode   = Light.ON ? 0 : cameraOnly ? Compositor.INSTEAD : i.getIntExtra(EXTRA_CAMERA, 0);
         cameraLens   = String.valueOf(i.getStringExtra(EXTRA_CAMERA_LENS));
         cameraFront  = i.getBooleanExtra(EXTRA_CAMERA_FRONT, false);
+        cameraLens2  = String.valueOf(i.getStringExtra(EXTRA_CAMERA_LENS2)).replace("null", "");
+        cameraLayout = i.getIntExtra(EXTRA_CAMERA_LAYOUT, Compositor.BUBBLE);
         cameraCorner = i.getIntExtra(EXTRA_CAMERA_CORNER, Compositor.BOTTOM_RIGHT);
         cameraSize   = i.getIntExtra(EXTRA_CAMERA_SIZE, Compositor.MEDIUM);
         cameraTurn   = i.getIntExtra(EXTRA_CAMERA_TURN, -1);
@@ -907,7 +917,7 @@ public class MiroirService extends Service {
         int oldFps = fps(), oldQuality = quality();
         String oldProfile = h264Profile.get();
         int oldCamera = cameraMode;
-        String oldLens = cameraLens + cameraFront;
+        String oldLens = cameraLens + cameraFront + cameraLens2;
         readPicture(i);
         synchronized (auto) {
             autoLimits();
@@ -924,7 +934,8 @@ public class MiroirService extends Service {
         } else if (quality() != oldQuality) {
             setBitrate();
         }
-        boolean lensChanged = cameraMode != 0 && oldCamera != 0 && !oldLens.equals(cameraLens + cameraFront);
+        boolean lensChanged = cameraMode != 0 && oldCamera != 0 && !oldLens.equals(cameraLens + cameraFront + cameraLens2);
+        if (!oldLens.equals(cameraLens + cameraFront + cameraLens2)) secondFailed = false;
         syncCompositor();
         // The viewer page swaps the picture for its player, or back; or picks its other player
         if (soundOnly != wasSoundOnly || !avMode.equals(oldAv)) pushSseEvent(sessionJson(sessionId.get()));
@@ -932,7 +943,7 @@ public class MiroirService extends Service {
         if ((oldCamera == 0) != (cameraMode == 0) && screenOff) screenChanged();
         Compositor c = compositor;
         if (c != null) {
-            c.setLayout(cameraMode, cameraCorner, cameraSize);
+            c.setLayout(cameraMode, cameraCorner, cameraSize, cameraLayout);
             c.setFrameMs(frameMs());
             CameraFeed cam = camera;
             if (cam != null) cam.setFps(fps());
@@ -1642,7 +1653,7 @@ public class MiroirService extends Service {
         if (compositor == null && !startCompositor()) return;
         Compositor c = compositor;
         if (c == null) return;
-        c.setLayout(cameraMode, cameraCorner, cameraSize);
+        c.setLayout(cameraMode, cameraCorner, cameraSize, cameraLayout);
         c.setStamp(timestampOn.get());
         c.setLook(grayscale, FLIP_H.equals(flip), FLIP_V.equals(flip));
         motionDetector.setSensitivity(motionSensitivity);
@@ -1671,7 +1682,7 @@ public class MiroirService extends Service {
             if (vd != null) vd.setSurface(null);
             Compositor c = new Compositor(output, capWidth, capHeight, screenW, screenH, crop, fps());
             c.setFrameMs(frameMs());
-            c.setLayout(cameraMode, cameraCorner, cameraSize);
+            c.setLayout(cameraMode, cameraCorner, cameraSize, cameraLayout);
             c.setScreenOff(screenOff);
             compositor = c;
             if (vd != null) vd.setSurface(c.screenInput());
@@ -1685,6 +1696,7 @@ public class MiroirService extends Service {
 
     /** The camera off, the compositor kept for the stamp or motion detection. */
     private void closeCamera() {
+        closeSecond();
         CameraFeed f = camera;
         camera = null;
         if (f != null) {
@@ -1697,11 +1709,31 @@ public class MiroirService extends Service {
         if (f != null) cameraChanged();
     }
 
-    /** Hands the flashlight, focus and zoom NVRs asked for to the camera. */
+    /** Hands the flashlight, focus and zoom NVRs asked for to the camera; the light to whichever camera has one. */
     private void applyCameraControls() {
-        CameraFeed f = camera;
-        if (f != null) f.setControls(torchOn, autoFocusOn, zoomLevel);
+        CameraFeed f = camera, f2 = camera2, light = torchFeed();
+        if (f != null) f.setControls(torchOn && light == f, autoFocusOn, zoomLevel);
+        if (f2 != null) f2.setControls(torchOn && light == f2, true, 0);
         pushCameraState();
+    }
+
+    /** The camera with a light: the main one, else the second (a front camera seldom has one). */
+    private CameraFeed torchFeed() {
+        CameraFeed f = camera, f2 = camera2;
+        return f != null && f.hasTorch() ? f : f2 != null && f2.hasTorch() ? f2 : null;
+    }
+
+    /** A viewer's Swap: the second camera becomes the main one, kept in the settings as the app would. */
+    private void swapCameras() {
+        if (camera2 == null) return;
+        String main = cameraLens;
+        cameraLens = cameraLens2;
+        cameraLens2 = main;
+        cameraFront = !cameraFront;
+        new Settings(this).putBoolean(CameraPage.KEY_FRONT, cameraFront);
+        sendBroadcast(new Intent(ACTION_CAMERA_SWAPPED).setPackage(getPackageName()));
+        ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Cameras swapped by a viewer");
+        openCamera();
     }
 
     /** A viewer in control asked, on the main thread. The keys are checked by {@link ControlSession}. */
@@ -1713,6 +1745,7 @@ public class MiroirService extends Service {
         if (m.has("stamp") && m.optBoolean("stamp") != timestampOn.get()) timestampAsked(m.optBoolean("stamp"), "by a viewer");
         if (m.has("pause")) pauseAsked(m.optBoolean("pause"), "by a viewer");
         if (m.optBoolean("restart")) restartAsked("by a viewer");
+        if (m.optBoolean("swap")) swapCameras();
         // A light that isn't there leaves things as they were: the page goes back to the truth
         pushCameraState();
     }
@@ -1724,7 +1757,7 @@ public class MiroirService extends Service {
 
     private String cameraJson() {
         float[] range = cameraZoomRange;
-        return "{\"type\":\"camera\",\"on\":" + (cameraMode != 0 && camera != null)
+        return "{\"type\":\"camera\",\"on\":" + (cameraMode != 0 && camera != null) + ",\"two\":" + (camera2 != null)
             + ",\"torch\":" + torchOn + ",\"light\":" + cameraLight + ",\"focus\":" + autoFocusOn
             + ",\"zoom\":" + String.format(Locale.ROOT, "%.4f", zoomLevel)
             + ",\"zmin\":" + String.format(Locale.ROOT, "%.2f", range[0])
@@ -1791,13 +1824,14 @@ public class MiroirService extends Service {
         if (rebuilds != null && !rebuilds.isShutdown()) rebuilds.execute(this::syncCompositor);
     }
 
-    /** Opens the chosen lens, closing the one before. */
+    /** Opens the chosen lens, and the second one when asked, closing the ones before. */
     private void openCamera() {
         Compositor c = compositor;
         if (c == null) return;
         CameraFeed old = camera;
         camera = null;
         if (old != null) old.close();
+        closeSecond();
         CameraFeed.Lens lens = CameraFeed.find(CameraFeed.lenses(this), cameraLens, cameraFront);
         if (lens == null) {
             ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "This phone has no camera an app can use");
@@ -1806,7 +1840,8 @@ public class MiroirService extends Service {
         android.util.Size size = new CameraFeed(this, lens, null, c.handler()).size(1280);
         CameraFeed feed = new CameraFeed(this, lens, c.cameraInput(size.getWidth(), size.getHeight()), c.handler());
         feed.setFps(fps());
-        feed.setControls(torchOn, autoFocusOn, zoomLevel);
+        feed.setControls(torchOn && feed.hasTorch(), autoFocusOn, zoomLevel);
+        feed.setOnFail(() -> mainHandler.post(() -> cameraFailed(feed)));
         cameraLight = feed.hasTorch();
         cameraZoomRange = feed.zoomRange();
         camera = feed;
@@ -1819,7 +1854,59 @@ public class MiroirService extends Service {
         } catch (Exception e) {
             ErrorReporter.get().error(ErrorReporter.Source.CAMERA, "Couldn't open the camera: " + e.getMessage(), e);
         }
+        openSecond(c, lens);
         cameraChanged();
+    }
+
+    private volatile CameraFeed camera2;
+    private int camera2W = 1280, camera2H = 720;
+
+    /** The other side's lens too, when asked and this phone hasn't refused it already. */
+    private void openSecond(Compositor c, CameraFeed.Lens main) {
+        if (cameraLens2.isEmpty() || secondFailed) return;
+        CameraFeed.Lens lens = CameraFeed.find(CameraFeed.lenses(this), cameraLens2, !main.front);
+        // A phone with a camera on one side only has nothing to show as the second
+        if (lens == null || lens.front == main.front) return;
+        if (!CameraFeed.together(this, main, lens)) ErrorReporter.get().info(ErrorReporter.Source.CAMERA,
+            "This phone doesn't list " + main.cameraId + " and " + lens.cameraId + " as running together: trying anyway");
+        android.util.Size size = new CameraFeed(this, lens, null, c.handler()).size(1280);
+        CameraFeed feed = new CameraFeed(this, lens, c.camera2Input(size.getWidth(), size.getHeight()), c.handler());
+        feed.setFps(fps());
+        feed.setOnFail(() -> mainHandler.post(() -> cameraFailed(feed)));
+        camera2 = feed;
+        camera2W = size.getWidth();
+        camera2H = size.getHeight();
+        cameraLight = cameraLight || feed.hasTorch();
+        applyCameraControls();
+        turnCamera();
+        try {
+            feed.open();
+            ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Second camera " + lens.key() + " at " + size);
+        } catch (Exception e) {
+            cameraFailed(feed);
+        }
+    }
+
+    private void closeSecond() {
+        CameraFeed f = camera2;
+        camera2 = null;
+        if (f == null) return;
+        f.close();
+        Compositor c = compositor;
+        if (c != null) c.camera2Gone();
+    }
+
+    /**
+     * A camera failed or was taken. With two running, it is most likely the phone refusing both at
+     * once: the main camera opens again alone and the app says so.
+     */
+    private void cameraFailed(CameraFeed feed) {
+        if (feed != camera && feed != camera2) return;
+        if (camera2 == null) return; // one camera alone: as before, the warning is enough
+        secondFailed = true;
+        ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, getString(R.string.camera_second_failed));
+        sendBroadcast(new Intent(ACTION_CAMERA_SWAPPED).setPackage(getPackageName()).putExtra(EXTRA_SECOND_FAILED, true));
+        openCamera();
     }
 
     private int cameraW = 1280, cameraH = 720;
@@ -1836,6 +1923,11 @@ public class MiroirService extends Service {
         int turn = CameraFeed.turn(degrees, cameraTurn);
         boolean sideways = f.sideways();
         c.setCamera(turn, sideways ? cameraH : cameraW, sideways ? cameraW : cameraH);
+        CameraFeed f2 = camera2;
+        if (f2 != null) {
+            boolean side2 = f2.sideways();
+            c.setCamera2(CameraFeed.turn(degrees, cameraTurn), side2 ? camera2H : camera2W, side2 ? camera2W : camera2H);
+        }
         if (turn != cameraTurnedTo) {
             cameraTurnedTo = turn;
             ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera turned to " + turn + "°"
@@ -1845,6 +1937,7 @@ public class MiroirService extends Service {
 
     /** Back to the screen going straight into the stream. */
     private void stopCamera() {
+        closeSecond();
         CameraFeed f = camera;
         camera = null;
         if (f != null) {

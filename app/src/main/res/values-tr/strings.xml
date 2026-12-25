@@ -415,6 +415,14 @@
     <string name="lens_back">Arka</string>
     <string name="lens_front">Ön</string>
     <string name="lens_long_press">O taraftaki tüm lensler için uzun basın.</string>
+    <string name="camera_second_label">İkinci kamera</string>
+    <string name="camera_second_hint">Diğer taraftaki kamera da aynı görüntüde. Kameranın yaklaşık iki katı güç ve ısı harcar; her telefon ikisini birden çalıştıramaz.</string>
+    <string name="camera_second_swap">Diğer taraf ikinci kamera olarak görünür. Yukarıdaki Arka veya Ön ana kamerayı seçer.</string>
+    <string name="camera_layout">Yerleşim</string>
+    <string name="layout_bubble">Baloncuk</string>
+    <string name="layout_side">Yan yana</string>
+    <string name="layout_stack">Alt alta</string>
+    <string name="camera_second_failed">Bu telefon iki kamerayı aynı anda çalıştıramıyor: ana kamera tek başına devam ediyor.</string>
     <string name="lens_choose">Lens seç</string>
     <string name="lenses_back">Arka lensler</string>
     <string name="lenses_front">Ön lensler</string>
@@ -521,6 +529,7 @@
     <string name="viewer_cam_focus">Otomatik odak</string>
     <string name="viewer_cam_stamp">Tarih damgası</string>
     <string name="viewer_cam_pause">Gizlilik duraklatması</string>
+    <string name="viewer_cam_swap">Değiştir</string>
     <string name="viewer_cam_zoom">Yakınlaştırma</string>
     <string name="viewer_cam_zoom_in">Yakınlaştır</string>
     <string name="viewer_cam_zoom_out">Uzaklaştır</string>

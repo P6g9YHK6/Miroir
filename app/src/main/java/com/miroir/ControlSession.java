@@ -51,7 +51,7 @@ final class ControlSession {
 
     /** What a controlling viewer gets with a camera in the stream. */
     static final String CAMERA = "camera";
-    static final String[] CAMERA_KEYS = {"torch", "focus", "stamp", "pause", "restart"};
+    static final String[] CAMERA_KEYS = {"torch", "focus", "stamp", "pause", "restart", "swap"};
 
     private static final Camera NO_CAMERA = new Camera() {
         @Override public boolean on() { return false; }

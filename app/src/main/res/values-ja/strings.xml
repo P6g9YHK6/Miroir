@@ -414,6 +414,14 @@
     <string name="lens_back">背面</string>
     <string name="lens_front">前面</string>
     <string name="lens_long_press">長押しでその側のすべてのレンズを表示します。</string>
+    <string name="camera_second_label">2台目のカメラ</string>
+    <string name="camera_second_hint">反対側のカメラも同じ映像に表示します。カメラの電力と発熱がおよそ2倍になり、両方を同時に使えない端末もあります。</string>
+    <string name="camera_second_swap">反対側が2台目のカメラになります。上の「背面」「前面」でメインを選びます。</string>
+    <string name="camera_layout">配置</string>
+    <string name="layout_bubble">バブル</string>
+    <string name="layout_side">左右に並べる</string>
+    <string name="layout_stack">上下に並べる</string>
+    <string name="camera_second_failed">この端末では2台のカメラを同時に使えません。メインのカメラだけで続けます。</string>
     <string name="lens_choose">レンズを選ぶ</string>
     <string name="lenses_back">背面レンズ</string>
     <string name="lenses_front">前面レンズ</string>
@@ -520,6 +528,7 @@
     <string name="viewer_cam_focus">オートフォーカス</string>
     <string name="viewer_cam_stamp">日付スタンプ</string>
     <string name="viewer_cam_pause">プライバシー一時停止</string>
+    <string name="viewer_cam_swap">入れ替え</string>
     <string name="viewer_cam_zoom">ズーム</string>
     <string name="viewer_cam_zoom_in">ズームイン</string>
     <string name="viewer_cam_zoom_out">ズームアウト</string>

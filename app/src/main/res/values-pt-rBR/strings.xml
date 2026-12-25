@@ -416,6 +416,14 @@
     <string name="lens_back">Traseira</string>
     <string name="lens_front">Frontal</string>
     <string name="lens_long_press">Toque e segure para ver todas as lentes desse lado.</string>
+    <string name="camera_second_label">Segunda câmera</string>
+    <string name="camera_second_hint">Também a câmera do outro lado, na mesma imagem. Gasta cerca do dobro de energia e calor; nem todo celular consegue usar as duas.</string>
+    <string name="camera_second_swap">O outro lado aparece como segunda câmera. Traseira ou Frontal, acima, escolhe a principal.</string>
+    <string name="camera_layout">Disposição</string>
+    <string name="layout_bubble">Bolha</string>
+    <string name="layout_side">Lado a lado</string>
+    <string name="layout_stack">Uma acima da outra</string>
+    <string name="camera_second_failed">Este celular não consegue usar as duas câmeras ao mesmo tempo: a principal continua sozinha.</string>
     <string name="lens_choose">Escolher lente</string>
     <string name="lenses_back">Lentes traseiras</string>
     <string name="lenses_front">Lentes frontais</string>
@@ -522,6 +530,7 @@
     <string name="viewer_cam_focus">Foco automático</string>
     <string name="viewer_cam_stamp">Data e hora</string>
     <string name="viewer_cam_pause">Pausa de privacidade</string>
+    <string name="viewer_cam_swap">Trocar</string>
     <string name="viewer_cam_zoom">Zoom</string>
     <string name="viewer_cam_zoom_in">Aproximar</string>
     <string name="viewer_cam_zoom_out">Afastar</string>

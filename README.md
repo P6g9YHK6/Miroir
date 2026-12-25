@@ -69,7 +69,7 @@ Light is built from the same code. Anything added to Miroir later stays out of L
 - **Sound only**: stream what the phone plays without the picture, to listen on a laptop, another phone with its Bluetooth headphones, or VLC over RTSP. The viewer page shows a player with play and pause on the listener's lock screen. Android 10 and later; Android still asks to record the screen, as it does for any app that records the phone's sound
 - **Quick Settings tile and launcher shortcuts** to start, stop, pause, show the QR code, switch the camera or pick a preset
 - **Every setting over ADB**: start, stop and change anything from a computer or a script, see **[ADB_Shortcuts.md](ADB_Shortcuts.md)**
-- **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers. It stays upright as the phone turns, or keeps a fixed turn on a stand or a mount
+- **A camera too**: stream a camera instead of the screen, or as a small picture in a corner, from any lens the phone offers, or the front and back cameras at once. It stays upright as the phone turns, or keeps a fixed turn on a stand or a mount
 - **An IP camera from an old phone**: watch a room like CCTV, or a 3D printer from OctoPrint, Mainsail or Fluidd, all from the `/stream` address. The camera alone needs no screen capture prompt, and **Start when the phone starts** brings it back by itself after a power cut
 - **A security camera for NVRs**: RTSP for Frigate, Scrypted and Blue Iris, ONVIF so NVRs and Home Assistant can find it and add it, motion detection, and a date and time stamp in the picture
 - **Adjusts to the viewers**: optional auto quality lowers the quality, size or frame rate when a viewer or the phone can't keep up, and brings them back when they can. Lock any of them to keep it as set
@@ -99,7 +99,7 @@ Open **Remote control** in the app, turn on **Let viewers control this phone** a
 
 Then click **Control** on the stream page. If control isn't available, the button says what's missing.
 
-With a camera in the stream, taking control also shows a **Camera** button in the dock: torch, autofocus, the date stamp, the privacy pause, zoom and restarting the stream, the same controls an NVR has. With the camera instead of the screen, it is all there is to control, and it needs neither accessibility nor wireless debugging.
+With a camera in the stream, taking control also shows a **Camera** button in the dock: torch, autofocus, the date stamp, the privacy pause, zoom and restarting the stream, the same controls an NVR has, and **Swap** with two cameras. With the camera instead of the screen, it is all there is to control, and it needs neither accessibility nor wireless debugging.
 
 - If Android calls the accessibility setting restricted, open Miroir's App info, tap ⋮ and choose **Allow restricted settings**
 - **Show the app in front to viewers** (off by default) puts the title of the app open on the phone in the viewer's tab and media notification, as in "Live | YouTube · Miroir". It uses the accessibility service, so it works only while that is on. The lock screen, the notification shade and Miroir itself are never named, and nothing is sent during the privacy pause
@@ -126,6 +126,8 @@ The keys on the left also take Alt+Shift while controlling, since plain letters 
 ## Camera
 
 **Camera** in the settings: **Instead of the screen**, or **On top of the screen** in a corner and size of your choice. **Turn the picture** keeps it upright as the phone turns, or fixes it at 0°, 90°, 180° or 270° for a phone on a stand or a mount. Tap **Back** or **Front** to pick a side, and long press it for every lens on that side (ultra wide, main, telephoto) where the phone lets apps use them. Changes reach viewers right away. While the camera replaces the screen, remote control is the camera menu alone.
+
+**Second camera** adds the other side's camera to the same picture, front and back at once. With the camera instead of the screen, pick a **Layout**: **Bubble** (one camera fills the picture, the other sits in a corner), **Side by side** or **Above and below** (each camera whole, with bars). On top of the screen, the two cameras are bubbles in opposite corners. **Back** or **Front** picks the main camera, so tapping the other one swaps them; viewers in control get a **Swap** button too. Zoom and focus go to the main camera, the torch to whichever has a light. Two cameras use about twice the power and heat of one. Not every phone can run both: Android 11 and later says which can, and on others Miroir tries, and if the second camera won't start, the main one carries on alone and the app says so. NVRs get the combined picture.
 
 An old phone makes a good IP camera, for a room or a 3D printer. Give your tool the MJPEG address, with `?pin=` and the PIN if you set one:
 

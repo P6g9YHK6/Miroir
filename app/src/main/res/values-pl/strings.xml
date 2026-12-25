@@ -417,6 +417,14 @@
     <string name="lens_back">Tylny</string>
     <string name="lens_front">Przedni</string>
     <string name="lens_long_press">Przytrzymaj, by zobaczyć wszystkie obiektywy z tej strony.</string>
+    <string name="camera_second_label">Druga kamera</string>
+    <string name="camera_second_hint">Również kamera z drugiej strony, w tym samym obrazie. Zużywa mniej więcej dwa razy więcej energii i ciepła; nie każdy telefon obsłuży obie.</string>
+    <string name="camera_second_swap">Druga strona pojawia się jako druga kamera. Tył lub Przód powyżej wybiera główną.</string>
+    <string name="camera_layout">Układ</string>
+    <string name="layout_bubble">Bańka</string>
+    <string name="layout_side">Obok siebie</string>
+    <string name="layout_stack">Jedna nad drugą</string>
+    <string name="camera_second_failed">Ten telefon nie może używać obu kamer naraz: główna działa dalej sama.</string>
     <string name="lens_choose">Wybierz obiektyw</string>
     <string name="lenses_back">Obiektywy tylne</string>
     <string name="lenses_front">Obiektywy przednie</string>
@@ -523,6 +531,7 @@
     <string name="viewer_cam_focus">Autofokus</string>
     <string name="viewer_cam_stamp">Data i godzina</string>
     <string name="viewer_cam_pause">Pauza prywatności</string>
+    <string name="viewer_cam_swap">Zamień</string>
     <string name="viewer_cam_zoom">Zoom</string>
     <string name="viewer_cam_zoom_in">Przybliż</string>
     <string name="viewer_cam_zoom_out">Oddal</string>

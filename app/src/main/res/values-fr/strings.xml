@@ -416,6 +416,14 @@
     <string name="lens_back">Arrière</string>
     <string name="lens_front">Avant</string>
     <string name="lens_long_press">Appui long pour tous les objectifs de ce côté.</string>
+    <string name="camera_second_label">Deuxième caméra</string>
+    <string name="camera_second_hint">La caméra de l\'autre côté aussi, dans la même image. Consomme environ deux fois plus d\'énergie et de chaleur ; tous les téléphones ne peuvent pas utiliser les deux.</string>
+    <string name="camera_second_swap">L\'autre côté s\'affiche comme deuxième caméra. Arrière ou Avant, plus haut, choisit la principale.</string>
+    <string name="camera_layout">Disposition</string>
+    <string name="layout_bubble">Bulle</string>
+    <string name="layout_side">Côte à côte</string>
+    <string name="layout_stack">Superposées</string>
+    <string name="camera_second_failed">Ce téléphone ne peut pas utiliser les deux caméras à la fois : la principale continue seule.</string>
     <string name="lens_choose">Choisir l\'objectif</string>
     <string name="lenses_back">Objectifs arrière</string>
     <string name="lenses_front">Objectifs avant</string>
@@ -522,6 +530,7 @@
     <string name="viewer_cam_focus">Autofocus</string>
     <string name="viewer_cam_stamp">Date et heure</string>
     <string name="viewer_cam_pause">Pause confidentialité</string>
+    <string name="viewer_cam_swap">Inverser</string>
     <string name="viewer_cam_zoom">Zoom</string>
     <string name="viewer_cam_zoom_in">Zoomer</string>
     <string name="viewer_cam_zoom_out">Dézoomer</string>

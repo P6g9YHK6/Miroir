@@ -86,6 +86,9 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `camera_corner` | `top_left`, `top_right`, `bottom_left`, `bottom_right` |
 | `camera_size` | `small`, `medium`, `large` |
 | `camera_turn` | `auto`, `0`, `90`, `180`, `270` |
+| `camera_second` | `true`, `false`: the other side's camera too, in the same picture (default `false`) |
+| `camera_layout` | `bubble`, `side`, `stack`: how two cameras share the picture when the camera replaces the screen (default `bubble`) |
+| `camera_swap` | `true`: the second camera becomes the main one |
 
 ### Network and app
 

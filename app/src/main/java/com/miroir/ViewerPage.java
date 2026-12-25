@@ -102,7 +102,7 @@ final class ViewerPage {
         R.string.viewer_phone_private,
         R.string.viewer_watching, R.string.viewer_you, R.string.viewer_has_control, R.string.viewer_via,
         R.string.viewer_camera, R.string.viewer_cam_torch, R.string.viewer_cam_no_torch, R.string.viewer_cam_focus,
-        R.string.viewer_cam_stamp, R.string.viewer_cam_pause, R.string.viewer_cam_zoom, R.string.viewer_cam_zoom_in,
+        R.string.viewer_cam_stamp, R.string.viewer_cam_pause, R.string.viewer_cam_swap, R.string.viewer_cam_zoom, R.string.viewer_cam_zoom_in,
         R.string.viewer_cam_zoom_out, R.string.viewer_cam_restart, R.string.viewer_cam_restart_confirm,
     };
 

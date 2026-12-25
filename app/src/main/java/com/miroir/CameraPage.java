@@ -36,7 +36,9 @@ final class CameraPage {
 
     static final String KEY_MODE = "camera_mode", KEY_FRONT = "camera_front", KEY_BACK_LENS = "camera_lens_back",
         KEY_FRONT_LENS = "camera_lens_front", KEY_CORNER = "camera_corner", KEY_SIZE = "camera_size",
-        KEY_TURN = "camera_turn";
+        KEY_TURN = "camera_turn", KEY_SECOND = "camera_second", KEY_LAYOUT = "camera_layout";
+    /** How two cameras share the picture, as the settings and adb name them. */
+    static final String[] LAYOUTS = {"bubble", "side", "stack"};
     /** The fixed turns, clockwise. Below 0 in the settings: with the phone. */
     static final int[] TURNS = {0, 90, 180, 270};
 
@@ -49,6 +51,8 @@ final class CameraPage {
     private final Button[] sizes = new Button[3];
     private final Button turnAuto;
     private final Button[] turns = new Button[4];
+    private final Button[] layouts = new Button[3];
+    private final androidx.appcompat.widget.SwitchCompat second;
     private List<CameraFeed.Lens> lenses;
     private boolean setting;
 
@@ -91,6 +95,19 @@ final class CameraPage {
                 b.setLayoutParams(lp);
                 b.setMinHeight(dp(48));
             }
+        }
+        second = a.findViewById(R.id.switch_camera_second);
+        second.setOnCheckedChangeListener((b, on) -> {
+            if (setting) return;
+            settings.putBoolean(KEY_SECOND, on);
+            refresh();
+            host.changed();
+        });
+        int[] layoutIds = {R.id.btn_layout_bubble, R.id.btn_layout_side, R.id.btn_layout_stack};
+        for (int i = 0; i < 3; i++) {
+            int layout = i;
+            layouts[i] = a.findViewById(layoutIds[i]);
+            layouts[i].setOnClickListener(v -> { settings.putInt(KEY_LAYOUT, layout); refresh(); host.changed(); });
         }
         setUpSide(back, false);
         setUpSide(front, true);
@@ -156,6 +173,11 @@ final class CameraPage {
         if (corner >= 0) settings.putInt(KEY_CORNER, corner);
         int size = indexOf(intent.getStringExtra("size"), "small", "medium", "large");
         if (size >= 0) settings.putInt(KEY_SIZE, size);
+        String two = intent.getStringExtra("second");
+        if ("true".equals(two) || "false".equals(two)) settings.putBoolean(KEY_SECOND, "true".equals(two));
+        int layout = indexOf(intent.getStringExtra("layout"), LAYOUTS);
+        if (layout >= 0) settings.putInt(KEY_LAYOUT, layout);
+        if ("true".equals(intent.getStringExtra("swap"))) settings.putBoolean(KEY_FRONT, !settings.getBoolean(KEY_FRONT, false));
         String turn = intent.getStringExtra("turn");
         if ("auto".equals(turn)) settings.putInt(KEY_TURN, -1);
         int fixed = indexOf(turn, "0", "90", "180", "270");
@@ -211,6 +233,10 @@ final class CameraPage {
         svc.putExtra(MiroirService.EXTRA_CAMERA_CORNER, settings.getInt(KEY_CORNER, Compositor.BOTTOM_RIGHT));
         svc.putExtra(MiroirService.EXTRA_CAMERA_SIZE, settings.getInt(KEY_SIZE, Compositor.MEDIUM));
         svc.putExtra(MiroirService.EXTRA_CAMERA_TURN, settings.getInt(KEY_TURN, -1));
+        // The second camera is the other side's chosen lens
+        CameraFeed.Lens other = mode != 0 && settings.getBoolean(KEY_SECOND, false) ? lens(!isFront) : null;
+        svc.putExtra(MiroirService.EXTRA_CAMERA_LENS2, other != null && other.front != isFront ? other.key() : "");
+        svc.putExtra(MiroirService.EXTRA_CAMERA_LAYOUT, settings.getInt(KEY_LAYOUT, Compositor.BUBBLE));
     }
 
     void refresh() {
@@ -222,8 +248,21 @@ final class CameraPage {
         ((TextView) activity.findViewById(R.id.tv_camera_hint)).setText(mode == Compositor.INSTEAD ? R.string.camera_instead_hint
             : mode == Compositor.OVER ? R.string.camera_over_hint : R.string.camera_off_hint);
         activity.findViewById(R.id.block_camera_options).setVisibility(mode != 0 ? View.VISIBLE : View.GONE);
-        activity.findViewById(R.id.block_camera_place).setVisibility(mode == Compositor.OVER ? View.VISIBLE : View.GONE);
         boolean isFront = settings.getBoolean(KEY_FRONT, false);
+        boolean two = settings.getBoolean(KEY_SECOND, false) && lens(!isFront) != null && lens(!isFront).front != isFront;
+        int layout = settings.getInt(KEY_LAYOUT, Compositor.BUBBLE);
+        setting = true;
+        second.setChecked(settings.getBoolean(KEY_SECOND, false));
+        setting = false;
+        // The layouts are for the camera alone; over the screen, the two cameras are bubbles in two corners
+        activity.findViewById(R.id.block_camera_layout).setVisibility(two && mode == Compositor.INSTEAD ? View.VISIBLE : View.GONE);
+        activity.findViewById(R.id.tv_camera_second_hint).setVisibility(two ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < 3; i++) {
+            pick(layouts[i], i == layout);
+            layouts[i].setTextColor(host.color(i == layout ? R.attr.appOnPrimary : R.attr.appText));
+        }
+        boolean bubbles = mode == Compositor.OVER || (two && layout == Compositor.BUBBLE);
+        activity.findViewById(R.id.block_camera_place).setVisibility(mode != 0 && bubbles ? View.VISIBLE : View.GONE);
         side(back, R.string.lens_back, lens(false), !isFront);
         side(front, R.string.lens_front, lens(true), isFront);
         int corner = settings.getInt(KEY_CORNER, Compositor.BOTTOM_RIGHT), size = settings.getInt(KEY_SIZE, Compositor.MEDIUM);
