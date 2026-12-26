@@ -43,7 +43,7 @@
     <string name="theme_you">Material You</string>
     <string name="status_label">STATUS</string>
     <string name="status_stopped">○ STOPPED</string>
-    <string name="vpn_warning">VPN active: viewers on the local network may be blocked; if so, exclude Miroir in the VPN app</string>
+    <string name="vpn_warning">VPN on: local viewers may be blocked; exclude Miroir in the VPN app</string>
     <string name="section_picture">Picture</string>
     <string name="section_sound">Sound</string>
     <string name="section_access">Who can watch</string>
@@ -64,7 +64,7 @@
     <string name="lens_button" translatable="false">%1$s\n%2$s</string>
     <string name="lens_long_press">Long press for every lens on that side.</string>
     <string name="camera_second_label">Second camera</string>
-    <string name="camera_second_hint">The other side\'s camera too, in the same picture. Uses about twice the camera\'s power and heat; not every phone can run both.</string>
+    <string name="camera_second_hint">Both sides in one picture. About twice the power and heat; not every phone can.</string>
     <string name="camera_second_swap">The other side shows as the second camera. Back or Front above picks the main one.</string>
     <string name="camera_layout">Layout</string>
     <string name="layout_bubble">Bubble</string>
@@ -81,14 +81,14 @@
     <!-- A lens's resolution in megapixels and its aperture -->
     <string name="lens_detail" translatable="false">%1$d MP, f/%2$.1f</string>
     <string name="lens_mp" translatable="false">%1$d MP</string>
-    <string name="lenses_note">Only the lenses this phone lets apps use. Some phones show one lens per side and switch by themselves.</string>
+    <string name="lenses_note">Only lenses this phone shares with apps; some switch by themselves.</string>
     <string name="camera_turn">Turn the picture</string>
     <string name="turn_auto">With the phone</string>
     <!-- A turn in degrees, on the buttons that fix the camera picture's turn -->
     <string name="degrees" translatable="false">%1$d°</string>
     <!-- Screen reader name of those buttons -->
     <string name="turn_fixed">Turned %1$d° clockwise, always</string>
-    <string name="turn_hint">With the phone keeps the picture upright as you turn it. A fixed turn stays put, for a phone on a stand or a mount.</string>
+    <string name="turn_hint">With the phone keeps it upright; a fixed turn suits a stand or mount.</string>
     <string name="camera_corner">Corner</string>
     <string name="corner_tl">Top left</string>
     <string name="corner_tr">Top right</string>
@@ -131,7 +131,7 @@
     <string name="height">Height</string>
     <string name="resolution_custom_hint">Exact size in pixels, for another aspect ratio. Black bars fill the rest.</string>
     <string name="resolution_invalid">Width and height must be between %1$d and %2$d</string>
-    <string name="fps_invalid">The frame rate must be between 0.01 and %1$d. Below 1 suits e-ink: 0.2 is a frame every 5 s</string>
+    <string name="fps_invalid">Frame rate: 0.01 to %1$d. Below 1 suits e-ink (0.2 is a frame every 5 s)</string>
     <string name="quality_label">Image quality</string>
     <string name="percent">%1$d%%</string>
     <string name="audio_label">Send sound</string>
@@ -168,7 +168,7 @@
     <string name="profile_high" translatable="false">High</string>
     <string name="bitrate_label">Bitrate</string>
     <string name="auto_quality_label">Adjust to the viewers</string>
-    <string name="auto_quality_hint">Lowers the quality, size or frame rate when a viewer or this phone can\'t keep up, and raises them again. Never above the settings. Lock any of them to keep it as set.</string>
+    <string name="auto_quality_hint">Lowers quality, size or frame rate when a viewer or the phone can\'t keep up, never above the settings. Lock any to keep it.</string>
     <string name="highest_quality_label">Highest quality</string>
     <string name="highest_bitrate_label">Highest bitrate</string>
     <!-- While streaming, with the quality adjusting by itself: the quality or bitrate it uses right now -->
@@ -191,7 +191,7 @@
     <string name="boot_hint_screen">Opens Miroir; the screen needs one tap</string>
     <string name="boot_hint_notify">Shows a notification to tap. Allow Display over other apps to start by itself</string>
     <string name="boot_overlay_title">Let Miroir open by itself</string>
-    <string name="boot_overlay_text">After a restart, Android only lets an app open itself if it may display over other apps. Miroir uses that only to start the stream at boot, then goes to the background.\n\nWithout it, a notification appears instead, and the stream starts when you tap it.</string>
+    <string name="boot_overlay_text">After a restart, Android lets an app open itself only with this permission. Miroir uses it just to start the stream at boot.\n\nWithout it, a notification asks for a tap.</string>
     <string name="boot_overlay_missing">This phone has no setting for that; the notification will do</string>
     <string name="boot_channel">Start at boot</string>
     <string name="boot_notif_title">Miroir is ready</string>
@@ -212,7 +212,7 @@
     <string name="cert_import">Import .p12 / .pfx</string>
     <string name="cert_replace">Replace</string>
     <string name="cert_follow">Follow a file</string>
-    <string name="cert_follow_hint">For a certificate something else renews: Miroir keeps reading this file and uses each new version, even during a stream. The password has to stay the same.\n\nOpen the file through the phone\'s storage, not Recent or Downloads, or it may be lost when it\'s replaced.</string>
+    <string name="cert_follow_hint">For a certificate renewed elsewhere: Miroir reloads this file when it changes. Keep the same password, and open it from the phone\'s storage, not Recent or Downloads.</string>
     <string name="cert_following">Follows %1$s</string>
     <string name="cert_follow_problem">Can\'t use %1$s, so the last version stays in use: %2$s</string>
     <string name="remove">Remove</string>
@@ -240,7 +240,7 @@
     <string name="ip_kind_other">Other network (%1$s)</string>
     <string name="ip_kind_network_off">%1$s · Off under Networks</string>
     <string name="networks_label">Networks that can watch</string>
-    <string name="networks_dialog_hint">Viewers reach the phone only through the networks ticked here. On any other, the page doesn\'t open at all.</string>
+    <string name="networks_dialog_hint">Viewers get in only through the networks ticked here.</string>
     <string name="networks_hint_ethernet">A cable through a USB adapter or dock</string>
     <string name="networks_hint_hotspot">Devices on this phone\'s hotspot or USB tethering</string>
     <string name="networks_hint_vpn">Others on the same VPN, like Tailscale or WireGuard</string>
@@ -251,7 +251,7 @@
     <string name="networks_none">Keep at least one network, or nobody can watch.</string>
     <string name="done">Done</string>
     <string name="internet_label">Viewers from the internet</string>
-    <string name="internet_hint">Off: only addresses on the local networks get in, even through a network that reaches the internet</string>
+    <string name="internet_hint">Off: only local addresses get in</string>
     <string name="internet_summary">From the internet</string>
     <string name="ip_kind_cert">Covered by the imported certificate, no browser warning</string>
     <string name="no_address">No network address found</string>
@@ -350,14 +350,14 @@
     <!-- Remote control -->
     <string name="control_turn_on">Turn on</string>
     <string name="control_http_note">Turn on HTTPS to protect it</string>
-    <string name="control_why">Miroir uses it for what a viewer does on the stream page, and to find the text field being typed in. It doesn\'t collect anything.\n\nIn the next screen, open Miroir and turn it on.</string>
-    <string name="control_why_restricted">If Android says the setting is restricted, open App info, tap ⋮, choose Allow restricted settings, then try again.</string>
+    <string name="control_why">Used for what viewers do on the stream page, and to find the field being typed in. Nothing is collected.\n\nNext, open Miroir and turn it on.</string>
+    <string name="control_why_restricted">If Android says restricted: App info, ⋮, Allow restricted settings, then try again.</string>
     <string name="control_open_settings">Open settings</string>
     <string name="control_app_info">App info</string>
     <string name="control_open_title">Let anyone control this phone?</string>
-    <string name="control_open_message">There is no PIN or password, so anyone on the network who opens the stream could use this phone. Add a PIN first, or pick Ask me each time.</string>
+    <string name="control_open_message">No PIN or password: anyone on the network could use this phone. Add a PIN, or pick Ask me each time.</string>
     <string name="control_allow_all">Allow anyone</string>
-    <string name="control_service_desc">Lets viewers you allow tap, scroll and type on this phone from the stream page. Used only for remote control.</string>
+    <string name="control_service_desc">Lets allowed viewers tap and type on this phone from the stream page. Used only for remote control.</string>
     <string name="control_channel">Control requests</string>
     <string name="control_request_title">Remote control request</string>
     <string name="control_request_text">%1$s wants to control this phone</string>
@@ -387,7 +387,7 @@
     <string name="control_on">On</string>
     <string name="control_off">Off</string>
     <string name="control_accessibility">Accessibility</string>
-    <string name="control_wireless_benefit">Does more, but needs Wi-Fi and a one-time setup. Everything accessibility does with smoother touch, plus keyboard shortcuts, copying from the phone to the computer, rotating, the power button, and turning the phone\'s screen off while it streams.</string>
+    <string name="control_wireless_benefit">Needs Wi-Fi and a one-time pairing. Adds smoother touch, shortcuts, copying, rotation, power and screen off.</string>
     <string name="wireless_not_set_up">Not set up</string>
     <string name="wireless_ready">Set up, starts with the stream</string>
     <string name="wireless_connecting">Connecting…</string>
@@ -398,7 +398,7 @@
     <string name="setup_open">Set up</string>
     <string name="setup_manage">Manage</string>
     <string name="setup_title">Wireless debugging</string>
-    <string name="setup_risk">This gives Miroir the same access to this phone as a computer connected for debugging. Miroir uses it only on this screen and while a stream with remote control runs. The key never leaves this phone, and you can remove it here at any time.</string>
+    <string name="setup_risk">This gives Miroir the access a debugging computer has. It\'s used only here and while remote control runs; the key stays on this phone and can be removed here.</string>
     <string name="setup_accept">I understand, continue</string>
     <string name="setup_step" translatable="false">%1$d. %2$s</string>
     <string name="setup_done" translatable="false">✓ %1$s</string>
@@ -407,13 +407,13 @@
     <string name="setup_step2_text">Connect to Wi-Fi, then turn on Wireless debugging in Developer options.</string>
     <string name="setup_developer">Developer options</string>
     <string name="setup_step3">Pair Miroir</string>
-    <string name="setup_step3_text">Tap Start pairing, open Wireless debugging and tap Pair device with pairing code. Keep that window open and type the code into Miroir\'s notification.</string>
+    <string name="setup_step3_text">Tap Start pairing, then Wireless debugging → Pair device with pairing code, and type the code into Miroir\'s notification.</string>
     <string name="setup_pair">Start pairing</string>
     <string name="setup_paired">Paired</string>
     <string name="setup_auto">Turn Wireless debugging on when needed</string>
     <string name="setup_auto_hint">Optional. Lets Miroir switch it back on when a stream starts, such as after a restart.</string>
     <string name="setup_remove">Unpair Miroir</string>
-    <string name="setup_remove_message">Miroir deletes its key and can\'t use wireless debugging until you pair it again. Control through accessibility isn\'t affected.</string>
+    <string name="setup_remove_message">Miroir deletes its key; pair again to use wireless debugging. Accessibility control still works.</string>
     <string name="setup_back">Back</string>
     <string name="pair_waiting">In Wireless debugging, tap Pair device with pairing code</string>
     <string name="pair_enter">Type the 6-digit code Android shows</string>
@@ -545,9 +545,9 @@
     <string name="viewer_address">Address</string>
     <string name="viewer_phone_private">The phone keeps its battery, heat and Wi-Fi to itself. Turn on “Send optional diagnostic data to viewers” in Miroir to see them here.</string>
     <string name="share_diagnostics_label">Send optional diagnostic data to viewers</string>
-    <string name="share_diagnostics_hint">Battery, heat and Wi-Fi signal in the viewer page\'s Diagnostics. None of it is needed to watch.</string>
+    <string name="share_diagnostics_hint">Battery, heat and Wi-Fi signal in the page\'s Diagnostics.</string>
     <string name="front_app_label">Show the app in front to viewers</string>
-    <string name="front_app_hint">Puts the app title open on the phone in the viewer\'s tab and media notification. Needs the accessibility permission.</string>
+    <string name="front_app_hint">Shows the app open on the phone in the viewer\'s tab title. Needs accessibility.</string>
     <string name="value_range">Between %1$s and %2$s</string>
     <string name="value_type">Type a value</string>
     <string name="value_now">now %1$s</string>
@@ -576,7 +576,7 @@
     <string name="adb_only">%1$s is locked: turn on Protection over ADB in Network to change it</string>
     <string name="adb_refused">Not changed: %1$s</string>
     <string name="adb_protection_label">Protection over ADB</string>
-    <string name="adb_protection_hint">Lets ADB and other apps change the PIN, password, HTTPS, remote control and shared data. Off, only this screen can.</string>
+    <string name="adb_protection_hint">Lets ADB and apps change the PIN, password, HTTPS and remote control. Off: only this screen can.</string>
     <string name="screen_off_title">Screen off</string>
     <string name="screen_off_subtitle">The picture comes back when the phone\'s screen turns on</string>
     <string name="viewer_screen_off">The phone\'s screen is off</string>
@@ -605,13 +605,13 @@
     <string name="motion_hold_value">%d s</string>
     <string name="motion_now">Moving now: %1$s of the picture changed, %2$s counts</string>
     <string name="motion_still">Still: %1$s of the picture changed, %2$s counts</string>
-    <string name="motion_waiting">How much moves shows here while streaming. The mark on the bar is the sensitivity that would catch it.</string>
+    <string name="motion_waiting">While streaming, the bar shows how much moves; its mark is the sensitivity that would catch it.</string>
     <string name="nvr_control_label">Let the NVR control the camera</string>
-    <string name="nvr_control_hint">Flashlight, zoom, focus, the date stamp, pause and restart, from Home Assistant or an NVR. Reload the camera there after a change.</string>
+    <string name="nvr_control_hint">Light, zoom, focus, date stamp, pause and restart from an NVR. Reload the camera there after a change.</string>
     <string name="timestamp_label">Date and time in the picture</string>
     <string name="timestamp_hint">An NVR\'s \"Set date and time\" button turns it on and off too</string>
     <string name="crop_label">Crop the edges</string>
-    <string name="crop_hint">Leave out part of the screen, such as the status bar or a half of a foldable. Percent of each edge, as the phone is turned now. The rest fills the stream, and touches from viewers land where they should</string>
+    <string name="crop_hint">Leave out edges such as the status bar, in percent as the phone is turned now. Touches still land right.</string>
     <string name="crop_left">Left %</string>
     <string name="crop_top">Top %</string>
     <string name="crop_right">Right %</string>
@@ -630,11 +630,11 @@
     <string name="preset_eink">E-ink reader</string>
     <string name="preset_eink_hint">Gray, a frame every 2 s</string>
     <string name="sound_only_label">Sound only, no picture</string>
-    <string name="sound_only_hint">Listen on other devices, as with speakers. Still asks to record the screen, as Android requires for its sound</string>
+    <string name="sound_only_hint">Listen on other devices. Android still asks to record the screen for the sound</string>
     <string name="av_label">Picture and sound</string>
     <string name="av_sync">In sync</string>
     <string name="av_low_delay">Low delay</string>
-    <string name="av_hint">In sync: one player for both, with picture-in-picture and lock-screen controls. Low delay: the fastest player for each, the sound apart</string>
+    <string name="av_hint">In sync: one player, with picture-in-picture. Low delay: faster, the sound apart</string>
     <string name="sound_only_needs_10">Needs Android 10 or later, which lets apps record the sound the phone plays</string>
     <string name="sound_only_summary">Sound only</string>
     <string name="preset_music">Music</string>
