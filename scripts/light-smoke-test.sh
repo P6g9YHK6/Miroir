@@ -33,6 +33,7 @@ fi
 fail() { echo "FAIL: $*" >&2; shot failed; adb logcat -d -s ErrorReporter AndroidRuntime:E | tail -40 >&2; exit 1; }
 pass() { echo "ok   $*"; }
 shot() { [ -z "$OUT" ] || adb exec-out screencap -p > "$OUT/$1.png" || true; }
+. "$(dirname "$0")/sound-check.sh"
 pref() { adb shell "run-as $PKG cat shared_prefs/miroir_settings.xml" | grep -o "name=\"$1\"[^/]*" | head -1; }
 
 echo "Installing $APK"
@@ -75,6 +76,7 @@ pass "MJPEG stream delivers frames ($frames in 6s)"
 curl -s -m 5 "$BASE/snapshot.jpg" -o "$TMP/snap.jpg" || true
 [ "$(head -c 2 "$TMP/snap.jpg" | od -An -tx1 | tr -d ' ')" = ffd8 ] || fail "/snapshot.jpg isn't a JPEG"
 pass "/snapshot.jpg works"
+check_sound
 
 curl -s -N -m 5 "$BASE/events" > "$TMP/events.txt" || true
 grep -q '"type":"session"' "$TMP/events.txt" || fail "no session event on /events"

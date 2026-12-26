@@ -68,6 +68,7 @@ pass() { echo "ok   $*"; }
 # Evidence helpers, no-ops without SMOKE_OUT
 shot() { [ -z "$OUT" ] || adb exec-out screencap -p > "$OUT/$1.png" || true; }
 keep() { [ -z "$OUT" ] || cp "$1" "$OUT/$2"; }
+. "$(dirname "$0")/sound-check.sh"
 # Writes the first JPEG of an MJPEG capture to $2, exits non-zero if there is none
 first_jpeg() {
     python3 - "$1" "$2" <<'EOF'
@@ -307,8 +308,7 @@ grep -q '"phone":' "$TMP/events.txt" && fail "the phone's battery and Wi-Fi went
 pass "the heartbeat carries the diagnostics, and keeps the phone's own state to itself"
 
 
-code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/audio") || true
-case "$code" in 200|000|501|503) pass "audio endpoint answers ($code)";; *) fail "audio returned $code";; esac
+check_sound
 
 # The new codecs are opt-in: a default session is MJPEG and PCM
 grep -q '"video":"mjpeg"' "$TMP/events.txt" || fail "default session isn't MJPEG"

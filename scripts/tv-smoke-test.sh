@@ -41,6 +41,7 @@ fi
 fail() { echo "FAIL: $*" >&2; shot failed; adb logcat -d -s ErrorReporter AndroidRuntime:E | tail -40 >&2; exit 1; }
 pass() { echo "ok   $*"; }
 shot() { [ -z "$OUT" ] || adb exec-out screencap -p > "$OUT/$1.png" || true; }
+. "$(dirname "$0")/sound-check.sh"
 key() { for k in "$@"; do adb shell input keyevent "KEYCODE_$k"; sleep 0.7; done; }
 action() { adb shell am start -W -n "$PKG/$ACT" -a "com.miroir.$1" "${@:2}" >/dev/null; }
 # What has the focus now, by its id, or by its class when it has none
@@ -138,6 +139,7 @@ python3 -c 'import sys; d=open(sys.argv[1],"rb").read(); a=d.find(b"\xff\xd8"); 
 shot 3-live
 f=$(focused); [ "$f" = btn_toggle ] || fail "Stop doesn't have the focus once live, $f does"
 pass "OK on Start streams the TV, and Stop has the focus"
+check_sound
 
 # A viewer drives the TV with its remote's keys, through the accessibility service
 # Control for anyone, saved the way the app saves it: adb may not loosen protection
