@@ -659,4 +659,7 @@
     <string name="viewer_vr_exit">Leave</string>
     <string name="viewer_vr_tip">Tap for settings, Back to leave</string>
     <string name="viewer_vr_none">WebGL is off in this browser: the picture isn\'t bent for the lenses</string>
+    <string name="buzz_label">Test sound</string>
+    <string name="buzz_hint">Hold it: viewers should hear a tone</string>
+    <string name="buzz">Buzz</string>
 </resources>

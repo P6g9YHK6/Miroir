@@ -115,7 +115,7 @@ With a PIN, the user name is anything and the PIN is the password. **Start when 
 ## Troubleshooting
 
 - No page: same network? Try an IP address from **Not opening? Other addresses**; a VPN may block it
-- No sound: Android 10+, a click on the page, and some apps block capture
+- No sound: Android 10+, a click on the page, and some apps block capture. Hold **Sound → Test sound** while streaming: viewers should hear a tone
 - Nothing over RTSP: pick **Baseline** under Picture → Profile
 - Skip the capture prompt for good: `adb shell appops set com.miroir PROJECT_MEDIA allow`
 

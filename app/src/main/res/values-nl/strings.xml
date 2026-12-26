@@ -622,4 +622,7 @@
     <string name="viewer_vr_exit">Stoppen</string>
     <string name="viewer_vr_tip">Tik voor instellingen, Terug om te stoppen</string>
     <string name="viewer_vr_none">WebGL staat uit in deze browser: het beeld wordt niet aangepast aan de lenzen</string>
+    <string name="buzz_label">Geluid testen</string>
+    <string name="buzz_hint">Ingedrukt houden: kijkers horen dan een toon</string>
+    <string name="buzz">Zoemer</string>
 </resources>

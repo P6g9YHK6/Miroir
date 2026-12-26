@@ -623,4 +623,7 @@
     <string name="viewer_vr_exit">Esci</string>
     <string name="viewer_vr_tip">Tocca per le impostazioni, Indietro per uscire</string>
     <string name="viewer_vr_none">WebGL è disattivato in questo browser: l\'immagine non viene corretta per le lenti</string>
+    <string name="buzz_label">Prova audio</string>
+    <string name="buzz_hint">Tieni premuto: gli spettatori dovrebbero sentire un tono</string>
+    <string name="buzz">Bip</string>
 </resources>

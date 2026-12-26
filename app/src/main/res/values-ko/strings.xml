@@ -621,4 +621,7 @@
     <string name="viewer_vr_exit">나가기</string>
     <string name="viewer_vr_tip">탭하면 설정, 뒤로 가기로 나가기</string>
     <string name="viewer_vr_none">이 브라우저는 WebGL이 꺼져 있어 렌즈에 맞춘 보정이 적용되지 않습니다</string>
+    <string name="buzz_label">소리 테스트</string>
+    <string name="buzz_hint">누르고 있으면 시청자에게 신호음이 들려야 합니다</string>
+    <string name="buzz">삐</string>
 </resources>

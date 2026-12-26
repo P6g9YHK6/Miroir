@@ -623,4 +623,7 @@
     <string name="viewer_vr_exit">Sair</string>
     <string name="viewer_vr_tip">Toque para ajustes, Voltar para sair</string>
     <string name="viewer_vr_none">O WebGL está desligado neste navegador: a imagem não é corrigida para as lentes</string>
+    <string name="buzz_label">Testar som</string>
+    <string name="buzz_hint">Segure: os espectadores devem ouvir um tom</string>
+    <string name="buzz">Bipe</string>
 </resources>

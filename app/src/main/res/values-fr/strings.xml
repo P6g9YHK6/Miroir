@@ -623,4 +623,7 @@
     <string name="viewer_vr_exit">Quitter</string>
     <string name="viewer_vr_tip">Touchez pour les réglages, Retour pour quitter</string>
     <string name="viewer_vr_none">WebGL est désactivé dans ce navigateur : l\'image n\'est pas corrigée pour les lentilles</string>
+    <string name="buzz_label">Tester le son</string>
+    <string name="buzz_hint">Maintenez : les spectateurs doivent entendre un son</string>
+    <string name="buzz">Bip</string>
 </resources>

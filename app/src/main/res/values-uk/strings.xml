@@ -624,4 +624,7 @@
     <string name="viewer_vr_exit">Вийти</string>
     <string name="viewer_vr_tip">Торкніться для налаштувань, Назад для виходу</string>
     <string name="viewer_vr_none">У цьому браузері вимкнено WebGL: зображення не коригується під лінзи</string>
+    <string name="buzz_label">Перевірка звуку</string>
+    <string name="buzz_hint">Утримуйте: глядачі мають почути сигнал</string>
+    <string name="buzz">Сигнал</string>
 </resources>

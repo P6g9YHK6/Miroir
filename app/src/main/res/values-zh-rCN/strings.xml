@@ -621,4 +621,7 @@
     <string name="viewer_vr_exit">退出</string>
     <string name="viewer_vr_tip">轻点打开设置，按返回退出</string>
     <string name="viewer_vr_none">此浏览器已关闭 WebGL：画面不会针对镜片进行校正</string>
+    <string name="buzz_label">测试声音</string>
+    <string name="buzz_hint">按住时，观看者应能听到提示音</string>
+    <string name="buzz">蜂鸣</string>
 </resources>

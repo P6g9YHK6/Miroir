@@ -622,4 +622,7 @@
     <string name="viewer_vr_exit">Beenden</string>
     <string name="viewer_vr_tip">Tippen für Einstellungen, Zurück zum Beenden</string>
     <string name="viewer_vr_none">WebGL ist in diesem Browser aus: Das Bild wird nicht für die Linsen angepasst</string>
+    <string name="buzz_label">Ton testen</string>
+    <string name="buzz_hint">Gedrückt halten: Zuschauer sollten einen Ton hören</string>
+    <string name="buzz">Summen</string>
 </resources>

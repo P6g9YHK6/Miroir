@@ -827,6 +827,15 @@
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_audio" style="@style/Toggle"/>
                             </LinearLayout>
+                            <!-- While streaming: a tone as long as it's held, to check viewers hear the phone -->
+                            <LinearLayout android:id="@+id/row_buzz" style="@style/Row" android:visibility="gone">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/btn_buzz" android:text="@string/buzz_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/buzz_hint"/>
+                                </LinearLayout>
+                                <Button android:id="@+id/btn_buzz" style="@style/FlatButton" android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/buzz"/>
+                            </LinearLayout>
                             <View style="@style/Divider"/>
                             <TextView style="@style/Label" android:labelFor="@+id/spinner_audio_codec" android:text="@string/audio_codec_label"/>
                             <Spinner

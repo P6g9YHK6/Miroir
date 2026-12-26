@@ -622,4 +622,7 @@
     <string name="viewer_vr_exit">Çık</string>
     <string name="viewer_vr_tip">Ayarlar için dokunun, çıkmak için Geri</string>
     <string name="viewer_vr_none">Bu tarayıcıda WebGL kapalı: görüntü mercekler için düzeltilmiyor</string>
+    <string name="buzz_label">Sesi test et</string>
+    <string name="buzz_hint">Basılı tutun: izleyiciler bir ton duymalı</string>
+    <string name="buzz">Bip</string>
 </resources>

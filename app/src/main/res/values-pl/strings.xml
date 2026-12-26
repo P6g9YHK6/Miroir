@@ -624,4 +624,7 @@
     <string name="viewer_vr_exit">Wyjdź</string>
     <string name="viewer_vr_tip">Dotknij, aby zmienić ustawienia, Wstecz, aby wyjść</string>
     <string name="viewer_vr_none">WebGL jest wyłączony w tej przeglądarce: obraz nie jest korygowany pod soczewki</string>
+    <string name="buzz_label">Test dźwięku</string>
+    <string name="buzz_hint">Przytrzymaj: widzowie powinni usłyszeć dźwięk</string>
+    <string name="buzz">Brzęczyk</string>
 </resources>

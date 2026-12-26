@@ -621,4 +621,7 @@
     <string name="viewer_vr_exit">終了</string>
     <string name="viewer_vr_tip">タップで設定、戻るで終了</string>
     <string name="viewer_vr_none">このブラウザーでは WebGL がオフのため、レンズに合わせた補正はされません</string>
+    <string name="buzz_label">音のテスト</string>
+    <string name="buzz_hint">押している間、視聴者に音が聞こえるはずです</string>
+    <string name="buzz">ブザー</string>
 </resources>

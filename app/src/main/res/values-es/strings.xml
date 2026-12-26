@@ -623,4 +623,7 @@
     <string name="viewer_vr_exit">Salir</string>
     <string name="viewer_vr_tip">Toca para ajustes, Atrás para salir</string>
     <string name="viewer_vr_none">WebGL está desactivado en este navegador: la imagen no se corrige para las lentes</string>
+    <string name="buzz_label">Probar sonido</string>
+    <string name="buzz_hint">Mantén pulsado: los espectadores deberían oír un tono</string>
+    <string name="buzz">Zumbido</string>
 </resources>
