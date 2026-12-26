@@ -124,6 +124,13 @@ shell('settings put system accelerometer_rotation 0; wm user-rotation lock 0; in
 await until('Wi-Fi', () => shell('cmd wifi status').includes('Wifi is connected'));
 await sleep(3000);
 // Noon, full battery and no notifications, whatever the emulator is up to
+// The pixel_7 profile turns a cutout on at some point after boot on some runs: its taller status bar
+// pushed every shot down by about 100 px. None, always
+for (const o of shell('cmd overlay list').split('\n')) {
+  const m = o.match(/(com\.android\.internal\.display\.cutout\.emulation\.\S+)/);
+  if (m) shell('cmd overlay disable ' + m[1]);
+}
+await sleep(2000);
 shell('settings put global sysui_demo_allowed 1; settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1');
 for (const c of ['enter', 'clock -e hhmm 1200', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'network -e mobile hide', 'notifications -e visible false'])
   shell('am broadcast -a com.android.systemui.demo -e command ' + c);
@@ -228,7 +235,9 @@ try {
     await waitFor('btn_detail_back');
     await sleep(600);
     shot('app-camera');
-    // A spare phone as a camera, lying on its side like a security camera: the stream is the camera alone
+    // A spare phone as a camera, lying on its side like a security camera: the stream is the camera alone.
+    // The emulated phone turns too (each rotate is a quarter turn), or the virtual room comes out sideways
+    for (let i = 0; i < 3; i++) adb('emu', 'rotate');
     shell('wm user-rotation lock 1');
     await stream('light', 'NONE', 1);
     const page = await browser.open(`http://127.0.0.1:${LOCAL}/?pin=${PIN}`, 1280, 800, 2);
@@ -238,6 +247,7 @@ try {
     await page.until('!toastEl.classList.contains("show")', 15000);
     await page.save(`${out}/viewer-camera.png`);
     await page.close();
+    adb('emu', 'rotate');
     shell('wm user-rotation lock 0');
   }
 
