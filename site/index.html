@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Miroir: your Android screen in any browser</title>
+<title>Miroir: an Android screen in any browser</title>
 <meta name="description" content="Miroir streams an Android phone's screen and sound to any browser on the same Wi-Fi, and lets you control the phone from there. Free, open source, no account, no cloud.">
 <link rel="canonical" href="https://p6g9yhk6.github.io/Miroir/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Miroir: your Android screen in any browser">
-<meta property="og:description" content="Stream your phone to any browser on the same Wi-Fi. Free, open source, no account, no cloud.">
+<meta property="og:title" content="Miroir: an Android screen in any browser">
+<meta property="og:description" content="Stream an Android phone to any browser on the same Wi-Fi. Free, open source, no account, no cloud.">
 <meta property="og:url" content="https://p6g9yhk6.github.io/Miroir/">
 <meta property="og:image" content="https://p6g9yhk6.github.io/Miroir/media/social.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -34,14 +34,14 @@
 <main id="top">
   <section class="hero">
     <div class="wrap intro">
-      <h1>Your phone’s screen, in any browser on your Wi-Fi</h1>
+      <h1>A phone’s screen, in any browser on the Wi-Fi</h1>
       <div>
-        <p>Tap Start on the phone and open the address it shows on a laptop, a TV or a tablet. There is nothing to install on that side, and no account on either.</p>
+        <p>Tap Start, open the address on any device. Nothing to install, no account.</p>
         <p class="get">
           <a class="button" href="https://f-droid.org/packages/com.miroir/">Get it on F-Droid</a>
           <a class="button plain" href="https://github.com/P6g9YHK6/Miroir/releases/latest">Download the APK</a>
         </p>
-        <p class="small">Version <span class="version">{{VERSION}}</span>, for Android 6 and newer. Free and open source.</p>
+        <p class="small">Version <span class="version">{{VERSION}}</span>, Android 6+, open source.</p>
       </div>
     </div>
     <div class="stage">
@@ -54,16 +54,16 @@
           <div class="screen"><img src="media/phone-lake.webp" width="1200" height="540" alt="The phone, showing the same picture"><canvas class="fog" id="touch" aria-hidden="true"></canvas></div>
         </figure>
       </div>
-      <p class="hint wrap" id="hint" hidden>Wipe the mist off the phone and watch the browser. <button type="button" id="again">Breathe on it again</button></p>
+      <p class="hint wrap" id="hint" hidden>Wipe the phone, watch the browser. <button type="button" id="again">Again</button></p>
     </div>
   </section>
 
   <section class="wrap steps" aria-labelledby="how">
-    <h2 id="how">Three steps, then it stays out of the way</h2>
+    <h2 id="how">Three steps</h2>
     <ol>
-      <li><img src="media/app-home.webp" width="720" height="1600" loading="lazy" alt="Miroir’s start page: what are you sharing, with four presets, and the Start button"><h3>Start the stream</h3><p>Say what you’re sharing, tap Start streaming and accept Android’s screen capture prompt.</p></li>
-      <li><img src="media/app-live.webp" width="720" height="1600" loading="lazy" alt="Miroir while live: a code to scan, the address and the PIN in large type"><h3>Share the code</h3><p>The other device scans it, or opens the address underneath. Share and Copy send the address in a message.</p></li>
-      <li><img src="media/app-access.webp" width="720" height="1600" loading="lazy" alt="Who can watch: anyone on this Wi-Fi, people with the PIN, or people with a password"><h3>Choose who watches</h3><p>Anyone on the Wi-Fi, people with the PIN, or people with a password. The app shows how many are watching.</p></li>
+      <li><img src="media/app-home.webp" width="720" height="1600" loading="lazy" alt="Miroir’s start page: what are you sharing, with four presets, and the Start button"><h3>Start</h3><p>Pick a preset, tap Start streaming.</p></li>
+      <li><img src="media/app-live.webp" width="720" height="1600" loading="lazy" alt="Miroir while live: a code to scan, the address and the PIN in large type"><h3>Open</h3><p>Scan the code or type the address.</p></li>
+      <li><img src="media/app-access.webp" width="720" height="1600" loading="lazy" alt="Who can watch: anyone on this Wi-Fi, people with the PIN, or people with a password"><h3>Choose who watches</h3><p>Anyone on the Wi-Fi, a PIN or a password.</p></li>
     </ol>
   </section>
 
@@ -71,7 +71,7 @@
     <div class="wrap">
       <div class="head">
         <h2>Use the phone from the browser</h2>
-        <p>Click to tap, drag to swipe, and type on your keyboard, with Back, Home and the other phone buttons under the picture. <span class="js-only">Try it here: the phone does what this page does.</span> Remote control stays off until you turn it on, and the phone can ask you each time someone wants it.</p>
+        <p>Click, drag and type; the phone’s buttons are under the picture. Off until turned on. <span class="js-only">Try it here.</span></p>
       </div>
       <div class="try" id="try" hidden>
         <figure class="mock">
@@ -87,21 +87,14 @@
         </figure>
       </div>
       <img class="shot" id="still" src="media/viewer-control.webp" width="1600" height="1000" loading="lazy" alt="The browser page while controlling the phone, with buttons for Back, Home, volume and the keyboard under the picture">
-      <h3>Two ways to allow it. One is enough.</h3>
-      <p class="lede">Accessibility is the simple one. Wireless debugging adds the rest, once it’s paired.</p>
+      <h3>Two ways to allow it, one is enough</h3>
       <div class="scroll">
         <table class="cmp">
           <thead><tr><td></td><th scope="col">Accessibility</th><th scope="col">Wireless debugging</th></tr></thead>
           <tbody>
-          <tr><th scope="row">Taps, swipes and typing</th><td><span class="yes" aria-label="Yes">✓</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
-          <tr><th scope="row">Back, Home and recent apps</th><td><span class="yes" aria-label="Yes">✓</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
-          <tr><th scope="row">Notifications and volume</th><td><span class="yes" aria-label="Yes">✓</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
-          <tr><th scope="row">Keyboard shortcuts</th><td><span class="no" aria-label="No">–</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
-          <tr><th scope="row">Copy from the phone to the computer</th><td><span class="no" aria-label="No">–</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
-          <tr><th scope="row">Rotate, and the power button</th><td><span class="no" aria-label="No">–</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
-          <tr><th scope="row">Phone screen off while it streams</th><td><span class="no" aria-label="No">–</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
-          <tr><th scope="row">Works on any network, survives a restart</th><td><span class="yes" aria-label="Yes">✓</span></td><td><span class="no" aria-label="No">–</span></td></tr>
-          <tr><th scope="row">Setup</th><td>One switch</td><td>Android 11 or newer, pair once</td></tr>
+          <tr><th scope="row">Touch, typing, phone buttons</th><td><span class="yes" aria-label="Yes">✓</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
+          <tr><th scope="row">Shortcuts, copy, rotate, screen off</th><td><span class="no" aria-label="No">–</span></td><td><span class="yes" aria-label="Yes">✓</span></td></tr>
+          <tr><th scope="row">Setup</th><td>One switch</td><td>Android 11+, pair once</td></tr>
           </tbody>
         </table>
       </div>
@@ -111,21 +104,15 @@
   <section class="wrap tune">
     <img src="media/app-picture.webp" width="720" height="1600" loading="lazy" alt="Picture settings: resolution, frame rate, video codec and quality">
     <div>
-      <h2>Plays everywhere, or sips bandwidth. You choose.</h2>
-      <p>Out of the box Miroir sends MJPEG and PCM, which any browser plays. Switch to H.264 and Opus when the Wi-Fi is busy.</p>
+      <h2>Plays everywhere, or saves data</h2>
+      <p>MJPEG and PCM play in any browser; H.264 and Opus for busy Wi-Fi.</p>
       <ul>
-        <li><b>Private</b> no ads, no tracking, and the stream never leaves your network</li>
-        <li><b>Joining</b> scan a QR code or open miroir.local, no IP address to type</li>
-        <li><b>Picture</b> 50% to 100% of the screen, which follows it as it turns or unfolds, or 480p to 1080p and any exact size, up to 120 fps</li>
-        <li><b>Sound</b> the phone’s own audio, on Android 10 and newer</li>
-        <li><b>Presets</b> Presentation, Gaming, Dashboard and Save data</li>
-        <li><b>Rotation</b> follows the phone, and foldables when they open</li>
-        <li><b>Shortcuts</b> start, stop, pause, the QR code, the camera and presets from a Quick Settings tile, launcher shortcuts or ADB</li>
-        <li><b>Camera</b> instead of the screen, or in a corner of it, from any lens, upright or at a fixed turn</li>
-        <li><b>IP camera</b> an old phone keeps an eye on a room, or on the 3D printer from OctoPrint, Mainsail or Fluidd</li>
-        <li><b>Auto quality</b> lowers quality, size or frame rate when a viewer or the phone can’t keep up, and brings them back; lock any of them to keep it as set</li>
-        <li><b>Your tools</b> VLC, Home Assistant and anything else that reads MJPEG, RTSP or a still picture</li>
-        <li><b>Security camera</b> RTSP and ONVIF for NVRs, motion detection and a date stamp in the picture</li>
+        <li><b>Private</b> no ads, no tracking, stays on the local network</li>
+        <li><b>Picture</b> 480p to 1080p, up to 120 fps, follows rotation</li>
+        <li><b>Sound</b> what the phone plays, Android 10+</li>
+        <li><b>Presets</b> and auto quality when the Wi-Fi struggles</li>
+        <li><b>Shortcuts</b> Quick Settings tile, launcher and ADB</li>
+        <li><b>Headset view</b> for Cardboard in the page</li>
       </ul>
     </div>
   </section>
@@ -134,8 +121,7 @@
     <div class="wrap">
       <div class="words">
         <h2 id="cams-title">An old phone makes a good camera</h2>
-        <p>Miroir can send a camera instead of the screen, or tuck it into a corner of the screen for a talk or a game. Long press Back or Front for every lens on that side: the ultra wide takes in a whole room, the telephoto gets close to a print’s first layer. The picture stays upright as the phone turns, or keeps a fixed turn when the phone sits sideways on a mount.</p>
-        <p>Leave a spare phone on a shelf or next to the 3D printer, plugged in, and watch it from any browser. Or hand the address to the tools you already use.</p>
+        <p>A camera instead of the screen or in a corner of it, one or both sides. A spare phone watches a room or the 3D printer.</p>
       </div>
       <div class="pair">
         <figure class="feed">
@@ -149,16 +135,13 @@
       <div>
         <h3>One address for everything</h3>
         <p class="address"><code>http://miroir.local:8080/stream</code></p>
-        <p class="small">With a PIN, add <code>?pin=</code> and the PIN. If a tool can’t find <code>miroir.local</code>, use the phone’s IP address from the app.</p>
+        <p class="small">With a PIN, add <code>?pin=</code>.</p>
       </div>
       <dl>
-        <div><dt>OctoPrint</dt><dd>Paste it as the Stream URL of the Classic Webcam</dd></div>
-        <div><dt>Mainsail and Fluidd</dt><dd>Add a webcam of the MJPEG stream kind</dd></div>
-        <div><dt>Home Assistant</dt><dd>Add it with the ONVIF integration, for a motion sensor, the flashlight and zoom too</dd></div>
-        <div><dt>Frigate, go2rtc, Scrypted</dt><dd>Turn on RTSP and give them <code>rtsp://miroir.local:8080/live</code></dd></div>
-        <div><dt>Blue Iris, Agent DVR, ZoneMinder</dt><dd>Find it with ONVIF, or add it as an RTSP or MJPEG camera, and let them do the recording</dd></div>
-        <div><dt>VLC</dt><dd>Open it as a network stream</dd></div>
-        <div><dt>Any browser</dt><dd>Open it as it is, or the page without <code>/stream</code> for sound and controls</dd></div>
+        <div><dt>OctoPrint, Mainsail, Fluidd</dt><dd>An MJPEG webcam</dd></div>
+        <div><dt>Frigate, go2rtc, Scrypted</dt><dd>RTSP: <code>rtsp://miroir.local:8080/live</code></dd></div>
+        <div><dt>Home Assistant, Blue Iris, NVRs</dt><dd>ONVIF, with motion, light and zoom</dd></div>
+        <div><dt>VLC</dt><dd>A network stream</dd></div>
       </dl>
     </div>
   </section>
@@ -166,13 +149,7 @@
   <section class="tv wrap" id="tv" aria-labelledby="tv-title">
     <div class="words">
       <h2 id="tv-title">The TV too</h2>
-      <p>Miroir runs on Android TV and Google TV boxes, and sends the TV’s screen and sound to any browser, the same way as a phone’s. Same app, same APK: on a TV it sits in the launcher and works with the remote.</p>
-      <ul>
-        <li><b>Start first</b> OK starts the stream; Left always comes back to it</li>
-        <li><b>Read from the sofa</b> A bigger address and QR code, and a ring on the control in focus</li>
-        <li><b>A remote in the page</b> Viewers in control get arrows, OK, Back, Home, play/pause and volume</li>
-        <li><b>Sound</b> Stereo or PCM output; Dolby and DTS sent to an amplifier can’t be captured</li>
-      </ul>
+      <p>Same app on Android TV and Google TV, worked with the remote. Viewers in control get a remote pad.</p>
     </div>
     <div class="screens">
       <figure class="set"><img src="media/tv-live.webp" width="1600" height="900" loading="lazy" alt="Miroir live on a TV: the address and its QR code, one viewer, and Stop in focus"></figure>
@@ -182,15 +159,14 @@
 
   <section class="local">
     <div class="wrap">
-      <h2>It stays between your devices</h2>
-      <p>Miroir is a small web server on the phone. Viewers connect to it directly, so the picture never leaves your network. There are no ads, no analytics and no server of ours.</p>
-      <p>Anyone on the same Wi-Fi can watch unless you set a PIN or a password, so do that on a network you share. Ten wrong tries block the device for five minutes. HTTPS encrypts the stream, with a certificate made on the phone or your own.</p>
+      <h2>It stays on the local network</h2>
+      <p>A small web server on the phone: no ads, no analytics, no cloud. Set a PIN on a shared Wi-Fi; HTTPS encrypts the stream.</p>
     </div>
   </section>
 
   <section class="wrap others" id="others" aria-labelledby="others-t">
     <h2 id="others-t">Next to the others</h2>
-    <p class="lede">The usual ways to show a phone’s screen on a bigger one. Miroir’s delay is measured on every change to its code; every other figure comes from a source, numbered below.</p>
+    <p class="lede">Miroir’s delay is measured on every change; other figures are sourced below.</p>
     {{COMPARE_SHORT}}
     <ol class="sources">{{COMPARE_SHORT_SOURCES}}</ol>
     <p class="more"><a class="button plain" href="performance.html">Every number, with curves</a></p>
@@ -199,14 +175,11 @@
   <section class="wrap questions" id="questions">
     <h2>Questions</h2>
     <div>
-      <details><summary>Why not Miracast or Chromecast?</summary><p>Android itself dropped Miracast in version 6. Google Cast needs a Cast device, Android 8 or newer with the Google Home app, and a network that lets devices see each other. Miroir only needs the other device to open a web page. <a href="#others">Side by side, with sources</a>.</p></details>
-      <details><summary>The page doesn’t open. What now?</summary><p>Check that both devices are on the same network. Guest Wi-Fi often keeps devices apart. If <code>miroir.local</code> isn’t found, tap “Not opening? Other addresses” in the app and use an IP address from there. A VPN on the phone can also block viewers: exclude Miroir in the VPN app.</p></details>
-      <details><summary>Why does my browser warn me about HTTPS?</summary><p>Browsers don’t know the certificate Miroir makes for itself. The stream is encrypted anyway. To lose the warning, import your own certificate as a .p12 or .pfx file. Miroir can also follow a file that something else renews.</p></details>
-      <details><summary>There’s no sound.</summary><p>Sound needs Android 10 or newer on the phone, and some apps don’t let theirs be captured. Many browsers also wait for a click on the page before they play anything.</p></details>
-      <details><summary>Can it record the camera?</summary><p>Miroir only streams, it keeps nothing. Frigate, Home Assistant, Blue Iris, Agent DVR and ZoneMinder can record what it sends, and tell you when it sees motion, and OctoPrint and Mainsail show it next to your prints.</p></details>
-      <details><summary>Does the camera keep going on its own?</summary><p>Yes. Like the screen, the stream restarts and reconnects by itself, and the address stays the same with <code>miroir.local</code>. Keep the phone plugged in, as a camera never sleeps.</p></details>
-      <details><summary>Can I watch in a VR headset?</summary><p>With a phone headset such as Google Cardboard, yes: turn on Headset view in the stream page’s settings, and the picture shows once for each eye, bent for the lenses. It’s a flat screen in front of the eyes, not 3D. Video glasses that split the screen in two take the version without lenses. On a Meta Quest, open the address in its browser.</p></details>
-      <details><summary>Does it work in a Tesla?</summary><p>The car’s browser refuses private addresses such as 192.168.x, 10.x and 172.16 to 172.31.x, so the phone needs an address outside those ranges.</p></details>
+      <details><summary>Why not Miracast or Chromecast?</summary><p>Android dropped Miracast; Cast needs a Cast device and the Google Home app. Miroir needs only a browser. <a href="#others">Compared</a>.</p></details>
+      <details><summary>The page doesn’t open</summary><p>Same network? Guest Wi-Fi keeps devices apart. Try an IP address from “Not opening? Other addresses”, and exclude Miroir from a VPN.</p></details>
+      <details><summary>The browser warns about HTTPS</summary><p>It doesn’t know Miroir’s own certificate; the stream is encrypted anyway. Import a .p12 to lose the warning.</p></details>
+      <details><summary>There’s no sound</summary><p>Android 10+, a click on the page, and some apps block capture.</p></details>
+      <details><summary>Does it work in a Tesla?</summary><p>Only with a phone address outside 192.168.x, 10.x and 172.16 to 172.31.x.</p></details>
     </div>
   </section>
 
