@@ -23,7 +23,17 @@ if (shell('getprop ro.kernel.qemu') !== '1' && shell('getprop ro.boot.qemu') !==
   throw new Error('this is not an emulator, and it would lose its Miroir settings');
 
 mkdirSync(out, {recursive: true});
+// Turns the emulator's device overlay off; true if it was on
+const plain = () => {
+  const on = shell('cmd overlay list').match(/\[x\] com\.android\.(internal|systemui)\.emulation\.\S+/g) ?? [];
+  for (const o of on) shell('cmd overlay disable ' + o.slice(4));
+  if (on.length) execFileSync('sleep', ['2']);
+  return on.length > 0;
+};
+const booted = Date.now();
+
 const shot = name => {
+  plain();
   // Not over a system dialog
   for (let i = 0; i < 5; i++) {
     try { shell('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml'); } catch { /* still moving */ }
@@ -124,13 +134,9 @@ shell('settings put system accelerometer_rotation 0; wm user-rotation lock 0; in
 await until('Wi-Fi', () => shell('cmd wifi status').includes('Wifi is connected'));
 await sleep(3000);
 // Noon, full battery and no notifications, whatever the emulator is up to
-// The pixel_7 profile turns a cutout on at some point after boot on some runs: its taller status bar
-// pushed every shot down by about 100 px. None, always
-for (const o of shell('cmd overlay list').split('\n')) {
-  const m = o.match(/(com\.android\.internal\.display\.cutout\.emulation\.\S+)/);
-  if (m) shell('cmd overlay disable ' + m[1]);
-}
-await sleep(2000);
+// The emulator applies its pixel_7 overlay (a hole punch and a taller status bar) some time after boot,
+// before or during the shots depending on the run: they moved by about 100 px. Never, then
+await until('the pixel_7 overlay', () => plain() || Date.now() - booted > 30000, 40000);
 shell('settings put global sysui_demo_allowed 1; settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1');
 for (const c of ['enter', 'clock -e hhmm 1200', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'network -e mobile hide', 'notifications -e visible false'])
   shell('am broadcast -a com.android.systemui.demo -e command ' + c);
