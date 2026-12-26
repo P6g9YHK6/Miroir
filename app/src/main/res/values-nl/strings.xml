@@ -422,7 +422,7 @@
     <string name="layout_bubble">Bel</string>
     <string name="layout_side">Naast elkaar</string>
     <string name="layout_stack">Boven elkaar</string>
-    <string name="camera_second_failed">Deze telefoon kan niet beide camera\'s tegelijk gebruiken: de hoofdcamera gaat alleen door.</string>
+    <string name="camera_second_failed">Dit apparaat kan niet beide camera\'s tegelijk gebruiken: de hoofdcamera gaat alleen door.</string>
     <string name="lens_choose">Lens kiezen</string>
     <string name="lenses_back">Lenzen achter</string>
     <string name="lenses_front">Lenzen voor</string>

@@ -424,7 +424,7 @@
     <string name="layout_bubble">Bańka</string>
     <string name="layout_side">Obok siebie</string>
     <string name="layout_stack">Jedna nad drugą</string>
-    <string name="camera_second_failed">Ten telefon nie może używać obu kamer naraz: główna działa dalej sama.</string>
+    <string name="camera_second_failed">To urządzenie nie może używać obu kamer naraz: główna działa dalej sama.</string>
     <string name="lens_choose">Wybierz obiektyw</string>
     <string name="lenses_back">Obiektywy tylne</string>
     <string name="lenses_front">Obiektywy przednie</string>

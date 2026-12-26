@@ -423,7 +423,7 @@
     <string name="layout_bubble">Bulle</string>
     <string name="layout_side">Côte à côte</string>
     <string name="layout_stack">Superposées</string>
-    <string name="camera_second_failed">Ce téléphone ne peut pas utiliser les deux caméras à la fois : la principale continue seule.</string>
+    <string name="camera_second_failed">Cet appareil ne peut pas utiliser les deux caméras à la fois : la principale continue seule.</string>
     <string name="lens_choose">Choisir l\'objectif</string>
     <string name="lenses_back">Objectifs arrière</string>
     <string name="lenses_front">Objectifs avant</string>

@@ -421,7 +421,7 @@
     <string name="layout_bubble">气泡</string>
     <string name="layout_side">左右并排</string>
     <string name="layout_stack">上下排列</string>
-    <string name="camera_second_failed">此手机无法同时使用两个摄像头：主摄像头将单独继续。</string>
+    <string name="camera_second_failed">此设备无法同时使用两个摄像头：主摄像头将单独继续。</string>
     <string name="lens_choose">选择镜头</string>
     <string name="lenses_back">后置镜头</string>
     <string name="lenses_front">前置镜头</string>

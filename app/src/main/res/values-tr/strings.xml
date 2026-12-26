@@ -422,7 +422,7 @@
     <string name="layout_bubble">Baloncuk</string>
     <string name="layout_side">Yan yana</string>
     <string name="layout_stack">Alt alta</string>
-    <string name="camera_second_failed">Bu telefon iki kamerayı aynı anda çalıştıramıyor: ana kamera tek başına devam ediyor.</string>
+    <string name="camera_second_failed">Bu cihaz iki kamerayı aynı anda çalıştıramıyor: ana kamera tek başına devam ediyor.</string>
     <string name="lens_choose">Lens seç</string>
     <string name="lenses_back">Arka lensler</string>
     <string name="lenses_front">Ön lensler</string>

@@ -99,6 +99,7 @@ final class CameraPage {
         second = a.findViewById(R.id.switch_camera_second);
         second.setOnCheckedChangeListener((b, on) -> {
             if (setting) return;
+            if (on) MiroirService.tryBothAgain();
             settings.putBoolean(KEY_SECOND, on);
             refresh();
             host.changed();
@@ -174,6 +175,7 @@ final class CameraPage {
         int size = indexOf(intent.getStringExtra("size"), "small", "medium", "large");
         if (size >= 0) settings.putInt(KEY_SIZE, size);
         String two = intent.getStringExtra("second");
+        if ("true".equals(two)) MiroirService.tryBothAgain();
         if ("true".equals(two) || "false".equals(two)) settings.putBoolean(KEY_SECOND, "true".equals(two));
         int layout = indexOf(intent.getStringExtra("layout"), LAYOUTS);
         if (layout >= 0) settings.putInt(KEY_LAYOUT, layout);
@@ -248,6 +250,13 @@ final class CameraPage {
         ((TextView) activity.findViewById(R.id.tv_camera_hint)).setText(mode == Compositor.INSTEAD ? R.string.camera_instead_hint
             : mode == Compositor.OVER ? R.string.camera_over_hint : R.string.camera_off_hint);
         activity.findViewById(R.id.block_camera_options).setVisibility(mode != 0 ? View.VISIBLE : View.GONE);
+        // Refused by this device: off, with the reason under the switch
+        boolean refused = MiroirService.secondRefused();
+        if (refused && settings.getBoolean(KEY_SECOND, false)) {
+            settings.putBoolean(KEY_SECOND, false);
+            host.changed();
+        }
+        activity.findViewById(R.id.tv_camera_second_refused).setVisibility(refused ? View.VISIBLE : View.GONE);
         boolean isFront = settings.getBoolean(KEY_FRONT, false);
         boolean two = settings.getBoolean(KEY_SECOND, false) && lens(!isFront) != null && lens(!isFront).front != isFront;
         int layout = settings.getInt(KEY_LAYOUT, Compositor.BUBBLE);

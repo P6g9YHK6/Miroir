@@ -70,7 +70,7 @@
     <string name="layout_bubble">Bubble</string>
     <string name="layout_side">Side by side</string>
     <string name="layout_stack">Above and below</string>
-    <string name="camera_second_failed">This phone can\'t run both cameras at once: the main camera continues alone.</string>
+    <string name="camera_second_failed">This device can\'t run both cameras at once: the main camera continues alone.</string>
     <string name="lens_choose">Choose lens</string>
     <string name="lenses_back">Back lenses</string>
     <string name="lenses_front">Front lenses</string>

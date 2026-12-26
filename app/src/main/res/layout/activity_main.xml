@@ -1169,6 +1169,7 @@
                                     </LinearLayout>
                                     <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_camera_second" style="@style/Toggle"/>
                                 </LinearLayout>
+                                <TextView android:id="@+id/tv_camera_second_refused" style="@style/Hint" android:layout_marginTop="6dp" android:textColor="?attr/appBad" android:text="@string/camera_second_failed" android:visibility="gone"/>
                                 <TextView android:id="@+id/tv_camera_second_hint" style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/camera_second_swap"/>
                                 <LinearLayout
                                     android:id="@+id/block_camera_layout"

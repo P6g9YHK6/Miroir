@@ -246,6 +246,10 @@ public class MiroirService extends Service {
     private static volatile int         cameraLayout = Compositor.BUBBLE;
     /** The second camera failed on this phone: not tried again until its settings change. */
     private volatile boolean            secondFailed;
+    /** This device refused both cameras: the switch goes off and says why, until it's turned on again. */
+    private static volatile boolean     secondRefused;
+    static boolean secondRefused() { return secondRefused; }
+    static void tryBothAgain() { secondRefused = false; }
     // While a camera is on, the screen and the camera are mixed here before the stream gets them
     private volatile Compositor         compositor;
     private volatile CameraFeed         camera;
@@ -930,6 +934,7 @@ public class MiroirService extends Service {
         String oldProfile = h264Profile.get();
         int oldCamera = cameraMode;
         String oldLens = cameraLens + cameraFront + cameraLens2;
+        boolean hadSecond = !cameraLens2.isEmpty();
         readPicture(i);
         synchronized (auto) {
             autoLimits();
@@ -948,6 +953,7 @@ public class MiroirService extends Service {
         }
         boolean lensChanged = cameraMode != 0 && oldCamera != 0 && !oldLens.equals(cameraLens + cameraFront + cameraLens2);
         if (!oldLens.equals(cameraLens + cameraFront + cameraLens2)) secondFailed = false;
+        if (!hadSecond && !cameraLens2.isEmpty()) secondRefused = false;
         syncCompositor();
         // The viewer page swaps the picture for its player, or back; or picks its other player
         if (soundOnly != wasSoundOnly || !avMode.equals(oldAv)) pushSseEvent(sessionJson(sessionId.get()));
@@ -1940,6 +1946,7 @@ public class MiroirService extends Service {
         if (feed != camera && feed != camera2) return;
         if (camera2 == null) return; // one camera alone: as before, the warning is enough
         secondFailed = true;
+        secondRefused = true;
         ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, getString(R.string.camera_second_failed));
         sendBroadcast(new Intent(ACTION_CAMERA_SWAPPED).setPackage(getPackageName()).putExtra(EXTRA_SECOND_FAILED, true));
         openCamera();

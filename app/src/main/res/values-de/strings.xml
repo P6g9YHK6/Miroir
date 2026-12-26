@@ -422,7 +422,7 @@
     <string name="layout_bubble">Blase</string>
     <string name="layout_side">Nebeneinander</string>
     <string name="layout_stack">Übereinander</string>
-    <string name="camera_second_failed">Dieses Handy kann nicht beide Kameras gleichzeitig nutzen: Die Hauptkamera läuft allein weiter.</string>
+    <string name="camera_second_failed">Dieses Gerät kann nicht beide Kameras gleichzeitig nutzen: Die Hauptkamera läuft allein weiter.</string>
     <string name="lens_choose">Objektiv wählen</string>
     <string name="lenses_back">Objektive hinten</string>
     <string name="lenses_front">Objektive vorne</string>

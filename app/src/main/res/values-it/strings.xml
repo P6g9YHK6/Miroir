@@ -423,7 +423,7 @@
     <string name="layout_bubble">Bolla</string>
     <string name="layout_side">Affiancate</string>
     <string name="layout_stack">Una sopra l\'altra</string>
-    <string name="camera_second_failed">Questo telefono non può usare entrambe le fotocamere insieme: la principale continua da sola.</string>
+    <string name="camera_second_failed">Questo dispositivo non può usare entrambe le fotocamere insieme: la principale continua da sola.</string>
     <string name="lens_choose">Scegli obiettivo</string>
     <string name="lenses_back">Obiettivi posteriori</string>
     <string name="lenses_front">Obiettivi anteriori</string>
