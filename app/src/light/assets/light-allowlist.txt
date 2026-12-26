@@ -186,6 +186,7 @@ view tv_tagline
 view tv_url
 view tv_url_hint
 view tv_url_label
+view tv_url_scheme
 view tv_version
 view tv_video_codec_hint
 view tv_viewers

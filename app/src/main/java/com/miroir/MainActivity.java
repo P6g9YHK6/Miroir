@@ -123,7 +123,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private TextView tvStatus, tvUrl, tvUrlLabel, tvUrlHint, tvPin, tvViewers;
+    private TextView tvStatus, tvUrl, tvUrlScheme, tvUrlLabel, tvUrlHint, tvPin, tvViewers;
     private TextView valueQuality, valueSize, valueFps, nowQuality, nowSize, nowFps, tvFpsHint;
     private ValueBar barQuality, barSize, barFps;
     private TextView tvSizeHint;
@@ -1061,6 +1061,7 @@ public class MainActivity extends AppCompatActivity {
     private void bindViewsAndListeners() {
         tvStatus          = findViewById(R.id.tv_status);
         tvUrl             = findViewById(R.id.tv_url);
+        tvUrlScheme       = findViewById(R.id.tv_url_scheme);
         tvUrlLabel        = findViewById(R.id.tv_url_label);
         tvUrlHint         = findViewById(R.id.tv_url_hint);
         valueQuality     = findViewById(R.id.value_quality);
@@ -1247,6 +1248,7 @@ public class MainActivity extends AppCompatActivity {
             .setAction(MiroirService.isPaused() ? MiroirService.ACTION_RESUME : MiroirService.ACTION_PAUSE)));
         tvUrl.setOnClickListener(v -> shareUrl());
         tvUrl.setOnLongClickListener(v -> { openInBrowser(); return true; });
+        ((View) tvUrl.getParent()).addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitUrl());
         ivQrInline.setOnClickListener(v -> showQrCode());
         btnShare.setOnClickListener(v -> shareUrl());
     }
@@ -2208,8 +2210,15 @@ public class MainActivity extends AppCompatActivity {
         currentUrl = buildUrl(ip);
         // Asked for by the QR code shortcut before the stream was up
         if (qrWhenUp && isStreaming) { qrWhenUp = false; tvUrl.post(this::showQrCode); }
-        // What people type: the PIN goes in on its own page, and browsers add http:// themselves
-        tvUrl.setText((httpsEnabled ? "https://" : "") + ip + ":" + selectedPort);
+        // The scheme small above, the host big and the port dimmed below: one line at any width
+        String port = ":" + selectedPort;
+        android.text.SpannableString host = new android.text.SpannableString(ip + port);
+        host.setSpan(new android.text.style.ForegroundColorSpan(tvUrlScheme.getCurrentTextColor()),
+            ip.length(), host.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        tvUrlScheme.setText(httpsEnabled ? "https" : "http");
+        tvUrl.setText(host);
+        tvUrl.setContentDescription((httpsEnabled ? "https://" : "http://") + ip + port);
+        fitUrl();
         // With a VPN up, Android only accepts this app's traffic through the tunnel,
         // unless the viewer comes in through that tunnel too
         boolean blocked = isVpnActive() && !getString(R.string.ip_kind_vpn).equals(getLocalIpKinds().get(ip));
@@ -2221,6 +2230,24 @@ public class MainActivity extends AppCompatActivity {
         tvPinBig.setText(pin && currentPin.length() == 6 ? currentPin.substring(0, 3) + " " + currentPin.substring(3) : basicUser);
         tvPinBig.setContentDescription(pin ? currentPin.replace("", " ").trim() : basicUser);
         refreshUrlViews();
+    }
+
+    /** The address at its biggest size that fits one line, down to 13 sp; IPv6 and long names shrink. */
+    private void fitUrl() {
+        View box = (View) tvUrl.getParent();
+        int room = box.getWidth() - box.getPaddingLeft() - box.getPaddingRight() - tvUrl.getPaddingLeft() - tvUrl.getPaddingRight();
+        if (room <= 0) return;
+        float sp = tvUrl.getTag() instanceof Float ? (Float) tvUrl.getTag() : 22f;
+        android.text.TextPaint paint = new android.text.TextPaint(tvUrl.getPaint());
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        String text = tvUrl.getText().toString();
+        while (sp > 13f) {
+            paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, dm));
+            if (paint.measureText(text) <= room) break;
+            sp -= 0.5f;
+        }
+        // Same size: no new layout, so this can't loop
+        if (Math.abs(tvUrl.getTextSize() - android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, dm)) > 0.5f) tvUrl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
     }
 
     /** The code to scan, always on screen while streaming; tapping it shows it bigger. */

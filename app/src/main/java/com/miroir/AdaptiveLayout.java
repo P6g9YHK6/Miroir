@@ -134,7 +134,8 @@ final class AdaptiveLayout {
         // A TV is read from across the room: a bigger code and address
         boolean tv = isTv(activity);
         int qr = px(tv ? 200 : wideCard ? 132 : 200);
-        ((TextView) find(R.id.tv_url)).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, tv ? 22 : wideCard ? 18 : 22);
+        // The biggest the address gets; MainActivity shrinks it to fit one line
+        find(R.id.tv_url).setTag(tv ? 22f : wideCard ? 18f : 22f);
         // A TV has no share sheet, and its clipboard reaches nobody
         find(R.id.row_url_actions).setVisibility(tv ? View.GONE : View.VISIBLE);
         // Big text puts Share and Copy one above the other anyway

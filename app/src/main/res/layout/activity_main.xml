@@ -195,6 +195,17 @@
                                 android:text="@string/scan_hint"
                                 android:textColor="?attr/appTextMuted"
                                 android:textSize="15sp"/>
+                            <!-- http or https, small above the host so the address stays on one line -->
+                            <TextView
+                                android:id="@+id/tv_url_scheme"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:fontFamily="monospace"
+                                android:importantForAccessibility="no"
+                                android:textColor="?attr/appTextMuted"
+                                android:textSize="13sp"
+                                tools:text="http"/>
                             <TextView
                                 android:id="@+id/tv_url"
                                 android:layout_width="wrap_content"
@@ -204,7 +215,8 @@
                                 android:focusable="true"
                                 android:fontFamily="monospace"
                                 android:gravity="center"
-                                android:maxLines="2"
+                                android:maxLines="1"
+                                android:ellipsize="middle"
                                 android:minHeight="48dp"
                                 android:minWidth="48dp"
                                 android:textColor="?attr/appPrimary"
