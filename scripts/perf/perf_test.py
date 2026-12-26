@@ -323,6 +323,19 @@ def wait_up(port, tries=40):
     return False
 
 
+def flowing(port, path, seconds=15):
+    """A viewer of {path} gets bytes: the port answering only says the server is up."""
+    v = probe.Viewers(port, path, 1)
+    try:
+        for _ in range(seconds * 2):
+            if v.sample()[1] > 0:
+                return True
+            time.sleep(0.5)
+        return False
+    finally:
+        v.close()
+
+
 def browser_session(port, seconds):
     """A real browser on the viewer page, for what the page itself asks of the phone."""
     chrome = os.environ.get('CHROME') or next(
@@ -495,12 +508,23 @@ def main():
             time.sleep(2)
             phone.set(codec='h264')
             phone.action('START_STREAM')
-            if wait_up(a.port):
+            # Once, a restart answered on its port but never streamed, and the run read as 0 kbps:
+            # one more try, then no numbers rather than false ones
+            up = wait_up(a.port) and flowing(a.port, '/video.h264')
+            if not up:
+                print("warning: H.264 didn't stream after the restart, trying once more", file=sys.stderr)
+                phone.action('STOP_STREAM')
+                time.sleep(2)
+                phone.action('START_STREAM')
+                up = wait_up(a.port) and flowing(a.port, '/video.h264')
+            if up:
                 time.sleep(3)
                 scenario('h264_idle')
                 v = probe.Viewers(a.port, '/video.h264', 1)
                 scenario('h264_1', v)
                 v.close()
+            else:
+                print('warning: no H.264 numbers this run, it never streamed', file=sys.stderr)
             phone.action('STOP_STREAM')
             time.sleep(2)
             phone.set(codec='mjpeg')
@@ -534,6 +558,9 @@ def main():
            'metrics': m}
     with open(a.out, 'w') as f:
         json.dump(out, f, indent=1)
+    # What the app said during the run, for any number that looks wrong
+    with open(os.path.splitext(a.out)[0] + '-logcat.txt', 'w') as f:
+        f.write(adb('logcat', '-d', '-s', 'ErrorReporter', timeout=60))
     print(json.dumps(out, indent=1))
 
 

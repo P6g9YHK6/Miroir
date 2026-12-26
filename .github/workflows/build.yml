@@ -310,6 +310,7 @@ jobs:
           name: perf-${{ matrix.id }}
           path: |
             perf-${{ matrix.id }}.json
+            perf-${{ matrix.id }}-logcat.txt
             app/build/outputs/apk/*/release/*.apk
           if-no-files-found: ignore
           retention-days: 14
