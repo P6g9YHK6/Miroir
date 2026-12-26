@@ -523,7 +523,9 @@ sleep 3
 AUTO="--ez EXTRA_AUTO_QUALITY true --ei EXTRA_QUALITY 40 --ei EXTRA_FPS 60 --ez EXTRA_SIZE_PX false --ei EXTRA_SIZE_PERCENT 100"
 change $AUTO
 sleep 2
-curl -s -N --limit-rate 30k -m 75 "$BASE/stream" -o /dev/null &
+# Miroir drops a viewer that takes nothing for a while, at times before the size step: it comes back
+( end=$(( $(date +%s) + 75 )); while [ "$(date +%s)" -lt "$end" ]; do
+    curl -s -N --limit-rate 30k -m $(( end - $(date +%s) )) "$BASE/stream" -o /dev/null; done ) &
 SLOW=$!
 ( for _ in $(seq 1 60); do scroll_around; done ) >/dev/null 2>&1 &
 MOVING=$!
@@ -541,6 +543,7 @@ sleep 10
 if since_mark | grep -q 'size [1-9][0-9]\?%,'; then
     fail "a locked size still moved: $(adb logcat -d -s ErrorReporter | grep -o 'size [0-9]*%' | tail -1)"
 fi
+pkill -P $SLOW curl 2>/dev/null || true
 kill $SLOW $MOVING 2>/dev/null || true
 wait $SLOW $MOVING 2>/dev/null || true
 adb shell input keyevent KEYCODE_BACK

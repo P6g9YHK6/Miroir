@@ -413,6 +413,8 @@ try {
   await accessible('with the TV remote open');
   got = [];
   await js('[...$("tv").querySelectorAll("button")].forEach(b=>b.click());0');
+  // The last ones can still be on their way
+  for (let i = 0; i < 40 && got.length < 8; i++) await new Promise(r => setTimeout(r, 50));
   same('each key asks the TV', got.map(m => m.name), ['up', 'left', 'select', 'right', 'down', 'play_pause', 'volume_down', 'volume_up']);
   same('the arrows have names', await js('[...$("tv").querySelectorAll(".x button")].map(b=>b.getAttribute("aria-label"))'), ['dpad_up', 'dpad_left', 'OK', 'dpad_right', 'dpad_down']);
   got = [];
