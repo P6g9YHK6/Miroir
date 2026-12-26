@@ -20,14 +20,27 @@ check_sound() {
     ch=$(printf '%s\n' "$hdr" | sed -n 's/^X-Audio-Channels: //Ip')
     bits=$(printf '%s\n' "$hdr" | sed -n 's/^X-Audio-Bits: //Ip')
     [ -n "$rate" ] || fail "/audio sent no format headers on API $sdk"
+    # Twice at most: a busy emulator can be slow to start the tone or the capture
+    local try
+    for try in 1 2; do
+        if record_tone "$rate" "$ch" "$bits" "$q"; then
+            pass "the sound of what plays reaches /audio: beeps, with silence between"
+            return
+        fi
+    done
+    fail "the sound of what plays didn't reach /audio (see sound1.raw and sound2.raw)"
+}
+
+record_tone() {
+    local rate=$1 ch=$2 bits=$3 q=$4
     rm -f "$TMP/sound.raw"
     timeout 9 curl -s -N "$BASE/audio$q" -o "$TMP/sound.raw" &
     local cpid=$!
     sleep 1
     adb shell am broadcast -n "$PKG/com.miroir.TestTone" --ei seconds 5 >/dev/null
     wait $cpid || true
-    keep "$TMP/sound.raw" sound.raw
-    python3 - "$TMP/sound.raw" "$rate" "$ch" "$bits" <<'PY' || fail "the sound of what plays didn't reach /audio (see sound.raw)"
+    keep "$TMP/sound.raw" "sound$try.raw"
+    python3 - "$TMP/sound.raw" "$rate" "$ch" "$bits" <<'PY' && return 0
 import array, sys
 path, rate, ch, bits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 data = open(path, 'rb').read()
@@ -44,5 +57,5 @@ print(f"     {len(peaks) / 10:.1f} s of sound: {loud} loud and {quiet} quiet ten
 # 5 beeps of 0.3 s: about 15 loud tenths, and the gaps between them quiet
 sys.exit(0 if loud >= 8 and quiet >= 8 else 1)
 PY
-    pass "the sound of what plays reaches /audio: beeps, with silence between"
+    return 1
 }
