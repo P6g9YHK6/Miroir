@@ -635,4 +635,7 @@
     <string name="cast_loading">불러오는 중…</string>
     <string name="cast_starting">시작하는 중…</string>
     <string name="cast_stop_named">%1$s 전송 중지</string>
+    <string name="browsers_hint">시청 페이지와 그 스트림. 끄면 TV와 NVR만 스트림을 받습니다</string>
+    <string name="targets_one_on">하나는 켜져 있어야 합니다: 브라우저, RTSP 또는 ONVIF</string>
+    <string name="nvr_needs_onvif">움직임 감지와 NVR 제어에는 ONVIF가 필요합니다 (스트림 전송 대상)</string>
 </resources>

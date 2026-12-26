@@ -636,4 +636,7 @@
     <string name="cast_loading">Laden…</string>
     <string name="cast_starting">Starten…</string>
     <string name="cast_stop_named">Casten naar %1$s stoppen</string>
+    <string name="browsers_hint">De kijkpagina en haar streams. Uit: alleen tv\'s en NVR\'s krijgen de stream</string>
+    <string name="targets_one_on">Eén blijft aan: Browsers, RTSP of ONVIF</string>
+    <string name="nvr_needs_onvif">Beweging en NVR-bediening hebben ONVIF nodig, onder Waar de stream heen gaat</string>
 </resources>

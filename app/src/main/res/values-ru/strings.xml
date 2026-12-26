@@ -638,4 +638,7 @@
     <string name="cast_loading">Загрузка…</string>
     <string name="cast_starting">Запуск…</string>
     <string name="cast_stop_named">Остановить трансляцию на %1$s</string>
+    <string name="browsers_hint">Страница зрителя и её потоки. Выкл.: трансляцию получают только телевизоры и NVR</string>
+    <string name="targets_one_on">Что-то одно остаётся включённым: Браузеры, RTSP или ONVIF</string>
+    <string name="nvr_needs_onvif">Для движения и управления с NVR нужен ONVIF, в разделе Куда идёт трансляция</string>
 </resources>

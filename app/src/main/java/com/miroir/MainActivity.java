@@ -152,9 +152,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean frontApp;
     private TextView tvBootHint;
     private TextView tvNetworksSummary;
-    private SwitchCompat switchRtsp, switchOnvif, switchMotion, switchNvrControl, switchTimestamp;
+    private SwitchCompat switchBrowsers, switchRtsp, switchOnvif, switchMotion, switchNvrControl, switchTimestamp;
     private TextView tvRtspAddress, tvNvrDetails, tvMotionNow, valueMotionSensitivity, valueMotionHold;
-    private View blockOnvif, blockMotion;
+    private View blockOnvif, blockMotion, blockNvrOnvif, tvNvrNeedsOnvif;
     private ValueBar barMotionSensitivity, barMotionHold;
     private static final int[] MOTION_SENSITIVITY_STOPS = {1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100};
     private static final int[] MOTION_HOLD_STOPS = {2, 3, 5, 10, 15, 20, 30, 45, 60};
@@ -223,7 +223,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean mdnsEnabled        = true;
     private Set<NetworkGate.Kind> networks = EnumSet.copyOf(NetworkGate.DEFAULT);
     private boolean internetViewers;
-    private boolean rtspEnabled, onvifEnabled, motionEnabled, nvrControlEnabled = true, timestampEnabled;
+    private boolean browsersEnabled = true, rtspEnabled, onvifEnabled, motionEnabled, nvrControlEnabled = true, timestampEnabled;
     private int motionSensitivity = 50, motionHold = 5;
     private boolean shareDiagnostics   = false;
     private String  videoCodec         = MiroirService.CODEC_MJPEG;
@@ -521,7 +521,7 @@ public class MainActivity extends AppCompatActivity {
     /** What com.miroir.SET takes, open to any app: nothing here turns protection down. */
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
-        "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
+        "browsers", "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
         "crop", "grayscale", "flip", "sound_only", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
         "camera_second", "camera_layout", "camera_swap"};
     /** Only once the app's own switch allows it: any app can send SET. */
@@ -540,7 +540,10 @@ public class MainActivity extends AppCompatActivity {
         Intent camera = new Intent();
         int cameraMode = -1;
         boolean cameraChanged = false;
-        for (String key : new java.util.TreeSet<>(extras.keySet())) {
+        // Browsers last: RTSP or ONVIF turned on in the same command lets it go off
+        List<String> keys = new ArrayList<>(new java.util.TreeSet<>(extras.keySet()));
+        if (keys.remove("browsers")) keys.add("browsers");
+        for (String key : keys) {
             Object raw = extras.get(key);
             String v = raw == null ? "" : String.valueOf(raw).trim().toLowerCase(Locale.ROOT);
             // Light takes only the settings on its list, as if the others didn't exist
@@ -679,10 +682,10 @@ public class MainActivity extends AppCompatActivity {
                     if (ok) { editPort.setText(String.valueOf(n)); validateAndApplyPort(); }
                     break;
                 }
-                case "rtsp": case "onvif": case "motion": case "nvr_control": case "timestamp": {
+                case "browsers": case "rtsp": case "onvif": case "motion": case "nvr_control": case "timestamp": {
                     Boolean b = parseBool(v);
                     ok = b != null;
-                    if (ok) (key.equals("rtsp") ? switchRtsp : key.equals("onvif") ? switchOnvif : key.equals("motion") ? switchMotion
+                    if (ok) (key.equals("browsers") ? switchBrowsers : key.equals("rtsp") ? switchRtsp : key.equals("onvif") ? switchOnvif : key.equals("motion") ? switchMotion
                         : key.equals("nvr_control") ? switchNvrControl : switchTimestamp).setChecked(b);
                     break;
                 }
@@ -1136,6 +1139,9 @@ public class MainActivity extends AppCompatActivity {
         tvNetworksSummary  = findViewById(R.id.tv_networks_summary);
         switchRtsp         = findViewById(R.id.switch_rtsp);
         switchOnvif        = findViewById(R.id.switch_onvif);
+        switchBrowsers     = findViewById(R.id.switch_browsers);
+        blockNvrOnvif      = findViewById(R.id.block_nvr_onvif);
+        tvNvrNeedsOnvif    = findViewById(R.id.tv_nvr_needs_onvif);
         tvRtspAddress      = findViewById(R.id.tv_rtsp_address);
         switchMotion       = findViewById(R.id.switch_motion);
         switchNvrControl   = findViewById(R.id.switch_nvr_control);
@@ -1753,11 +1759,14 @@ public class MainActivity extends AppCompatActivity {
      */
     private void setupNvr() {
         onvifEnabled = settings.getBoolean(Settings.KEY_ONVIF, false);
+        // Light has only browsers
+        browsersEnabled = Light.ON || settings.getBoolean(Settings.KEY_BROWSERS, true);
         motionEnabled = settings.getBoolean(Settings.KEY_MOTION, false);
         motionSensitivity = Math.max(1, Math.min(100, settings.getInt(Settings.KEY_MOTION_SENSITIVITY, 50)));
         motionHold = Math.max(1, Math.min(600, settings.getInt(Settings.KEY_MOTION_HOLD, 5)));
         nvrControlEnabled = settings.getBoolean(Settings.KEY_NVR_CONTROL, true);
         timestampEnabled = settings.getBoolean(Settings.KEY_TIMESTAMP, false);
+        switchBrowsers.setChecked(browsersEnabled);
         switchRtsp.setChecked(rtspEnabled);
         switchOnvif.setChecked(onvifEnabled);
         switchMotion.setChecked(motionEnabled);
@@ -1765,7 +1774,15 @@ public class MainActivity extends AppCompatActivity {
         switchTimestamp.setChecked(timestampEnabled);
         tvRtspAddress.setVisibility(rtspEnabled ? View.VISIBLE : View.GONE);
         refreshNvrBlocks();
+        switchBrowsers.setOnCheckedChangeListener((btn, checked) -> {
+            if (!checked && lastTarget(btn)) return;
+            browsersEnabled = checked;
+            settings.putBoolean(Settings.KEY_BROWSERS, checked);
+            refreshSummaries();
+            applyToStream();
+        });
         switchRtsp.setOnCheckedChangeListener((btn, checked) -> {
+            if (!checked && lastTarget(btn)) return;
             rtspEnabled = checked;
             settings.putBoolean(Settings.KEY_RTSP, checked);
             tvRtspAddress.setVisibility(checked ? View.VISIBLE : View.GONE);
@@ -1775,6 +1792,7 @@ public class MainActivity extends AppCompatActivity {
             applyToStream();
         });
         switchOnvif.setOnCheckedChangeListener((btn, checked) -> {
+            if (!checked && lastTarget(btn)) return;
             onvifEnabled = checked;
             settings.putBoolean(Settings.KEY_ONVIF, checked);
             refreshNvrBlocks();
@@ -1845,9 +1863,23 @@ public class MainActivity extends AppCompatActivity {
             getString(R.string.motion_hold_label), valueMotionHold.getText()));
     }
 
+    /** Turning off the last of Browsers, RTSP and ONVIF: refused, the switch goes back on. */
+    private boolean lastTarget(android.widget.CompoundButton turnedOff) {
+        int on = (browsersEnabled ? 1 : 0) + (rtspEnabled ? 1 : 0) + (onvifEnabled ? 1 : 0);
+        if (on > 1) return false;
+        turnedOff.post(() -> turnedOff.setChecked(true));
+        Toast.makeText(this, R.string.targets_one_on, Toast.LENGTH_SHORT).show();
+        return true;
+    }
+
     private void refreshNvrBlocks() {
         blockOnvif.setVisibility(onvifEnabled ? View.VISIBLE : View.GONE);
-        blockMotion.setVisibility(motionEnabled ? View.VISIBLE : View.GONE);
+        // Motion and NVR control go through ONVIF: shown greyed, with where to turn it on
+        tvNvrNeedsOnvif.setVisibility(onvifEnabled ? View.GONE : View.VISIBLE);
+        blockNvrOnvif.setAlpha(onvifEnabled ? 1f : 0.45f);
+        switchMotion.setEnabled(onvifEnabled);
+        switchNvrControl.setEnabled(onvifEnabled);
+        blockMotion.setVisibility(onvifEnabled && motionEnabled ? View.VISIBLE : View.GONE);
         refreshNvrDetails();
     }
 
@@ -3188,15 +3220,22 @@ public class MainActivity extends AppCompatActivity {
             ? MdnsResponder.claimedHost() : "miroir.local");
         layout.setSummary(AdaptiveLayout.NETWORK, network);
         String nvr = null;
-        if (rtspEnabled) nvr = "RTSP";
-        if (onvifEnabled) nvr = nvr == null ? "ONVIF" : getString(R.string.summary_pair, nvr, "ONVIF");
-        if (onvifEnabled && motionEnabled) nvr = getString(R.string.summary_pair, nvr, getString(R.string.nvr_summary_motion));
+        if (onvifEnabled && motionEnabled) nvr = getString(R.string.nvr_summary_motion);
         if (timestampEnabled) nvr = nvr == null ? getString(R.string.nvr_summary_timestamp)
             : getString(R.string.summary_pair, nvr, getString(R.string.nvr_summary_timestamp));
+        // "motion, date stamp" reads as a list: its first letter up
+        if (nvr != null) nvr = nvr.substring(0, 1).toUpperCase(Locale.getDefault()) + nvr.substring(1);
         layout.setSummary(AdaptiveLayout.NVR, nvr != null ? nvr : getString(R.string.nvr_summary_off));
         layout.setSummary(AdaptiveLayout.CONTROL, controlLabel());
         if (cameraPage != null) layout.setSummary(AdaptiveLayout.CAMERA, cameraPage.summary());
-        if (castPage != null) layout.setSummary(AdaptiveLayout.TARGETS, castPage.summary());
+        if (castPage != null) {
+            java.util.List<String> to = new java.util.ArrayList<>();
+            if (browsersEnabled) to.add(getString(R.string.targets_browsers));
+            to.addAll(castPage.tvs());
+            if (rtspEnabled) to.add("RTSP");
+            if (onvifEnabled) to.add("ONVIF");
+            layout.setSummary(AdaptiveLayout.TARGETS, android.text.TextUtils.join(", ", to));
+        }
         String theme = settings.getString(Settings.KEY_THEME, "system");
         for (int i = 0; i < THEME_KEYS.length; i++)
             if (THEME_KEYS[i].equals(theme)) ((TextView) findViewById(R.id.summary_theme)).setText(THEME_LABELS[i]);
@@ -3394,6 +3433,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_INTERNET, internetViewers);
         svc.putExtra(MiroirService.EXTRA_RTSP, rtspEnabled);
         svc.putExtra(MiroirService.EXTRA_ONVIF, onvifEnabled);
+        svc.putExtra(MiroirService.EXTRA_BROWSERS, browsersEnabled);
         svc.putExtra(MiroirService.EXTRA_MOTION, motionEnabled);
         svc.putExtra(MiroirService.EXTRA_MOTION_SENSITIVITY, motionSensitivity);
         svc.putExtra(MiroirService.EXTRA_MOTION_HOLD, motionHold);

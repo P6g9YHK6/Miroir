@@ -159,6 +159,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_RTSP        = "EXTRA_RTSP";
     /** ONVIF: NVRs find the phone on the network and learn its stream by themselves. */
     public static final String EXTRA_ONVIF       = "EXTRA_ONVIF";
+    /** Browsers off: only Cast TVs and NVRs get the stream. */
+    public static final String EXTRA_BROWSERS    = "EXTRA_BROWSERS";
     /** Motion detection in the streamed picture, told to NVRs as ONVIF events. Needs ONVIF. */
     public static final String EXTRA_MOTION      = "EXTRA_MOTION";
     /** 1 (large movements only) to 100 (the smallest). */
@@ -272,6 +274,7 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  mdnsEnabled     = new AtomicBoolean(true);
     private static final AtomicBoolean  rtspEnabled     = new AtomicBoolean(false);
     private static final AtomicBoolean  onvifEnabled    = new AtomicBoolean(false);
+    private static final AtomicBoolean  browsersEnabled = new AtomicBoolean(true);
     private static final AtomicBoolean  motionEnabled   = new AtomicBoolean(false);
     private static final AtomicBoolean  nvrControl      = new AtomicBoolean(true);
     private static final AtomicBoolean  timestampOn     = new AtomicBoolean(false);
@@ -806,6 +809,7 @@ public class MiroirService extends Service {
             httpsUserCert.set(!Light.ON && intent.getBooleanExtra(EXTRA_HTTPS_USER_CERT, false));
             mdnsEnabled.set(!Light.ON && intent.getBooleanExtra(EXTRA_MDNS, true));
             readNetworks(intent);
+            browsersEnabled.set(Light.ON || intent.getBooleanExtra(EXTRA_BROWSERS, true));
             onvifEnabled.set(!Light.ON && intent.getBooleanExtra(EXTRA_ONVIF, false));
             servedPort = savedPort;
             servedCert = certStamp();
@@ -860,6 +864,7 @@ public class MiroirService extends Service {
         sizePx = i.getBooleanExtra(EXTRA_SIZE_PX, false);
         sizePercent = Math.max(10, Math.min(100, i.getIntExtra(EXTRA_SIZE_PERCENT, 100)));
         exactSize = sizePx && i.getBooleanExtra(EXTRA_EXACT_SIZE, false);
+        browsersEnabled.set(Light.ON || i.getBooleanExtra(EXTRA_BROWSERS, true));
         onvifEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_ONVIF, false));
         motionEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_MOTION, false));
         motionSensitivity = Math.max(1, Math.min(100, i.getIntExtra(EXTRA_MOTION_SENSITIVITY, 50)));
@@ -1012,6 +1017,7 @@ public class MiroirService extends Service {
             }
         }
         syncRtsp();
+        browsersEnabled.set(Light.ON || i.getBooleanExtra(EXTRA_BROWSERS, true));
         onvifEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_ONVIF, false));
         syncOnvif();
         updateNotification();
@@ -3281,6 +3287,12 @@ public class MiroirService extends Service {
         return out;
     }
 
+    /** With browsers off, what still answers: a Cast TV's stream, and what ONVIF hands NVRs. */
+    static boolean forTargets(String path, String query) {
+        if (isCast(path, query)) return true;
+        return onvifEnabled.get() && ("/snapshot.jpg".equals(path) || "/stream".equals(path) || "/video.mp4".equals(path));
+    }
+
     static boolean isCast(String path, String query) {
         String token = castToken;
         String given = extractQueryParam(query, "cast");
@@ -3412,6 +3424,10 @@ public class MiroirService extends Service {
                 return;
             }
             socket.setSoTimeout(0);
+            if (!browsersEnabled.get() && !forTargets(path, query)) {
+                sendHttpError(socket, 403, "Browsers are turned off on this device");
+                return;
+            }
             // The headset view's code: the same for everyone and nothing private in it, so no PIN
             if ("/vr.js".equals(path) && Light.route(this, path)) { serveScript(socket, headers); return; }
 

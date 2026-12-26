@@ -636,4 +636,7 @@
     <string name="cast_loading">Lädt…</string>
     <string name="cast_starting">Startet…</string>
     <string name="cast_stop_named">Streamen auf %1$s beenden</string>
+    <string name="browsers_hint">Die Zuschauerseite und ihre Streams. Aus: nur Fernseher und NVRs bekommen den Stream</string>
+    <string name="targets_one_on">Eins bleibt an: Browser, RTSP oder ONVIF</string>
+    <string name="nvr_needs_onvif">Bewegung und NVR-Steuerung brauchen ONVIF, unter Wohin der Stream geht</string>
 </resources>

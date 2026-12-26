@@ -45,6 +45,7 @@ public class Settings {
     // RTSP for NVRs, on the web port, and ONVIF so they find the phone by themselves
     public static final String KEY_RTSP                 = "rtsp";
     public static final String KEY_ONVIF                = "onvif";
+    public static final String KEY_BROWSERS             = "browsers";
     // Motion detection told to NVRs, how small a movement counts (1 to 100), and seconds it stays on
     public static final String KEY_MOTION               = "motion";
     public static final String KEY_MOTION_SENSITIVITY   = "motion_sensitivity";

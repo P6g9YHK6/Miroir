@@ -637,4 +637,7 @@
     <string name="cast_loading">Chargement…</string>
     <string name="cast_starting">Démarrage…</string>
     <string name="cast_stop_named">Arrêter de caster sur %1$s</string>
+    <string name="browsers_hint">La page du spectateur et ses flux. Désactivé : seuls les TV et les NVR reçoivent le flux</string>
+    <string name="targets_one_on">Un reste activé : Navigateurs, RTSP ou ONVIF</string>
+    <string name="nvr_needs_onvif">Le mouvement et le contrôle NVR ont besoin d\'ONVIF, dans Où va le flux</string>
 </resources>

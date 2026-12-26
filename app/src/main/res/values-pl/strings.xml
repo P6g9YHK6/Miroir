@@ -638,4 +638,7 @@
     <string name="cast_loading">Wczytywanie…</string>
     <string name="cast_starting">Uruchamianie…</string>
     <string name="cast_stop_named">Zatrzymaj przesyłanie na %1$s</string>
+    <string name="browsers_hint">Strona widza i jej strumienie. Wyłączone: transmisję dostają tylko telewizory i NVR-y</string>
+    <string name="targets_one_on">Jedno zostaje włączone: Przeglądarki, RTSP lub ONVIF</string>
+    <string name="nvr_needs_onvif">Ruch i sterowanie z NVR wymagają ONVIF, w Dokąd idzie transmisja</string>
 </resources>

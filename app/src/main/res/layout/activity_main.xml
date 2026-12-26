@@ -1332,42 +1332,14 @@
                     </androidx.cardview.widget.CardView>
                     <androidx.cardview.widget.CardView android:id="@+id/section_nvr" style="@style/Card">
                         <LinearLayout android:id="@+id/body_nvr" style="@style/SectionBody" android:paddingTop="14dp">
-                            <LinearLayout style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/switch_rtsp" android:text="@string/rtsp_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/rtsp_hint"/>
-                                </LinearLayout>
-                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_rtsp" style="@style/Toggle"/>
-                            </LinearLayout>
-                            <!-- Shown while RTSP is on -->
-                            <TextView
-                                android:id="@+id/tv_rtsp_address"
-                                style="@style/Hint"
-                                android:layout_width="match_parent"
-                                android:layout_marginTop="4dp"
-                                android:visibility="gone"
-                                tools:text="For your NVR: rtsp://miroir.local:8080/live"/>
-                            <View style="@style/Divider"/>
-                            <LinearLayout style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/switch_onvif" android:text="@string/onvif_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/onvif_hint"/>
-                                </LinearLayout>
-                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_onvif" style="@style/Toggle"/>
-                            </LinearLayout>
-                            <!-- Shown while ONVIF is on -->
+                            <!-- Motion and NVR control work through ONVIF, in Where the stream goes -->
+                            <TextView android:id="@+id/tv_nvr_needs_onvif" style="@style/Hint" android:layout_width="match_parent"
+                                android:layout_marginBottom="6dp" android:text="@string/nvr_needs_onvif"/>
                             <LinearLayout
-                                android:id="@+id/block_onvif"
+                                android:id="@+id/block_nvr_onvif"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:orientation="vertical"
-                                android:visibility="gone">
-                                <TextView style="@style/Label" android:layout_marginTop="10dp" android:text="@string/nvr_add_title"/>
-                                <TextView android:id="@+id/tv_nvr_details" style="@style/Hint" android:layout_width="match_parent"
-                                    android:layout_marginTop="2dp" tools:text="Address 192.168.1.193, port 8080. Any user name, the PIN as password."/>
-                                <TextView style="@style/Hint" android:layout_width="match_parent" android:layout_marginTop="4dp"
-                                    android:text="@string/nvr_add_discovery"/>
-                                <View style="@style/Divider"/>
+                                android:orientation="vertical">
                                 <LinearLayout style="@style/Row">
                                     <LinearLayout style="@style/RowText">
                                         <TextView style="@style/Label" android:labelFor="@+id/switch_motion" android:text="@string/motion_label"/>
@@ -1416,9 +1388,17 @@
                             </LinearLayout>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>
-                    <!-- Where the stream goes besides browsers: Cast TVs (full Miroir only) -->
+                    <!-- Where the stream goes: browsers, Cast TVs, RTSP and ONVIF (full Miroir only) -->
                     <androidx.cardview.widget.CardView android:id="@+id/section_targets" style="@style/Card">
                         <LinearLayout android:id="@+id/body_targets" style="@style/SectionBody" android:paddingTop="14dp">
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_browsers" android:text="@string/targets_browsers"/>
+                                    <TextView style="@style/Hint" android:text="@string/browsers_hint"/>
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_browsers" style="@style/Toggle"/>
+                            </LinearLayout>
+                            <View style="@style/Divider"/>
                             <LinearLayout style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/btn_cast" android:text="@string/cast_label"/>
@@ -1429,6 +1409,43 @@
                             <!-- One row per TV playing the stream, each with its Stop -->
                             <LinearLayout android:id="@+id/list_casts" android:layout_width="match_parent"
                                 android:layout_height="wrap_content" android:orientation="vertical"/>
+                            <View style="@style/Divider"/>
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_rtsp" android:text="@string/rtsp_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/rtsp_hint"/>
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_rtsp" style="@style/Toggle"/>
+                            </LinearLayout>
+                            <!-- Shown while RTSP is on -->
+                            <TextView
+                                android:id="@+id/tv_rtsp_address"
+                                style="@style/Hint"
+                                android:layout_width="match_parent"
+                                android:layout_marginTop="4dp"
+                                android:visibility="gone"
+                                tools:text="For your NVR: rtsp://miroir.local:8080/live"/>
+                            <View style="@style/Divider"/>
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_onvif" android:text="@string/onvif_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/onvif_hint"/>
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_onvif" style="@style/Toggle"/>
+                            </LinearLayout>
+                            <!-- Shown while ONVIF is on: what to type into an NVR -->
+                            <LinearLayout
+                                android:id="@+id/block_onvif"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+                                <TextView style="@style/Label" android:layout_marginTop="10dp" android:text="@string/nvr_add_title"/>
+                                <TextView android:id="@+id/tv_nvr_details" style="@style/Hint" android:layout_width="match_parent"
+                                    android:layout_marginTop="2dp" tools:text="Address 192.168.1.193, port 8080. Any user name, the PIN as password."/>
+                                <TextView style="@style/Hint" android:layout_width="match_parent" android:layout_marginTop="4dp"
+                                    android:text="@string/nvr_add_discovery"/>
+                            </LinearLayout>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>
                 </LinearLayout>

@@ -62,6 +62,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `port` | `1` to `65535` |
 | `mdns` | bool |
 | `boot` | bool |
+| `browsers` | bool: off, only Cast TVs and NVRs get the stream |
 | `rtsp` | bool |
 | `onvif` | bool |
 | `motion` | bool |

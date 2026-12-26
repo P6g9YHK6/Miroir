@@ -635,4 +635,7 @@
     <string name="cast_loading">読み込み中…</string>
     <string name="cast_starting">開始中…</string>
     <string name="cast_stop_named">%1$s へのキャストを停止</string>
+    <string name="browsers_hint">視聴ページとそのストリーム。オフ: テレビと NVR だけが受け取ります</string>
+    <string name="targets_one_on">どれか 1 つはオンのまま: ブラウザ、RTSP、ONVIF</string>
+    <string name="nvr_needs_onvif">動き検知と NVR 操作には ONVIF が必要です（配信先で設定）</string>
 </resources>

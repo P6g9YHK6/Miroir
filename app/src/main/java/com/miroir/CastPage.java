@@ -59,12 +59,11 @@ final class CastPage {
         stopFinding();
     }
 
-    /** "Browsers", and the TVs playing the stream. */
-    String summary() {
+    /** The TVs playing the stream, by name. */
+    List<String> tvs() {
         List<String> names = new ArrayList<>();
         for (String c : MiroirService.castList()) names.add(c.split("\t")[1]);
-        String browsers = activity.getString(R.string.targets_browsers);
-        return names.isEmpty() ? browsers : activity.getString(R.string.summary_pair, browsers, android.text.TextUtils.join(", ", names));
+        return names;
     }
 
     /** One row per TV: its name, how it's going, and Stop. */
