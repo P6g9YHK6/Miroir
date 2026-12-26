@@ -613,4 +613,12 @@
     <string name="viewer_dpad_down">아래</string>
     <string name="viewer_dpad_left">왼쪽</string>
     <string name="viewer_dpad_right">오른쪽</string>
+    <string name="viewer_vr">헤드셋 보기</string>
+    <string name="viewer_vr_flat">렌즈 없음</string>
+    <string name="viewer_vr_lens">렌즈</string>
+    <string name="viewer_vr_size">크기</string>
+    <string name="viewer_vr_eyes">눈 간격</string>
+    <string name="viewer_vr_exit">나가기</string>
+    <string name="viewer_vr_tip">탭하면 설정, 뒤로 가기로 나가기</string>
+    <string name="viewer_vr_none">이 브라우저는 WebGL이 꺼져 있어 렌즈에 맞춘 보정이 적용되지 않습니다</string>
 </resources>

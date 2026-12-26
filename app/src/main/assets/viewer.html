@@ -301,6 +301,7 @@ button{cursor:pointer;border:0;background:none}
         <label><span data-t="language"></span><select id="sel-lang"></select></label>
         <label><span data-t="letter_keys"></span><input type="checkbox" class="switch" id="letters"></label>
         <label id="wake-row"><span data-t="keep_on"></span><input type="checkbox" class="switch" id="wake"></label>
+        <button class="row-link" id="btn-vr" data-t="vr"></button>
         <button class="row-link" id="open-log" data-t="diagnostics"></button>
       </div>
     </div>
@@ -347,7 +348,7 @@ $("kbd").setAttribute("aria-label",t("keyboard"));
 // Letters work on their own while watching. While controlling they belong to the phone, so they need
 // Alt+Shift too, or Ctrl+Option on a Mac, where Option types characters.
 var isMac=/^(Mac|iP)/.test(navigator.platform||""),controlling=false;
-var SHORTCUTS={c:"btn-ctl",m:"btn-sound",s:"btn-snap",i:"btn-pip",f:"btn-fs",o:"btn-settings",d:"open-log",
+var SHORTCUTS={c:"btn-ctl",m:"btn-sound",s:"btn-snap",i:"btn-pip",f:"btn-fs",g:"btn-vr",o:"btn-settings",d:"open-log",
   b:"back",h:"home",a:"recents",n:"notifications",arrowdown:"volume_down",arrowup:"volume_up",r:"rotate",x:"screen",p:"power",k:"btn-kbd",e:"btn-more",v:"btn-cam"};
 function shortcutButton(name){return $(name)||document.querySelector('#nav [data-btn="'+name+'"]');}
 // Off for those whose speech input or shaky hands press letters by accident
@@ -1214,6 +1215,9 @@ function toggleFs(){
   else toast(t("fullscreen_error","-"),"warn");
 }
 $("btn-fs").onclick=toggleFs;
+// Headset view: its code is only fetched the first time
+$("btn-vr").hidden=!window.WebGLRenderingContext;
+$("btn-vr").onclick=function(){closePanel();if(window.VR)return VR();var s=document.createElement("script");s.src="vr.js";s.onload=function(){VR();};document.head.appendChild(s);};
 function syncFs(){label($("btn-fs"),(document.fullscreenElement||document.webkitFullscreenElement)?t("exit_fullscreen"):t("fullscreen"));}
 document.addEventListener("fullscreenchange",syncFs);document.addEventListener("webkitfullscreenchange",syncFs);syncFs();
 
@@ -1614,8 +1618,8 @@ function shortcut(e){
     return true;
   }
   // Not on the page right now, or not something this phone can do
-  // What's in the More menu works without opening it
-  var folded=!b.hidden&&b.closest("#more")&&$("btn-more").offsetParent;
+  // What's in the More menu or the settings works without opening them
+  var folded=!b.hidden&&(b.closest("#panel")||b.closest("#more")&&$("btn-more").offsetParent);
   if((!b.offsetParent&&!folded)||b.disabled)return full;
   if(!e.repeat||k.indexOf("arrow")===0)b.click();
   return true;

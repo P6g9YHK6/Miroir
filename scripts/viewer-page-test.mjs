@@ -33,6 +33,8 @@ const login = readFileSync(new URL('../app/src/main/assets/login.html', import.m
   .replaceAll('{{LANG}}', 'en').replaceAll('{{DISABLED}}', '').replace('{{LANG_FIELD}}', '')
   .replace(/\{\{(\w+)\}\}/g, (m, name) => name.toLowerCase());
 
+const vrScript = readFileSync(new URL('../app/src/main/assets/vr.js', import.meta.url));
+
 const FEATURES = ['touch', 'text', 'keys', 'back', 'home', 'recents', 'notifications', 'volume_down', 'volume_up', 'rotate', 'screen', 'power'];
 let jpeg = null, got = [], control = null, locked = false, probed = false, features = FEATURES;
 const events = new Set();
@@ -46,6 +48,7 @@ function phone() {
   const server = createServer((req, res) => {
     const path = req.url.split('?')[0];
     if (path === '/') { res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}); res.end(page); }
+    else if (path === '/vr.js') { res.writeHead(200, {'Content-Type': 'text/javascript'}); res.end(vrScript); }
     else if (path === '/login') { res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}); res.end(login); }
     else if (path === '/ping') {
       if (req.headers['x-miroir-probe']) probed = true;
@@ -90,7 +93,7 @@ function phone() {
 const chrome = process.env.CHROME || ['google-chrome', 'chromium', 'chromium-browser'].find(c => spawnSync(c, ['--version']).status === 0);
 if (!chrome) throw new Error('no Chrome found');
 const profile = mkdtempSync(join(tmpdir(), 'viewer-page-'));
-const browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--window-size=1280,800', '--no-first-run',
+const browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--enable-unsafe-swiftshader', '--window-size=1280,800', '--no-first-run',
   // Plain HTTP to a name is what most viewers have; browsers only trust localhost without HTTPS
   '--host-resolver-rules=MAP phone.test 127.0.0.1', '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank'],
   {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
@@ -430,6 +433,44 @@ try {
   same('and its arrows stay keys', got.map(m => m.t + ':' + (m.key || m.name)), ['key:ArrowUp']);
   await letter('c', ALT_SHIFT);
   await until('ctl.state==="off"');
+
+  // Headset view: the picture once per eye, bent for the lenses, from a script fetched on first use
+  const black = jpeg;
+  jpeg = Buffer.from((await js('(function(){var c=document.createElement("canvas");c.width=1280;c.height=720;var g=c.getContext("2d");g.fillStyle="#f00";g.fillRect(0,0,640,720);g.fillStyle="#00f";g.fillRect(640,0,640,720);return c.toDataURL("image/jpeg");})()')).split(',')[1], 'base64');
+  await sleep(600);
+  same('the settings offer the headset view', await js('$("btn-vr").hidden'), false);
+  same('its code is not loaded yet', await js('typeof VR'), 'undefined');
+  await letter('g');
+  check('G turns it on', await until('typeof VR==="function"&&VR.on()&&!!$("vr")'));
+  await sleep(500);
+  const eyes = await js(`(function(){var c=$("vr"),g=c.getContext("webgl"),w=c.width,h=c.height,p=new Uint8Array(4);
+    function at(x,y){g.readPixels(Math.round(x),Math.round(h-y),1,1,g.RGBA,g.UNSIGNED_BYTE,p);return p[0]>150&&p[2]<100?"red":p[2]>150&&p[0]<100?"blue":p[0]+p[1]+p[2]<30?"black":"other";}
+    return [at(w*.2,h/2),at(w*.3,h/2),at(w*.7,h/2),at(w*.8,h/2),at(2,2),at(w-2,h-2)];})()`);
+  same('each eye shows the whole picture, with black around it', eyes, ['red', 'blue', 'red', 'blue', 'black', 'black']);
+  await click(...await middle('#vr'));
+  check('a tap shows its settings', await until('!$("vr-bar").hidden'));
+  await accessible('with the headset settings open');
+  const lens = await js('$("vr-bar").querySelector("button").textContent');
+  await js('$("vr-bar").querySelector("button").click();0');
+  check('the lens button picks another viewer', (await js('$("vr-bar").querySelector("button").textContent')) !== lens);
+  same('and remembers it', await js('JSON.parse(localStorage.getItem("miroir.vr")).lens'), 2);
+  await js('$("vr-bar").querySelector("button").click();$("vr-bar").querySelector("button").click();0');
+  await key('Escape', 'Escape', 27);
+  check('Escape leaves it', await until('!VR.on()&&!$("vr")'));
+  // A browser with WebGL turned off, as IronFox has it: both eyes still, without the lenses
+  await js('window.realContext=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,o){return k==="webgl"?null:realContext.call(this,k,o);};window.VR=undefined;0');
+  await letter('g');
+  check('without WebGL it still turns on', await until('typeof VR==="function"&&VR.on()&&!!$("vr")'));
+  check('and says the lenses are not undone', await until('toastEl.textContent==="vr_none"'));
+  await sleep(500);
+  same('each eye shows the picture as it is', await js(`(function(){var c=$("vr"),g=c.getContext("2d"),w=c.width,h=c.height;
+    function at(x,y){var p=g.getImageData(Math.round(x),Math.round(y),1,1).data;return p[0]>150&&p[2]<100?"red":p[2]>150&&p[0]<100?"blue":p[0]+p[1]+p[2]<30?"black":"other";}
+    return [at(w*.2,h/2),at(w*.3,h/2),at(w*.7,h/2),at(w*.8,h/2),at(2,2)];})()`), ['red', 'blue', 'red', 'blue', 'black']);
+  same('and offers no lens choice', await js('$("vr-bar").querySelector("button").hidden'), true);
+  await key('Escape', 'Escape', 27);
+  check('Escape leaves that too', await until('!VR.on()&&!$("vr")'));
+  await js('HTMLCanvasElement.prototype.getContext=realContext;0');
+  jpeg = black;
 
   // A media player for the system: keys, headphones, notification and lock screen
   check('after a click the page takes the media keys', await until('presence&&!presence.paused&&keysFor.play&&keysFor.pause&&keysFor.stop'));

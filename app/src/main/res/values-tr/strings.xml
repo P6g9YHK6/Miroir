@@ -614,4 +614,12 @@
     <string name="viewer_dpad_down">Aşağı</string>
     <string name="viewer_dpad_left">Sol</string>
     <string name="viewer_dpad_right">Sağ</string>
+    <string name="viewer_vr">Gözlük görünümü</string>
+    <string name="viewer_vr_flat">Mercek yok</string>
+    <string name="viewer_vr_lens">Mercekler</string>
+    <string name="viewer_vr_size">Boyut</string>
+    <string name="viewer_vr_eyes">Gözler</string>
+    <string name="viewer_vr_exit">Çık</string>
+    <string name="viewer_vr_tip">Ayarlar için dokunun, çıkmak için Geri</string>
+    <string name="viewer_vr_none">Bu tarayıcıda WebGL kapalı: görüntü mercekler için düzeltilmiyor</string>
 </resources>

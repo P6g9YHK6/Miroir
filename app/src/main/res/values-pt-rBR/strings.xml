@@ -615,4 +615,12 @@
     <string name="viewer_dpad_down">Baixo</string>
     <string name="viewer_dpad_left">Esquerda</string>
     <string name="viewer_dpad_right">Direita</string>
+    <string name="viewer_vr">Visão para óculos</string>
+    <string name="viewer_vr_flat">Sem lentes</string>
+    <string name="viewer_vr_lens">Lentes</string>
+    <string name="viewer_vr_size">Tamanho</string>
+    <string name="viewer_vr_eyes">Olhos</string>
+    <string name="viewer_vr_exit">Sair</string>
+    <string name="viewer_vr_tip">Toque para ajustes, Voltar para sair</string>
+    <string name="viewer_vr_none">O WebGL está desligado neste navegador: a imagem não é corrigida para as lentes</string>
 </resources>

@@ -614,4 +614,12 @@
     <string name="viewer_dpad_down">Runter</string>
     <string name="viewer_dpad_left">Links</string>
     <string name="viewer_dpad_right">Rechts</string>
+    <string name="viewer_vr">Headset-Ansicht</string>
+    <string name="viewer_vr_flat">Ohne Linsen</string>
+    <string name="viewer_vr_lens">Linsen</string>
+    <string name="viewer_vr_size">Größe</string>
+    <string name="viewer_vr_eyes">Augen</string>
+    <string name="viewer_vr_exit">Beenden</string>
+    <string name="viewer_vr_tip">Tippen für Einstellungen, Zurück zum Beenden</string>
+    <string name="viewer_vr_none">WebGL ist in diesem Browser aus: Das Bild wird nicht für die Linsen angepasst</string>
 </resources>

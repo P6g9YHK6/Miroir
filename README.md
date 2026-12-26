@@ -116,10 +116,19 @@ With a camera in the stream, taking control also shows a **Camera** button in th
 | F | Fullscreen | R | Rotate |
 | O | Settings | X, P | Phone screen off or on, power |
 | D | Diagnostics | K | Keyboard |
+| G | Headset view | | |
 | I | Picture-in-picture, when picture and sound play in step | | |
 | Play/Pause media key | Pauses this viewer on its last picture, or goes back to live (also headphone buttons, the lock screen and the media notification, which shows a live thumbnail) | | |
 
 The keys on the left also take Alt+Shift while controlling, since plain letters are typed on the phone. To always use Alt+Shift, so stray key presses do nothing, turn off **Single-letter shortcuts** in the page's settings. The less used phone buttons are under **More**.
+
+### In a headset
+
+**Headset view** in the stream page's settings (or G) shows the picture once for each eye, side by side and bent to undo the lenses of a phone headset such as Google Cardboard, in full screen, landscape and with the screen kept on. Tap the picture for its settings: the viewer (**Cardboard v1**, **Cardboard v2**, or **No lenses** for video glasses that show each half of the screen to one eye), the **Size** and the distance between the **Eyes**. They're remembered in that browser. Back, Escape or **Leave** ends it. It needs WebGL, which every current browser has, and works in Miroir Light too.
+
+The picture is the same for both eyes: it's a flat screen floating in front of the viewer, not 3D.
+
+**On a Meta Quest**, Miroir installs like any other Android app (sideloaded, as it's not in the Meta store) and needs no Google services; its window can be resized and turned like other 2D apps. What Horizon OS lets apps capture there is up to Meta, and Miroir hasn't been tried on a Quest. To watch from a Quest, open the address in its browser.
 
 ---
 

@@ -614,4 +614,12 @@
     <string name="viewer_dpad_down">Omlaag</string>
     <string name="viewer_dpad_left">Links</string>
     <string name="viewer_dpad_right">Rechts</string>
+    <string name="viewer_vr">Headsetweergave</string>
+    <string name="viewer_vr_flat">Zonder lenzen</string>
+    <string name="viewer_vr_lens">Lenzen</string>
+    <string name="viewer_vr_size">Grootte</string>
+    <string name="viewer_vr_eyes">Ogen</string>
+    <string name="viewer_vr_exit">Stoppen</string>
+    <string name="viewer_vr_tip">Tik voor instellingen, Terug om te stoppen</string>
+    <string name="viewer_vr_none">WebGL staat uit in deze browser: het beeld wordt niet aangepast aan de lenzen</string>
 </resources>

@@ -69,6 +69,21 @@ public class MiroirServiceLoginTest {
         assertTrue(r, r.startsWith("HTTP/1.1 403 "));
     }
 
+    /** The headset view's code holds nothing private: it loads before the PIN, and only once per version. */
+    @Test
+    public void headsetScriptNeedsNoPin() throws Exception {
+        String r = get("/vr.js", "Accept-Encoding: gzip");
+        assertTrue(r, r.startsWith("HTTP/1.1 200 "));
+        assertTrue(r.contains("Content-Type: text/javascript"));
+        assertTrue(r.contains("Content-Encoding: gzip"));
+        assertFalse("the PIN must not leak", r.contains("123456"));
+        String tag = r.split("ETag: ")[1].split("\r\n")[0];
+        r = get("/vr.js", "Accept-Encoding: gzip", "If-None-Match: " + tag);
+        assertTrue(r, r.startsWith("HTTP/1.1 304 "));
+        // Its name only: anything else still asks for the PIN
+        assertTrue(get("/vr.jsx").startsWith("HTTP/1.1 403 "));
+    }
+
     @Test
     public void pageWithoutPinAsksForIt() throws Exception {
         String r = get("/");

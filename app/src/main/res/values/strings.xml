@@ -651,4 +651,12 @@
     <string name="viewer_dpad_down">Down</string>
     <string name="viewer_dpad_left">Left</string>
     <string name="viewer_dpad_right">Right</string>
+    <string name="viewer_vr">Headset view</string>
+    <string name="viewer_vr_flat">No lenses</string>
+    <string name="viewer_vr_lens">Lenses</string>
+    <string name="viewer_vr_size">Size</string>
+    <string name="viewer_vr_eyes">Eyes</string>
+    <string name="viewer_vr_exit">Leave</string>
+    <string name="viewer_vr_tip">Tap for settings, Back to leave</string>
+    <string name="viewer_vr_none">WebGL is off in this browser: the picture isn\'t bent for the lenses</string>
 </resources>

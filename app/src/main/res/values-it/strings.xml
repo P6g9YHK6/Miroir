@@ -615,4 +615,12 @@
     <string name="viewer_dpad_down">Giù</string>
     <string name="viewer_dpad_left">Sinistra</string>
     <string name="viewer_dpad_right">Destra</string>
+    <string name="viewer_vr">Vista visore</string>
+    <string name="viewer_vr_flat">Senza lenti</string>
+    <string name="viewer_vr_lens">Lenti</string>
+    <string name="viewer_vr_size">Dimensione</string>
+    <string name="viewer_vr_eyes">Occhi</string>
+    <string name="viewer_vr_exit">Esci</string>
+    <string name="viewer_vr_tip">Tocca per le impostazioni, Indietro per uscire</string>
+    <string name="viewer_vr_none">WebGL è disattivato in questo browser: l\'immagine non viene corretta per le lenti</string>
 </resources>

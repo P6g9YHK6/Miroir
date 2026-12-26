@@ -200,6 +200,7 @@ route /audio.webm
 route /events
 route /ping
 route /snapshot.jpg
+route /vr.js
 
 key codec
 key h264_profile

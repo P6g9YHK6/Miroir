@@ -19,6 +19,7 @@ Miroir should work for everyone, whether you see, hear, touch or type differentl
 - Single-letter shortcuts can be turned off in the page's settings, for example if you use speech input. Alt+Shift with the letter keeps working
 - The controls don't fade out while you are on them with the keyboard
 - Nothing moves if your system asks for reduced motion
+- The headset view, which fills the screen and can feel like motion, only starts when asked for, and Escape or Back ends it
 - What is on or off is never shown by colour alone
 - Controlling a TV, the remote in the dock has a name on each key, and the keyboard's arrows, Enter and Escape do the same
 

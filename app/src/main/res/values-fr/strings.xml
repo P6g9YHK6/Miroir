@@ -615,4 +615,12 @@
     <string name="viewer_dpad_down">Bas</string>
     <string name="viewer_dpad_left">Gauche</string>
     <string name="viewer_dpad_right">Droite</string>
+    <string name="viewer_vr">Vue casque</string>
+    <string name="viewer_vr_flat">Sans lentilles</string>
+    <string name="viewer_vr_lens">Lentilles</string>
+    <string name="viewer_vr_size">Taille</string>
+    <string name="viewer_vr_eyes">Yeux</string>
+    <string name="viewer_vr_exit">Quitter</string>
+    <string name="viewer_vr_tip">Touchez pour les réglages, Retour pour quitter</string>
+    <string name="viewer_vr_none">WebGL est désactivé dans ce navigateur : l\'image n\'est pas corrigée pour les lentilles</string>
 </resources>

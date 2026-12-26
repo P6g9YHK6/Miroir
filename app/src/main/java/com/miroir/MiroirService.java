@@ -3268,6 +3268,8 @@ public class MiroirService extends Service {
                 return;
             }
             socket.setSoTimeout(0);
+            // The headset view's code: the same for everyone and nothing private in it, so no PIN
+            if ("/vr.js".equals(path) && Light.route(this, path)) { serveScript(socket, headers); return; }
 
             if (!checkAuth(socket, path, query, headers)) return;
 
@@ -4318,6 +4320,37 @@ public class MiroirService extends Service {
         } else {
             sendPage(socket, "200 OK", "Vary: Accept-Encoding\r\n", (byte[]) cached[1]);
         }
+    }
+
+    private volatile byte[] vrScript;
+
+    /** assets/vr.js, gzipped once. Checked again each time, as a new version of the app may change it. */
+    private void serveScript(Socket socket, Map<String, String> headers) throws IOException {
+        byte[] gz = vrScript;
+        if (gz == null) {
+            try (java.io.InputStream in = getAssets().open("vr.js")) {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                vrScript = gz = gzip(out.toByteArray());
+            }
+        }
+        String tag = "\"" + BuildConfig.VERSION_CODE + "-" + gz.length + "\"";
+        boolean same = tag.equals(headers.get("if-none-match"));
+        String accept = headers.get("accept-encoding");
+        if (!same && (accept == null || !accept.toLowerCase(Locale.ROOT).contains("gzip"))) {
+            sendHttpError(socket, 406, "Not Acceptable");
+            return;
+        }
+        byte[] head = ("HTTP/1.1 " + (same ? "304 Not Modified" : "200 OK") + "\r\nContent-Type: text/javascript; charset=utf-8\r\n"
+            + (same ? "" : "Content-Encoding: gzip\r\nContent-Length: " + gz.length + "\r\n")
+            + "Cache-Control: no-cache\r\nETag: " + tag + "\r\nVary: Accept-Encoding\r\nConnection: close\r\n\r\n")
+            .getBytes(StandardCharsets.UTF_8);
+        OutputStream os = socket.getOutputStream();
+        os.write(head);
+        if (!same) os.write(gz);
+        os.flush();
+        socket.close();
     }
 
     static byte[] gzip(byte[] raw) {

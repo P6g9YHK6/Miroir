@@ -616,4 +616,12 @@
     <string name="viewer_dpad_down">W dół</string>
     <string name="viewer_dpad_left">W lewo</string>
     <string name="viewer_dpad_right">W prawo</string>
+    <string name="viewer_vr">Widok gogli</string>
+    <string name="viewer_vr_flat">Bez soczewek</string>
+    <string name="viewer_vr_lens">Soczewki</string>
+    <string name="viewer_vr_size">Rozmiar</string>
+    <string name="viewer_vr_eyes">Oczy</string>
+    <string name="viewer_vr_exit">Wyjdź</string>
+    <string name="viewer_vr_tip">Dotknij, aby zmienić ustawienia, Wstecz, aby wyjść</string>
+    <string name="viewer_vr_none">WebGL jest wyłączony w tej przeglądarce: obraz nie jest korygowany pod soczewki</string>
 </resources>
