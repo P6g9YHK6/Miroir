@@ -19,6 +19,8 @@ Apps on the phone (Tasker, launcher shortcuts) can send the same actions. Settin
 | `AUTO_QUALITY` | Auto quality on (`--ez on false`: off) |
 | `CONTROL_OFF` | End remote control (always allowed) |
 | `PRESET_PRESENTATION`, `PRESET_GAMING`, `PRESET_DASHBOARD`, `PRESET_LOW_BANDWIDTH`, `PRESET_EINK`, `PRESET_MUSIC` | Apply a preset and start |
+| `CAST` | Play on a Cast TV, starting if needed: `--es tv 192.168.1.20` (locked) |
+| `CAST_STOP` | Stop casting (always allowed) |
 
 ## Settings: `SET`
 

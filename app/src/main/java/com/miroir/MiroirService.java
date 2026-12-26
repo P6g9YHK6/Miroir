@@ -121,6 +121,11 @@ public class MiroirService extends Service {
     static final String ACTION_CONTROL_ALLOW        = "com.miroir.ACTION_CONTROL_ALLOW";
     static final String ACTION_CONTROL_DENY         = "com.miroir.ACTION_CONTROL_DENY";
     static final String ACTION_CONTROL_CHANGED      = "com.miroir.ACTION_CONTROL_CHANGED";
+    /** Play the stream on a Cast TV, or stop one (no host: all of them) */
+    static final String ACTION_CAST                 = "com.miroir.ACTION_CAST";
+    static final String ACTION_CAST_STOP            = "com.miroir.ACTION_CAST_STOP";
+    static final String ACTION_CASTS_CHANGED        = "com.miroir.ACTION_CASTS_CHANGED";
+    static final String EXTRA_CAST_HOST = "cast_host", EXTRA_CAST_PORT = "cast_port", EXTRA_CAST_NAME = "cast_name";
     static final String EXTRA_CONTROL               = "EXTRA_CONTROL";
     static final String EXTRA_CONTROL_ID            = "EXTRA_CONTROL_ID";
     private static final String CONTROL_CHANNEL_ID  = "ControlRequests";
@@ -744,6 +749,11 @@ public class MiroirService extends Service {
             return START_NOT_STICKY;
         }
 
+        if (ACTION_CAST.equals(action) || ACTION_CAST_STOP.equals(action)) {
+            if (!Light.ON) castWhenRunning(intent, 30);
+            return START_NOT_STICKY;
+        }
+
         if (ACTION_SETTINGS.equals(action)) {
             // After a start that's still under way, and never alongside a rebuild
             captureExecutor.execute(() -> rebuildExecutor.execute(() -> applySettings(intent)));
@@ -861,8 +871,9 @@ public class MiroirService extends Service {
         flip = f != null ? f : FLIP_NONE;
         ControlSession.setFlip(FLIP_H.equals(flip), FLIP_V.equals(flip));
         rtspEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTSP, false));
-        // RTSP only carries H.264, so it takes the whole stream there
-        videoCodec.set(CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC)) || rtspEnabled.get() ? CODEC_H264 : CODEC_MJPEG);
+        userH264 = CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC));
+        // RTSP and Cast TVs only take H.264, so it takes the whole stream there
+        videoCodec.set(userH264 || rtspEnabled.get() || !casts.isEmpty() ? CODEC_H264 : CODEC_MJPEG);
     }
 
     private static void readSound(Intent i) {
@@ -2522,6 +2533,7 @@ public class MiroirService extends Service {
         catch (Exception ignored) {}
 
         stopAudioCapture();
+        stopCasts();
         closeClients();
         // Before the display and the stream's surfaces go away underneath it
         stopCamera();
@@ -2942,6 +2954,13 @@ public class MiroirService extends Service {
                 socket.close();
                 return;
             }
+            // Cast TVs refuse the self-signed certificate: they get the stream over plain HTTP
+            String query = target.contains("?") ? target.substring(target.indexOf('?') + 1) : "";
+            if (isCast(path, query)) {
+                socket.setSoTimeout(0);
+                serveLiveStream(socket, headers, query);
+                return;
+            }
             sendHttpError(socket, 301, "Moved Permanently", "Location: " + httpsLocation(headers.get("host"),
                 socket.getLocalAddress().getHostAddress(), socket.getLocalPort(), target) + "\r\n");
         } catch (IOException e) {
@@ -3238,6 +3257,124 @@ public class MiroirService extends Service {
         "/stream", "/audio", "/video.mp4", "/video.h264", "/audio.webm", "/events", "/ping", "/control",
         "/snapshot.jpg"));
 
+    // ----- Cast TVs -----
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, CastSession> casts = new java.util.concurrent.ConcurrentHashMap<>();
+    /** What the TVs load the stream with instead of the PIN or password; new for each round of casting */
+    private static volatile String castToken;
+    /** H.264 as chosen in the app, before RTSP or a cast asks for it */
+    private static volatile boolean userH264;
+
+    static boolean casting() { return !casts.isEmpty(); }
+
+    /** The TVs casting now, as "host\tname\tstate". */
+    static java.util.List<String> castList() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (CastSession c : casts.values()) out.add(c.host + "\t" + c.name + "\t" + c.state());
+        return out;
+    }
+
+    static boolean isCast(String path, String query) {
+        String token = castToken;
+        String given = extractQueryParam(query, "cast");
+        return "/live.mp4".equals(path) && token != null && given != null
+            && java.security.MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8), given.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** A cast asked for along with the start waits for the stream, up to 15 s. */
+    private void castWhenRunning(Intent i, int tries) {
+        if (running) {
+            captureExecutor.execute(() -> rebuildExecutor.execute(() -> onCast(i)));
+        } else if (tries > 0 && ACTION_CAST.equals(i.getAction())) {
+            new Handler(android.os.Looper.getMainLooper()).postDelayed(() -> castWhenRunning(i, tries - 1), 500);
+        }
+    }
+
+    private void onCast(Intent i) {
+        if (!running) return;
+        String host = i.getStringExtra(EXTRA_CAST_HOST);
+        if (ACTION_CAST_STOP.equals(i.getAction())) {
+            for (CastSession c : casts.values()) {
+                if (host == null || c.host.equals(host)) { casts.remove(c.host); c.stop(); }
+            }
+            if (casts.isEmpty()) {
+                castToken = null;
+                useH264ForCasts();
+            }
+            castsChanged();
+            return;
+        }
+        if (host == null || casts.containsKey(host)) return;
+        if (soundOnly) {
+            ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "Sound only: there's no picture to cast");
+            return;
+        }
+        String name = i.getStringExtra(EXTRA_CAST_NAME);
+        if (name == null || name.isEmpty()) name = host;
+        if (casts.isEmpty()) {
+            byte[] b = new byte[16];
+            new java.security.SecureRandom().nextBytes(b);
+            StringBuilder t = new StringBuilder();
+            for (byte x : b) t.append(String.format(Locale.ROOT, "%02x", x));
+            castToken = t.toString();
+        }
+        CastSession c = new CastSession(host, i.getIntExtra(EXTRA_CAST_PORT, 8009), name, CastSession::openTls, this::onCastState);
+        casts.put(host, c);
+        // Before the TV loads it: a switch to H.264 would end its stream
+        useH264ForCasts();
+        c.start(this::castUrl);
+        castsChanged();
+        ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Casting to " + name);
+    }
+
+    private void onCastState(CastSession c, CastSession.State state) {
+        if (state == CastSession.State.FAILED || state == CastSession.State.ENDED) {
+            if (!casts.remove(c.host, c)) return;
+            if (state == CastSession.State.FAILED) {
+                ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "Couldn't play the stream on " + c.name);
+            }
+            if (casts.isEmpty()) {
+                castToken = null;
+                rebuildExecutor.execute(this::useH264ForCasts);
+            }
+        }
+        castsChanged();
+    }
+
+    /** Casting needs H.264; once it's over, the codec chosen in the app comes back. */
+    private void useH264ForCasts() {
+        if (!running) return;
+        String codec = userH264 || rtspEnabled.get() || !casts.isEmpty() ? CODEC_H264 : CODEC_MJPEG;
+        if (codec.equals(videoCodec.get())) return;
+        videoCodec.set(codec);
+        DisplayMetrics m = new DisplayMetrics();
+        Display d = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
+        if (d == null) return;
+        d.getRealMetrics(m);
+        safeRebuild(m.widthPixels, m.heightPixels, true);
+        ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
+            CODEC_H264.equals(codec) ? "Casting: the stream is in H.264 for the TV" : "Casting over: back to MJPEG");
+    }
+
+    private String castUrl(java.net.InetAddress phone) {
+        String ip = phone.getHostAddress();
+        if (ip.contains("%")) ip = ip.substring(0, ip.indexOf('%'));
+        if (ip.contains(":")) ip = "[" + ip + "]";
+        return "http://" + ip + ":" + servedPort + "/live.mp4?cast=" + castToken + (audioEnabled.get() ? "&audio=aac" : "");
+    }
+
+    private void stopCasts() {
+        if (casts.isEmpty()) return;
+        for (CastSession c : casts.values()) c.stop();
+        casts.clear();
+        castToken = null;
+        castsChanged();
+    }
+
+    private void castsChanged() {
+        sendBroadcast(new Intent(ACTION_CASTS_CHANGED).setPackage(getPackageName()));
+    }
+
     private void handleClient(Socket socket) {
         boolean kept = false;
         try {
@@ -3386,7 +3523,7 @@ public class MiroirService extends Service {
 
     /** Lets an authorized request through, otherwise answers it and returns false. */
     private boolean checkAuth(Socket socket, String path, String query, Map<String, String> headers) throws IOException {
-        if (authMode.get() == AuthMode.NONE) return true;
+        if (authMode.get() == AuthMode.NONE || isCast(path, query)) return true;
         String client = AuthLimiter.keyFor(socket.getInetAddress());
         boolean page = !STREAM_PATHS.contains(path);
         long blocked = authLimiter.blockedMs(client);

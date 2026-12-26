@@ -334,6 +334,7 @@ public class MainActivity extends AppCompatActivity {
             if (then != null) then.accept(granted);
         });
     private CameraPage cameraPage;
+    private CastPage castPage;
 
     private final ActivityResultLauncher<String> audioPermissionLauncher =
         registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -426,7 +427,8 @@ public class MainActivity extends AppCompatActivity {
     // SET's PROTECTION_KEYS wait for a switch only the app has.
     static final String[] ACTIONS = {"SET", "START_STREAM", "STOP_STREAM", "PAUSE_STREAM", "RESUME_STREAM", "TOGGLE_PAUSE",
         "SHOW_QR", "CAMERA_INSTEAD", "CAMERA_OVER", "CAMERA_OFF", "AUTO_QUALITY", "CONTROL_OFF",
-        "PRESET_PRESENTATION", "PRESET_GAMING", "PRESET_DASHBOARD", "PRESET_LOW_BANDWIDTH", "PRESET_EINK", "PRESET_MUSIC"};
+        "PRESET_PRESENTATION", "PRESET_GAMING", "PRESET_DASHBOARD", "PRESET_LOW_BANDWIDTH", "PRESET_EINK", "PRESET_MUSIC",
+        "CAST", "CAST_STOP"};
 
     private void handleShortcutIntent(Intent intent) {
         if (intent == null) return;
@@ -500,6 +502,18 @@ public class MainActivity extends AppCompatActivity {
                 if (!MiroirService.canRecordSound()) break;
                 applyPreset(Preset.MUSIC);
                 startIfStopped();
+                break;
+            case "CAST":
+                // It sends the stream to another device, like letting a viewer in
+                if (!settings.getBoolean(Settings.KEY_ADB_PROTECTION, false)) {
+                    Toast.makeText(this, getString(R.string.adb_only, "CAST"), Toast.LENGTH_LONG).show();
+                    break;
+                }
+                String tv = intent.getStringExtra("tv");
+                if (tv != null && !tv.isEmpty()) castTo(tv, intent.getIntExtra("port", 8009), intent.getStringExtra("name"));
+                break;
+            case "CAST_STOP":
+                stopCast(null);
                 break;
         }
     }
@@ -835,6 +849,22 @@ public class MainActivity extends AppCompatActivity {
             case "false": case "off": case "0": case "no": return Boolean.FALSE;
             default: return null;
         }
+    }
+
+    /** Plays the stream on a Cast TV, starting it first if needed. */
+    void castTo(String host, int port, String name) {
+        Intent svc = new Intent(this, MiroirService.class).setAction(MiroirService.ACTION_CAST)
+            .putExtra(MiroirService.EXTRA_CAST_HOST, host).putExtra(MiroirService.EXTRA_CAST_PORT, port)
+            .putExtra(MiroirService.EXTRA_CAST_NAME, name);
+        startService(svc);
+        startIfStopped();
+    }
+
+    /** Stops casting to one TV, or to all of them with null. */
+    void stopCast(String host) {
+        if (!isStreaming) return;
+        startService(new Intent(this, MiroirService.class).setAction(MiroirService.ACTION_CAST_STOP)
+            .putExtra(MiroirService.EXTRA_CAST_HOST, host));
     }
 
     private void startIfStopped() {
@@ -1188,6 +1218,10 @@ public class MainActivity extends AppCompatActivity {
             }
             @Override public int color(int attr) { return themeColor(attr); }
         });
+        if (!Light.ON) castPage = new CastPage(this, new CastPage.Caster() {
+            @Override public void castTo(String host, int port, String name) { MainActivity.this.castTo(host, port, name); }
+            @Override public void stopCast(String host) { MainActivity.this.stopCast(host); }
+        }, this::refreshSummaries);
         setupMdns();
         setupNetworks();
         setupNvr();
@@ -3135,6 +3169,7 @@ public class MainActivity extends AppCompatActivity {
         layout.setSummary(AdaptiveLayout.NVR, nvr != null ? nvr : getString(R.string.nvr_summary_off));
         layout.setSummary(AdaptiveLayout.CONTROL, controlLabel());
         if (cameraPage != null) layout.setSummary(AdaptiveLayout.CAMERA, cameraPage.summary());
+        if (castPage != null) layout.setSummary(AdaptiveLayout.TARGETS, castPage.summary());
         String theme = settings.getString(Settings.KEY_THEME, "system");
         for (int i = 0; i < THEME_KEYS.length; i++)
             if (THEME_KEYS[i].equals(theme)) ((TextView) findViewById(R.id.summary_theme)).setText(THEME_LABELS[i]);
@@ -3562,6 +3597,7 @@ public class MainActivity extends AppCompatActivity {
         ErrorReporter.get().removeListener(errorListener);
         // Leaving the app doesn't stop the stream
         try { unregisterReceiver(stoppedReceiver); } catch (Exception ignored) {}
+        if (castPage != null) castPage.destroy();
     }
 
     @Override

@@ -627,4 +627,15 @@
     <string name="buzz_label">Перевірка звуку</string>
     <string name="buzz_hint">Утримуйте: глядачі мають почути сигнал</string>
     <string name="buzz">Сигнал</string>
+    <string name="section_targets">Куди йде трансляція</string>
+    <string name="targets_browsers">Браузери</string>
+    <string name="cast_label">Трансляція на телевізор</string>
+    <string name="cast_hint">Chromecast і Google TV у цій мережі. На цей час трансляція переходить на H.264, із затримкою в кілька секунд</string>
+    <string name="cast_choose">Вибрати</string>
+    <string name="cast_looking">Пошук телевізорів у цій мережі…</string>
+    <string name="cast_none">Телевізор не знайдено. Він увімкнений і в цій мережі?</string>
+    <string name="cast_playing">Відтворюється</string>
+    <string name="cast_loading">Завантаження…</string>
+    <string name="cast_starting">Запуск…</string>
+    <string name="cast_stop_named">Зупинити трансляцію на %1$s</string>
 </resources>

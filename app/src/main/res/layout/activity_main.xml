@@ -478,6 +478,14 @@
                 </LinearLayout>
                 <androidx.cardview.widget.CardView android:id="@+id/group_system" style="@style/Card">
                     <LinearLayout style="@style/Group">
+                        <LinearLayout android:id="@+id/header_targets" style="@style/SettingRow">
+                            <ImageView style="@style/RowIcon" android:src="@drawable/ic_cast"/>
+                            <LinearLayout style="@style/RowText">
+                                <TextView style="@style/RowTitle" android:text="@string/section_targets"/>
+                                <TextView android:id="@+id/summary_targets" style="@style/RowSummary"/>
+                            </LinearLayout>
+                            <ImageView style="@style/Chevron"/>
+                        </LinearLayout>
                         <LinearLayout android:id="@+id/header_nvr" style="@style/SettingRow">
                             <ImageView style="@style/RowIcon" android:src="@drawable/ic_cctv"/>
                             <LinearLayout style="@style/RowText">
@@ -1393,6 +1401,21 @@
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_timestamp" style="@style/Toggle"/>
                             </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+                    <!-- Where the stream goes besides browsers: Cast TVs (full Miroir only) -->
+                    <androidx.cardview.widget.CardView android:id="@+id/section_targets" style="@style/Card">
+                        <LinearLayout android:id="@+id/body_targets" style="@style/SectionBody" android:paddingTop="14dp">
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/btn_cast" android:text="@string/cast_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/cast_hint"/>
+                                </LinearLayout>
+                                <Button android:id="@+id/btn_cast" style="@style/FlatButton" android:minHeight="48dp" android:text="@string/cast_choose"/>
+                            </LinearLayout>
+                            <!-- One row per TV playing the stream, each with its Stop -->
+                            <LinearLayout android:id="@+id/list_casts" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:orientation="vertical"/>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>
                 </LinearLayout>

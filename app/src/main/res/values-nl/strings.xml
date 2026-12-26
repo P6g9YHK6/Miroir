@@ -625,4 +625,15 @@
     <string name="buzz_label">Geluid testen</string>
     <string name="buzz_hint">Ingedrukt houden: kijkers horen dan een toon</string>
     <string name="buzz">Zoemer</string>
+    <string name="section_targets">Waar de stream heen gaat</string>
+    <string name="targets_browsers">Browsers</string>
+    <string name="cast_label">Casten naar een tv</string>
+    <string name="cast_hint">Chromecast en Google TV op dit netwerk. De stream gaat dan over op H.264, een paar seconden later</string>
+    <string name="cast_choose">Kiezen</string>
+    <string name="cast_looking">Tv\'s zoeken op dit netwerk…</string>
+    <string name="cast_none">Geen tv gevonden. Staat hij aan, op dit netwerk?</string>
+    <string name="cast_playing">Speelt af</string>
+    <string name="cast_loading">Laden…</string>
+    <string name="cast_starting">Starten…</string>
+    <string name="cast_stop_named">Casten naar %1$s stoppen</string>
 </resources>

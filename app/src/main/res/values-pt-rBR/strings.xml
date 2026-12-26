@@ -626,4 +626,15 @@
     <string name="buzz_label">Testar som</string>
     <string name="buzz_hint">Segure: os espectadores devem ouvir um tom</string>
     <string name="buzz">Bipe</string>
+    <string name="section_targets">Para onde vai a transmissão</string>
+    <string name="targets_browsers">Navegadores</string>
+    <string name="cast_label">Transmitir para uma TV</string>
+    <string name="cast_hint">Chromecast e Google TV nesta rede. A transmissão passa para H.264 enquanto isso, alguns segundos atrás</string>
+    <string name="cast_choose">Escolher</string>
+    <string name="cast_looking">Procurando TVs nesta rede…</string>
+    <string name="cast_none">Nenhuma TV encontrada. Ela está ligada e nesta rede?</string>
+    <string name="cast_playing">Reproduzindo</string>
+    <string name="cast_loading">Carregando…</string>
+    <string name="cast_starting">Iniciando…</string>
+    <string name="cast_stop_named">Parar de transmitir para %1$s</string>
 </resources>

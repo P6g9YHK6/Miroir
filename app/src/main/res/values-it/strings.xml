@@ -626,4 +626,15 @@
     <string name="buzz_label">Prova audio</string>
     <string name="buzz_hint">Tieni premuto: gli spettatori dovrebbero sentire un tono</string>
     <string name="buzz">Bip</string>
+    <string name="section_targets">Dove va lo stream</string>
+    <string name="targets_browsers">Browser</string>
+    <string name="cast_label">Trasmetti a una TV</string>
+    <string name="cast_hint">Chromecast e Google TV su questa rete. Lo stream passa a H.264 nel frattempo, con qualche secondo di ritardo</string>
+    <string name="cast_choose">Scegli</string>
+    <string name="cast_looking">Ricerca di TV su questa rete…</string>
+    <string name="cast_none">Nessuna TV trovata. È accesa e su questa rete?</string>
+    <string name="cast_playing">In riproduzione</string>
+    <string name="cast_loading">Caricamento…</string>
+    <string name="cast_starting">Avvio…</string>
+    <string name="cast_stop_named">Interrompi la trasmissione a %1$s</string>
 </resources>

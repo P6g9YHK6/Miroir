@@ -624,4 +624,15 @@
     <string name="buzz_label">测试声音</string>
     <string name="buzz_hint">按住时，观看者应能听到提示音</string>
     <string name="buzz">蜂鸣</string>
+    <string name="section_targets">推流去向</string>
+    <string name="targets_browsers">浏览器</string>
+    <string name="cast_label">投屏到电视</string>
+    <string name="cast_hint">此网络上的 Chromecast 和 Google TV。投屏时推流会改用 H.264，延迟几秒</string>
+    <string name="cast_choose">选择</string>
+    <string name="cast_looking">正在此网络上查找电视…</string>
+    <string name="cast_none">未找到电视。它是否已开机并在此网络上？</string>
+    <string name="cast_playing">播放中</string>
+    <string name="cast_loading">正在加载…</string>
+    <string name="cast_starting">正在启动…</string>
+    <string name="cast_stop_named">停止投屏到 %1$s</string>
 </resources>

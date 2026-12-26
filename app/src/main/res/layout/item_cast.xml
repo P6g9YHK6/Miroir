@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A TV playing the stream, in Where the stream goes -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Row"
+    android:layout_marginTop="8dp">
+    <LinearLayout style="@style/RowText">
+        <TextView android:id="@+id/cast_name" style="@style/Label"/>
+        <TextView android:id="@+id/cast_state" style="@style/Hint"/>
+    </LinearLayout>
+    <Button android:id="@+id/cast_stop" style="@style/FlatButton" android:minHeight="48dp" android:text="@string/stop"/>
+</LinearLayout>

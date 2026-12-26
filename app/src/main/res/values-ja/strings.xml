@@ -624,4 +624,15 @@
     <string name="buzz_label">音のテスト</string>
     <string name="buzz_hint">押している間、視聴者に音が聞こえるはずです</string>
     <string name="buzz">ブザー</string>
+    <string name="section_targets">配信先</string>
+    <string name="targets_browsers">ブラウザ</string>
+    <string name="cast_label">テレビにキャスト</string>
+    <string name="cast_hint">このネットワークの Chromecast と Google TV。キャスト中は H.264 になり、数秒遅れます</string>
+    <string name="cast_choose">選択</string>
+    <string name="cast_looking">このネットワークでテレビを探しています…</string>
+    <string name="cast_none">テレビが見つかりません。電源が入っていて、同じネットワークにありますか？</string>
+    <string name="cast_playing">再生中</string>
+    <string name="cast_loading">読み込み中…</string>
+    <string name="cast_starting">開始中…</string>
+    <string name="cast_stop_named">%1$s へのキャストを停止</string>
 </resources>

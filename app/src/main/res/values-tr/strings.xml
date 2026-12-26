@@ -625,4 +625,15 @@
     <string name="buzz_label">Sesi test et</string>
     <string name="buzz_hint">Basılı tutun: izleyiciler bir ton duymalı</string>
     <string name="buzz">Bip</string>
+    <string name="section_targets">Yayının gittiği yer</string>
+    <string name="targets_browsers">Tarayıcılar</string>
+    <string name="cast_label">Bir TV\'ye yansıt</string>
+    <string name="cast_hint">Bu ağdaki Chromecast ve Google TV. Yansıtma sırasında yayın H.264\'e geçer, birkaç saniye geriden gelir</string>
+    <string name="cast_choose">Seç</string>
+    <string name="cast_looking">Bu ağda TV aranıyor…</string>
+    <string name="cast_none">TV bulunamadı. Açık ve bu ağda mı?</string>
+    <string name="cast_playing">Oynatılıyor</string>
+    <string name="cast_loading">Yükleniyor…</string>
+    <string name="cast_starting">Başlatılıyor…</string>
+    <string name="cast_stop_named">%1$s cihazına yansıtmayı durdur</string>
 </resources>
