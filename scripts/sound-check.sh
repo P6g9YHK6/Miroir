@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sound for the device tests, sourced after PKG, BASE, TMP, fail, pass and keep are set.
 # Android 10 and later: the debug build's test tone (0.3 s beeps each second) must reach /audio,
-# with silence between beeps. Android 9 can't record what plays: /audio must say so with a 503.
+# with silence between beeps. Android 9 can't record what plays: /audio must say so with a 501.
 type keep >/dev/null 2>&1 || keep() { [ -z "$OUT" ] || cp "$1" "$OUT/$2"; }
 
 check_sound() {
@@ -10,8 +10,8 @@ check_sound() {
     if [ "$sdk" -lt 29 ]; then
         local code
         code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/audio$q") || true
-        [ "$code" = 503 ] || fail "/audio returned $code on API $sdk, which can't record what plays (expected 503)"
-        pass "no sound on API $sdk, and /audio says so (503)"
+        [ "$code" = 501 ] || fail "/audio returned $code on API $sdk, which can't record what plays (expected 501)"
+        pass "no sound on API $sdk, and /audio says so (501)"
         return
     fi
     local hdr rate ch bits
