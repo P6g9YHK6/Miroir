@@ -49,6 +49,10 @@ final class H264Streamer {
     private final Object keyLock = new Object();
     private byte[] lastKeyframe;
     private long lastKeyAt;
+    private volatile long lastFrameAt;
+
+    /** When the encoder last gave a frame, in uptime ms. */
+    long lastFrameAt() { return lastFrameAt; }
 
     H264Streamer(int width, int height, int fps, int bitrate, FrameSink sink) {
         this.width = width;
@@ -242,6 +246,7 @@ final class H264Streamer {
                         turn ^= 1;
                         buf.position(info.offset);
                         buf.get(frame, 0, size);
+                        lastFrameAt = android.os.SystemClock.uptimeMillis();
                         boolean key = (info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
                         if (key) keepKeyframe(frame, size);
                         sink.onEncoded(size, key);

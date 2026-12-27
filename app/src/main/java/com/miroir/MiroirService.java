@@ -1472,6 +1472,7 @@ public class MiroirService extends Service {
             "Hung up on " + stuck + " viewer" + (stuck > 1 ? "s" : "") + " that stopped taking data");
         if (!running) return;
         wakeCapture();
+        keepH264Going();
         long nowNs = System.nanoTime(), spent = encodeNanos.get();
         float load = 0;
         float delivered;
@@ -1603,6 +1604,20 @@ public class MiroirService extends Service {
             ErrorReporter.get().warn(ErrorReporter.Source.VIRTUAL_DISPLAY,
                 "Couldn't request a first H.264 frame: " + e.getMessage());
         }
+    }
+
+    /**
+     * Some encoders (MediaTek) ignore "repeat the last frame" and send nothing while the screen
+     * is still: Kodi and other players give up after some seconds without data. With an H.264
+     * viewer and no frame for a while, the display draws again.
+     */
+    private void keepH264Going() {
+        H264Streamer s = h264;
+        if (s == null || s.suspended() || rebuilding.get()) return;
+        if (videoFanOut.size() + rawFanOut.size() + liveFanOut.size() + liveAacFanOut.size() + rtspVideo.size() == 0) return;
+        if (android.os.SystemClock.uptimeMillis() - s.lastFrameAt() < 2000) return;
+        Handler h = imageHandler;
+        if (h != null) h.post(this::requestH264Frame);
     }
 
     /** Where the virtual display draws: the compositor while a camera is on, else the stream itself. */
