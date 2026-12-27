@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.aac;
 
 import org.junit.Test;
 

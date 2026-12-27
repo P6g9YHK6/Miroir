@@ -1,0 +1,13 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace = 'com.miroir.aac'
+}
+
+apply from: rootProject.file('gradle/module.gradle')
+
+dependencies {
+    implementation project(':core')
+}

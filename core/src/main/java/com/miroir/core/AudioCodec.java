@@ -5,11 +5,20 @@ public interface AudioCodec extends Module {
     /** Its name in the settings, the session and RTSP: "opus". */
     String name();
 
-    /** The sample rate it takes. */
+    /** The sample rate it takes; 0 when it takes the recording's own. */
     int sampleRate();
 
     /** Starts encoding {@code channels} of sound; throws when the phone can't. */
     Encoder open(int channels, Outputs out) throws Exception;
+
+    /** The same at {@code rate}, for a codec that takes the recording's own rate. */
+    default Encoder open(int rate, int channels, Outputs out) throws Exception { return open(channels, out); }
+
+    /**
+     * Encoded only while a viewer asks for it (see Hub's sound and soundWanted), rather than with
+     * every recording.
+     */
+    default boolean onDemand() { return false; }
 
     interface Encoder {
         void feed(byte[] pcm, int length, long ptsUs);

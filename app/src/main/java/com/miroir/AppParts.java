@@ -25,7 +25,6 @@ final class AppParts {
 
         p.add(Part.codec("h264", "H.264", Part.PICTURE));
         p.add(Part.codec("jpeg", "JPEG", Part.PICTURE));
-        p.add(Part.codec("aac", "AAC", Part.SOUND));
         p.add(Part.codec("pcm", "PCM", Part.SOUND));
 
         p.add(Part.format("annexb", "Raw H.264", "/video.h264", "h264"));

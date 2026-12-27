@@ -39,19 +39,19 @@
 <path data-a="flip" data-b="jpeg" d="M307.0 188.0C338.0 188.0 338.0 246.0 369.0 246.0" marker-end="url(#map-arrow)"/>
 <path data-a="stamp" data-b="h264" d="M307.0 246.0C338.0 246.0 338.0 188.0 369.0 188.0" marker-end="url(#map-arrow)"/>
 <path data-a="stamp" data-b="jpeg" d="M307.0 246.0C338.0 246.0 338.0 246.0 369.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="eq" data-b="aac" d="M307.0 304.0C338.0 304.0 338.0 304.0 369.0 304.0" marker-end="url(#map-arrow)"/>
-<path data-a="eq" data-b="pcm" d="M307.0 304.0C338.0 304.0 338.0 362.0 369.0 362.0" marker-end="url(#map-arrow)"/>
-<path data-a="eq" data-b="opus" d="M307.0 304.0C338.0 304.0 338.0 420.0 369.0 420.0" marker-end="url(#map-arrow)"/>
+<path data-a="eq" data-b="pcm" d="M307.0 304.0C338.0 304.0 338.0 304.0 369.0 304.0" marker-end="url(#map-arrow)"/>
+<path data-a="eq" data-b="opus" d="M307.0 304.0C338.0 304.0 338.0 362.0 369.0 362.0" marker-end="url(#map-arrow)"/>
+<path data-a="eq" data-b="aac" d="M307.0 304.0C338.0 304.0 338.0 420.0 369.0 420.0" marker-end="url(#map-arrow)"/>
 <path data-a="h264" data-b="annexb" d="M434.0 188.0C465.0 188.0 465.0 159.0 496.0 159.0" marker-end="url(#map-arrow)"/>
 <path data-a="h264" data-b="rtp" d="M434.0 188.0C465.0 188.0 465.0 391.0 496.0 391.0" marker-end="url(#map-arrow)"/>
 <path data-a="h264" data-b="mp4" d="M434.0 188.0C465.0 188.0 465.0 449.0 496.0 449.0" marker-end="url(#map-arrow)"/>
 <path data-a="jpeg" data-b="mjpeg" d="M434.0 246.0C465.0 246.0 465.0 333.0 496.0 333.0" marker-end="url(#map-arrow)"/>
-<path data-a="aac" data-b="mp4" d="M434.0 304.0C465.0 304.0 465.0 449.0 496.0 449.0" marker-end="url(#map-arrow)"/>
-<path data-a="pcm" data-b="wav" d="M434.0 362.0C465.0 362.0 465.0 275.0 496.0 275.0" marker-end="url(#map-arrow)"/>
-<path data-a="pcm" data-b="rtp" d="M434.0 362.0C465.0 362.0 465.0 391.0 496.0 391.0" marker-end="url(#map-arrow)"/>
-<path data-a="opus" data-b="webm" d="M434.0 420.0C465.0 420.0 465.0 217.0 496.0 217.0" marker-end="url(#map-arrow)"/>
-<path data-a="opus" data-b="rtp" d="M434.0 420.0C465.0 420.0 465.0 391.0 496.0 391.0" marker-end="url(#map-arrow)"/>
-<path data-a="opus" data-b="mp4" d="M434.0 420.0C465.0 420.0 465.0 449.0 496.0 449.0" marker-end="url(#map-arrow)"/>
+<path data-a="pcm" data-b="wav" d="M434.0 304.0C465.0 304.0 465.0 275.0 496.0 275.0" marker-end="url(#map-arrow)"/>
+<path data-a="pcm" data-b="rtp" d="M434.0 304.0C465.0 304.0 465.0 391.0 496.0 391.0" marker-end="url(#map-arrow)"/>
+<path data-a="opus" data-b="webm" d="M434.0 362.0C465.0 362.0 465.0 217.0 496.0 217.0" marker-end="url(#map-arrow)"/>
+<path data-a="opus" data-b="rtp" d="M434.0 362.0C465.0 362.0 465.0 391.0 496.0 391.0" marker-end="url(#map-arrow)"/>
+<path data-a="opus" data-b="mp4" d="M434.0 362.0C465.0 362.0 465.0 449.0 496.0 449.0" marker-end="url(#map-arrow)"/>
+<path data-a="aac" data-b="mp4" d="M434.0 420.0C465.0 420.0 465.0 449.0 496.0 449.0" marker-end="url(#map-arrow)"/>
 <path data-a="annexb" data-b="browsers" d="M665.0 159.0C696.0 159.0 696.0 159.0 727.0 159.0" marker-end="url(#map-arrow)"/>
 <path data-a="webm" data-b="browsers" d="M665.0 217.0C696.0 217.0 696.0 159.0 727.0 159.0" marker-end="url(#map-arrow)"/>
 <path data-a="wav" data-b="browsers" d="M665.0 275.0C696.0 275.0 696.0 159.0 727.0 159.0" marker-end="url(#map-arrow)"/>
@@ -88,9 +88,9 @@
 <g class="n m" data-k="eq"><rect x="184.0" y="282.0" width="123.0" height="44" rx="9"/><text x="245.5" y="308.5" text-anchor="middle">Equalizer</text></g>
 <g class="n" data-k="h264"><rect x="371.0" y="166.0" width="63.0" height="44" rx="9"/><text x="402.5" y="192.5" text-anchor="middle">H.264</text></g>
 <g class="n" data-k="jpeg"><rect x="371.0" y="224.0" width="63.0" height="44" rx="9"/><text x="402.5" y="250.5" text-anchor="middle">JPEG</text></g>
-<g class="n" data-k="aac"><rect x="371.0" y="282.0" width="63.0" height="44" rx="9"/><text x="402.5" y="308.5" text-anchor="middle">AAC</text></g>
-<g class="n" data-k="pcm"><rect x="371.0" y="340.0" width="63.0" height="44" rx="9"/><text x="402.5" y="366.5" text-anchor="middle">PCM</text></g>
-<g class="n m" data-k="opus"><rect x="371.0" y="398.0" width="63.0" height="44" rx="9"/><text x="402.5" y="424.5" text-anchor="middle">Opus</text></g>
+<g class="n" data-k="pcm"><rect x="371.0" y="282.0" width="63.0" height="44" rx="9"/><text x="402.5" y="308.5" text-anchor="middle">PCM</text></g>
+<g class="n m" data-k="opus"><rect x="371.0" y="340.0" width="63.0" height="44" rx="9"/><text x="402.5" y="366.5" text-anchor="middle">Opus</text></g>
+<g class="n m" data-k="aac"><rect x="371.0" y="398.0" width="63.0" height="44" rx="9"/><text x="402.5" y="424.5" text-anchor="middle">AAC</text></g>
 <g class="n" data-k="annexb"><rect x="498.0" y="137.0" width="167.0" height="44" rx="9"/><text x="581.5" y="155.0" text-anchor="middle">Raw H.264</text><text class="s p" x="581.5" y="171.0" text-anchor="middle">/video.h264</text></g>
 <g class="n" data-k="webm"><rect x="498.0" y="195.0" width="167.0" height="44" rx="9"/><text x="581.5" y="213.0" text-anchor="middle">WebM</text><text class="s p" x="581.5" y="229.0" text-anchor="middle">/audio.webm</text></g>
 <g class="n" data-k="wav"><rect x="498.0" y="253.0" width="167.0" height="44" rx="9"/><text x="581.5" y="271.0" text-anchor="middle">WAV</text><text class="s p" x="581.5" y="287.0" text-anchor="middle">/audio</text></g>

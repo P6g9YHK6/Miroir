@@ -1,5 +1,6 @@
-package com.miroir;
+package com.miroir.aac;
 
+import com.miroir.core.AudioCodec;
 import com.miroir.core.SoundEncoder;
 import com.miroir.core.SoundListener;
 import com.miroir.core.SoundTrack;
@@ -10,7 +11,7 @@ import android.media.MediaFormat;
  * AAC-LC for {@code /live.mp4} viewers whose browser can't play Opus in MP4 (Safari). Runs only
  * while such a viewer watches.
  */
-final class AacStreamer extends SoundEncoder {
+final class AacStreamer extends SoundEncoder implements AudioCodec.Encoder {
 
     /** Samples per AAC-LC frame. */
     static final int FRAME = 1024;
@@ -24,7 +25,10 @@ final class AacStreamer extends SoundEncoder {
         this.track = new SoundTrack("aac", rate, channels, config(rate, channels));
     }
 
-    SoundTrack track() { return track; }
+    @Override public SoundTrack track() { return track; }
+
+    /** Its packets go into MP4 only, which needs no header of its own. */
+    @Override public byte[] header() { return new byte[0]; }
 
     /** Throws if the device has no AAC encoder. */
     void start() throws Exception {

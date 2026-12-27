@@ -1,5 +1,6 @@
 package com.miroir;
 
+import com.miroir.aac.AacCodec;
 import com.miroir.core.Module;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.opus.OpusCodec;
@@ -16,6 +17,7 @@ final class AppModules {
         return Arrays.asList(
             new PlaybackSound(),
             new OpusCodec(),
+            new AacCodec(),
             new Mp4Format());
     }
 }

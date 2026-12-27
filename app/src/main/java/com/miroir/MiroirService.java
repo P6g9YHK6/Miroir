@@ -380,8 +380,8 @@ public class MiroirService extends Service {
     // behind starts again from the newest keyframe: a longer queue only means seeing things late
     private final FanOut rawFanOut   = new FanOut(30, this::onH264ViewersChanged);
     private final FanOut audioFanOut = new FanOut(50, this::onAudioListenersChanged);
-    // AAC, for /live.mp4 in browsers without Opus in MP4: encoded only while one watches
-    private volatile AacStreamer aac;
+    // AAC (the aac module), for /live.mp4 in browsers without Opus in MP4: encoded only while one watches
+    private volatile com.miroir.core.AudioCodec.Encoder aac;
     private volatile boolean aacWanted;
     private final Object aacLock = new Object();
     private final Runnable stopAacIfUnused = () -> { if (!aacWanted) stopAac(); };
@@ -409,16 +409,17 @@ public class MiroirService extends Service {
     /** The AAC track for a {@code /live.mp4?audio=aac} viewer, starting the encoder; null without sound. */
     private com.miroir.core.SoundTrack startAac() {
         synchronized (aacLock) {
-            AacStreamer a = aac;
+            com.miroir.core.AudioCodec.Encoder a = aac;
             if (a != null) return a.track();
+            com.miroir.core.Module codec = com.miroir.core.Modules.find("aac");
+            if (!(codec instanceof com.miroir.core.AudioCodec)) return null;
             if (audioThread == null || currentAudioBits != 16 || currentAudioChannels <= 0) return null;
-            a = new AacStreamer(currentAudioRate, currentAudioChannels, toFormats);
             try {
-                a.start();
+                a = ((com.miroir.core.AudioCodec) codec).open(currentAudioRate, currentAudioChannels,
+                    new com.miroir.core.AudioCodec.Outputs(null, null, toFormats));
             } catch (Exception e) {
                 ErrorReporter.get().warn(ErrorReporter.Source.AUDIO_CAPTURE,
                     "No AAC encoder on this phone (" + e.getMessage() + "), the picture plays without sound");
-                a.stop();
                 return null;
             }
             aac = a;
@@ -429,7 +430,7 @@ public class MiroirService extends Service {
 
     private void stopAac() {
         synchronized (aacLock) {
-            AacStreamer a = aac;
+            com.miroir.core.AudioCodec.Encoder a = aac;
             aac = null;
             if (a != null) {
                 a.stop();
@@ -2832,7 +2833,7 @@ public class MiroirService extends Service {
                     if (read > 0) for (com.miroir.core.SoundMod m : soundMods) if (m.on()) m.process(buf, read, finalEnc, finalSr, finalCh);
                     long ptsUs = read > 0 ? clock.start(AudioClock.nowUs(), read / (bitsPerSample / 8 * finalCh)) : 0;
                     if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read, ptsUs);
-                    AacStreamer a = aac;
+                    com.miroir.core.AudioCodec.Encoder a = aac;
                     if (read > 0 && a != null && bitsPerSample == 16 && !paused.get()) a.feed(buf, read, ptsUs);
                     if (read > 0 && finalOpus == null && rtspAudio.size() > 0 && !paused.get()) {
                         byte[] samples = l16(buf, read, bitsPerSample);
