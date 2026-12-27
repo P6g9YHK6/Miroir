@@ -306,6 +306,21 @@ public class MiroirService extends Service {
         return m != null && m.on();
     }
 
+    private static final int LOOK_GRAY = 0, LOOK_FLIP_X = 1, LOOK_FLIP_Y = 2;
+
+    /** Whether a look module of this build has the picture gray, or flipped. */
+    private static boolean look(int which) {
+        for (com.miroir.core.Look l : com.miroir.core.Modules.of(com.miroir.core.Look.class)) {
+            if (which == LOOK_GRAY ? l.gray() : which == LOOK_FLIP_X ? l.flipX() : l.flipY()) return true;
+        }
+        return false;
+    }
+
+    private static boolean looksOn() {
+        for (com.miroir.core.Look l : com.miroir.core.Modules.of(com.miroir.core.Look.class)) if (l.on()) return true;
+        return false;
+    }
+
     /** Whether any mod draws on the picture, which needs the compositor. */
     private static boolean modsOn() {
         for (com.miroir.core.Mod m : com.miroir.core.Modules.of(com.miroir.core.Mod.class)) if (m.on()) return true;
@@ -313,10 +328,8 @@ public class MiroirService extends Service {
     }
     private static volatile int         motionSensitivity = 50, motionHoldS = 5;
     private static volatile Crop        crop = Crop.NONE;
-    private static volatile boolean     grayscale;
     private static volatile boolean     soundOnly;
     private static volatile String      avMode = AV_LOW_DELAY;
-    private static volatile String      flip = FLIP_NONE;
     // Privacy pause: viewers get a "Paused" card and no audio until resumed
     private static final AtomicBoolean  paused          = new AtomicBoolean(false);
     // Opt-in codecs; /stream (MJPEG) and /audio (PCM) stay the defaults
@@ -969,10 +982,11 @@ public class MiroirService extends Service {
         Crop c = Light.ON ? null : Crop.parse(i.getStringExtra(EXTRA_CROP));
         crop = c != null ? c : Crop.NONE;
         // Light has no compositor to draw them with
-        grayscale = !Light.ON && i.getBooleanExtra(EXTRA_GRAYSCALE, false);
-        String f = Light.ON ? null : parseFlip(i.getStringExtra(EXTRA_FLIP));
-        flip = f != null ? f : FLIP_NONE;
-        ControlSession.setFlip(FLIP_H.equals(flip), FLIP_V.equals(flip));
+        for (com.miroir.core.Look l : com.miroir.core.Modules.of(com.miroir.core.Look.class)) {
+            l.set(Settings.KEY_GRAYSCALE.equals(l.key()) ? String.valueOf(i.getBooleanExtra(EXTRA_GRAYSCALE, false))
+                : Settings.KEY_FLIP.equals(l.key()) ? i.getStringExtra(EXTRA_FLIP) : null);
+        }
+        ControlSession.setFlip(look(LOOK_FLIP_X), look(LOOK_FLIP_Y));
         rtspEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTSP, false));
         userH264 = CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC));
         // RTSP and Cast TVs only take H.264, so it takes the whole stream there
@@ -1734,7 +1748,7 @@ public class MiroirService extends Service {
         // Paused for privacy: nothing is watched either
         boolean motion = motionWanted && !paused.get();
         // Sound only, there's no picture to draw anything into
-        if (soundOnly || (!camera && !modsOn() && !motionWanted && crop.none() && !grayscale && FLIP_NONE.equals(flip))) {
+        if (soundOnly || (!camera && !modsOn() && !motionWanted && crop.none() && !looksOn())) {
             if (compositor != null) stopCamera();
             onvifMotion(false);
             return;
@@ -1744,7 +1758,7 @@ public class MiroirService extends Service {
         if (c == null) return;
         c.setLayout(cameraMode, cameraCorner, cameraSize, cameraLayout);
         c.modsChanged();
-        c.setLook(grayscale, FLIP_H.equals(flip), FLIP_V.equals(flip));
+        c.setLook(look(LOOK_GRAY), look(LOOK_FLIP_X), look(LOOK_FLIP_Y));
         motionDetector.setSensitivity(motionSensitivity);
         motionDetector.setHoldMs(motionHoldS * 1000L);
         c.setMotion(motion ? motionDetector : null, motionListener);

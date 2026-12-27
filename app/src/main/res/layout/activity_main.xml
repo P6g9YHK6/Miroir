@@ -1224,7 +1224,7 @@
                                     <ImageView style="@style/Chevron"/>
                                 </LinearLayout>
                                 <View android:id="@+id/divider_camera_bubble" style="@style/Divider"/>
-                                <LinearLayout style="@style/Row">
+                                <LinearLayout android:id="@+id/row_grayscale" style="@style/Row">
                                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                                         android:layout_weight="1" android:orientation="vertical">
                                         <TextView style="@style/Label" android:labelFor="@+id/switch_grayscale" android:text="@string/grayscale_label"/>
@@ -1232,7 +1232,9 @@
                                     </LinearLayout>
                                     <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_grayscale" style="@style/Toggle"/>
                                 </LinearLayout>
-                                <View style="@style/Divider"/>
+                                <View android:id="@+id/divider_flip" style="@style/Divider"/>
+                                <LinearLayout android:id="@+id/block_flip" android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" android:orientation="vertical">
                                 <TextView style="@style/Label" android:text="@string/flip_label"/>
                                 <LinearLayout android:id="@+id/row_flip" style="@style/Row" android:layout_marginTop="8dp">
                                     <Button android:id="@+id/btn_flip_none" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
@@ -1243,6 +1245,7 @@
                                         android:minHeight="48dp" android:text="@string/flip_v"/>
                                 </LinearLayout>
                                 <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/flip_hint"/>
+                                </LinearLayout>
                                                         </LinearLayout>
                         </androidx.cardview.widget.CardView>
                         <!-- On the sound: before any codec, so every listener hears the same -->

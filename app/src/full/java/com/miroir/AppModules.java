@@ -8,6 +8,8 @@ import com.miroir.eq.Equalizer;
 import com.miroir.mic.MicSound;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.onvif.OnvifTarget;
+import com.miroir.flip.FlipLook;
+import com.miroir.gray.GrayLook;
 import com.miroir.opus.OpusCodec;
 import com.miroir.rtsp.RtspTarget;
 import com.miroir.sound.PlaybackSound;
@@ -28,6 +30,8 @@ final class AppModules {
             new RtspTarget(R.string.rtsp_label),
             new OnvifTarget(R.string.onvif_label),
             new StampMod(),
+            new GrayLook(),
+            new FlipLook(),
             new OpusCodec(),
             new AacCodec(),
             new PlaybackSound(),

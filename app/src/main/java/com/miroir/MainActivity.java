@@ -1193,6 +1193,15 @@ public class MainActivity extends AppCompatActivity {
         switchMotion       = findViewById(R.id.switch_motion);
         switchNvrControl   = findViewById(R.id.switch_nvr_control);
         switchTimestamp    = findViewById(R.id.switch_timestamp);
+        if (com.miroir.core.Modules.find("gray") == null) {
+            // The divider under it goes, the one above keeps the next row apart
+            findViewById(R.id.row_grayscale).setVisibility(View.GONE);
+            findViewById(R.id.divider_flip).setVisibility(View.GONE);
+        }
+        if (com.miroir.core.Modules.find("flip") == null) {
+            findViewById(R.id.divider_flip).setVisibility(View.GONE);
+            findViewById(R.id.block_flip).setVisibility(View.GONE);
+        }
         if (com.miroir.core.Modules.find("stamp") == null) {
             findViewById(R.id.divider_timestamp).setVisibility(View.GONE);
             findViewById(R.id.row_timestamp).setVisibility(View.GONE);
