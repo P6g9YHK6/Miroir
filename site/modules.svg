@@ -46,16 +46,14 @@
 <path data-a="h264" data-b="rtp" d="M434.0 188.0C465.0 188.0 465.0 159.0 496.0 159.0" marker-end="url(#map-arrow)"/>
 <path data-a="h264" data-b="mp4" d="M434.0 188.0C465.0 188.0 465.0 449.0 496.0 449.0" marker-end="url(#map-arrow)"/>
 <path data-a="jpeg" data-b="mjpeg" d="M434.0 246.0C465.0 246.0 465.0 275.0 496.0 275.0" marker-end="url(#map-arrow)"/>
-<path data-a="pcm" data-b="wav" d="M434.0 304.0C465.0 304.0 465.0 391.0 496.0 391.0" marker-end="url(#map-arrow)"/>
 <path data-a="pcm" data-b="rtp" d="M434.0 304.0C465.0 304.0 465.0 159.0 496.0 159.0" marker-end="url(#map-arrow)"/>
+<path data-a="pcm" data-b="wav" d="M434.0 304.0C465.0 304.0 465.0 391.0 496.0 391.0" marker-end="url(#map-arrow)"/>
 <path data-a="opus" data-b="webm" d="M434.0 362.0C465.0 362.0 465.0 333.0 496.0 333.0" marker-end="url(#map-arrow)"/>
 <path data-a="opus" data-b="rtp" d="M434.0 362.0C465.0 362.0 465.0 159.0 496.0 159.0" marker-end="url(#map-arrow)"/>
 <path data-a="opus" data-b="mp4" d="M434.0 362.0C465.0 362.0 465.0 449.0 496.0 449.0" marker-end="url(#map-arrow)"/>
 <path data-a="aac" data-b="mp4" d="M434.0 420.0C465.0 420.0 465.0 449.0 496.0 449.0" marker-end="url(#map-arrow)"/>
 <path data-a="annexb" data-b="browsers" d="M665.0 217.0C696.0 217.0 696.0 275.0 727.0 275.0" marker-end="url(#map-arrow)"/>
 <path data-a="webm" data-b="browsers" d="M665.0 333.0C696.0 333.0 696.0 275.0 727.0 275.0" marker-end="url(#map-arrow)"/>
-<path data-a="wav" data-b="browsers" d="M665.0 391.0C696.0 391.0 696.0 275.0 727.0 275.0" marker-end="url(#map-arrow)"/>
-<path data-a="wav" data-b="links" d="M665.0 391.0C696.0 391.0 696.0 333.0 727.0 333.0" marker-end="url(#map-arrow)"/>
 <path data-a="mjpeg" data-b="browsers" d="M665.0 275.0C696.0 275.0 696.0 275.0 727.0 275.0" marker-end="url(#map-arrow)"/>
 <path data-a="mjpeg" data-b="links" d="M665.0 275.0C696.0 275.0 696.0 333.0 727.0 333.0" marker-end="url(#map-arrow)"/>
 <path data-a="mjpeg" data-b="onvif" d="M665.0 275.0C696.0 275.0 696.0 217.0 727.0 217.0" marker-end="url(#map-arrow)"/>
@@ -66,6 +64,8 @@
 <path data-a="mp4" data-b="cast" d="M665.0 449.0C696.0 449.0 696.0 391.0 727.0 391.0" marker-end="url(#map-arrow)"/>
 <path data-a="mp4" data-b="dlna" d="M665.0 449.0C696.0 449.0 696.0 449.0 727.0 449.0" marker-end="url(#map-arrow)"/>
 <path data-a="mp4" data-b="onvif" d="M665.0 449.0C696.0 449.0 696.0 217.0 727.0 217.0" marker-end="url(#map-arrow)"/>
+<path data-a="wav" data-b="browsers" d="M665.0 391.0C696.0 391.0 696.0 275.0 727.0 275.0" marker-end="url(#map-arrow)"/>
+<path data-a="wav" data-b="links" d="M665.0 391.0C696.0 391.0 696.0 333.0 727.0 333.0" marker-end="url(#map-arrow)"/>
 <path data-a="browsers" data-b="use-chrome-edge-firefox" d="M951.0 275.0C982.0 275.0 982.0 246.0 1013.0 246.0" marker-end="url(#map-arrow)"/>
 <path data-a="browsers" data-b="use-safari" d="M951.0 275.0C982.0 275.0 982.0 304.0 1013.0 304.0" marker-end="url(#map-arrow)"/>
 <path class="d" data-a="links" data-b="use-octoprint-mainsail-fluidd" d="M951.0 333.0C982.0 333.0 982.0 420.0 1013.0 420.0" marker-end="url(#map-arrow)"/>
@@ -95,7 +95,7 @@
 <g class="n" data-k="annexb"><rect x="498.0" y="195.0" width="167.0" height="44" rx="9"/><text x="581.5" y="213.0" text-anchor="middle">Raw H.264</text><text class="s p" x="581.5" y="229.0" text-anchor="middle">/video.h264</text></g>
 <g class="n" data-k="mjpeg"><rect x="498.0" y="253.0" width="167.0" height="44" rx="9"/><text x="581.5" y="271.0" text-anchor="middle">MJPEG</text><text class="s p" x="581.5" y="287.0" text-anchor="middle">/stream /snapshot.jpg</text></g>
 <g class="n" data-k="webm"><rect x="498.0" y="311.0" width="167.0" height="44" rx="9"/><text x="581.5" y="329.0" text-anchor="middle">WebM</text><text class="s p" x="581.5" y="345.0" text-anchor="middle">/audio.webm</text></g>
-<g class="n" data-k="wav"><rect x="498.0" y="369.0" width="167.0" height="44" rx="9"/><text x="581.5" y="387.0" text-anchor="middle">WAV</text><text class="s p" x="581.5" y="403.0" text-anchor="middle">/audio</text></g>
+<g class="n m" data-k="wav"><rect x="498.0" y="369.0" width="167.0" height="44" rx="9"/><text x="581.5" y="387.0" text-anchor="middle">WAV</text><text class="s p" x="581.5" y="403.0" text-anchor="middle">/audio</text></g>
 <g class="n m" data-k="mp4"><rect x="498.0" y="427.0" width="167.0" height="44" rx="9"/><text x="581.5" y="445.0" text-anchor="middle">MP4</text><text class="s p" x="581.5" y="461.0" text-anchor="middle">/video.mp4 /live.mp4</text></g>
 <g class="n m" data-k="rtsp"><rect x="729.0" y="137.0" width="222.0" height="44" rx="9"/><text x="840.0" y="155.0" text-anchor="middle">RTSP for NVRs</text><text class="s" x="840.0" y="171.0" text-anchor="middle">RTP: H.264 + Opus or PCM</text></g>
 <g class="n m" data-k="onvif"><rect x="729.0" y="195.0" width="222.0" height="44" rx="9"/><text x="840.0" y="213.0" text-anchor="middle">Found by NVRs (ONVIF)</text><text class="s" x="840.0" y="229.0" text-anchor="middle">RTP, MP4, MJPEG</text></g>

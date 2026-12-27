@@ -172,6 +172,7 @@ dependencies {
     implementation project(':modules:aac')
     implementation project(':modules:opus')
     implementation project(':modules:mp4')
+    implementation project(':modules:wav')
     fullImplementation project(':modules:stamp')
     fullImplementation project(':modules:cast')
     fullImplementation project(':modules:dlna')

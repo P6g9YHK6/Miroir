@@ -11,6 +11,7 @@ import com.miroir.onvif.OnvifTarget;
 import com.miroir.opus.OpusCodec;
 import com.miroir.rtsp.RtspTarget;
 import com.miroir.sound.PlaybackSound;
+import com.miroir.wav.WavFormat;
 import com.miroir.stamp.StampMod;
 
 import java.util.Arrays;
@@ -32,6 +33,7 @@ final class AppModules {
             new PlaybackSound(),
             new MicSound(),
             new Equalizer(),
-            new Mp4Format());
+            new Mp4Format(),
+            new WavFormat());
     }
 }

@@ -5,6 +5,7 @@ import com.miroir.core.Module;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.opus.OpusCodec;
 import com.miroir.sound.PlaybackSound;
+import com.miroir.wav.WavFormat;
 
 import java.util.Arrays;
 import java.util.List;
@@ -18,6 +19,7 @@ final class AppModules {
             new PlaybackSound(),
             new OpusCodec(),
             new AacCodec(),
-            new Mp4Format());
+            new Mp4Format(),
+            new WavFormat());
     }
 }

@@ -388,8 +388,8 @@ public class MiroirService extends Service {
     private volatile boolean aacWanted;
     private final Object aacLock = new Object();
     private final Runnable stopAacIfUnused = () -> { if (!aacWanted) stopAac(); };
-    // /audio's raw samples, one chunk per read (about 32 ms)
-    private final FanOut pcmFanOut   = new FanOut(32, this::onAudioListenersChanged);
+    // The formats of the sound as recorded (/audio), from the formats
+    private volatile java.util.List<com.miroir.core.RawSound> rawSounds = java.util.Collections.emptyList();
     // RTSP gets the raw records, and the sound as timed Opus packets or 16-bit big-endian samples
     private final FanOut rtspVideo   = new FanOut(30, this::onH264ViewersChanged);
     private final FanOut rtspAudio   = new FanOut(50, this::onAudioListenersChanged);
@@ -445,7 +445,7 @@ public class MiroirService extends Service {
 
     private boolean audioWanted() {
         if (paused.get()) return false;
-        if (pcmFanOut.size() > 0 || audioFanOut.size() > 0 || rtspAudio.size() > 0) return true;
+        if (audioFanOut.size() > 0 || rtspAudio.size() > 0) return true;
         for (com.miroir.core.Format f : formats) if (f.wantsSound()) return true;
         return false;
     }
@@ -821,6 +821,7 @@ public class MiroirService extends Service {
         com.miroir.core.Modules.install(AppModules.create());
         for (com.miroir.core.Module m : com.miroir.core.Modules.all()) m.attach(hub);
         formats = com.miroir.core.Modules.of(com.miroir.core.Format.class);
+        rawSounds = com.miroir.core.Modules.of(com.miroir.core.RawSound.class);
         videoListeners = com.miroir.core.Modules.of(com.miroir.core.VideoListener.class);
         soundListeners = com.miroir.core.Modules.of(com.miroir.core.SoundListener.class);
     }
@@ -1168,7 +1169,7 @@ public class MiroirService extends Service {
     private void closeClients() {
         hangUp(videoClients);
         for (SseClient c : sseClients) hangUp(java.util.Collections.singletonList(c.os));
-        pcmFanOut.closeAll();
+        for (com.miroir.core.RawSound r : rawSounds) r.closeAll();
         videoClients.clear(); sseClients.clear();
         Viewers.clear();
     }
@@ -1434,7 +1435,8 @@ public class MiroirService extends Service {
 
     private int formatViewers() {
         int n = 0;
-        for (com.miroir.core.Format f : formats) n += f.viewers();
+        // Listeners of the sound alone don't need the picture
+        for (com.miroir.core.Format f : formats) if (!(f instanceof com.miroir.core.RawSound)) n += f.viewers();
         return n;
     }
 
@@ -1625,8 +1627,8 @@ public class MiroirService extends Service {
         h264 = null;
         if (s != null) s.stop();
         tvStreamsCut = android.os.SystemClock.uptimeMillis();
-        // Viewers reconnect and get the init segment for the new size
-        for (com.miroir.core.Format f : formats) f.closeAll();
+        // Viewers reconnect and get the init segment for the new size; the sound alone goes on
+        for (com.miroir.core.Format f : formats) if (!(f instanceof com.miroir.core.RawSound)) f.closeAll();
         rawFanOut.closeAll();
         rtspVideo.closeAll();
     }
@@ -2889,8 +2891,13 @@ public class MiroirService extends Service {
                     }
                     if (read > 0) perfAudioReads.incrementAndGet();
                     // Each listener writes on its own thread: a slow one can't hold up the recording
-                    if (read > 0 && pcmFanOut.size() > 0 && !paused.get()) {
-                        pcmFanOut.publish(java.util.Arrays.copyOf(buf, read), true);
+                    if (read > 0 && !paused.get()) {
+                        byte[] copy = null;
+                        for (com.miroir.core.RawSound r : rawSounds) {
+                            if (r.viewers() == 0) continue;
+                            if (copy == null) copy = java.util.Arrays.copyOf(buf, read);
+                            r.samples(copy);
+                        }
                     }
                 }
             }, "AudioCapture");
@@ -2917,7 +2924,7 @@ public class MiroirService extends Service {
         micRecord = null;
         // The next recording can have another format, which players only learn when they connect.
         // Before waiting for the thread below, as it could be stuck sending to one of them.
-        pcmFanOut.closeAll();
+        for (com.miroir.core.RawSound r : rawSounds) r.closeAll();
         // Their description named the old format
         rtspAudio.closeAll();
         if (thread != null) thread.interrupt();
@@ -3395,6 +3402,13 @@ public class MiroirService extends Service {
     private volatile Thread rebuildThread;
 
     private final com.miroir.core.Hub hub = new com.miroir.core.Hub() {
+        @Override public Recording recording(Socket socket) {
+            if (!canRecordSound()) { sendHttpError(socket, 501, "Audio requires Android 10+"); return null; }
+            // Audio is off for this session: say so instead of an open, silent connection
+            if (audioRecord == null) { sendHttpError(socket, 503, "Audio not enabled"); return null; }
+            return new Recording(currentAudioRate, audioChannels.get(), currentAudioBits);
+        }
+
         @Override public Context context() { return MiroirService.this; }
 
         @Override public void needH264(String who, boolean need) {
@@ -3617,7 +3631,6 @@ public class MiroirService extends Service {
             }
             switch (Light.route(this, path) ? path : "/") {
                 case "/stream": serveMjpegStream(socket, headers); break;
-                case "/audio":  serveAudioStream(socket); break;
                 case "/video.h264": serveH264Stream(socket, headers); break;
                 case "/audio.webm": serveOpusStream(socket); break;
                 case "/events": serveSseStream(socket, headers); break;
@@ -4358,40 +4371,6 @@ public class MiroirService extends Service {
             }
             if (frame != null) frame.acquire();
             return frame;
-        }
-    }
-
-    private void serveAudioStream(Socket socket) {
-        try {
-            if (!canRecordSound()) {
-                sendHttpError(socket, 501, "Audio requires Android 10+");
-                return;
-            }
-            if (audioRecord == null) {
-                // Audio is off for this session: say so instead of an open, silent connection
-                sendHttpError(socket, 503, "Audio not enabled");
-                return;
-            }
-            int sr   = currentAudioRate;
-            int ch   = audioChannels.get();
-            int bits = currentAudioBits;
-            OutputStream bos = new DeadlineStream(socket, 16 * 1024);
-            PrintStream ps = new PrintStream(bos);
-            ps.print("HTTP/1.1 200 OK\r\n");
-            ps.print("Content-Type: audio/raw\r\n");
-            ps.print("X-Audio-SampleRate: " + sr + "\r\n");
-            ps.print("X-Audio-Channels: "   + ch + "\r\n");
-            ps.print("X-Audio-Bits: "       + bits + "\r\n");
-            ps.print("Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n");
-            ps.flush();
-            ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
-                "Audio client connected sr=" + sr + " ch=" + ch + " (total=" + (pcmFanOut.size() + 1) + ")");
-            pcmFanOut.serve(socket, bos, new byte[0], false);
-        } catch (Exception e) {
-            ErrorReporter.get().warn(ErrorReporter.Source.NETWORK,
-                "Audio stream setup error: " + e.getMessage(), e);
-        } finally {
-            try { socket.close(); } catch (IOException ignored) {}
         }
     }
 

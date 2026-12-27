@@ -53,6 +53,20 @@ public interface Hub {
     /** Asks the encoder for a keyframe. */
     void requestKeyframe();
 
+    /** The recording's format: little-endian samples of {@code bits} (8, 16, or 32 for float). */
+    final class Recording {
+        public final int rate, channels, bits;
+
+        public Recording(int rate, int channels, int bits) {
+            this.rate = rate;
+            this.channels = channels;
+            this.bits = bits;
+        }
+    }
+
+    /** The sound being recorded, for a listener just in; null when there's none, after answering it with the error. */
+    Recording recording(Socket socket);
+
     /** Paused on the phone: nothing goes out. */
     boolean paused();
 
