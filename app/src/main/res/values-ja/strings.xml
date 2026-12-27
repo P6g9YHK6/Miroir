@@ -621,9 +621,20 @@
     <string name="viewer_vr_exit">終了</string>
     <string name="viewer_vr_tip">タップで設定、戻るで終了</string>
     <string name="viewer_vr_none">このブラウザーでは WebGL がオフのため、レンズに合わせた補正はされません</string>
-    <string name="buzz_label">音のテスト</string>
-    <string name="buzz_hint">押している間、視聴者に音が聞こえるはずです</string>
-    <string name="buzz">ブザー</string>
+    <string name="section_diagnostics">診断</string>
+    <string name="sync_test_label">音声と映像の同期</string>
+    <string name="sync_test_hint">長押し: 毎秒ビープ音（1 は高い音）が鳴り、上の隅の数字がビープ音ごとに変わります。視聴者には数字が変わるときにビープ音が聞こえるはずです。</string>
+    <string name="sync_test_needs">音声ありで配信中のみ</string>
+    <string name="sync_test_hold">長押し</string>
+    <string name="diag_last_minute">直近 1 分</string>
+    <string name="diag_fps">送信フレーム数/秒: %1$s</string>
+    <string name="diag_data">送信データ: %1$s Mbit/s</string>
+    <string name="diag_watching">視聴中</string>
+    <string name="diag_events">イベント</string>
+    <string name="diag_no_events">まだありません</string>
+    <plurals name="diag_warnings">
+        <item quantity="other">警告 %d 件</item>
+    </plurals>
     <string name="section_targets">配信先</string>
     <string name="targets_browsers">ブラウザ</string>
     <string name="cast_label">Google Cast</string>

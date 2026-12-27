@@ -622,9 +622,21 @@
     <string name="viewer_vr_exit">Beenden</string>
     <string name="viewer_vr_tip">Tippen für Einstellungen, Zurück zum Beenden</string>
     <string name="viewer_vr_none">WebGL ist in diesem Browser aus: Das Bild wird nicht für die Linsen angepasst</string>
-    <string name="buzz_label">Ton testen</string>
-    <string name="buzz_hint">Gedrückt halten: Zuschauer sollten einen Ton hören</string>
-    <string name="buzz">Summen</string>
+    <string name="section_diagnostics">Diagnose</string>
+    <string name="sync_test_label">Ton und Bild synchron</string>
+    <string name="sync_test_hint">Gedrückt halten: jede Sekunde ein Piepton, höher bei 1, und oben in der Ecke eine Zahl, die mit jedem Piepton wechselt. Zuschauer sollten jeden Piepton hören, wenn seine Zahl erscheint.</string>
+    <string name="sync_test_needs">Nur beim Streamen mit Ton</string>
+    <string name="sync_test_hold">Halten</string>
+    <string name="diag_last_minute">Letzte Minute</string>
+    <string name="diag_fps">Gesendete Bilder pro Sekunde: %1$s</string>
+    <string name="diag_data">Gesendete Daten: %1$s Mbit/s</string>
+    <string name="diag_watching">Schauen gerade zu</string>
+    <string name="diag_events">Ereignisse</string>
+    <string name="diag_no_events">Noch nichts</string>
+    <plurals name="diag_warnings">
+        <item quantity="one">%d Warnung</item>
+        <item quantity="other">%d Warnungen</item>
+    </plurals>
     <string name="section_targets">Wohin der Stream geht</string>
     <string name="targets_browsers">Browser</string>
     <string name="cast_label">Google Cast</string>

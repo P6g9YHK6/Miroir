@@ -621,9 +621,20 @@
     <string name="viewer_vr_exit">退出</string>
     <string name="viewer_vr_tip">轻点打开设置，按返回退出</string>
     <string name="viewer_vr_none">此浏览器已关闭 WebGL：画面不会针对镜片进行校正</string>
-    <string name="buzz_label">测试声音</string>
-    <string name="buzz_hint">按住时，观看者应能听到提示音</string>
-    <string name="buzz">蜂鸣</string>
+    <string name="section_diagnostics">诊断</string>
+    <string name="sync_test_label">声音与画面同步</string>
+    <string name="sync_test_hint">按住：每秒一声提示音（1 时音调更高），上角的数字随每声提示音变化。观众应在数字出现时听到对应的提示音。</string>
+    <string name="sync_test_needs">需在开启声音推流时使用</string>
+    <string name="sync_test_hold">按住</string>
+    <string name="diag_last_minute">最近一分钟</string>
+    <string name="diag_fps">每秒发送帧数：%1$s</string>
+    <string name="diag_data">已发送数据：%1$s Mbit/s</string>
+    <string name="diag_watching">正在观看</string>
+    <string name="diag_events">事件</string>
+    <string name="diag_no_events">暂无</string>
+    <plurals name="diag_warnings">
+        <item quantity="other">%d 条警告</item>
+    </plurals>
     <string name="section_targets">推流去向</string>
     <string name="targets_browsers">浏览器</string>
     <string name="cast_label">Google Cast</string>

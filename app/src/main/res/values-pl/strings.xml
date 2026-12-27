@@ -624,9 +624,23 @@
     <string name="viewer_vr_exit">Wyjdź</string>
     <string name="viewer_vr_tip">Dotknij, aby zmienić ustawienia, Wstecz, aby wyjść</string>
     <string name="viewer_vr_none">WebGL jest wyłączony w tej przeglądarce: obraz nie jest korygowany pod soczewki</string>
-    <string name="buzz_label">Test dźwięku</string>
-    <string name="buzz_hint">Przytrzymaj: widzowie powinni usłyszeć dźwięk</string>
-    <string name="buzz">Brzęczyk</string>
+    <string name="section_diagnostics">Diagnostyka</string>
+    <string name="sync_test_label">Dźwięk i obraz w synchronizacji</string>
+    <string name="sync_test_hint">Przytrzymaj: sygnał co sekundę, wyższy na 1, i cyfra w górnym rogu, która zmienia się z każdym sygnałem. Widzowie powinni słyszeć sygnał, gdy pojawia się jego cyfra.</string>
+    <string name="sync_test_needs">Wymaga transmisji z dźwiękiem</string>
+    <string name="sync_test_hold">Przytrzymaj</string>
+    <string name="diag_last_minute">Ostatnia minuta</string>
+    <string name="diag_fps">Wysłane klatki na sekundę: %1$s</string>
+    <string name="diag_data">Wysłane dane: %1$s Mbit/s</string>
+    <string name="diag_watching">Oglądają teraz</string>
+    <string name="diag_events">Zdarzenia</string>
+    <string name="diag_no_events">Jeszcze nic</string>
+    <plurals name="diag_warnings">
+        <item quantity="one">%d ostrzeżenie</item>
+        <item quantity="few">%d ostrzeżenia</item>
+        <item quantity="many">%d ostrzeżeń</item>
+        <item quantity="other">%d ostrzeżenia</item>
+    </plurals>
     <string name="section_targets">Dokąd idzie transmisja</string>
     <string name="targets_browsers">Przeglądarki</string>
     <string name="cast_label">Google Cast</string>

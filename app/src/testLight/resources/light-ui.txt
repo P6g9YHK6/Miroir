@@ -114,6 +114,7 @@ picture tv_video_codec_hint "Plays in any browser, and in tools that read the /s
 picture value_fps "24 fps"
 picture value_quality "70%"
 picture value_size "100%"
+settings - "Diagnostics"
 settings - "If the stream is interrupted"
 settings - "Keep the screen on"
 settings - "Network"
@@ -132,6 +133,7 @@ settings group_people
 settings group_system
 settings group_toggles
 settings header_access
+settings header_diagnostics
 settings header_network
 settings header_picture
 settings header_sound
@@ -143,6 +145,7 @@ settings pane_main
 settings row_footer
 settings scroll_settings
 settings summary_access "Anyone on this Wi-Fi"
+settings summary_diagnostics "Nobody watching yet"
 settings summary_network "Port 8080"
 settings summary_picture "100%, 24 fps"
 settings summary_sound "PCM"
@@ -179,6 +182,7 @@ sound switch_sound_only
 sound tv_detail_title "Sound"
 sound tv_sound_only_hint "Listen on other devices. Android still asks to record the screen for the sound"
 tablet - "Adjust to the viewers"
+tablet - "Diagnostics"
 tablet - "If the stream is interrupted"
 tablet - "Keep the screen on"
 tablet - "Lowers quality, size or frame rate when a viewer or the phone can't keep up, never above the settings. Lock any to keep it."
@@ -218,6 +222,7 @@ tablet group_people
 tablet group_system
 tablet group_toggles
 tablet header_access
+tablet header_diagnostics
 tablet header_network
 tablet header_sound
 tablet header_theme
@@ -251,6 +256,7 @@ tablet scroll_settings
 tablet section_picture
 tablet slot_stream
 tablet summary_access "Anyone on this Wi-Fi"
+tablet summary_diagnostics "Nobody watching yet"
 tablet summary_network "Port 8080"
 tablet summary_sound "PCM"
 tablet summary_theme "Follow system"

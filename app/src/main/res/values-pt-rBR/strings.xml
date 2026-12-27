@@ -623,9 +623,21 @@
     <string name="viewer_vr_exit">Sair</string>
     <string name="viewer_vr_tip">Toque para ajustes, Voltar para sair</string>
     <string name="viewer_vr_none">O WebGL está desligado neste navegador: a imagem não é corrigida para as lentes</string>
-    <string name="buzz_label">Testar som</string>
-    <string name="buzz_hint">Segure: os espectadores devem ouvir um tom</string>
-    <string name="buzz">Bipe</string>
+    <string name="section_diagnostics">Diagnóstico</string>
+    <string name="sync_test_label">Som e imagem sincronizados</string>
+    <string name="sync_test_hint">Mantenha pressionado: um bipe por segundo, mais agudo no 1, e um número no canto superior que muda a cada bipe. Os espectadores devem ouvir cada bipe quando o número aparece.</string>
+    <string name="sync_test_needs">Requer transmissão com som</string>
+    <string name="sync_test_hold">Manter</string>
+    <string name="diag_last_minute">Último minuto</string>
+    <string name="diag_fps">Quadros enviados por segundo: %1$s</string>
+    <string name="diag_data">Dados enviados: %1$s Mbit/s</string>
+    <string name="diag_watching">Assistindo agora</string>
+    <string name="diag_events">Eventos</string>
+    <string name="diag_no_events">Nada ainda</string>
+    <plurals name="diag_warnings">
+        <item quantity="one">%d aviso</item>
+        <item quantity="other">%d avisos</item>
+    </plurals>
     <string name="section_targets">Para onde vai a transmissão</string>
     <string name="targets_browsers">Navegadores</string>
     <string name="cast_label">Google Cast</string>

@@ -536,6 +536,14 @@
                             </LinearLayout>
                             <ImageView style="@style/Chevron"/>
                         </LinearLayout>
+                        <LinearLayout android:id="@+id/header_diagnostics" style="@style/SettingRow">
+                            <ImageView style="@style/RowIcon" android:src="@drawable/ic_pulse"/>
+                            <LinearLayout style="@style/RowText">
+                                <TextView style="@style/RowTitle" android:text="@string/section_diagnostics"/>
+                                <TextView android:id="@+id/summary_diagnostics" style="@style/RowSummary"/>
+                            </LinearLayout>
+                            <ImageView style="@style/Chevron"/>
+                        </LinearLayout>
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
                 <androidx.cardview.widget.CardView android:id="@+id/group_toggles" style="@style/Card">
@@ -860,15 +868,6 @@
                                     <TextView style="@style/Hint" android:text="@string/audio_hint"/>
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_audio" style="@style/Toggle"/>
-                            </LinearLayout>
-                            <!-- While streaming: a tone as long as it's held, to check viewers hear the phone -->
-                            <LinearLayout android:id="@+id/row_buzz" style="@style/Row" android:visibility="gone">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/btn_buzz" android:text="@string/buzz_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/buzz_hint"/>
-                                </LinearLayout>
-                                <Button android:id="@+id/btn_buzz" style="@style/FlatButton" android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/buzz"/>
                             </LinearLayout>
                             <View style="@style/Divider"/>
                             <TextView style="@style/Label" android:labelFor="@+id/spinner_audio_codec" android:text="@string/audio_codec_label"/>
@@ -1470,6 +1469,38 @@
                                 <TextView style="@style/Hint" android:layout_width="match_parent" android:layout_marginTop="4dp"
                                     android:text="@string/nvr_add_discovery"/>
                             </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+
+                    <!-- Diagnostics: the sync test, the last minute, who watches and the events -->
+                    <androidx.cardview.widget.CardView android:id="@+id/section_diagnostics" style="@style/Card">
+                        <LinearLayout android:id="@+id/body_diagnostics" style="@style/SectionBody" android:paddingTop="14dp">
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/btn_sync_test" android:text="@string/sync_test_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/sync_test_hint"/>
+                                    <TextView android:id="@+id/tv_sync_test_needs" style="@style/Hint" android:text="@string/sync_test_needs"/>
+                                </LinearLayout>
+                                <Button android:id="@+id/btn_sync_test" style="@style/FlatButton" android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/sync_test_hold"/>
+                            </LinearLayout>
+                            <View style="@style/Divider"/>
+                            <TextView style="@style/Label" android:text="@string/diag_last_minute"/>
+                            <TextView android:id="@+id/tv_diag_fps" style="@style/Hint"/>
+                            <com.miroir.Spark android:id="@+id/spark_fps" android:layout_width="match_parent" android:layout_height="36dp"/>
+                            <TextView android:id="@+id/tv_diag_data" style="@style/Hint"/>
+                            <com.miroir.Spark android:id="@+id/spark_data" android:layout_width="match_parent" android:layout_height="36dp"/>
+                            <View style="@style/Divider"/>
+                            <TextView style="@style/Label" android:text="@string/diag_watching"/>
+                            <TextView android:id="@+id/tv_diag_viewers" style="@style/Hint"/>
+                            <View style="@style/Divider"/>
+                            <LinearLayout style="@style/Row">
+                                <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1" android:text="@string/diag_events"/>
+                                <Button android:id="@+id/btn_diag_share" style="@style/FlatButton" android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/share"/>
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/list_diag_events" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:orientation="vertical"/>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>
                 </LinearLayout>

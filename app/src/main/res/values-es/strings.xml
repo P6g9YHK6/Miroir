@@ -623,9 +623,21 @@
     <string name="viewer_vr_exit">Salir</string>
     <string name="viewer_vr_tip">Toca para ajustes, Atrás para salir</string>
     <string name="viewer_vr_none">WebGL está desactivado en este navegador: la imagen no se corrige para las lentes</string>
-    <string name="buzz_label">Probar sonido</string>
-    <string name="buzz_hint">Mantén pulsado: los espectadores deberían oír un tono</string>
-    <string name="buzz">Zumbido</string>
+    <string name="section_diagnostics">Diagnóstico</string>
+    <string name="sync_test_label">Sonido e imagen sincronizados</string>
+    <string name="sync_test_hint">Mantenlo pulsado: un pitido cada segundo, más agudo en el 1, y un número en la esquina superior que cambia con cada pitido. Los espectadores deberían oír cada pitido cuando aparece su número.</string>
+    <string name="sync_test_needs">Requiere transmitir con sonido</string>
+    <string name="sync_test_hold">Mantener</string>
+    <string name="diag_last_minute">Último minuto</string>
+    <string name="diag_fps">Imágenes enviadas por segundo: %1$s</string>
+    <string name="diag_data">Datos enviados: %1$s Mbit/s</string>
+    <string name="diag_watching">Viendo ahora</string>
+    <string name="diag_events">Eventos</string>
+    <string name="diag_no_events">Nada todavía</string>
+    <plurals name="diag_warnings">
+        <item quantity="one">%d aviso</item>
+        <item quantity="other">%d avisos</item>
+    </plurals>
     <string name="section_targets">Adónde va la transmisión</string>
     <string name="targets_browsers">Navegadores</string>
     <string name="cast_label">Google Cast</string>

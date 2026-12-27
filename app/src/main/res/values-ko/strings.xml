@@ -621,9 +621,20 @@
     <string name="viewer_vr_exit">나가기</string>
     <string name="viewer_vr_tip">탭하면 설정, 뒤로 가기로 나가기</string>
     <string name="viewer_vr_none">이 브라우저는 WebGL이 꺼져 있어 렌즈에 맞춘 보정이 적용되지 않습니다</string>
-    <string name="buzz_label">소리 테스트</string>
-    <string name="buzz_hint">누르고 있으면 시청자에게 신호음이 들려야 합니다</string>
-    <string name="buzz">삐</string>
+    <string name="section_diagnostics">진단</string>
+    <string name="sync_test_label">소리와 화면 동기화</string>
+    <string name="sync_test_hint">길게 누르기: 매초 삐 소리(1에서 더 높음)가 나고 위쪽 모서리의 숫자가 삐 소리마다 바뀝니다. 시청자는 숫자가 바뀔 때 삐 소리를 들어야 합니다.</string>
+    <string name="sync_test_needs">소리를 켜고 전송 중일 때만</string>
+    <string name="sync_test_hold">길게 누르기</string>
+    <string name="diag_last_minute">최근 1분</string>
+    <string name="diag_fps">초당 전송 프레임: %1$s</string>
+    <string name="diag_data">전송 데이터: %1$s Mbit/s</string>
+    <string name="diag_watching">지금 시청 중</string>
+    <string name="diag_events">이벤트</string>
+    <string name="diag_no_events">아직 없음</string>
+    <plurals name="diag_warnings">
+        <item quantity="other">경고 %d개</item>
+    </plurals>
     <string name="section_targets">스트림 전송 대상</string>
     <string name="targets_browsers">브라우저</string>
     <string name="cast_label">Google Cast</string>

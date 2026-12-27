@@ -622,9 +622,21 @@
     <string name="viewer_vr_exit">Stoppen</string>
     <string name="viewer_vr_tip">Tik voor instellingen, Terug om te stoppen</string>
     <string name="viewer_vr_none">WebGL staat uit in deze browser: het beeld wordt niet aangepast aan de lenzen</string>
-    <string name="buzz_label">Geluid testen</string>
-    <string name="buzz_hint">Ingedrukt houden: kijkers horen dan een toon</string>
-    <string name="buzz">Zoemer</string>
+    <string name="section_diagnostics">Diagnose</string>
+    <string name="sync_test_label">Geluid en beeld synchroon</string>
+    <string name="sync_test_hint">Ingedrukt houden: elke seconde een piep, hoger bij 1, en een cijfer in de bovenhoek dat bij elke piep verandert. Kijkers horen elke piep als het cijfer verschijnt.</string>
+    <string name="sync_test_needs">Alleen tijdens streamen met geluid</string>
+    <string name="sync_test_hold">Vasthouden</string>
+    <string name="diag_last_minute">Laatste minuut</string>
+    <string name="diag_fps">Verzonden beelden per seconde: %1$s</string>
+    <string name="diag_data">Verzonden data: %1$s Mbit/s</string>
+    <string name="diag_watching">Kijken nu</string>
+    <string name="diag_events">Gebeurtenissen</string>
+    <string name="diag_no_events">Nog niets</string>
+    <plurals name="diag_warnings">
+        <item quantity="one">%d waarschuwing</item>
+        <item quantity="other">%d waarschuwingen</item>
+    </plurals>
     <string name="section_targets">Waar de stream heen gaat</string>
     <string name="targets_browsers">Browsers</string>
     <string name="cast_label">Google Cast</string>

@@ -137,7 +137,6 @@ public class MainActivity extends AppCompatActivity {
     private Button   btnPinRegen, btnBasicRegen, btnShare;
     private int          selectedQuality = 70;
     private SwitchCompat switchAudio;
-    private View rowBuzz;
     private SwitchCompat switchAutoRestart;
     private SwitchCompat switchHttps;
     private View     layoutCert;
@@ -335,6 +334,7 @@ public class MainActivity extends AppCompatActivity {
         });
     private CameraPage cameraPage;
     private CastPage castPage;
+    private DiagnosticsPage diagnosticsPage;
 
     private final ActivityResultLauncher<String> audioPermissionLauncher =
         registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -1103,7 +1103,6 @@ public class MainActivity extends AppCompatActivity {
         rowUrlActions     = findViewById(R.id.row_url_actions);
         btnPause          = findViewById(R.id.btn_pause);
         switchAudio       = findViewById(R.id.switch_audio);
-        rowBuzz           = findViewById(R.id.row_buzz);
         switchAutoRestart = findViewById(R.id.switch_auto_restart);
         spinnerSampleRate = findViewById(R.id.spinner_sample_rate);
         spinnerChannels   = findViewById(R.id.spinner_channels);
@@ -1231,6 +1230,12 @@ public class MainActivity extends AppCompatActivity {
             @Override public void castTo(String kind, String host, int port, String name) { MainActivity.this.castTo(kind, host, port, name); }
             @Override public void stopCast(String host) { MainActivity.this.stopCast(host); }
         }, this::refreshSummaries);
+        diagnosticsPage = new DiagnosticsPage(this, new DiagnosticsPage.Host() {
+            @Override public boolean streaming() { return isStreaming; }
+            @Override public boolean sound() { return audioEnabled && MiroirService.canRecordSound(); }
+            @Override public int color(int attr) { return themeColor(attr); }
+            @Override public void changed() { layout.setSummary(AdaptiveLayout.DIAGNOSTICS, diagnosticsPage.summary()); }
+        });
         setupMdns();
         setupNetworks();
         setupNvr();
@@ -1447,7 +1452,6 @@ public class MainActivity extends AppCompatActivity {
             ? MiroirService.AV_SYNC : MiroirService.AV_LOW_DELAY;
         btnAvSync.setOnClickListener(v -> setAvMode(MiroirService.AV_SYNC));
         btnAvLowDelay.setOnClickListener(v -> setAvMode(MiroirService.AV_LOW_DELAY));
-        setUpBuzz(findViewById(R.id.btn_buzz));
         switchAudio.setOnCheckedChangeListener((btn, checked) -> {
             audioEnabled = checked;
             // Nothing is left to stream without the sound
@@ -1474,37 +1478,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** Only a choice with both a picture in H.264 and sound to go with it. */
-    /** Held: the tone plays. A press from a remote or TalkBack, with no touch, plays a second. */
-    @android.annotation.SuppressLint("ClickableViewAccessibility")
-    private void setUpBuzz(View b) {
-        // A quick tap still sounds for half a second
-        Runnable stop = Buzz::stop;
-        b.setOnTouchListener((v, e) -> {
-            int a = e.getActionMasked();
-            if (a == android.view.MotionEvent.ACTION_DOWN) {
-                v.setPressed(true); v.removeCallbacks(stop); Buzz.start();
-            } else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
-                v.setPressed(false);
-                v.postDelayed(stop, Math.max(0, 500 - (e.getEventTime() - e.getDownTime())));
-            }
-            return true;
-        });
-        b.setOnKeyListener((v, code, e) -> {
-            if (code != android.view.KeyEvent.KEYCODE_DPAD_CENTER && code != android.view.KeyEvent.KEYCODE_ENTER) return false;
-            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) Buzz.start(); else Buzz.stop();
-            return true;
-        });
-        b.setOnClickListener(v -> {
-            Buzz.start();
-            v.postDelayed(Buzz::stop, 1000);
-        });
-    }
-
     private void refreshAvViews() {
-        if (rowBuzz != null) {
-            rowBuzz.setVisibility(isStreaming && audioEnabled && MiroirService.canRecordSound() ? View.VISIBLE : View.GONE);
-            if (!isStreaming) Buzz.stop();
-        }
+        if (diagnosticsPage != null) diagnosticsPage.refresh();
         if (groupAv == null) return;
         groupAv.setVisibility(h264Now() && audioEnabled && !soundOnly && MiroirService.canRecordSound() ? View.VISIBLE : View.GONE);
         highlight(btnAvSync, MiroirService.AV_SYNC.equals(avMode));
@@ -3670,7 +3645,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        Buzz.stop();
         shown = false;
         isResumed = false;
         InputSources.setScreenListener(null);
@@ -3687,6 +3661,7 @@ public class MainActivity extends AppCompatActivity {
         // Leaving the app doesn't stop the stream
         try { unregisterReceiver(stoppedReceiver); } catch (Exception ignored) {}
         if (castPage != null) castPage.destroy();
+        if (diagnosticsPage != null) diagnosticsPage.destroy();
     }
 
     @Override

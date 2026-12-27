@@ -624,9 +624,23 @@
     <string name="viewer_vr_exit">Вийти</string>
     <string name="viewer_vr_tip">Торкніться для налаштувань, Назад для виходу</string>
     <string name="viewer_vr_none">У цьому браузері вимкнено WebGL: зображення не коригується під лінзи</string>
-    <string name="buzz_label">Перевірка звуку</string>
-    <string name="buzz_hint">Утримуйте: глядачі мають почути сигнал</string>
-    <string name="buzz">Сигнал</string>
+    <string name="section_diagnostics">Діагностика</string>
+    <string name="sync_test_label">Синхронність звуку й зображення</string>
+    <string name="sync_test_hint">Утримуйте: щосекунди сигнал, вищий на 1, і цифра у верхньому куті, що змінюється з кожним сигналом. Глядачі мають чути сигнал, коли з\'являється його цифра.</string>
+    <string name="sync_test_needs">Потрібна трансляція зі звуком</string>
+    <string name="sync_test_hold">Утримувати</string>
+    <string name="diag_last_minute">Остання хвилина</string>
+    <string name="diag_fps">Кадрів за секунду надіслано: %1$s</string>
+    <string name="diag_data">Надіслано даних: %1$s Мбіт/с</string>
+    <string name="diag_watching">Дивляться зараз</string>
+    <string name="diag_events">Події</string>
+    <string name="diag_no_events">Поки нічого</string>
+    <plurals name="diag_warnings">
+        <item quantity="one">%d попередження</item>
+        <item quantity="few">%d попередження</item>
+        <item quantity="many">%d попереджень</item>
+        <item quantity="other">%d попередження</item>
+    </plurals>
     <string name="section_targets">Куди йде трансляція</string>
     <string name="targets_browsers">Браузери</string>
     <string name="cast_label">Google Cast</string>

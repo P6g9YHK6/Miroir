@@ -622,9 +622,21 @@
     <string name="viewer_vr_exit">Çık</string>
     <string name="viewer_vr_tip">Ayarlar için dokunun, çıkmak için Geri</string>
     <string name="viewer_vr_none">Bu tarayıcıda WebGL kapalı: görüntü mercekler için düzeltilmiyor</string>
-    <string name="buzz_label">Sesi test et</string>
-    <string name="buzz_hint">Basılı tutun: izleyiciler bir ton duymalı</string>
-    <string name="buzz">Bip</string>
+    <string name="section_diagnostics">Tanılama</string>
+    <string name="sync_test_label">Ses ve görüntü eşzamanı</string>
+    <string name="sync_test_hint">Basılı tutun: her saniye bir bip, 1\'de daha ince, ve üst köşede her bipte değişen bir sayı. İzleyiciler sayı göründüğünde bipi duymalı.</string>
+    <string name="sync_test_needs">Sesli yayın sırasında kullanılabilir</string>
+    <string name="sync_test_hold">Basılı tut</string>
+    <string name="diag_last_minute">Son dakika</string>
+    <string name="diag_fps">Saniyede gönderilen kare: %1$s</string>
+    <string name="diag_data">Gönderilen veri: %1$s Mbit/s</string>
+    <string name="diag_watching">Şu an izleyenler</string>
+    <string name="diag_events">Olaylar</string>
+    <string name="diag_no_events">Henüz yok</string>
+    <plurals name="diag_warnings">
+        <item quantity="one">%d uyarı</item>
+        <item quantity="other">%d uyarı</item>
+    </plurals>
     <string name="section_targets">Yayının gittiği yer</string>
     <string name="targets_browsers">Tarayıcılar</string>
     <string name="cast_label">Google Cast</string>

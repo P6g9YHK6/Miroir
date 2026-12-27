@@ -643,6 +643,7 @@ public class MiroirService extends Service {
     public static void setHttpsEnabled(boolean on)  { httpsEnabled.set(on); }
     public static boolean isStreamActive()          { return streamActive; }
     static int viewers()                            { return shownViewers; }
+    static int framesEncoded()                      { return framesEncoded.get(); }
     /** The running service's remote control, for the app to tell who has it. */
     private static volatile ControlSession liveControl;
     /** The address of whoever has remote control, as the viewer list shows it, or null. */

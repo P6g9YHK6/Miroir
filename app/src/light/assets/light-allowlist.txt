@@ -24,7 +24,6 @@ view body_picture
 view body_sound
 view btn_add_pin
 view btn_basic_regen
-view btn_buzz
 view btn_codec_h264
 view btn_codec_mjpeg
 view block_profile
@@ -32,7 +31,6 @@ view btn_profile_auto
 view btn_profile_baseline
 view btn_profile_main
 view btn_profile_high
-view row_buzz
 view tv_profile_hint
 view btn_copy
 view btn_detail_back
@@ -193,6 +191,19 @@ view tv_viewers
 view value_fps
 view value_quality
 view value_size
+view body_diagnostics
+view btn_diag_share
+view btn_sync_test
+view header_diagnostics
+view list_diag_events
+view section_diagnostics
+view spark_data
+view spark_fps
+view summary_diagnostics
+view tv_diag_data
+view tv_diag_fps
+view tv_diag_viewers
+view tv_sync_test_needs
 
 route /
 route /stream

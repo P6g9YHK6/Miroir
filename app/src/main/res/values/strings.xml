@@ -659,9 +659,21 @@
     <string name="viewer_vr_exit">Leave</string>
     <string name="viewer_vr_tip">Tap for settings, Back to leave</string>
     <string name="viewer_vr_none">WebGL is off in this browser: the picture isn\'t bent for the lenses</string>
-    <string name="buzz_label">Test sound</string>
-    <string name="buzz_hint">Hold it: viewers should hear a tone</string>
-    <string name="buzz">Buzz</string>
+    <string name="section_diagnostics">Diagnostics</string>
+    <string name="sync_test_label">Sound and picture in sync</string>
+    <string name="sync_test_hint">Hold it: a beep each second, higher on 1, and a number in the top corner that changes with each beep. Viewers should hear each beep as its number appears.</string>
+    <string name="sync_test_needs">Needs streaming with sound on</string>
+    <string name="sync_test_hold">Hold</string>
+    <string name="diag_last_minute">Last minute</string>
+    <string name="diag_fps">Frames sent per second: %1$s</string>
+    <string name="diag_data">Data sent: %1$s Mbit/s</string>
+    <string name="diag_watching">Watching now</string>
+    <string name="diag_events">Events</string>
+    <string name="diag_no_events">Nothing yet</string>
+    <plurals name="diag_warnings">
+        <item quantity="one">%d warning</item>
+        <item quantity="other">%d warnings</item>
+    </plurals>
     <string name="section_targets">Where the stream goes</string>
     <string name="targets_browsers">Browsers</string>
     <string name="cast_label">Google Cast</string>
