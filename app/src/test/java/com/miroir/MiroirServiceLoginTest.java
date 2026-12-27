@@ -33,6 +33,7 @@ public class MiroirServiceLoginTest {
         MiroirService.setAuthMode(MiroirService.AuthMode.PIN);
         MiroirService.setRequiredPin("123456");
         service = Robolectric.buildService(MiroirService.class).get();
+        service.installModules();
         Field running = MiroirService.class.getDeclaredField("running");
         running.setAccessible(true);
         running.set(service, true);

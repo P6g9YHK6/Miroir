@@ -93,7 +93,6 @@ public class MiroirService extends Service {
     // Then the last of a burst sent again: a browser shows a picture only once the next one starts
     private static final long   FRAME_SETTLE_MS    = 100;
     /** Also how often the viewer page's Diagnostics graphs get a new point. */
-    private static final long   SSE_PING_MS        = 2000;
 
     public static final String ACTION_START      = "ACTION_START";
     /** The camera instead of the screen, with no screen capture: no consent prompt, no MediaProjection. */
@@ -280,7 +279,7 @@ public class MiroirService extends Service {
     /** Requests by path, viewers hung up on, and pages let go for not reading their events. */
     private final java.util.concurrent.ConcurrentHashMap<String, AtomicLong> perfRequests =
         new java.util.concurrent.ConcurrentHashMap<>();
-    private final AtomicLong perfHungUp = new AtomicLong(), perfSseDropped = new AtomicLong(), perfRefused = new AtomicLong();
+    private final AtomicLong perfHungUp = new AtomicLong(), perfRefused = new AtomicLong();
     private long encodeNanosSeen, lookedAt;
     private int  framesSeen;
     private static volatile boolean     exactSize, sizePx;
@@ -355,14 +354,8 @@ public class MiroirService extends Service {
     private static final AtomicInteger           framesEncoded = new AtomicInteger(0);
 
     private final Object                             frameLock    = new Object();
-    private final CopyOnWriteArrayList<SseClient> sseClients = new CopyOnWriteArrayList<>();
 
     /** A page's events: queued by whoever has news, written by the connection's own thread. */
-    static final class SseClient {
-        final OutputStream os;
-        final java.util.concurrent.ArrayBlockingQueue<byte[]> queue = new java.util.concurrent.ArrayBlockingQueue<>(64);
-        SseClient(OutputStream os) { this.os = os; }
-    }
     private final AtomicBoolean                      rebuilding   = new AtomicBoolean(false);
     // Snapshots waiting for a JPEG: the encoder works for them as it does for a viewer
     private final AtomicInteger                      snapshotWaiters = new AtomicInteger();
@@ -387,6 +380,8 @@ public class MiroirService extends Service {
     private volatile boolean      sessionH264;
     private volatile com.miroir.core.VideoCodec.Encoder h264;
     private volatile com.miroir.core.AudioCodec.Encoder opus;
+    // The viewer page, null in a build without it; set in onCreate
+    private volatile com.miroir.core.Browsers browsers;
     // The formats this build has (MP4...), each serving its own paths; set in onCreate
     private volatile java.util.List<com.miroir.core.Format> formats = java.util.Collections.emptyList();
     private volatile java.util.List<com.miroir.core.VideoListener> videoListeners = java.util.Collections.emptyList();
@@ -872,6 +867,8 @@ public class MiroirService extends Service {
         com.miroir.core.Modules.install(AppModules.create());
         for (com.miroir.core.Module m : com.miroir.core.Modules.all()) m.attach(hub);
         formats = com.miroir.core.Modules.of(com.miroir.core.Format.class);
+        java.util.List<com.miroir.core.Browsers> pages = com.miroir.core.Modules.of(com.miroir.core.Browsers.class);
+        browsers = pages.isEmpty() ? null : pages.get(0);
         rawSounds = com.miroir.core.Modules.of(com.miroir.core.RawSound.class);
         videoListeners = com.miroir.core.Modules.of(com.miroir.core.VideoListener.class);
         soundListeners = com.miroir.core.Modules.of(com.miroir.core.SoundListener.class);
@@ -1216,9 +1213,9 @@ public class MiroirService extends Service {
 
     private void closeClients() {
         closeJpegViewers();
-        for (SseClient c : sseClients) hangUp(java.util.Collections.singletonList(c.os));
+        com.miroir.core.Browsers b = browsers;
+        if (b != null) b.closeAll();
         for (com.miroir.core.RawSound r : rawSounds) r.closeAll();
-        sseClients.clear();
         Viewers.clear();
     }
 
@@ -3514,6 +3511,30 @@ public class MiroirService extends Service {
 
         @Override public boolean paused() { return paused.get(); }
 
+        @Override public byte[] page(String query, Map<String, String> headers, boolean gzip) throws IOException {
+            return pageBytes(languageChoice(query, headers), gzip);
+        }
+
+        @Override public String pageState() {
+            StringBuilder head = new StringBuilder()
+                .append("data:").append(sessionJson(sessionId.get())).append("\n\n")
+                .append("data:{\"type\":\"pause\",\"on\":").append(paused.get()).append("}\n\n")
+                .append("data:").append(screenJson()).append("\n\n")
+                .append("data:").append(controlJson()).append("\n\n")
+                .append("data:").append(cameraJson()).append("\n\n");
+            for (ErrorReporter.AppError err : ErrorReporter.get().getRecentErrors()) {
+                head.append("data:{\"type\":\"error\",\"error\":").append(err.toJson()).append("}\n\n");
+            }
+            return head.toString();
+        }
+
+        @Override public long[] counters() { return new long[]{framesEncoded.get(), bytesSent.get(), frameBytes.get()}; }
+
+        @Override public String heartbeat(float fps, long kbps, long bytesPerFrame, Socket socket, Map<String, String> headers) {
+            String forwarded = Viewers.forwardedFor(headers);
+            return pingJson(fps, kbps, bytesPerFrame, socket, forwarded != null ? forwarded : socket.getInetAddress().getHostAddress());
+        }
+
         @Override public String pictureCodec() { return !running ? null : sessionH264 ? "h264" : "jpeg"; }
 
         @Override public com.miroir.core.JpegFrames.Frame awaitJpeg(long lastSeq, boolean fresh) throws InterruptedException {
@@ -3685,7 +3706,7 @@ public class MiroirService extends Service {
                 return;
             }
             // The headset view's code: the same for everyone and nothing private in it, so no PIN
-            if ("/vr.js".equals(path) && Light.route(this, path)) { serveScript(socket, headers); return; }
+            if ("/vr.js".equals(path) && Light.route(this, path)) { servePage(path, socket, headers, query); return; }
 
             if (!checkAuth(socket, path, query, headers)) return;
 
@@ -3695,7 +3716,7 @@ public class MiroirService extends Service {
                 return;
             }
             switch (Light.route(this, path) ? path : "/") {
-                case "/events": serveSseStream(socket, headers); break;
+                case "/events": servePage(path, socket, headers, query); break;
                 case "/ping":
                     String connection = headers.get("connection");
                     boolean keep = connection == null || !connection.toLowerCase(Locale.ROOT).contains("close");
@@ -3703,7 +3724,7 @@ public class MiroirService extends Service {
                     break;
                 case "/control": if (!Light.ON) serveControl(socket, headers); break;
                 default:
-                    if (!serveFormat(path, socket, headers, query)) serveHtml(socket, languageChoice(query, headers), headers);
+                    if (!serveFormat(path, socket, headers, query)) servePage("/", socket, headers, query);
                     break;
             }
             return;
@@ -4373,6 +4394,13 @@ public class MiroirService extends Service {
         return s;
     }
 
+    /** The viewer page and its events, or 404 in a build without browsers. */
+    private void servePage(String path, Socket socket, Map<String, String> headers, String query) throws IOException {
+        com.miroir.core.Browsers b = browsers;
+        if (b == null) { sendHttpError(socket, 404, "Not Found"); return; }
+        b.serve(path, socket, headers, query);
+    }
+
     /** A format serves {@code path}: it keeps the connection. False when no format has it. */
     private boolean serveFormat(String path, Socket socket, Map<String, String> headers, String query) throws IOException {
         for (com.miroir.core.Format f : formats) {
@@ -4385,68 +4413,6 @@ public class MiroirService extends Service {
     }
 
     /** The raw H.264 records for browsers that decode them themselves (WebCodecs). */
-    private void serveSseStream(Socket socket, Map<String, String> headers) {
-        OutputStream os = null;
-        SseClient client = null;
-        try {
-            socket.setTcpNoDelay(true);
-            os = new ViewerStream(socket, 8 * 1024);
-            StringBuilder head = new StringBuilder()
-                .append("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n")
-                .append("Access-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
-                .append("data:").append(sessionJson(sessionId.get())).append("\n\n")
-                .append("data:{\"type\":\"pause\",\"on\":").append(paused.get()).append("}\n\n")
-                .append("data:").append(screenJson()).append("\n\n")
-                .append("data:").append(controlJson()).append("\n\n")
-                .append("data:").append(cameraJson()).append("\n\n");
-            for (ErrorReporter.AppError err : ErrorReporter.get().getRecentErrors()) {
-                head.append("data:{\"type\":\"error\",\"error\":").append(err.toJson()).append("}\n\n");
-            }
-            os.write(head.toString().getBytes(StandardCharsets.UTF_8));
-            os.flush();
-            client = new SseClient(os);
-            sseClients.add(client);
-            // Heartbeat carrying the real fps: lets the viewer detect a dead connection, and
-            // browsers don't report individual MJPEG frames
-            int lastCount = framesEncoded.get();
-            long lastBytes = bytesSent.get(), lastFrameBytes = frameBytes.get();
-            String forwarded = Viewers.forwardedFor(headers), you = forwarded != null ? forwarded : socket.getInetAddress().getHostAddress();
-            long nextPing = android.os.SystemClock.uptimeMillis() + SSE_PING_MS;
-            while (!socket.isClosed()) {
-                // News as it comes, and the heartbeat in between
-                long wait = nextPing - android.os.SystemClock.uptimeMillis();
-                byte[] news = wait > 0 ? client.queue.poll(wait, TimeUnit.MILLISECONDS) : null;
-                if (news != null) {
-                    os.write(news);
-                    os.flush();
-                    continue;
-                }
-                if (android.os.SystemClock.uptimeMillis() < nextPing) continue;
-                nextPing += SSE_PING_MS;
-                int count = framesEncoded.get();
-                long sent = bytesSent.get(), framed = frameBytes.get();
-                float fps = (count - lastCount) * 1000f / SSE_PING_MS;
-                byte[] ping = ("data:" + pingJson(fps, (sent - lastBytes) * 8 / SSE_PING_MS,
-                        count > lastCount ? (framed - lastFrameBytes) / (count - lastCount) : 0, socket, you) + "\n\n")
-                    .getBytes(StandardCharsets.UTF_8);
-                lastCount = count;
-                lastBytes = sent;
-                lastFrameBytes = framed;
-                os.write(ping);
-                os.flush();
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (IOException ignored) {
-            // client went away
-        } catch (Exception e) {
-            ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "SSE stream error: " + e.getMessage(), e);
-        } finally {
-            if (client != null) sseClients.remove(client);
-            try { socket.close(); } catch (IOException ignored) {}
-        }
-    }
-
     /**
      * The heartbeat, with what the page's Diagnostics draw: frames, data, what auto quality uses.
      * The phone's own state (battery, heat, Wi-Fi) only when it's shared in the settings.
@@ -4499,25 +4465,18 @@ public class MiroirService extends Service {
         } catch (Exception ignored) {}
     }
 
-    /** Any thread may call it, the main one included: the writing happens on each page's own thread. */
+    /** An event for every viewer page open. Any thread may call it. */
     private void pushSseEvent(String json) {
-        if (sseClients.isEmpty()) return;
-        byte[] msg = ("data:" + json + "\n\n").getBytes(StandardCharsets.UTF_8);
-        for (SseClient c : sseClients) {
-            if (!c.queue.offer(msg)) {
-                // 64 events behind: it isn't reading. The page reconnects and gets the state anew
-                perfSseDropped.incrementAndGet();
-                sseClients.remove(c);
-                hangUp(java.util.Collections.singletonList(c.os));
-            }
-        }
+        com.miroir.core.Browsers b = browsers;
+        if (b != null) b.push(json);
     }
 
 
     /** The last page rendered, as is and gzipped: the same PIN and language give the same bytes. */
     private volatile Object[] pageCache;
 
-    private void serveHtml(Socket socket, String languageChoice, Map<String, String> headers) throws IOException {
+    /** The viewer page, as is or gzipped. */
+    private byte[] pageBytes(String languageChoice, boolean gzip) throws IOException {
         String pinForClient = (authMode.get() == AuthMode.PIN) ? requiredPin.get() : "";
         String key = viewerPage().key(pinForClient, languageChoice);
         Object[] cached = pageCache;
@@ -4525,43 +4484,7 @@ public class MiroirService extends Service {
             byte[] raw = buildViewerHtml(pinForClient, languageChoice).getBytes(StandardCharsets.UTF_8);
             pageCache = cached = new Object[]{key, raw, gzip(raw)};
         }
-        String accept = headers.get("accept-encoding");
-        if (accept != null && accept.toLowerCase(Locale.ROOT).contains("gzip")) {
-            sendPage(socket, "200 OK", "Content-Encoding: gzip\r\nVary: Accept-Encoding\r\n", (byte[]) cached[2]);
-        } else {
-            sendPage(socket, "200 OK", "Vary: Accept-Encoding\r\n", (byte[]) cached[1]);
-        }
-    }
-
-    private volatile byte[] vrScript;
-
-    /** assets/vr.js, gzipped once. Checked again each time, as a new version of the app may change it. */
-    private void serveScript(Socket socket, Map<String, String> headers) throws IOException {
-        byte[] gz = vrScript;
-        if (gz == null) {
-            try (java.io.InputStream in = getAssets().open("vr.js")) {
-                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-                byte[] buf = new byte[8192];
-                for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-                vrScript = gz = gzip(out.toByteArray());
-            }
-        }
-        String tag = "\"" + BuildConfig.VERSION_CODE + "-" + gz.length + "\"";
-        boolean same = tag.equals(headers.get("if-none-match"));
-        String accept = headers.get("accept-encoding");
-        if (!same && (accept == null || !accept.toLowerCase(Locale.ROOT).contains("gzip"))) {
-            sendHttpError(socket, 406, "Not Acceptable");
-            return;
-        }
-        byte[] head = ("HTTP/1.1 " + (same ? "304 Not Modified" : "200 OK") + "\r\nContent-Type: text/javascript; charset=utf-8\r\n"
-            + (same ? "" : "Content-Encoding: gzip\r\nContent-Length: " + gz.length + "\r\n")
-            + "Cache-Control: no-cache\r\nETag: " + tag + "\r\nVary: Accept-Encoding\r\nConnection: close\r\n\r\n")
-            .getBytes(StandardCharsets.UTF_8);
-        OutputStream os = socket.getOutputStream();
-        os.write(head);
-        if (!same) os.write(gz);
-        os.flush();
-        socket.close();
+        return (byte[]) cached[gzip ? 2 : 1];
     }
 
     static byte[] gzip(byte[] raw) {
@@ -4688,7 +4611,7 @@ public class MiroirService extends Service {
         w.println("perf.accepted=" + perfAccepted.get());
         w.println("perf.audio_reads=" + perfAudioReads.get());
         w.println("perf.hung_up=" + perfHungUp.get());
-        w.println("perf.sse_dropped=" + perfSseDropped.get());
+        w.println("perf.sse_dropped=" + (browsers != null ? browsers.dropped() : 0));
         w.println("perf.refused=" + perfRefused.get());
         for (Map.Entry<String, AtomicLong> e : perfRequests.entrySet()) {
             w.println("perf.req_" + e.getKey() + "=" + e.getValue().get());

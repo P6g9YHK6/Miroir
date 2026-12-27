@@ -2,7 +2,9 @@ package com.miroir;
 
 import com.miroir.aac.AacCodec;
 import com.miroir.annexb.AnnexbFormat;
+import com.miroir.browsers.BrowsersTarget;
 import com.miroir.core.Module;
+import com.miroir.core.Part;
 import com.miroir.h264.H264Codec;
 import com.miroir.jpeg.JpegCodec;
 import com.miroir.mjpeg.MjpegFormat;
@@ -21,6 +23,10 @@ final class AppModules {
 
     static List<Module> create() {
         return Arrays.asList(
+            // Measured in real browsers by scripts/live-mp4-test.mjs
+            new BrowsersTarget(R.string.targets_browsers, Part.Use.list(
+                new Part.Use("Chrome, Edge, Firefox", "", true),
+                new Part.Use("Safari", "", true))),
             new PlaybackSound(),
             new OpusCodec(),
             new AacCodec(),

@@ -25,11 +25,6 @@ final class AppParts {
 
         p.add(Part.format("rtp", "RTP", "rtsp://…/live", "h264,opus,pcm"));
 
-        // Measured in real browsers by scripts/live-mp4-test.mjs
-        p.add(Part.target("browsers", c.getString(R.string.targets_browsers), Use.list(
-                new Use("Chrome, Edge, Firefox", light ? "" : "Opus or AAC in MP4", true),
-                new Use("Safari", light ? "" : "AAC only in MP4", true)),
-            "mp4", "h264,opus,aac", "annexb", "h264", "webm", "opus", "wav", "pcm", "mjpeg", "jpeg"));
         // MiroirService.LINKS: the addresses apps open themselves
         p.add(Part.target("links", c.getString(R.string.direct_links_label), Use.list(
                 new Use("OctoPrint, Mainsail, Fluidd", "MJPEG", false),

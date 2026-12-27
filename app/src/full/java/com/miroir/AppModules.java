@@ -4,7 +4,9 @@ import com.miroir.camera.CameraModule;
 import com.miroir.cast.CastTarget;
 import com.miroir.aac.AacCodec;
 import com.miroir.annexb.AnnexbFormat;
+import com.miroir.browsers.BrowsersTarget;
 import com.miroir.core.Module;
+import com.miroir.core.Part;
 import com.miroir.dlna.DlnaTarget;
 import com.miroir.eq.Equalizer;
 import com.miroir.mic.MicSound;
@@ -31,6 +33,10 @@ final class AppModules {
 
     static List<Module> create() {
         return Arrays.asList(
+            // Measured in real browsers by scripts/live-mp4-test.mjs
+            new BrowsersTarget(R.string.targets_browsers, Part.Use.list(
+                new Part.Use("Chrome, Edge, Firefox", "Opus or AAC in MP4", true),
+                new Part.Use("Safari", "AAC only in MP4", true))),
             new CastTarget(),
             new DlnaTarget(),
             new RtspTarget(R.string.rtsp_label),

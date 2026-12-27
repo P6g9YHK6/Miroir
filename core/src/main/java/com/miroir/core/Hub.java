@@ -2,6 +2,7 @@ package com.miroir.core;
 
 import android.content.Context;
 
+import java.io.IOException;
 import java.net.InetAddress;
 import java.net.Socket;
 import java.util.Map;
@@ -82,6 +83,18 @@ public interface Hub {
 
     /** One still picture of the stream now, whatever its codec; null when there's none yet. */
     byte[] snapshot() throws InterruptedException;
+
+    /** The viewer page in the language asked for ({@code query}, else a cookie), gzipped or not. */
+    byte[] page(String query, Map<String, String> headers, boolean gzip) throws IOException;
+
+    /** What a page gets first on its event stream: each event as {@code data:...} lines. */
+    String pageState();
+
+    /** The frames made, bytes sent and bytes of frames so far: a heartbeat tells their pace. */
+    long[] counters();
+
+    /** The heartbeat a page gets, on {@code socket} with these request headers. */
+    String heartbeat(float fps, long kbps, long bytesPerFrame, Socket socket, Map<String, String> headers);
 
     /** Paused on the phone: nothing goes out. */
     boolean paused();
