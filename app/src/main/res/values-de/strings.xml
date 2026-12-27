@@ -639,4 +639,7 @@
     <string name="browsers_hint">Die Zuschauerseite und ihre Streams. Aus: nur Fernseher und NVRs bekommen den Stream</string>
     <string name="targets_one_on">Eins bleibt an: Browser, RTSP oder ONVIF</string>
     <string name="nvr_needs_onvif">Bewegung und NVR-Steuerung brauchen ONVIF, unter Wohin der Stream geht</string>
+    <string name="browsers_off">Browser sind aus</string>
+    <string name="browsers_off_to">Der Stream geht an: %1$s</string>
+    <string name="browsers_turn_on">Einschalten</string>
 </resources>

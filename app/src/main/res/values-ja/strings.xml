@@ -638,4 +638,7 @@
     <string name="browsers_hint">視聴ページとそのストリーム。オフ: テレビと NVR だけが受け取ります</string>
     <string name="targets_one_on">どれか 1 つはオンのまま: ブラウザ、RTSP、ONVIF</string>
     <string name="nvr_needs_onvif">動き検知と NVR 操作には ONVIF が必要です（配信先で設定）</string>
+    <string name="browsers_off">ブラウザはオフです</string>
+    <string name="browsers_off_to">配信先: %1$s</string>
+    <string name="browsers_turn_on">オンにする</string>
 </resources>

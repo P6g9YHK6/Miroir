@@ -639,4 +639,7 @@
     <string name="browsers_hint">De kijkpagina en haar streams. Uit: alleen tv\'s en NVR\'s krijgen de stream</string>
     <string name="targets_one_on">Eén blijft aan: Browsers, RTSP of ONVIF</string>
     <string name="nvr_needs_onvif">Beweging en NVR-bediening hebben ONVIF nodig, onder Waar de stream heen gaat</string>
+    <string name="browsers_off">Browsers staan uit</string>
+    <string name="browsers_off_to">De stream gaat naar: %1$s</string>
+    <string name="browsers_turn_on">Aanzetten</string>
 </resources>

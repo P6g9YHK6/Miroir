@@ -1140,6 +1140,7 @@ public class MainActivity extends AppCompatActivity {
         switchRtsp         = findViewById(R.id.switch_rtsp);
         switchOnvif        = findViewById(R.id.switch_onvif);
         switchBrowsers     = findViewById(R.id.switch_browsers);
+        findViewById(R.id.btn_browsers_on).setOnClickListener(v -> switchBrowsers.setChecked(true));
         blockNvrOnvif      = findViewById(R.id.block_nvr_onvif);
         tvNvrNeedsOnvif    = findViewById(R.id.tv_nvr_needs_onvif);
         tvRtspAddress      = findViewById(R.id.tv_rtsp_address);
@@ -1910,6 +1911,24 @@ public class MainActivity extends AppCompatActivity {
         String host = currentHost != null && !currentHost.isEmpty() ? currentHost : "miroir.local";
         tvRtspAddress.setText(getString(R.string.rtsp_address, "rtsp://" + host + ":" + selectedPort + "/live"));
         refreshNvrDetails();
+        refreshBrowsersOff();
+    }
+
+    /** Browsers off: the card says what gets the stream in place of a code nobody could open. */
+    private void refreshBrowsersOff() {
+        View block = findViewById(R.id.block_browsers_off);
+        if (block == null || ivQrInline == null) return;
+        boolean off = !browsersEnabled;
+        block.setVisibility(off ? View.VISIBLE : View.GONE);
+        findViewById(R.id.block_address).setVisibility(off ? View.GONE : View.VISIBLE);
+        ivQrInline.setVisibility(!off && ivQrInline.getDrawable() != null ? View.VISIBLE : View.GONE);
+        if (!off) return;
+        List<String> to = new ArrayList<>();
+        String host = currentHost != null && !currentHost.isEmpty() ? currentHost : "miroir.local";
+        if (rtspEnabled) to.add("rtsp://" + host + ":" + selectedPort + "/live");
+        if (onvifEnabled) to.add("ONVIF");
+        if (castPage != null) to.addAll(castPage.tvs());
+        ((TextView) findViewById(R.id.tv_browsers_off_to)).setText(getString(R.string.browsers_off_to, android.text.TextUtils.join(", ", to)));
     }
 
     /** RTSP only sends H.264, so the stream is in H.264 while it's on, whatever the choice. */
@@ -2290,6 +2309,7 @@ public class MainActivity extends AppCompatActivity {
         ivQrInline.setImageBitmap(qr);
         ivQrInline.setTag(currentUrl);
         ivQrInline.setVisibility(qr != null ? View.VISIBLE : View.GONE);
+        refreshBrowsersOff();
     }
 
     private void copyUrl() {
@@ -3228,6 +3248,7 @@ public class MainActivity extends AppCompatActivity {
         layout.setSummary(AdaptiveLayout.NVR, nvr != null ? nvr : getString(R.string.nvr_summary_off));
         layout.setSummary(AdaptiveLayout.CONTROL, controlLabel());
         if (cameraPage != null) layout.setSummary(AdaptiveLayout.CAMERA, cameraPage.summary());
+        refreshBrowsersOff();
         if (castPage != null) {
             java.util.List<String> to = new java.util.ArrayList<>();
             if (browsersEnabled) to.add(getString(R.string.targets_browsers));

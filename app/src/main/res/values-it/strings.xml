@@ -640,4 +640,7 @@
     <string name="browsers_hint">La pagina dello spettatore e i suoi stream. Spento: solo TV e NVR ricevono lo stream</string>
     <string name="targets_one_on">Uno resta acceso: Browser, RTSP o ONVIF</string>
     <string name="nvr_needs_onvif">Movimento e controllo NVR richiedono ONVIF, in Dove va lo stream</string>
+    <string name="browsers_off">I browser sono spenti</string>
+    <string name="browsers_off_to">Lo stream va a: %1$s</string>
+    <string name="browsers_turn_on">Attiva</string>
 </resources>

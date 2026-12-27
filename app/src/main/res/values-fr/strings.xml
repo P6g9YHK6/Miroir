@@ -640,4 +640,7 @@
     <string name="browsers_hint">La page du spectateur et ses flux. Désactivé : seuls les TV et les NVR reçoivent le flux</string>
     <string name="targets_one_on">Un reste activé : Navigateurs, RTSP ou ONVIF</string>
     <string name="nvr_needs_onvif">Le mouvement et le contrôle NVR ont besoin d\'ONVIF, dans Où va le flux</string>
+    <string name="browsers_off">Les navigateurs sont désactivés</string>
+    <string name="browsers_off_to">Le flux va vers : %1$s</string>
+    <string name="browsers_turn_on">Activer</string>
 </resources>

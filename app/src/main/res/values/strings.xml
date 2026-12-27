@@ -676,4 +676,7 @@
     <string name="browsers_hint">The viewer page and its streams. Off: only TVs and NVRs get the stream</string>
     <string name="targets_one_on">One stays on: Browsers, RTSP or ONVIF</string>
     <string name="nvr_needs_onvif">Motion and NVR control need ONVIF, in Where the stream goes</string>
+    <string name="browsers_off">Browsers are off</string>
+    <string name="browsers_off_to">The stream goes to: %1$s</string>
+    <string name="browsers_turn_on">Turn on</string>
 </resources>

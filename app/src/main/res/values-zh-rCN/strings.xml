@@ -638,4 +638,7 @@
     <string name="browsers_hint">观看页面及其推流。关闭后只有电视和 NVR 能收到推流</string>
     <string name="targets_one_on">至少保留一项：浏览器、RTSP 或 ONVIF</string>
     <string name="nvr_needs_onvif">移动侦测和 NVR 控制需要 ONVIF（在推流去向中）</string>
+    <string name="browsers_off">浏览器已关闭</string>
+    <string name="browsers_off_to">推流去向：%1$s</string>
+    <string name="browsers_turn_on">打开</string>
 </resources>
