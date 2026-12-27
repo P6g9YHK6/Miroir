@@ -27,8 +27,6 @@ final class AacStreamer extends SoundEncoder implements AudioCodec.Encoder {
 
     @Override public SoundTrack track() { return track; }
 
-    /** Its packets go into MP4 only, which needs no header of its own. */
-    @Override public byte[] header() { return new byte[0]; }
 
     /** Throws if the device has no AAC encoder. */
     void start() throws Exception {

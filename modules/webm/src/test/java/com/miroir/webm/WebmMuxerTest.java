@@ -1,4 +1,4 @@
-package com.miroir.opus;
+package com.miroir.webm;
 
 import org.junit.Test;
 

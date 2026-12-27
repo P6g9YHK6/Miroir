@@ -26,7 +26,7 @@ public final class OpusCodec implements AudioCodec {
     @Override
     public Encoder open(int channels, Outputs out) throws Exception {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) throw new UnsupportedOperationException("needs Android 10");
-        OpusStreamer s = new OpusStreamer(channels, out.stream, out.packets);
+        OpusStreamer s = new OpusStreamer(channels, out.packets);
         s.setLive(out.live);
         try {
             s.start();

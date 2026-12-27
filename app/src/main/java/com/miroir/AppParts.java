@@ -26,7 +26,6 @@ final class AppParts {
         p.add(Part.codec("pcm", "PCM", Part.SOUND));
 
         p.add(Part.format("annexb", "Raw H.264", "/video.h264", "h264"));
-        p.add(Part.format("webm", "WebM", "/audio.webm", "opus"));
         p.add(Part.format("mjpeg", "MJPEG", "/stream", "jpeg", "/snapshot.jpg", "jpeg"));
         p.add(Part.format("rtp", "RTP", "rtsp://…/live", "h264,opus,pcm"));
 

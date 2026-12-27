@@ -11,11 +11,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowMediaCodec;
 
-import java.io.ByteArrayOutputStream;
-import java.net.Socket;
 import java.util.Arrays;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -45,36 +42,22 @@ public class OpusStreamerTest {
     }
 
     @Test
-    public void pcmComesOutAsWebmClustersForViewers() throws Exception {
-        FanOut fan = new FanOut(16, null);
-        OpusStreamer opus = new OpusStreamer(2, fan);
-        ByteArrayOutputStream viewer = new ByteArrayOutputStream();
-        Socket socket = new Socket();
-        Thread serving = new Thread(() -> fan.serve(socket, viewer, opus.header(), false));
-        serving.start();
-        long deadline = System.currentTimeMillis() + 2000;
-        while (fan.size() == 0 && System.currentTimeMillis() < deadline) Thread.sleep(5);
-
+    public void packetsReachTheFormatsAndRtsp() throws Exception {
+        FanOut rtsp = new FanOut(16, null);
+        OpusStreamer opus = new OpusStreamer(2, rtsp);
+        java.util.List<byte[]> got = new java.util.concurrent.CopyOnWriteArrayList<>();
+        opus.setLive((track, packet, samples, ptsUs) -> got.add(packet));
         opus.start();
         // 20 ms of stereo 16-bit audio, with a marker to find again
         byte[] pcm = new byte[3840];
         pcm[0] = 0x5A; pcm[1] = 0x5B; pcm[2] = 0x5C; pcm[3] = 0x5D;
         opus.feed(pcm, pcm.length, 0);
-
-        deadline = System.currentTimeMillis() + 3000;
-        while (indexOf(viewer.toByteArray(), new byte[]{0x1F, 0x43, (byte) 0xB6, 0x75}) < 0
-                && System.currentTimeMillis() < deadline) {
-            Thread.sleep(10);
-        }
+        long deadline = System.currentTimeMillis() + 3000;
+        while (got.isEmpty() && System.currentTimeMillis() < deadline) Thread.sleep(10);
         opus.stop();
-        fan.closeAll();
-        serving.join(2000);
-
-        byte[] got = viewer.toByteArray();
-        // The WebM header first, then a cluster carrying the encoder's packet
-        assertArrayEquals(opus.header(), Arrays.copyOf(got, opus.header().length));
-        assertTrue("no cluster sent", indexOf(got, new byte[]{0x1F, 0x43, (byte) 0xB6, 0x75}) > 0);
-        assertTrue("packet not in the stream", indexOf(got, new byte[]{0x5A, 0x5B, 0x5C, 0x5D}) > 0);
+        assertTrue("no packet for the formats", !got.isEmpty());
+        assertTrue("packet not as encoded", indexOf(got.get(0), new byte[]{0x5A, 0x5B, 0x5C, 0x5D}) >= 0);
+        assertEquals("opus", opus.track().codec);
     }
 
     @Test

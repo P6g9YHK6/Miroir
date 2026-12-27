@@ -25,24 +25,18 @@ public interface AudioCodec extends Module {
 
         void stop();
 
-        /** What every new listener of its own stream gets first. */
-        byte[] header();
-
         /** What its packets are, for the formats. */
         SoundTrack track();
     }
 
     /** Where the sound goes once encoded. */
     final class Outputs {
-        /** Its own stream, such as WebM for the viewer page. */
-        public final FanOut stream;
         /** Bare packets for RTSP, each with its time in front: see {@link #timed}. */
         public final FanOut packets;
         /** Each packet, for the formats; null when none takes them. */
         public final SoundListener live;
 
-        public Outputs(FanOut stream, FanOut packets, SoundListener live) {
-            this.stream = stream;
+        public Outputs(FanOut packets, SoundListener live) {
             this.packets = packets;
             this.live = live;
         }

@@ -14,6 +14,7 @@ import com.miroir.opus.OpusCodec;
 import com.miroir.rtsp.RtspTarget;
 import com.miroir.sound.PlaybackSound;
 import com.miroir.wav.WavFormat;
+import com.miroir.webm.WebmFormat;
 import com.miroir.stamp.StampMod;
 
 import java.util.Arrays;
@@ -38,6 +39,7 @@ final class AppModules {
             new MicSound(),
             new Equalizer(),
             new Mp4Format(),
-            new WavFormat());
+            new WavFormat(),
+            new WebmFormat());
     }
 }

@@ -395,7 +395,6 @@ public class MiroirService extends Service {
     // Browsers that decode the frames without MediaSource. A viewer more than about a second
     // behind starts again from the newest keyframe: a longer queue only means seeing things late
     private final FanOut rawFanOut   = new FanOut(30, this::onH264ViewersChanged);
-    private final FanOut audioFanOut = new FanOut(50, this::onAudioListenersChanged);
     // AAC (the aac module), for /live.mp4 in browsers without Opus in MP4: encoded only while one watches
     private volatile com.miroir.core.AudioCodec.Encoder aac;
     private volatile boolean aacWanted;
@@ -432,7 +431,7 @@ public class MiroirService extends Service {
             if (audioThread == null || currentAudioBits != 16 || currentAudioChannels <= 0) return null;
             try {
                 a = ((com.miroir.core.AudioCodec) codec).open(currentAudioRate, currentAudioChannels,
-                    new com.miroir.core.AudioCodec.Outputs(null, null, toFormats));
+                    new com.miroir.core.AudioCodec.Outputs(null, toFormats));
             } catch (Exception e) {
                 ErrorReporter.get().warn(ErrorReporter.Source.AUDIO_CAPTURE,
                     "No AAC encoder on this phone (" + e.getMessage() + "), the picture plays without sound");
@@ -458,7 +457,7 @@ public class MiroirService extends Service {
 
     private boolean audioWanted() {
         if (paused.get()) return false;
-        if (audioFanOut.size() > 0 || rtspAudio.size() > 0) return true;
+        if (rtspAudio.size() > 0) return true;
         for (com.miroir.core.Format f : formats) if (f.wantsSound()) return true;
         return false;
     }
@@ -1154,7 +1153,6 @@ public class MiroirService extends Service {
         closeClients();
         for (com.miroir.core.Format f : formats) f.closeAll();
         rawFanOut.closeAll();
-        audioFanOut.closeAll();
         if (rtsp != null) rtsp.closeClients();
         ControlSession.Rights rights = control.rights();
         control.close();
@@ -2827,7 +2825,7 @@ public class MiroirService extends Service {
             com.miroir.core.AudioCodec.Encoder opusLocal = null;
             if (useOpus) {
                 try {
-                    opusLocal = opusCodec.open(ch, new com.miroir.core.AudioCodec.Outputs(audioFanOut, rtspAudio, toFormats));
+                    opusLocal = opusCodec.open(ch, new com.miroir.core.AudioCodec.Outputs(rtspAudio, toFormats));
                 } catch (Exception e) {
                     ErrorReporter.get().warn(ErrorReporter.Source.AUDIO_CAPTURE,
                         "No Opus encoder on this phone (" + e.getMessage() + "), serving PCM only");
@@ -2964,7 +2962,6 @@ public class MiroirService extends Service {
         com.miroir.core.AudioCodec.Encoder o = opus;
         opus = null;
         if (o != null) o.stop();
-        audioFanOut.closeAll();
         soundEnded("opus");
     }
 
@@ -3646,7 +3643,6 @@ public class MiroirService extends Service {
             switch (Light.route(this, path) ? path : "/") {
                 case "/stream": serveMjpegStream(socket, headers); break;
                 case "/video.h264": serveH264Stream(socket, headers); break;
-                case "/audio.webm": serveOpusStream(socket); break;
                 case "/events": serveSseStream(socket, headers); break;
                 case "/ping":
                     String connection = headers.get("connection");
@@ -4454,25 +4450,6 @@ public class MiroirService extends Service {
     }
 
     /** WebM Opus for the viewer page's MediaSource. */
-    private void serveOpusStream(Socket socket) {
-        try {
-            com.miroir.core.AudioCodec.Encoder o = opus;
-            if (!running || o == null) {
-                sendHttpError(socket, 503, "Opus audio is off");
-                return;
-            }
-            OutputStream os = new DeadlineStream(socket, 16 * 1024);
-            os.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/webm\r\n"
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
-                .getBytes(StandardCharsets.UTF_8));
-            audioFanOut.serve(socket, os, o.header(), false);
-        } catch (IOException e) {
-            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Opus client disconnected");
-        } finally {
-            try { socket.close(); } catch (IOException ignored) {}
-        }
-    }
-
     private void serveSseStream(Socket socket, Map<String, String> headers) {
         OutputStream os = null;
         SseClient client = null;
