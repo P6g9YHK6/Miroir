@@ -1,4 +1,6 @@
-package com.miroir;
+package com.miroir.onvif;
+
+import com.miroir.core.OnvifCamera;
 
 import org.junit.Test;
 

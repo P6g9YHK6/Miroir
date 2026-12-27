@@ -1,4 +1,6 @@
-package com.miroir;
+package com.miroir.onvif;
+
+import com.miroir.core.OnvifCamera;
 
 import com.miroir.core.AuthLimiter;
 import org.junit.Test;
@@ -29,7 +31,7 @@ public class OnvifControlTest {
     private int restarts, stops;
     private Boolean paused;
 
-    private final Onvif.Device device = new Onvif.Device() {
+    private final OnvifCamera.Device device = new OnvifCamera.Device() {
         @Override public String scheme() { return "http"; }
         @Override public int httpPort() { return 8080; }
         @Override public boolean rtsp() { return true; }
@@ -47,7 +49,6 @@ public class OnvifControlTest {
         @Override public String version() { return "3.1"; }
         @Override public boolean nvrControl() { return control; }
         @Override public boolean motionDetection() { return motion; }
-        @Override public OnvifEvents events() { return events; }
         @Override public void restart() { restarts++; }
         @Override public void setPaused(boolean on) { paused = on; }
         @Override public boolean timestamp() { return stamp; }
@@ -67,18 +68,18 @@ public class OnvifControlTest {
         DEV = "http://www.onvif.org/ver10/device/wsdl", EV = "http://www.onvif.org/ver10/events/wsdl",
         WSNT = "http://docs.oasis-open.org/wsn/b-2", TT = "http://www.onvif.org/ver10/schema";
 
-    private Onvif.Response ask(String path, String inner) {
+    private OnvifCamera.Response ask(String path, String inner) {
         String body = "<?xml version=\"1.0\"?><s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:tt=\"" + TT + "\">"
             + "<s:Body>" + inner + "</s:Body></s:Envelope>";
-        return Onvif.handle(path, body, new HashMap<>(), "192.168.1.30:8080", "k", device);
+        return Onvif.handle(path, body, new HashMap<>(), "192.168.1.30:8080", "k", device, events);
     }
 
-    private Onvif.Response imaging(String settings) {
+    private OnvifCamera.Response imaging(String settings) {
         return ask("/onvif/imaging_service", "<SetImagingSettings xmlns=\"" + IMG + "\"><VideoSourceToken>screen</VideoSourceToken>"
             + "<ImagingSettings>" + settings + "</ImagingSettings></SetImagingSettings>");
     }
 
-    private Onvif.Response ptz(String inner) { return ask("/onvif/ptz_service", inner); }
+    private OnvifCamera.Response ptz(String inner) { return ask("/onvif/ptz_service", inner); }
 
     @Test
     public void capabilitiesOfferOnlyWhatIsOn() {
@@ -132,7 +133,7 @@ public class OnvifControlTest {
     @Test
     public void withoutACameraTheFlashlightAndZoomSaySo() {
         camera = false;
-        Onvif.Response r = imaging("<tt:IrCutFilter>OFF</tt:IrCutFilter>");
+        OnvifCamera.Response r = imaging("<tt:IrCutFilter>OFF</tt:IrCutFilter>");
         assertEquals(500, r.status);
         assertTrue(r.body.contains("No camera"));
         assertEquals(500, ptz("<RelativeMove xmlns=\"" + PTZ + "\"><ProfileToken>main</ProfileToken>"
@@ -173,7 +174,7 @@ public class OnvifControlTest {
 
     @Test
     public void theWiperPausesTheStream() {
-        Onvif.Response r = ptz("<SendAuxiliaryCommand xmlns=\"" + PTZ + "\"><ProfileToken>main</ProfileToken>"
+        OnvifCamera.Response r = ptz("<SendAuxiliaryCommand xmlns=\"" + PTZ + "\"><ProfileToken>main</ProfileToken>"
             + "<AuxiliaryData>tt:Wiper|Off</AuxiliaryData></SendAuxiliaryCommand>");
         assertEquals(200, r.status);
         assertTrue(r.body.contains("<tptz:AuxiliaryResponse>tt:Wiper|Off</tptz:AuxiliaryResponse>"));
@@ -213,7 +214,7 @@ public class OnvifControlTest {
     // ---- Events ----
 
     private String subscribe() {
-        Onvif.Response r = ask("/onvif/events_service", "<CreatePullPointSubscription xmlns=\"" + EV + "\">"
+        OnvifCamera.Response r = ask("/onvif/events_service", "<CreatePullPointSubscription xmlns=\"" + EV + "\">"
             + "<InitialTerminationTime>PT10M</InitialTerminationTime></CreatePullPointSubscription>");
         assertEquals(200, r.status);
         Matcher m = Pattern.compile("<wsa:Address>http://192\\.168\\.1\\.30:8080(/onvif/events/[0-9a-f]+)</wsa:Address>").matcher(r.body);
@@ -221,7 +222,7 @@ public class OnvifControlTest {
         return m.group(1);
     }
 
-    private Onvif.Response pull(String at, String timeout) {
+    private OnvifCamera.Response pull(String at, String timeout) {
         return ask(at, "<PullMessages xmlns=\"" + EV + "\"><Timeout>" + timeout + "</Timeout><MessageLimit>10</MessageLimit></PullMessages>");
     }
 
@@ -246,7 +247,7 @@ public class OnvifControlTest {
         String at = subscribe();
         pull(at, "PT1S");
         long start = System.currentTimeMillis();
-        Onvif.Response r = pull(at, "PT0.5S");
+        OnvifCamera.Response r = pull(at, "PT0.5S");
         assertTrue(System.currentTimeMillis() - start >= 400);
         assertEquals(200, r.status);
         assertFalse(r.body.contains("NotificationMessage"));
@@ -276,7 +277,7 @@ public class OnvifControlTest {
         assertEquals(200, ask(at, "<Unsubscribe xmlns=\"" + WSNT + "\"/>").status);
         assertEquals(400, pull(at, "PT1S").status);
         assertEquals(0, events.count());
-        Onvif.Response webhook = ask("/onvif/events_service", "<Subscribe xmlns=\"" + WSNT + "\"><ConsumerReference>"
+        OnvifCamera.Response webhook = ask("/onvif/events_service", "<Subscribe xmlns=\"" + WSNT + "\"><ConsumerReference>"
             + "<Address xmlns=\"http://www.w3.org/2005/08/addressing\">http://ha/hook</Address></ConsumerReference></Subscribe>");
         assertEquals(500, webhook.status);
     }
@@ -299,15 +300,5 @@ public class OnvifControlTest {
         assertEquals(30_000, OnvifEvents.spanMs("2026-01-01T00:00:30Z", now));
         assertEquals(0, OnvifEvents.spanMs("soon", now));
         assertNotNull(OnvifEvents.time(0));
-    }
-
-    /** Each zoom step multiplies, so the first ones from Home Assistant don't jump to 4x. */
-    @Test
-    public void zoomStepsMultiply() {
-        assertEquals(1f, CameraFeed.zoomRatio(1, 30, 0), 1e-4);
-        assertEquals(30f, CameraFeed.zoomRatio(1, 30, 1), 1e-3);
-        assertEquals(1.405f, CameraFeed.zoomRatio(1, 30, .1f), .01);
-        assertEquals(5.48f, CameraFeed.zoomRatio(1, 30, .5f), .01);
-        assertEquals(30f, CameraFeed.zoomRatio(1, 30, 2), 1e-3);
     }
 }

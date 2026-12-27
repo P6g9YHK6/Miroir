@@ -1,4 +1,6 @@
-package com.miroir;
+package com.miroir.onvif;
+
+import com.miroir.core.Lan;
 
 import com.miroir.core.ErrorReporter;
 
@@ -41,7 +43,7 @@ final class WsDiscovery {
     private volatile boolean running;
     // Set while the thread listens, so stop() can wake it: the loop waits with no timeout
     private volatile MulticastSocket socket;
-    private volatile List<MdnsResponder.Iface> announcedOn = Collections.emptyList();
+    private volatile List<Lan.Iface> announcedOn = Collections.emptyList();
     private final java.util.concurrent.atomic.AtomicBoolean saidBye = new java.util.concurrent.atomic.AtomicBoolean();
 
     /** {@code deviceId} a UUID that stays the same, so an NVR knows the phone again. */
@@ -73,7 +75,7 @@ final class WsDiscovery {
 
     private void bye(MulticastSocket s) {
         if (!saidBye.compareAndSet(false, true)) return;
-        for (MdnsResponder.Iface i : announcedOn) {
+        for (Lan.Iface i : announcedOn) {
             try { announce(s, i, false); } catch (Exception ignored) {}
         }
     }
@@ -86,14 +88,14 @@ final class WsDiscovery {
         WifiManager wm = (WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         WifiManager.MulticastLock lock = null;
         MulticastSocket sock = null;
-        List<MdnsResponder.Iface> ifaces = Collections.emptyList();
+        List<Lan.Iface> ifaces = Collections.emptyList();
         try {
             if (wm != null) {
                 lock = wm.createMulticastLock("Miroir:onvif");
                 lock.setReferenceCounted(false);
                 lock.acquire();
             }
-            ifaces = MdnsResponder.interfaces();
+            ifaces = Lan.interfaces();
             sock = new MulticastSocket(null);
             sock.setReuseAddress(true);
             sock.bind(new InetSocketAddress(PORT));
@@ -103,7 +105,7 @@ final class WsDiscovery {
             socket = sock;
             if (!running) return;
             boolean joined = false;
-            for (MdnsResponder.Iface i : ifaces) {
+            for (Lan.Iface i : ifaces) {
                 if (i.v4 == null) continue;
                 try { sock.joinGroup(GROUP, i.nif); joined = true; } catch (IOException ignored) {}
             }
@@ -111,7 +113,7 @@ final class WsDiscovery {
                 ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "ONVIF discovery: no network to listen on");
                 return;
             }
-            for (MdnsResponder.Iface i : ifaces) announce(sock, i, true);
+            for (Lan.Iface i : ifaces) announce(sock, i, true);
             announcedOn = ifaces;
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "ONVIF discovery on");
             byte[] buf = new byte[16 * 1024];
@@ -122,10 +124,10 @@ final class WsDiscovery {
                 } catch (SocketTimeoutException e) {
                     continue;
                 }
-                if (MdnsResponder.isOwnAddress(pkt.getAddress(), ifaces)) continue;
+                if (Lan.isOwnAddress(pkt.getAddress(), ifaces)) continue;
                 String msg = new String(pkt.getData(), pkt.getOffset(), pkt.getLength(), StandardCharsets.UTF_8);
                 if (!wantsUs(msg)) continue;
-                MdnsResponder.Iface via = MdnsResponder.ifaceFor(pkt.getAddress(), ifaces);
+                Lan.Iface via = Lan.ifaceFor(pkt.getAddress(), ifaces);
                 if (via.v4 == null) continue;
                 byte[] reply = probeMatches(messageId(msg), endpoint, xaddr(via), scopes(model)).getBytes(StandardCharsets.UTF_8);
                 sock.send(new DatagramPacket(reply, reply.length, pkt.getAddress(), pkt.getPort()));
@@ -141,11 +143,11 @@ final class WsDiscovery {
         }
     }
 
-    private String xaddr(MdnsResponder.Iface i) {
+    private String xaddr(Lan.Iface i) {
         return scheme + "://" + i.v4.getHostAddress() + ":" + port + "/onvif/device_service";
     }
 
-    private void announce(MulticastSocket sock, MdnsResponder.Iface i, boolean hello) throws IOException {
+    private void announce(MulticastSocket sock, Lan.Iface i, boolean hello) throws IOException {
         if (i.v4 == null) return;
         byte[] data = (hello ? hello(endpoint, xaddr(i), scopes(model)) : bye(endpoint)).getBytes(StandardCharsets.UTF_8);
         sock.setNetworkInterface(i.nif);

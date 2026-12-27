@@ -1,0 +1,103 @@
+package com.miroir.core;
+
+import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
+import java.net.InetAddress;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+/** The phone's own networks, the way viewers and NVRs reach it: for mDNS and ONVIF discovery. */
+public final class Lan {
+    private Lan() {}
+
+    /** A network a viewer could be on, with its addresses. Either family can be missing. */
+    public static final class Iface {
+        public final NetworkInterface nif;
+        public final Inet4Address v4;
+        public final int prefix;
+        public final List<Inet6Address> v6;
+        Iface(NetworkInterface nif, Inet4Address v4, int prefix, List<Inet6Address> v6) {
+            this.nif = nif; this.v4 = v4; this.prefix = prefix; this.v6 = v6;
+        }
+    }
+
+    /** Interfaces a viewer could be on: up, multicast-capable, not a tunnel or mobile data. */
+    public static List<Iface> interfaces() throws IOException {
+        List<Iface> out = new ArrayList<>();
+        for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+            String name = nif.getName().toLowerCase(Locale.ROOT);
+            if (!nif.isUp() || nif.isLoopback() || !nif.supportsMulticast()) continue;
+            if (isVirtual(name) || isMobile(name)) continue;
+            Inet4Address v4 = null;
+            int prefix = 0;
+            List<Inet6Address> v6 = new ArrayList<>();
+            for (InterfaceAddress ia : nif.getInterfaceAddresses()) {
+                InetAddress a = ia.getAddress();
+                if (a instanceof Inet4Address && v4 == null) {
+                    v4 = (Inet4Address) a;
+                    prefix = ia.getNetworkPrefixLength();
+                } else if (a instanceof Inet6Address && !a.isLoopbackAddress()) {
+                    v6.add((Inet6Address) a);
+                }
+            }
+            if (v4 != null || !v6.isEmpty()) out.add(new Iface(nif, v4, prefix, v6));
+        }
+        return out;
+    }
+
+    public static boolean isOwnAddress(InetAddress a, List<Iface> ifaces) {
+        for (Iface i : ifaces) {
+            if (a.equals(i.v4)) return true;
+            for (Inet6Address v6 : i.v6) if (Arrays.equals(v6.getAddress(), a.getAddress())) return true;
+        }
+        return false;
+    }
+
+    /** The interface the question came in on, so the answer carries addresses the asker can reach. */
+    public static Iface ifaceFor(InetAddress src, List<Iface> ifaces) {
+        if (src instanceof Inet4Address) {
+            for (Iface i : ifaces) if (i.v4 != null && sameSubnet(i.v4, (Inet4Address) src, i.prefix)) return i;
+        } else if (src instanceof Inet6Address) {
+            NetworkInterface scoped = ((Inet6Address) src).getScopedInterface();
+            int scope = ((Inet6Address) src).getScopeId();
+            for (Iface i : ifaces) {
+                if (i.nif.equals(scoped) || (scope != 0 && i.nif.getIndex() == scope)) return i;
+            }
+        }
+        return ifaces.get(0);
+    }
+
+    public static boolean sameSubnet(Inet4Address a, Inet4Address b, int prefix) {
+        if (prefix <= 0 || prefix > 32) return false;
+        int mask = prefix == 32 ? -1 : ~(-1 >>> prefix);
+        return (toInt(a) & mask) == (toInt(b) & mask);
+    }
+
+    private static int toInt(Inet4Address a) {
+        byte[] b = a.getAddress();
+        return ((b[0] & 0xff) << 24) | ((b[1] & 0xff) << 16) | ((b[2] & 0xff) << 8) | (b[3] & 0xff);
+    }
+
+    public static boolean isVpn(String name) {
+        return name.contains("tun") || name.contains("tap") || name.contains("vpn")
+            || name.contains("ppp") || name.startsWith("wg") || name.startsWith("ipsec");
+    }
+
+    /** Interfaces nobody watches through: loopback, containers, and tunnels (unless asked as {@link #isVpn}). */
+    public static boolean isVirtual(String name) {
+        return isVpn(name) || name.contains("docker") || name.contains("veth")
+            || name.equals("lo") || name.startsWith("lo:") || name.startsWith("dummy");
+    }
+
+    public static boolean isMobile(String name) {
+        // v4-rmnet_data0 is the IPv4 side of an IPv6-only carrier
+        return name.contains("rmnet") || name.contains("ccmni") || name.startsWith("seth_") || name.startsWith("pdp")
+            || name.startsWith("radio");
+    }
+}

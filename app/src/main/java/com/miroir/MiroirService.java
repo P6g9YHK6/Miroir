@@ -453,11 +453,27 @@ public class MiroirService extends Service {
     private volatile com.miroir.core.Rtsp rtsp;
     private volatile boolean rtspOn;
 
+    private static com.miroir.core.OnvifCamera onvifModule() {
+        com.miroir.core.Module m = com.miroir.core.Modules.find("onvif");
+        return m instanceof com.miroir.core.OnvifCamera ? (com.miroir.core.OnvifCamera) m : null;
+    }
+
+    /** Motion started or ended, for the NVRs subscribed over ONVIF. */
+    private void onvifMotion(boolean on) {
+        com.miroir.core.OnvifCamera o = onvif;
+        if (o != null) o.motion(on, System.currentTimeMillis());
+    }
+
+    /** A zoom, 0 (widest) to 1 (closest). */
+    private static float clamp01(float z) { return Float.isNaN(z) ? 0 : Math.max(0f, Math.min(1f, z)); }
+
     private static com.miroir.core.Rtsp rtspModule() {
         com.miroir.core.Module m = com.miroir.core.Modules.find("rtsp");
         return m instanceof com.miroir.core.Rtsp ? (com.miroir.core.Rtsp) m : null;
     }
-    private WsDiscovery discovery;
+    // The onvif module, null in builds without it; discoveryOn while it answers discovery
+    private volatile com.miroir.core.OnvifCamera onvif;
+    private boolean discoveryOn;
     // Wi-Fi, a VPN or a hotspot coming and going while streaming: mDNS and discovery listen per network
     private android.net.ConnectivityManager.NetworkCallback networkWatch;
     private volatile String networkShape = "";
@@ -467,7 +483,7 @@ public class MiroirService extends Service {
     };
     // What discovery was started with, to restart it when the address changes
     private String discoveryAt;
-    private final Onvif.Device onvifDevice = new Onvif.Device() {
+    private final com.miroir.core.OnvifCamera.Device onvifDevice = new com.miroir.core.OnvifCamera.Device() {
         @Override public String scheme() {
             String asked = onvifScheme.get();
             return asked != null ? asked : httpsEnabled.get() ? "https" : "http";
@@ -492,7 +508,6 @@ public class MiroirService extends Service {
         @Override public String version() { return BuildConfig.VERSION_NAME; }
         @Override public boolean nvrControl() { return nvrControl.get(); }
         @Override public boolean motionDetection() { return motionActive(); }
-        @Override public OnvifEvents events() { return onvifEvents; }
         @Override public void restart() { restartAsked("over ONVIF"); }
         @Override public boolean timestamp() { return stampOn(); }
         @Override public void setTimestamp(boolean on) { timestampAsked(on, "over ONVIF"); }
@@ -508,13 +523,12 @@ public class MiroirService extends Service {
         @Override public boolean autoFocus() { return autoFocusOn; }
         @Override public void setAutoFocus(boolean on) { autoFocusOn = on; applyCameraControls(); }
         @Override public float zoom() { return zoomLevel; }
-        @Override public void setZoom(float z) { zoomStopNow(); zoomLevel = Onvif.clamp(z); applyCameraControls(); }
+        @Override public void setZoom(float z) { zoomStopNow(); zoomLevel = clamp01(z); applyCameraControls(); }
         @Override public void zoomMove(float speed, long ms) { zoomMoveFor(speed, ms); }
         @Override public void zoomStop() { zoomStopNow(); }
     };
 
     // ---- What NVRs control, kept while the stream runs ----
-    private final OnvifEvents onvifEvents = new OnvifEvents();
     private final MotionDetector motionDetector = new MotionDetector();
     private volatile boolean torchOn, autoFocusOn = true;
     private volatile float zoomLevel, zoomSpeed;
@@ -524,14 +538,14 @@ public class MiroirService extends Service {
         @Override public void run() {
             long now = android.os.SystemClock.uptimeMillis();
             if (zoomSpeed == 0 || now >= zoomUntil) { zoomSpeed = 0; return; }
-            zoomLevel = Onvif.clamp(zoomLevel + zoomSpeed * ZOOM_STEP_MS / 1000f);
+            zoomLevel = clamp01(zoomLevel + zoomSpeed * ZOOM_STEP_MS / 1000f);
             applyCameraControls();
             if (zoomLevel > 0 && zoomLevel < 1) mainHandler.postDelayed(this, ZOOM_STEP_MS); else zoomSpeed = 0;
         }
     };
     private final Compositor.MotionListener motionListener = (on, changed, level, threshold) -> {
         if (changed) {
-            onvifEvents.motion(on, System.currentTimeMillis());
+            onvifMotion(on);
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, on ? "Motion" : "Motion ended");
         }
         // The live level is only drawn on the app's screen: 4 broadcasts a second for nobody otherwise
@@ -1720,7 +1734,7 @@ public class MiroirService extends Service {
         // Sound only, there's no picture to draw anything into
         if (soundOnly || (!camera && !modsOn() && !motionWanted && crop.none() && !grayscale && FLIP_NONE.equals(flip))) {
             if (compositor != null) stopCamera();
-            onvifEvents.motion(false, System.currentTimeMillis());
+            onvifMotion(false);
             return;
         }
         if (compositor == null && !startCompositor()) return;
@@ -1732,7 +1746,7 @@ public class MiroirService extends Service {
         motionDetector.setSensitivity(motionSensitivity);
         motionDetector.setHoldMs(motionHoldS * 1000L);
         c.setMotion(motion ? motionDetector : null, motionListener);
-        if (!motion) onvifEvents.motion(false, System.currentTimeMillis());
+        if (!motion) onvifMotion(false);
         // Paused, the camera closes (its light goes off) but its place in the picture stays
         boolean open = camera && !paused.get();
         if (open && this.camera == null && !cameraOpening) {
@@ -2620,8 +2634,9 @@ public class MiroirService extends Service {
         torchOn = false;
         autoFocusOn = true;
         zoomLevel = 0;
-        onvifEvents.motion(false, System.currentTimeMillis());
-        onvifEvents.clear();
+        onvifMotion(false);
+        com.miroir.core.OnvifCamera o = onvif;
+        if (o != null) o.clear();
 
         if (virtualDisplay != null) {
             try { virtualDisplay.setSurface(null); virtualDisplay.release(); }
@@ -4061,14 +4076,15 @@ public class MiroirService extends Service {
         if (Light.ON) return;
         boolean on = running && onvifEnabled.get();
         String at = httpsEnabled.get() + ":" + savedPort;
-        if (discovery != null && (!on || !at.equals(discoveryAt))) {
-            discovery.stop();
-            discovery = null;
+        if (onvif == null) onvif = onvifModule();
+        if (onvif == null) return;
+        if (discoveryOn && (!on || !at.equals(discoveryAt))) {
+            onvif.stop();
+            discoveryOn = false;
         }
-        if (on && discovery == null) {
-            discovery = new WsDiscovery(this, new Settings(this).deviceId(), httpsEnabled.get(), savedPort,
-                Build.MANUFACTURER + " " + Build.MODEL);
-            discovery.start();
+        if (on && !discoveryOn) {
+            onvif.start(this, new Settings(this).deviceId(), Build.MANUFACTURER + " " + Build.MODEL, httpsEnabled.get(), savedPort);
+            discoveryOn = true;
             discoveryAt = at;
         }
     }
@@ -4122,9 +4138,9 @@ public class MiroirService extends Service {
             mdns.start();
         }
         synchronized (this) {
-            if (discovery != null) {
-                discovery.stop();
-                discovery = null;
+            if (discoveryOn) {
+                onvif.stop();
+                discoveryOn = false;
             }
         }
         syncOnvif();
@@ -4134,7 +4150,7 @@ public class MiroirService extends Service {
     private static String networkShape() {
         StringBuilder b = new StringBuilder();
         try {
-            for (MdnsResponder.Iface i : MdnsResponder.interfaces()) {
+            for (com.miroir.core.Lan.Iface i : MdnsResponder.interfaces()) {
                 b.append(i.nif.getName()).append(' ').append(i.v4).append(' ').append(i.v6).append(';');
             }
         } catch (IOException e) {
@@ -4145,7 +4161,9 @@ public class MiroirService extends Service {
 
     /** ONVIF's SOAP requests: they carry their own login, so they skip the page's. */
     private void serveOnvif(Socket socket, String method, String path, String request, Map<String, String> headers) throws IOException {
-        if (!onvifEnabled.get()) { sendHttpError(socket, 404, "Not Found"); return; }
+        if (onvif == null) onvif = onvifModule();
+        com.miroir.core.OnvifCamera camera = onvif;
+        if (camera == null || !onvifEnabled.get()) { sendHttpError(socket, 404, "Not Found"); return; }
         if (!"POST".equals(method)) { sendHttpError(socket, 405, "Method Not Allowed", "Allow: POST\r\n"); return; }
         int length;
         try {
@@ -4167,11 +4185,11 @@ public class MiroirService extends Service {
             body.write(buf, 0, n);
         }
         // An event pull waits up to a minute for news before it answers
-        socket.setSoTimeout((int) OnvifEvents.MAX_WAIT_MS + 15_000);
+        socket.setSoTimeout((int) camera.pullWaitMs() + 15_000);
         onvifScheme.set(socket instanceof javax.net.ssl.SSLSocket ? "https" : "http");
-        Onvif.Response r;
+        com.miroir.core.OnvifCamera.Response r;
         try {
-            r = Onvif.handle(path, new String(body.toByteArray(), StandardCharsets.UTF_8), headers, headers.get("host"),
+            r = camera.handle(path, new String(body.toByteArray(), StandardCharsets.UTF_8), headers, headers.get("host"),
                 AuthLimiter.keyFor(socket.getInetAddress()), onvifDevice);
         } finally {
             onvifScheme.remove();
@@ -4179,7 +4197,7 @@ public class MiroirService extends Service {
         byte[] out = r.body.getBytes(StandardCharsets.UTF_8);
         String status = r.status == 200 ? "200 OK" : r.status == 400 ? "400 Bad Request" : "500 Internal Server Error";
         OutputStream os = socket.getOutputStream();
-        os.write(("HTTP/1.1 " + status + "\r\nContent-Type: " + Onvif.CONTENT_TYPE + "\r\nContent-Length: " + out.length
+        os.write(("HTTP/1.1 " + status + "\r\nContent-Type: " + com.miroir.core.OnvifCamera.CONTENT_TYPE + "\r\nContent-Length: " + out.length
             + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
         os.write(out);
         os.flush();

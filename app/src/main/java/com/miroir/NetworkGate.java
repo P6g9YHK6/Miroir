@@ -154,22 +154,11 @@ final class NetworkGate {
     }
 
     /** Tunnels a viewer on the same VPN can reach the phone through, like WireGuard's tun0. */
-    static boolean isVpn(String name) {
-        return name.contains("tun") || name.contains("tap") || name.contains("vpn")
-            || name.contains("ppp") || name.startsWith("wg") || name.startsWith("ipsec");
-    }
+    static boolean isVpn(String name) { return com.miroir.core.Lan.isVpn(name); }
 
-    /** Interfaces nobody watches through: loopback, containers, and tunnels (unless asked as {@link #isVpn}). */
-    static boolean isVirtual(String name) {
-        return isVpn(name) || name.contains("docker") || name.contains("veth")
-            || name.equals("lo") || name.startsWith("lo:") || name.startsWith("dummy");
-    }
+    static boolean isVirtual(String name) { return com.miroir.core.Lan.isVirtual(name); }
 
-    static boolean isMobile(String name) {
-        // v4-rmnet_data0 is the IPv4 side of an IPv6-only carrier
-        return name.contains("rmnet") || name.contains("ccmni") || name.startsWith("seth_") || name.startsWith("pdp")
-            || name.startsWith("radio");
-    }
+    static boolean isMobile(String name) { return com.miroir.core.Lan.isMobile(name); }
 
     static Kind kindOf(String ifaceName) {
         String name = ifaceName.toLowerCase(Locale.ROOT);

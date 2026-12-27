@@ -1,5 +1,8 @@
 package com.miroir;
 
+import com.miroir.core.Lan;
+import com.miroir.core.Lan.Iface;
+
 import com.miroir.core.ErrorReporter;
 
 import android.content.Context;
@@ -93,16 +96,6 @@ final class MdnsResponder {
 
     // ---- Network side ----------------------------------------------------------------------
 
-    /** A network a viewer could be on, with its addresses. Either family can be missing. */
-    static final class Iface {
-        final NetworkInterface nif;
-        final Inet4Address v4;
-        final int prefix;
-        final List<Inet6Address> v6;
-        Iface(NetworkInterface nif, Inet4Address v4, int prefix, List<Inet6Address> v6) {
-            this.nif = nif; this.v4 = v4; this.prefix = prefix; this.v6 = v6;
-        }
-    }
 
     /**
      * One dual-stack socket on both groups. Many routers pass IPv6 multicast between Wi-Fi and
@@ -198,7 +191,7 @@ final class MdnsResponder {
                 while (!taken && System.currentTimeMillis() < until) {
                     DatagramPacket pkt = new DatagramPacket(buf, buf.length);
                     try { sock.receive(pkt); } catch (SocketTimeoutException e) { break; }
-                    if (isOwnAddress(pkt.getAddress(), ifaces)) continue;
+                    if (Lan.isOwnAddress(pkt.getAddress(), ifaces)) continue;
                     taken = claimsName(parseOrNull(pkt), host);
                 }
             }
@@ -210,10 +203,10 @@ final class MdnsResponder {
 
     private void answer(MulticastSocket sock, List<Iface> ifaces, String host, DatagramPacket pkt) throws IOException {
         InetAddress src = pkt.getAddress();
-        if (isOwnAddress(src, ifaces)) return;
+        if (Lan.isOwnAddress(src, ifaces)) return;
         Message m = parseOrNull(pkt);
         if (m == null || m.response || m.questions.isEmpty()) return;
-        Iface via = ifaceFor(src, ifaces);
+        Iface via = Lan.ifaceFor(src, ifaces);
         List<Record> all = records(host, via, HOST_TTL);
         List<Record> answers = new ArrayList<>(), extra = new ArrayList<>();
         for (Question q : m.questions) answersFor(q, all, answers, extra);
@@ -253,62 +246,10 @@ final class MdnsResponder {
         sock.send(new DatagramPacket(data, data.length, group));
     }
 
-    /** Interfaces a viewer could be on: up, multicast-capable, not a tunnel or mobile data. */
-    static List<Iface> interfaces() throws IOException {
-        List<Iface> out = new ArrayList<>();
-        for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-            String name = nif.getName().toLowerCase(Locale.ROOT);
-            if (!nif.isUp() || nif.isLoopback() || !nif.supportsMulticast()) continue;
-            if (NetworkGate.isVirtual(name) || NetworkGate.isMobile(name)) continue;
-            Inet4Address v4 = null;
-            int prefix = 0;
-            List<Inet6Address> v6 = new ArrayList<>();
-            for (InterfaceAddress ia : nif.getInterfaceAddresses()) {
-                InetAddress a = ia.getAddress();
-                if (a instanceof Inet4Address && v4 == null) {
-                    v4 = (Inet4Address) a;
-                    prefix = ia.getNetworkPrefixLength();
-                } else if (a instanceof Inet6Address && !a.isLoopbackAddress()) {
-                    v6.add((Inet6Address) a);
-                }
-            }
-            if (v4 != null || !v6.isEmpty()) out.add(new Iface(nif, v4, prefix, v6));
-        }
-        return out;
-    }
 
-    static boolean isOwnAddress(InetAddress a, List<Iface> ifaces) {
-        for (Iface i : ifaces) {
-            if (a.equals(i.v4)) return true;
-            for (Inet6Address v6 : i.v6) if (Arrays.equals(v6.getAddress(), a.getAddress())) return true;
-        }
-        return false;
-    }
 
-    /** The interface the question came in on, so the answer carries addresses the asker can reach. */
-    static Iface ifaceFor(InetAddress src, List<Iface> ifaces) {
-        if (src instanceof Inet4Address) {
-            for (Iface i : ifaces) if (i.v4 != null && sameSubnet(i.v4, (Inet4Address) src, i.prefix)) return i;
-        } else if (src instanceof Inet6Address) {
-            NetworkInterface scoped = ((Inet6Address) src).getScopedInterface();
-            int scope = ((Inet6Address) src).getScopeId();
-            for (Iface i : ifaces) {
-                if (i.nif.equals(scoped) || (scope != 0 && i.nif.getIndex() == scope)) return i;
-            }
-        }
-        return ifaces.get(0);
-    }
 
-    static boolean sameSubnet(Inet4Address a, Inet4Address b, int prefix) {
-        if (prefix <= 0 || prefix > 32) return false;
-        int mask = prefix == 32 ? -1 : ~(-1 >>> prefix);
-        return (toInt(a) & mask) == (toInt(b) & mask);
-    }
 
-    private static int toInt(Inet4Address a) {
-        byte[] b = a.getAddress();
-        return ((b[0] & 0xff) << 24) | ((b[1] & 0xff) << 16) | ((b[2] & 0xff) << 8) | (b[3] & 0xff);
-    }
 
     private static Message parseOrNull(DatagramPacket pkt) {
         try {
@@ -560,4 +501,8 @@ final class MdnsResponder {
 
     private static void writeShort(ByteArrayOutputStream o, int v) { o.write((v >> 8) & 0xff); o.write(v & 0xff); }
     private static void writeBytes(ByteArrayOutputStream o, byte[] b) { o.write(b, 0, b.length); }
+
+    static List<Iface> interfaces() throws IOException { return Lan.interfaces(); }
+
+    static boolean sameSubnet(Inet4Address a, Inet4Address b, int prefix) { return Lan.sameSubnet(a, b, prefix); }
 }

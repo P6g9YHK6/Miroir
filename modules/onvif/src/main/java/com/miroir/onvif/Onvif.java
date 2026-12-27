@@ -1,4 +1,8 @@
-package com.miroir;
+package com.miroir.onvif;
+
+import com.miroir.core.OnvifCamera;
+import com.miroir.core.OnvifCamera.Device;
+import com.miroir.core.OnvifCamera.Response;
 
 import com.miroir.core.AuthLimiter;
 import android.util.Base64;
@@ -29,64 +33,7 @@ import java.util.TimeZone;
  */
 final class Onvif {
 
-    /** What ONVIF says about the stream. */
-    interface Device {
-        /** "http" or "https". */
-        String scheme();
-        int httpPort();
-        /** RTSP is on, on the web port. */
-        boolean rtsp();
-        /** True while the stream is in H.264 (always with RTSP on). */
-        boolean h264();
-        int width();
-        int height();
-        int fps();
-        int quality();
-        int bitrateKbps();
-        /** The H.264 profile_idc, or 0 if not known yet. */
-        int h264Profile();
-        /** Who may watch, or null if anyone may. */
-        com.miroir.core.Login login();
-        AuthLimiter limiter();
-        String deviceId();
-        String model();
-        String version();
-
-        // ---- What an NVR may do: all off unless the phone says so ----
-
-        /** "Let the NVR control the camera" is on: imaging and zoom are offered. */
-        default boolean nvrControl() { return false; }
-        /** Motion detection is on: the events service is offered. */
-        default boolean motionDetection() { return false; }
-        default OnvifEvents events() { return null; }
-        /** Starts the stream again, as the camera's "reboot". */
-        default void restart() {}
-        default boolean timestamp() { return false; }
-        default void setTimestamp(boolean on) {}
-        /** Home Assistant's Wiper switch: a privacy pause of the stream and of motion detection. */
-        default void setPaused(boolean on) {}
-        /** A camera is in the stream, so torch, focus and zoom mean something. */
-        default boolean cameraOn() { return false; }
-        default boolean torch() { return false; }
-        /** False if the lens has no light. */
-        default boolean setTorch(boolean on) { return false; }
-        default boolean autoFocus() { return true; }
-        default void setAutoFocus(boolean on) {}
-        /** The zoom, 0 (widest) to 1 (closest). */
-        default float zoom() { return 0; }
-        default void setZoom(float z) {}
-        /** Zooms at {@code speed} of the whole range a second (negative: out), for at most {@code ms}. */
-        default void zoomMove(float speed, long ms) {}
-        default void zoomStop() {}
-    }
-
-    static final class Response {
-        final int status;
-        final String body;
-        Response(int status, String body) { this.status = status; this.body = body; }
-    }
-
-    static final String CONTENT_TYPE = "application/soap+xml; charset=utf-8";
+    static final String CONTENT_TYPE = OnvifCamera.CONTENT_TYPE;
     private static final String NS_MEDIA = "http://www.onvif.org/ver10/media/wsdl";
     private static final String NS_IMAGING = "http://www.onvif.org/ver20/imaging/wsdl";
     private static final String NS_PTZ = "http://www.onvif.org/ver20/ptz/wsdl";
@@ -179,7 +126,7 @@ final class Onvif {
      * Answers one SOAP request. {@code host} is what the client called the phone (its Host
      * header, without the port), so the addresses given back are ones it can reach.
      */
-    static Response handle(String path, String body, Map<String, String> headers, String host, String clientKey, Device d) {
+    static Response handle(String path, String body, Map<String, String> headers, String host, String clientKey, Device d, OnvifEvents events) {
         Request r = parse(body);
         if (r.action.isEmpty()) return fault(false, "ter:WellFormed", "Not a SOAP request");
         if (!OPEN.contains(r.action) && !authorized(r, headers, clientKey, d)) {
@@ -190,7 +137,7 @@ final class Onvif {
         String out;
         try {
             if (path != null && path.startsWith(EVENTS_PATH)) {
-                return subscriptionAction(r, path.substring(EVENTS_PATH.length()), d);
+                return subscriptionAction(r, path.substring(EVENTS_PATH.length()), d, events);
             } else if (NS_MEDIA.equals(ns)) {
                 out = mediaAction(r.action, base, host, d);
             } else if (NS_IMAGING.equals(ns)) {
@@ -204,8 +151,8 @@ final class Onvif {
                 if (refused != null) return refused;
                 out = ptzAction(r, d);
             } else if (NS_EVENTS.equals(ns) || NS_WSNT.equals(ns)) {
-                if (!d.motionDetection() || d.events() == null) return notOffered(r);
-                return eventsAction(r, base, d);
+                if (!d.motionDetection() || events == null) return notOffered(r);
+                return eventsAction(r, base, d, events);
             } else {
                 out = deviceAction(r, base, host, d);
             }
@@ -239,13 +186,13 @@ final class Onvif {
     /** A WS-Security UsernameToken: the password as is, or digested with the nonce and the time. */
     static boolean tokenOk(Request r, com.miroir.core.Login login, long nowMs) {
         if (r.user == null || r.password == null) return false;
-        boolean userOk = login.user == null || MiroirService.constantTimeEquals(r.user, login.user);
+        boolean userOk = login.user == null || com.miroir.core.Login.same(r.user, login.user);
         boolean digest = r.passwordType != null && r.passwordType.endsWith("#PasswordDigest");
-        if (!digest) return userOk & MiroirService.constantTimeEquals(r.password, login.password);
+        if (!digest) return userOk & com.miroir.core.Login.same(r.password, login.password);
         if (r.nonce == null || r.created == null) return false;
         Long created = parseTime(r.created);
         if (created == null || Math.abs(nowMs - created) > FRESH_MS) return false;
-        return userOk & MiroirService.constantTimeEquals(r.password, passwordDigest(r.nonce, r.created, login.password));
+        return userOk & com.miroir.core.Login.same(r.password, passwordDigest(r.nonce, r.created, login.password));
     }
 
     /** Base64(SHA-1(nonce + created + password)), the nonce decoded from Base64 first. */
@@ -669,8 +616,7 @@ final class Onvif {
 
     // ---- Events service: motion, for clients that pull ----------------------------------------
 
-    private static Response eventsAction(Request r, String base, Device d) {
-        OnvifEvents events = d.events();
+    private static Response eventsAction(Request r, String base, Device d, OnvifEvents events) {
         long now = System.currentTimeMillis();
         switch (r.action) {
             case "GetServiceCapabilities":
@@ -705,8 +651,7 @@ final class Onvif {
     }
 
     /** What a client sends to its own subscription's address. */
-    private static Response subscriptionAction(Request r, String id, Device d) {
-        OnvifEvents events = d.events();
+    private static Response subscriptionAction(Request r, String id, Device d, OnvifEvents events) {
         if (events == null || !d.motionDetection()) return notOffered(r);
         long now = System.currentTimeMillis();
         switch (r.action) {

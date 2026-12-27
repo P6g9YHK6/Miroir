@@ -1,4 +1,6 @@
-package com.miroir;
+package com.miroir.onvif;
+
+import com.miroir.core.OnvifCamera;
 
 import com.miroir.core.AuthLimiter;
 import org.junit.Test;
@@ -23,7 +25,7 @@ public class OnvifTest {
     private boolean h264 = true;
     private final AuthLimiter limiter = new AuthLimiter(System::currentTimeMillis);
 
-    private final Onvif.Device device = new Onvif.Device() {
+    private final OnvifCamera.Device device = new OnvifCamera.Device() {
         @Override public String scheme() { return "http"; }
         @Override public int httpPort() { return 8080; }
         @Override public boolean rtsp() { return rtsp; }
@@ -51,7 +53,7 @@ public class OnvifTest {
     private static String media(String action) { return "<" + action + " xmlns=\"http://www.onvif.org/ver10/media/wsdl\"><ProfileToken>main</ProfileToken></" + action + ">"; }
     private static String dev(String action) { return "<" + action + " xmlns=\"http://www.onvif.org/ver10/device/wsdl\"/>"; }
 
-    private Onvif.Response ask(String body) { return Onvif.handle("/onvif/device_service", body, new HashMap<>(), "192.168.1.30:8080", "k", device); }
+    private OnvifCamera.Response ask(String body) { return Onvif.handle("/onvif/device_service", body, new HashMap<>(), "192.168.1.30:8080", "k", device, null); }
 
     @Test
     public void passwordDigestMatchesTheOnvifGuide() {
@@ -77,7 +79,7 @@ public class OnvifTest {
 
     @Test
     public void streamUriIsRtspWhenItsOn() {
-        Onvif.Response r = ask(request(null, media("GetStreamUri")));
+        OnvifCamera.Response r = ask(request(null, media("GetStreamUri")));
         assertEquals(200, r.status);
         assertTrue(r.body, r.body.contains("<tt:Uri>rtsp://192.168.1.30:8080/live</tt:Uri>"));
         rtsp = false;
@@ -109,7 +111,7 @@ public class OnvifTest {
 
     @Test
     public void unknownActionIsAFault() {
-        Onvif.Response r = ask(request(null, "<ContinuousMove xmlns=\"http://www.onvif.org/ver20/ptz/wsdl\"/>"));
+        OnvifCamera.Response r = ask(request(null, "<ContinuousMove xmlns=\"http://www.onvif.org/ver20/ptz/wsdl\"/>"));
         assertEquals(500, r.status);
         assertTrue(r.body.contains("ter:ActionNotSupported"));
         assertEquals(400, ask("not xml").status);
@@ -119,7 +121,7 @@ public class OnvifTest {
     public void aLoginIsNeededExceptForTheClock() {
         login = new com.miroir.core.Login(null, "2468", true);
         assertEquals(200, ask(request(null, dev("GetSystemDateAndTime"))).status);
-        Onvif.Response refused = ask(request(null, media("GetStreamUri")));
+        OnvifCamera.Response refused = ask(request(null, media("GetStreamUri")));
         assertEquals(400, refused.status);
         assertTrue(refused.body.contains("ter:NotAuthorized"));
 
@@ -139,7 +141,7 @@ public class OnvifTest {
 
         Map<String, String> basic = new HashMap<>();
         basic.put("authorization", "Basic " + android.util.Base64.encodeToString("nvr:2468".getBytes(), android.util.Base64.NO_WRAP));
-        assertEquals(200, Onvif.handle("/onvif/media_service", request(null, media("GetProfiles")), basic, "h", "k2", device).status);
+        assertEquals(200, Onvif.handle("/onvif/media_service", request(null, media("GetProfiles")), basic, "h", "k2", device, null).status);
     }
 
     @Test

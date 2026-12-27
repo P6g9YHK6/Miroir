@@ -7,6 +7,7 @@ import com.miroir.dlna.DlnaTarget;
 import com.miroir.eq.Equalizer;
 import com.miroir.mic.MicSound;
 import com.miroir.mp4.Mp4Format;
+import com.miroir.onvif.OnvifTarget;
 import com.miroir.opus.OpusCodec;
 import com.miroir.rtsp.RtspTarget;
 import com.miroir.sound.PlaybackSound;
@@ -24,6 +25,7 @@ final class AppModules {
             new CastTarget(),
             new DlnaTarget(),
             new RtspTarget(R.string.rtsp_label),
+            new OnvifTarget(R.string.onvif_label),
             new StampMod(),
             new OpusCodec(),
             new AacCodec(),
