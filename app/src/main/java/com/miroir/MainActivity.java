@@ -1,5 +1,7 @@
 package com.miroir;
 
+import com.miroir.core.ErrorReporter;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -333,7 +335,7 @@ public class MainActivity extends AppCompatActivity {
             if (then != null) then.accept(granted);
         });
     private CameraPage cameraPage;
-    private com.miroir.core.TvPage castPage;
+    private TvPage castPage;
     private DiagnosticsPage diagnosticsPage;
 
     private final ActivityResultLauncher<String> audioPermissionLauncher =
@@ -1233,7 +1235,7 @@ public class MainActivity extends AppCompatActivity {
             }
             @Override public int color(int attr) { return themeColor(attr); }
         });
-        if (!Light.ON) castPage = new com.miroir.core.TvPage(this, MiroirService.ACTION_CASTS_CHANGED, new com.miroir.core.TvPage.Caster() {
+        if (!Light.ON) castPage = new TvPage(this, MiroirService.ACTION_CASTS_CHANGED, new TvPage.Caster() {
             @Override public void castTo(String kind, String host, int port, String name) { MainActivity.this.castTo(kind, host, port, name); }
             @Override public void stopCast(String host) { MainActivity.this.stopCast(host); }
         }, this::refreshSummaries);

@@ -1,5 +1,7 @@
 package com.miroir;
 
+import com.miroir.core.ErrorReporter;
+
 import android.content.Context;
 import android.net.wifi.WifiManager;
 

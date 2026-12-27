@@ -637,10 +637,6 @@
     </plurals>
     <string name="section_targets">配信先</string>
     <string name="targets_browsers">ブラウザ</string>
-    <string name="cast_label">Google Cast</string>
-    <string name="cast_hint">このネットワークの Chromecast、Google TV、Android TV。キャスト中は H.264 になり、数秒遅れます</string>
-    <string name="dlna_label">DLNA</string>
-    <string name="dlna_hint">このネットワークのスマートテレビ、Kodi などの DLNA プレーヤー。再生中は H.264 になり、数秒遅れます</string>
     <string name="cast_choose">選択</string>
     <string name="cast_looking">このネットワークでテレビを探しています…</string>
     <string name="cast_none">テレビが見つかりません。電源が入っていて、同じネットワークにありますか？</string>

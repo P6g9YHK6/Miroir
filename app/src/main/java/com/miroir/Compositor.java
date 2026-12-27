@@ -1,5 +1,7 @@
 package com.miroir;
 
+import com.miroir.core.ErrorReporter;
+
 import android.graphics.Bitmap;
 import android.graphics.SurfaceTexture;
 import android.opengl.EGL14;

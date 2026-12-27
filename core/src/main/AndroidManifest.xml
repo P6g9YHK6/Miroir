@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The Copy button on an error notification -->
+        <receiver
+            android:name="com.miroir.core.CopyErrorReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

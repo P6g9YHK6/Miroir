@@ -1,0 +1,14 @@
+plugins {
+    id 'com.android.library'
+}
+
+// What every module builds on: the module kinds, the registry, and shared stream parts
+android {
+    namespace = 'com.miroir.core'
+}
+
+apply from: rootProject.file('gradle/module.gradle')
+
+dependencies {
+    implementation 'androidx.core:core:1.16.0'
+}

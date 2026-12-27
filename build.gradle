@@ -2,4 +2,5 @@ plugins {
     // A major update changes the build's DSL and the APK's bytes, so it is done on purpose,
     // not by Dependabot
     id 'com.android.application' version '9.5.3' apply false
+    id 'com.android.library' version '9.5.3' apply false
 }

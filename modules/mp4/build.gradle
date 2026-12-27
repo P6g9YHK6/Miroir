@@ -1,0 +1,15 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace = 'com.miroir.mp4'
+}
+
+apply from: rootProject.file('gradle/module.gradle')
+
+dependencies {
+    implementation project(':core')
+    // Real Opus packets in the muxing tests
+    testImplementation project(':modules:opus')
+}

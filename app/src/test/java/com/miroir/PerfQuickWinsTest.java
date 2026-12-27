@@ -1,5 +1,7 @@
 package com.miroir;
 
+import com.miroir.core.ErrorReporter;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;

@@ -1,5 +1,7 @@
 package com.miroir;
 
+import com.miroir.core.ErrorReporter;
+
 import com.miroir.core.DeadlineStream;
 import com.miroir.core.FanOut;
 import com.miroir.core.AudioClock;

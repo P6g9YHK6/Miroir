@@ -14,7 +14,7 @@ on:
   # different, and tries the site without publishing it
   push:
     branches: [ main ]
-    paths: [ "app/src/main/**", "app/build.gradle", "site/**", "scripts/media/**", ".github/workflows/site.yml" ]
+    paths: [ "app/src/main/**", "app/build.gradle", "core/src/main/**", "modules/*/src/main/**", "site/**", "scripts/media/**", ".github/workflows/site.yml" ]
 
 permissions:
   contents: read

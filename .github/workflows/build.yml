@@ -64,6 +64,8 @@ jobs:
           path: |
             app/build/reports/tests/test*DebugUnitTest
             app/build/test-results/test*DebugUnitTest
+            core/build/test-results/testDebugUnitTest
+            modules/*/build/test-results/testDebugUnitTest
             app/build/reports/lint-results-*Debug.html
             app/build/reports/lint-results-*Debug.xml
           retention-days: 14

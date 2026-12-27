@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV and Android TV on this network. In H.264, a few seconds behind</string>
+</resources>

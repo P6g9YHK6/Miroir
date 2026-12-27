@@ -643,10 +643,6 @@
     </plurals>
     <string name="section_targets">Куда идёт трансляция</string>
     <string name="targets_browsers">Браузеры</string>
-    <string name="cast_label">Google Cast</string>
-    <string name="cast_hint">Chromecast, Google TV и Android TV в этой сети. На это время трансляция переходит на H.264, с отставанием в несколько секунд</string>
-    <string name="dlna_label">DLNA</string>
-    <string name="dlna_hint">Смарт-телевизоры, Kodi и другие DLNA-плееры в этой сети. На это время трансляция переходит на H.264, с отставанием в несколько секунд</string>
     <string name="cast_choose">Выбрать</string>
     <string name="cast_looking">Поиск телевизоров в этой сети…</string>
     <string name="cast_none">Телевизор не найден. Он включён и в этой сети?</string>

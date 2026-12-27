@@ -637,10 +637,6 @@
     </plurals>
     <string name="section_targets">스트림 전송 대상</string>
     <string name="targets_browsers">브라우저</string>
-    <string name="cast_label">Google Cast</string>
-    <string name="cast_hint">이 네트워크의 Chromecast, Google TV, Android TV. 전송 중에는 H.264로 바뀌며 몇 초 늦습니다</string>
-    <string name="dlna_label">DLNA</string>
-    <string name="dlna_hint">이 네트워크의 스마트 TV, Kodi 등 DLNA 플레이어. 전송 중에는 H.264로 바뀌며 몇 초 늦습니다</string>
     <string name="cast_choose">선택</string>
     <string name="cast_looking">이 네트워크에서 TV를 찾는 중…</string>
     <string name="cast_none">TV를 찾지 못했습니다. 켜져 있고 같은 네트워크에 있나요?</string>

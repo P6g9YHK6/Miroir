@@ -637,10 +637,6 @@
     </plurals>
     <string name="section_targets">推流去向</string>
     <string name="targets_browsers">浏览器</string>
-    <string name="cast_label">Google Cast</string>
-    <string name="cast_hint">此网络上的 Chromecast、Google TV 和 Android TV。投屏时推流会改用 H.264，延迟几秒</string>
-    <string name="dlna_label">DLNA</string>
-    <string name="dlna_hint">此网络上的智能电视、Kodi 等 DLNA 播放器。播放时推流会改用 H.264，延迟几秒</string>
     <string name="cast_choose">选择</string>
     <string name="cast_looking">正在此网络上查找电视…</string>
     <string name="cast_none">未找到电视。它是否已开机并在此网络上？</string>

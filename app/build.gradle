@@ -150,9 +150,29 @@ android {
             includeAndroidResources = true
         }
     }
+
+    // The app's lint also checks the modules it's built from
+    lint {
+        checkDependencies = true
+    }
+}
+
+// The modules' own tests run with Miroir's
+tasks.matching { it.name == 'testFullDebugUnitTest' }.configureEach {
+    dependsOn rootProject.subprojects.findAll { it.path != ':app' && it.path != ':modules' }
+        .collect { "${it.path}:testDebugUnitTest" }
 }
 
 dependencies {
+    // The modules each build is made of (AppModules lists them for the service)
+    implementation project(':core')
+    implementation project(':modules:sound')
+    implementation project(':modules:opus')
+    implementation project(':modules:mp4')
+    fullImplementation project(':modules:stamp')
+    fullImplementation project(':modules:cast')
+    fullImplementation project(':modules:dlna')
+
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.activity:activity:1.10.1'
     implementation 'com.google.android.material:material:1.14.0'

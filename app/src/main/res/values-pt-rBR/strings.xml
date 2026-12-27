@@ -640,10 +640,6 @@
     </plurals>
     <string name="section_targets">Para onde vai a transmissão</string>
     <string name="targets_browsers">Navegadores</string>
-    <string name="cast_label">Google Cast</string>
-    <string name="cast_hint">Chromecast, Google TV e Android TV nesta rede. A transmissão passa para H.264 enquanto isso, alguns segundos atrás</string>
-    <string name="dlna_label">DLNA</string>
-    <string name="dlna_hint">Smart TVs, Kodi e outros players DLNA nesta rede. A transmissão passa para H.264 enquanto isso, alguns segundos atrás</string>
     <string name="cast_choose">Escolher</string>
     <string name="cast_looking">Procurando TVs nesta rede…</string>
     <string name="cast_none">Nenhuma TV encontrada. Ela está ligada e nesta rede?</string>

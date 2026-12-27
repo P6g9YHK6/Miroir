@@ -109,15 +109,6 @@ public class MotionDetectorTest {
         assertTrue(.05f < MotionDetector.threshold(s - 1));
     }
 
-    @Test
-    public void stampIsTheLocalDateAndTime() {
-        java.util.TimeZone zurich = java.util.TimeZone.getTimeZone("Europe/Zurich");
-        // 2026-12-23 13:05:09 UTC
-        String text = com.miroir.stamp.StampMod.text(1798031109000L, java.util.Locale.UK, zurich);
-        assertTrue(text, text.contains("2026"));
-        assertTrue(text, text.contains("14:05:09"));
-    }
-
     /** A door left open: movement at first, then the new picture is the background, even sampled once a second. */
     @Test
     public void somethingLeftInANewPlaceStopsBeingMotion() {

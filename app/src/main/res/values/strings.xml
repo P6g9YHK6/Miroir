@@ -676,10 +676,6 @@
     </plurals>
     <string name="section_targets">Where the stream goes</string>
     <string name="targets_browsers">Browsers</string>
-    <string name="cast_label">Google Cast</string>
-    <string name="cast_hint">Chromecast, Google TV and Android TV on this network. In H.264, a few seconds behind</string>
-    <string name="dlna_label">DLNA</string>
-    <string name="dlna_hint">Smart TVs, Kodi and other DLNA players on this network. In H.264, a few seconds behind</string>
     <string name="cast_choose">Choose</string>
     <string name="cast_looking">Looking for TVs on this network…</string>
     <string name="cast_none">No TV found. Is it on, and on this network?</string>

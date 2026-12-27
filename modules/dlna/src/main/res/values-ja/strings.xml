@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">このネットワークのスマートテレビ、Kodi などの DLNA プレーヤー。再生中は H.264 になり、数秒遅れます</string>
+</resources>
