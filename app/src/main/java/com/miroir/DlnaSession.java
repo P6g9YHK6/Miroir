@@ -76,6 +76,7 @@ final class DlnaSession implements TvLink {
             if (d.control == null) throw new IOException("not a DLNA player");
             control = d.control;
             if (d.name != null && name.equals(hostOf(location))) name = d.name;
+            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Playing on " + name);
             if (stopping) return;
             InetAddress phone = phoneAddress(new URL(location));
             play(address.forTv(phone));

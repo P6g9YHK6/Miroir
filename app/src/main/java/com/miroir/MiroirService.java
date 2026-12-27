@@ -3351,7 +3351,8 @@ public class MiroirService extends Service {
         useH264ForCasts();
         c.start(this::castUrl);
         castsChanged();
-        ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Playing on " + c.name());
+        // A DLNA TV says its name once its description is read
+        if (c instanceof CastSession) ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Playing on " + c.name());
     }
 
     private void onCastState(TvLink c, CastSession.State state) {

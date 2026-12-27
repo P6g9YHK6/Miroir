@@ -106,7 +106,7 @@ for _ in $(seq 1 45); do
 done
 [ "$got" = PLAYING ] || fail "gmediarender never played (last state: ${got:-none})"
 adb logcat -d -s ErrorReporter | grep -q 'Playing on CI TV' || fail "the app doesn't name the TV"
-adb logcat -d -s ErrorReporter | grep -q 'Live MP4 client connected (aac' || fail "the TV didn't get the MP4 with sound"
+adb logcat -d -s ErrorReporter | grep -q 'Live MP4 client connected (mp4a' || fail "the TV didn't get the MP4 with sound"
 pass "Miroir plays on the DLNA player, picture and AAC sound"
 
 sleep 10
