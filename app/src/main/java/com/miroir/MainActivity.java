@@ -3008,7 +3008,11 @@ public class MainActivity extends AppCompatActivity {
         SwitchCompat sw = findViewById(R.id.switch_eq);
         sw.setChecked(!"off".equals(eq));
         // On again: the bands if they were set, else the voice preset
-        sw.setOnCheckedChangeListener((btn, on) -> setEq(on ? (joinBands(eqBands).equals("0,0,0,0,0") ? "voice" : "custom") : "off"));
+        sw.setOnCheckedChangeListener((btn, on) -> {
+            // Set from code to match a choice already made (a preset, adb): nothing more to do
+            if (on == !"off".equals(eq)) return;
+            setEq(on ? (joinBands(eqBands).equals("0,0,0,0,0") ? "voice" : "custom") : "off");
+        });
         int[] ids = {R.id.btn_eq_voice, R.id.btn_eq_music, R.id.btn_eq_bass, R.id.btn_eq_custom};
         for (int i = 0; i < ids.length; i++) {
             String which = EQ_PRESETS[i];

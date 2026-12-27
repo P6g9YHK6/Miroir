@@ -156,6 +156,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_SOUND_SOURCE = "EXTRA_SOUND_SOURCE";
     /** The equalizer: "off", a preset, or "custom 2,0,-1,3,1". */
     public static final String EXTRA_EQ = "EXTRA_EQ";
+    // The equalizer's setting as last handed to it, to say so when it changes
+    private static volatile String eqSetting;
     static final String SOURCE_APPS = "apps", SOURCE_MIC = "mic", SOURCE_BOTH = "both";
     public static final String EXTRA_AUTH_MODE   = "EXTRA_AUTH_MODE";
     public static final String EXTRA_PIN         = "EXTRA_PIN";
@@ -942,7 +944,12 @@ public class MiroirService extends Service {
         audioEncoding.set(i.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
         // Changed in place, the recording goes on
         com.miroir.core.Module eq = com.miroir.core.Modules.find("eq");
-        if (eq instanceof com.miroir.core.SoundMod) ((com.miroir.core.SoundMod) eq).set(i.getStringExtra(EXTRA_EQ));
+        String eqNow = i.getStringExtra(EXTRA_EQ);
+        if (eq instanceof com.miroir.core.SoundMod && !java.util.Objects.equals(eqNow, eqSetting)) {
+            ((com.miroir.core.SoundMod) eq).set(eqNow);
+            eqSetting = eqNow;
+            ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "Equalizer: " + (eqNow != null ? eqNow : "off"));
+        }
         String src = i.getStringExtra(EXTRA_SOUND_SOURCE);
         soundSource = SOURCE_MIC.equals(src) || SOURCE_BOTH.equals(src) ? src : SOURCE_APPS;
     }

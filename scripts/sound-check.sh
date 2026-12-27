@@ -90,7 +90,16 @@ check_sound_mods() {
     set_sound --es sound_source apps --es eq off
     base=$(tone_level "$rate" "$ch" "$bits" flat)
     [ "${base:-0}" -ge 20 ] || fail "no beeps to measure the equalizer with (level ${base:-none})"
+    eq_logged() { adb logcat -d -s ErrorReporter | grep -c 'Equalizer: custom -12,-12,-12,-12,-12' || true; }
+    local before i
+    before=$(eq_logged)
     set_sound --es eq custom --es eq_bands -12,-12,-12,-12,-12
+    # Measured once the sound thread has it: a slow emulator can take a few seconds
+    for i in $(seq 1 20); do
+        [ "$(eq_logged)" -gt "$before" ] && break
+        sleep 0.5
+    done
+    [ "$(eq_logged)" -gt "$before" ] || fail "the equalizer setting never reached the service"
     cut=$(tone_level "$rate" "$ch" "$bits" eq)
     set_sound --es eq off
     # -12 dB is a quarter; filters overlap, so anything from a sixteenth to a half passes

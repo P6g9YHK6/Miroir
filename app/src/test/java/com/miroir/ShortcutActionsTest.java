@@ -204,6 +204,10 @@ public class ShortcutActionsTest {
         c = launch(set().putExtra("eq", "off"));
         assertEquals("off", settings().getString(Settings.KEY_EQ, ""));
         c.destroy();
+        // From off, custom stays custom: the switch turning on doesn't pick a preset instead
+        c = launch(set().putExtra("eq", "custom").putExtra("eq_bands", "0,0,0,0,0"));
+        assertEquals("custom", settings().getString(Settings.KEY_EQ, ""));
+        c.destroy();
     }
 
     @Test
