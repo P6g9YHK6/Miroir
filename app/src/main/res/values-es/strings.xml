@@ -662,4 +662,16 @@
     <string name="camera_bubble_off">Desactivada. Se ajusta en Cámara</string>
     <string name="stamp_short">Fecha y hora</string>
     <string name="mods_none">Ninguno activado</string>
+    <!-- Where the sound comes from -->
+    <string name="sound_source_label">De dónde viene el sonido</string>
+    <string name="sound_source_apps">Apps</string>
+    <string name="sound_source_mic">Micrófono</string>
+    <string name="sound_source_both">Ambos</string>
+    <string name="sound_source_hint_apps">Lo que suenan las apps. Android pide grabar la pantalla</string>
+    <string name="sound_source_hint_mic">La sala. Solo sonido con él no necesita grabar la pantalla</string>
+    <string name="sound_source_hint_both">Lo que suena en el teléfono, con el micrófono encima</string>
+    <string name="sound_only_hint_mic">Escuchar en otros dispositivos. Solo con el micrófono no se graba nada de la pantalla</string>
+    <string name="audio_hint_mic">Lo que el teléfono reproduce u oye</string>
+    <string name="sound_from_mic">micrófono</string>
+    <string name="sound_from_both">apps y micrófono</string>
 </resources>

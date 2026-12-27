@@ -665,4 +665,16 @@
     <string name="camera_bubble_off">Wył. Ustawiane w Aparat</string>
     <string name="stamp_short">Znacznik daty</string>
     <string name="mods_none">Żaden nie jest włączony</string>
+    <!-- Where the sound comes from -->
+    <string name="sound_source_label">Skąd pochodzi dźwięk</string>
+    <string name="sound_source_apps">Aplikacje</string>
+    <string name="sound_source_mic">Mikrofon</string>
+    <string name="sound_source_both">Oba</string>
+    <string name="sound_source_hint_apps">To, co grają aplikacje. Android pyta o nagrywanie ekranu</string>
+    <string name="sound_source_hint_mic">Pomieszczenie. Sam dźwięk z niego nie wymaga nagrywania ekranu</string>
+    <string name="sound_source_hint_both">To, co gra telefon, z mikrofonem na wierzchu</string>
+    <string name="sound_only_hint_mic">Słuchaj na innych urządzeniach. Z samym mikrofonem nic z ekranu nie jest nagrywane</string>
+    <string name="audio_hint_mic">To, co telefon odtwarza lub słyszy</string>
+    <string name="sound_from_mic">mikrofon</string>
+    <string name="sound_from_both">aplikacje i mikrofon</string>
 </resources>

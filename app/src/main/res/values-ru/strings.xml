@@ -665,4 +665,16 @@
     <string name="camera_bubble_off">Выкл. Настраивается в разделе Камера</string>
     <string name="stamp_short">Дата и время</string>
     <string name="mods_none">Ни один не включён</string>
+    <!-- Where the sound comes from -->
+    <string name="sound_source_label">Откуда звук</string>
+    <string name="sound_source_apps">Телефон</string>
+    <string name="sound_source_mic">Микрофон</string>
+    <string name="sound_source_both">Оба</string>
+    <string name="sound_source_hint_apps">То, что играют приложения. Android спросит о записи экрана</string>
+    <string name="sound_source_hint_mic">Комната. Только звук с микрофона не требует записи экрана</string>
+    <string name="sound_source_hint_both">То, что играет телефон, и микрофон поверх</string>
+    <string name="sound_only_hint_mic">Слушайте на других устройствах. Только с микрофоном экран не записывается</string>
+    <string name="audio_hint_mic">То, что телефон воспроизводит или слышит</string>
+    <string name="sound_from_mic">микрофон</string>
+    <string name="sound_from_both">приложения и микрофон</string>
 </resources>

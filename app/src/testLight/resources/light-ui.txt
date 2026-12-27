@@ -155,7 +155,6 @@ settings switch_keep_awake
 settings tv_github "GitHub"
 settings tv_licenses "Licences"
 settings tv_version "..."
-sound - "Capture device audio (Android 10+)"
 sound - "Channels"
 sound - "Encoding"
 sound - "Sample rate"
@@ -179,6 +178,7 @@ sound spinner_encoding
 sound spinner_sample_rate
 sound switch_audio
 sound switch_sound_only
+sound tv_audio_hint "Capture device audio (Android 10+)"
 sound tv_detail_title "Sound"
 sound tv_sound_only_hint "Listen on other devices. Android still asks to record the screen for the sound"
 tablet - "Adjust to the viewers"

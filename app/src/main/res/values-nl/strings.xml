@@ -661,4 +661,16 @@
     <string name="camera_bubble_off">Uit. In te stellen bij Camera</string>
     <string name="stamp_short">Datumstempel</string>
     <string name="mods_none">Geen aan</string>
+    <!-- Where the sound comes from -->
+    <string name="sound_source_label">Waar het geluid vandaan komt</string>
+    <string name="sound_source_apps">Apps</string>
+    <string name="sound_source_mic">Microfoon</string>
+    <string name="sound_source_both">Beide</string>
+    <string name="sound_source_hint_apps">Wat apps afspelen. Android vraagt om het scherm op te nemen</string>
+    <string name="sound_source_hint_mic">De ruimte. Alleen geluid daarvan hoeft het scherm niet op te nemen</string>
+    <string name="sound_source_hint_both">Wat de telefoon afspeelt, met de microfoon erover</string>
+    <string name="sound_only_hint_mic">Luisteren op andere apparaten. Met alleen de microfoon wordt niets van het scherm opgenomen</string>
+    <string name="audio_hint_mic">Wat de telefoon afspeelt of hoort</string>
+    <string name="sound_from_mic">microfoon</string>
+    <string name="sound_from_both">apps en microfoon</string>
 </resources>

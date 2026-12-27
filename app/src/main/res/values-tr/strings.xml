@@ -661,4 +661,16 @@
     <string name="camera_bubble_off">Kapalı. Kamera\'dan ayarlanır</string>
     <string name="stamp_short">Tarih damgası</string>
     <string name="mods_none">Hiçbiri açık değil</string>
+    <!-- Where the sound comes from -->
+    <string name="sound_source_label">Ses nereden gelir</string>
+    <string name="sound_source_apps">Uygulamalar</string>
+    <string name="sound_source_mic">Mikrofon</string>
+    <string name="sound_source_both">İkisi</string>
+    <string name="sound_source_hint_apps">Uygulamaların çaldığı. Android ekranı kaydetmek için sorar</string>
+    <string name="sound_source_hint_mic">Oda. Yalnızca ondan ses, ekran kaydı gerektirmez</string>
+    <string name="sound_source_hint_both">Telefonun çaldığı, üzerine mikrofon</string>
+    <string name="sound_only_hint_mic">Başka cihazlarda dinleyin. Yalnızca mikrofonla ekrandan hiçbir şey kaydedilmez</string>
+    <string name="audio_hint_mic">Telefonun çaldığı ya da duyduğu</string>
+    <string name="sound_from_mic">mikrofon</string>
+    <string name="sound_from_both">uygulamalar ve mikrofon</string>
 </resources>

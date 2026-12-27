@@ -659,4 +659,16 @@
     <string name="camera_bubble_off">关。在相机中设置</string>
     <string name="stamp_short">日期时间戳</string>
     <string name="mods_none">均未开启</string>
+    <!-- Where the sound comes from -->
+    <string name="sound_source_label">声音来源</string>
+    <string name="sound_source_apps">应用</string>
+    <string name="sound_source_mic">麦克风</string>
+    <string name="sound_source_both">两者</string>
+    <string name="sound_source_hint_apps">应用播放的声音。Android 会询问是否录制屏幕</string>
+    <string name="sound_source_hint_mic">房间里的声音。只传它的声音时无需录制屏幕</string>
+    <string name="sound_source_hint_both">手机播放的声音，叠加麦克风</string>
+    <string name="sound_only_hint_mic">在其他设备上收听。只用麦克风时不会录制屏幕</string>
+    <string name="audio_hint_mic">手机播放或听到的声音</string>
+    <string name="sound_from_mic">麦克风</string>
+    <string name="sound_from_both">应用和麦克风</string>
 </resources>

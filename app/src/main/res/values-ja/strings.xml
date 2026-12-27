@@ -659,4 +659,16 @@
     <string name="camera_bubble_off">オフ。カメラで設定</string>
     <string name="stamp_short">日時スタンプ</string>
     <string name="mods_none">なし</string>
+    <!-- Where the sound comes from -->
+    <string name="sound_source_label">音の出どころ</string>
+    <string name="sound_source_apps">アプリ</string>
+    <string name="sound_source_mic">マイク</string>
+    <string name="sound_source_both">両方</string>
+    <string name="sound_source_hint_apps">アプリの音。Android が画面の録画を確認します</string>
+    <string name="sound_source_hint_mic">部屋の音。これだけの音声なら画面の録画は不要です</string>
+    <string name="sound_source_hint_both">スマホの音にマイクを重ねます</string>
+    <string name="sound_only_hint_mic">ほかの機器で聴きます。マイクだけなら画面は一切録画しません</string>
+    <string name="audio_hint_mic">スマホが再生する音、または拾う音</string>
+    <string name="sound_from_mic">マイク</string>
+    <string name="sound_from_both">アプリとマイク</string>
 </resources>

@@ -144,6 +144,7 @@ view summary_sound
 view summary_theme
 view switch_adb_protection
 view switch_audio
+view tv_audio_hint
 view switch_sound_only
 view divider_sound_only
 view tv_sound_only_hint

@@ -218,6 +218,9 @@ public class MainActivity extends AppCompatActivity {
     private String  avMode             = MiroirService.AV_LOW_DELAY;
     private View    groupAv;
     private Button  btnAvSync, btnAvLowDelay;
+    private Button[] btnSources;
+    private static final String[] SOURCES = {MiroirService.SOURCE_APPS, MiroirService.SOURCE_MIC, MiroirService.SOURCE_BOTH};
+    private String soundSource = MiroirService.SOURCE_APPS;
     private boolean httpsEnabled       = false;
     private boolean keepAwake          = true;
     private boolean autoQuality;
@@ -343,7 +346,9 @@ public class MainActivity extends AppCompatActivity {
             if (!granted) {
                 Toast.makeText(this, R.string.audio_denied, Toast.LENGTH_SHORT).show();
             }
-            if (!isStreaming) launchCapturePermission();
+            // The microphone alone has nothing else to ask for; refused, nothing is left to stream
+            if (!isStreaming && micAlone()) { if (granted) startMicService(); }
+            else if (!isStreaming) launchCapturePermission();
             else if (granted) applyToStream();
             else switchAudio.setChecked(false);
         });
@@ -533,7 +538,7 @@ public class MainActivity extends AppCompatActivity {
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
         "browsers", "direct_links", "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
-        "crop", "grayscale", "flip", "sound_only", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
+        "crop", "grayscale", "flip", "sound_only", "sound_source", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
         "camera_second", "camera_layout", "camera_swap"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
@@ -722,6 +727,11 @@ public class MainActivity extends AppCompatActivity {
                     // Android records the phone's sound from 10 on
                     ok = b != null && (!b || MiroirService.canRecordSound());
                     if (ok) setSoundOnly(b);
+                    break;
+                }
+                case "sound_source": {
+                    ok = java.util.Arrays.asList(SOURCES).contains(v) && MiroirService.hasMic();
+                    if (ok) setSoundSource(v);
                     break;
                 }
                 case "flip": {
@@ -1104,6 +1114,7 @@ public class MainActivity extends AppCompatActivity {
         btnCodecH264     = findViewById(R.id.btn_codec_h264);
         groupAv          = findViewById(R.id.group_av);
         btnAvSync        = findViewById(R.id.btn_av_sync);
+        btnSources       = new Button[]{findViewById(R.id.btn_source_apps), findViewById(R.id.btn_source_mic), findViewById(R.id.btn_source_both)};
         btnAvLowDelay    = findViewById(R.id.btn_av_low_delay);
         btnProfiles[0]   = findViewById(R.id.btn_profile_auto);
         btnProfiles[1]   = findViewById(R.id.btn_profile_baseline);
@@ -1471,7 +1482,13 @@ public class MainActivity extends AppCompatActivity {
         switchAudio.setChecked(audioEnabled);
         soundOnly = MiroirService.canRecordSound() && settings.getBoolean(Settings.KEY_SOUND_ONLY, false);
         switchSoundOnly.setChecked(soundOnly);
-        // Before Android 10 there's no sound to stream on its own
+        soundSource = settings.getString(Settings.KEY_SOUND_SOURCE, MiroirService.SOURCE_APPS);
+        for (int i = 0; i < SOURCES.length; i++) {
+            String which = SOURCES[i];
+            btnSources[i].setOnClickListener(v -> setSoundSource(which));
+        }
+        if (MiroirService.hasMic()) ((TextView) findViewById(R.id.tv_audio_hint)).setText(R.string.audio_hint_mic);
+        // Before Android 10 (without a microphone) there's no sound to stream on its own
         switchSoundOnly.setEnabled(MiroirService.canRecordSound());
         if (!MiroirService.canRecordSound()) ((TextView) findViewById(R.id.tv_sound_only_hint)).setText(R.string.sound_only_needs_10);
         switchSoundOnly.setOnCheckedChangeListener((btn, checked) -> setSoundOnly(checked));
@@ -1491,10 +1508,38 @@ public class MainActivity extends AppCompatActivity {
                 applyToStream();
             }
             settings.putBoolean(Settings.KEY_AUDIO_ENABLED, checked);
+            refreshSourceViews();
             refreshAvViews();
             refreshSummaries();
         });
+        refreshSourceViews();
         refreshAvViews();
+    }
+
+    private void setSoundSource(String source) {
+        if (source.equals(soundSource)) return;
+        soundSource = source;
+        settings.putString(Settings.KEY_SOUND_SOURCE, source);
+        refreshSourceViews();
+        applyToStream();
+        refreshSummaries();
+    }
+
+    /** The choice shows where there is one: a microphone in this build, and Android 10+ for the phone's sound. */
+    private void refreshSourceViews() {
+        boolean choice = MiroirService.hasMic() && MiroirService.canRecordApps() && audioEnabled;
+        findViewById(R.id.block_sound_source).setVisibility(choice ? View.VISIBLE : View.GONE);
+        String now = MiroirService.soundSourceFor(soundSource);
+        for (int i = 0; i < SOURCES.length; i++) highlight(btnSources[i], SOURCES[i].equals(now));
+        if (MiroirService.canRecordSound()) ((TextView) findViewById(R.id.tv_sound_only_hint)).setText(
+            MiroirService.SOURCE_MIC.equals(now) ? R.string.sound_only_hint_mic : R.string.sound_only_hint);
+        ((TextView) findViewById(R.id.tv_sound_source_hint)).setText(MiroirService.SOURCE_MIC.equals(now) ? R.string.sound_source_hint_mic
+            : MiroirService.SOURCE_BOTH.equals(now) ? R.string.sound_source_hint_both : R.string.sound_source_hint_apps);
+    }
+
+    /** Sound only from the microphone needs nothing of the screen. */
+    private boolean micAlone() {
+        return soundOnly && audioEnabled && MiroirService.SOURCE_MIC.equals(MiroirService.soundSourceFor(soundSource));
     }
 
     private void setAvMode(String mode) {
@@ -3256,8 +3301,12 @@ public class MainActivity extends AppCompatActivity {
         String picture = soundOnly ? getString(R.string.sound_only_summary) : getString(R.string.summary_pair, sizeName(), fpsText());
         layout.setSummary(AdaptiveLayout.PICTURE, picture);
         refreshMods();
-        layout.setSummary(AdaptiveLayout.SOUND, getString(!audioEnabled ? R.string.sound_off
-            : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm));
+        String sound = getString(!audioEnabled ? R.string.sound_off
+            : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm);
+        String from = MiroirService.soundSourceFor(soundSource);
+        if (audioEnabled && !MiroirService.SOURCE_APPS.equals(from)) sound = getString(R.string.summary_pair, sound,
+            getString(MiroirService.SOURCE_MIC.equals(from) ? R.string.sound_from_mic : R.string.sound_from_both));
+        layout.setSummary(AdaptiveLayout.SOUND, sound);
         layout.setSummary(AdaptiveLayout.ACCESS, getString(authMode == MiroirService.AuthMode.PIN ? R.string.who_pin
             : authMode == MiroirService.AuthMode.BASIC ? R.string.who_password : R.string.who_anyone));
         String network = getString(R.string.port_summary, selectedPort);
@@ -3373,6 +3422,11 @@ public class MainActivity extends AppCompatActivity {
             startCameraService();
             return;
         }
+        if (micAlone()) {
+            if (canRecordAudio()) startMicService();
+            else audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO);
+            return;
+        }
         if (audioEnabled && !canRecordAudio()) {
             audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO);
         } else {
@@ -3407,6 +3461,16 @@ public class MainActivity extends AppCompatActivity {
         return !Light.ON && cameraPage != null && cameraPage.mode() == Compositor.INSTEAD
             && ActivityCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA)
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void startMicService() {
+        Intent svc = new Intent(this, MiroirService.class).setAction(MiroirService.ACTION_START_MIC);
+        putSettings(svc);
+        svc.putExtra(MiroirService.EXTRA_CONTROL, controlRights.name());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
+        else startService(svc);
+        isStreaming = true;
+        updateStatusRunning();
     }
 
     private void startCameraService() {
@@ -3497,6 +3561,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_AUDIO_SR, selectedSampleRate);
         svc.putExtra(MiroirService.EXTRA_AUDIO_CH, selectedChannels);
         svc.putExtra(MiroirService.EXTRA_AUDIO_ENC, selectedEncoding);
+        svc.putExtra(MiroirService.EXTRA_SOUND_SOURCE, soundSource);
         svc.putExtra(MiroirService.EXTRA_MAX_WIDTH, maxWidthPref);
         svc.putExtra(MiroirService.EXTRA_MAX_HEIGHT, maxHeightPref);
         svc.putExtra(MiroirService.EXTRA_EXACT_SIZE, exactSize);
@@ -3521,6 +3586,8 @@ public class MainActivity extends AppCompatActivity {
      */
     private void applyToStream() {
         if (!isStreaming) return;
+        // Streaming from the microphone alone, and now asked for the picture or the phone's sound: those need the capture
+        if (MiroirService.isMicOnly() && !micAlone()) launchCapturePermission();
         tvStatus.removeCallbacks(sendSettings);
         tvStatus.postDelayed(sendSettings, 250);
         updateUrlDisplay(currentHost);

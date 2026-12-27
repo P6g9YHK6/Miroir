@@ -4,6 +4,7 @@ import com.miroir.core.ErrorReporter;
 
 import com.miroir.core.DeadlineStream;
 import com.miroir.core.FanOut;
+import com.miroir.core.SoundMix;
 import com.miroir.core.AudioClock;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -34,7 +35,6 @@ import android.util.DisplayMetrics;
 import android.view.Display;
 
 import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationCompat;
 
 import java.io.BufferedOutputStream;
@@ -97,6 +97,8 @@ public class MiroirService extends Service {
     public static final String ACTION_START      = "ACTION_START";
     /** The camera instead of the screen, with no screen capture: no consent prompt, no MediaProjection. */
     public static final String ACTION_START_CAMERA = "ACTION_START_CAMERA";
+    /** Sound only from the microphone: nothing of the screen, so no capture prompt. */
+    public static final String ACTION_START_MIC = "ACTION_START_MIC";
     public static final String ACTION_STOP       = "ACTION_STOP";
     public static final String ACTION_STOPPED    = "com.miroir.ACTION_STOPPED";
     public static final String ACTION_PAUSE      = "com.miroir.ACTION_PAUSE";
@@ -150,6 +152,9 @@ public class MiroirService extends Service {
     public static final String EXTRA_AUDIO_SR    = "EXTRA_AUDIO_SR";
     public static final String EXTRA_AUDIO_CH    = "EXTRA_AUDIO_CH";
     public static final String EXTRA_AUDIO_ENC   = "EXTRA_AUDIO_ENC";
+    /** Where the sound comes from: {@link #SOURCE_APPS}, {@link #SOURCE_MIC} or {@link #SOURCE_BOTH}. */
+    public static final String EXTRA_SOUND_SOURCE = "EXTRA_SOUND_SOURCE";
+    static final String SOURCE_APPS = "apps", SOURCE_MIC = "mic", SOURCE_BOTH = "both";
     public static final String EXTRA_AUTH_MODE   = "EXTRA_AUTH_MODE";
     public static final String EXTRA_PIN         = "EXTRA_PIN";
     public static final String EXTRA_BASIC_USER  = "EXTRA_BASIC_USER";
@@ -312,6 +317,7 @@ public class MiroirService extends Service {
     // Opt-in codecs; /stream (MJPEG) and /audio (PCM) stay the defaults
     private static final AtomicReference<String> videoCodec = new AtomicReference<>(CODEC_MJPEG);
     private static final AtomicReference<String> audioCodec = new AtomicReference<>(CODEC_PCM);
+    private static volatile String soundSource = SOURCE_APPS;
     private static final AtomicInteger  audioSampleRate = new AtomicInteger(44100);
     private static final AtomicInteger  audioChannels   = new AtomicInteger(2);
     private static final AtomicInteger  audioEncoding   = new AtomicInteger(android.media.AudioFormat.ENCODING_PCM_16BIT);
@@ -354,6 +360,8 @@ public class MiroirService extends Service {
     private HandlerThread   imageThread;
     private Handler         imageHandler;
     private AudioRecord     audioRecord;
+    // Both: the microphone, added into audioRecord's sound
+    private AudioRecord     micRecord;
     private volatile Thread audioThread;
     private ServerSocket    serverSocket;
     private Thread          serverThread;
@@ -572,8 +580,15 @@ public class MiroirService extends Service {
     private Intent savedData;
     // Started from ACTION_START_CAMERA: the camera alone, nothing of the screen and no projection
     private static volatile boolean cameraOnly;
+    // Started from ACTION_START_MIC: sound only, from the microphone, no projection
+    private static volatile boolean micOnly;
+
+    /** Nothing of the screen is captured: no projection to ask for or to lose. */
+    private static boolean noScreen() { return cameraOnly || micOnly; }
 
     static boolean isCameraOnly() { return cameraOnly && streamActive; }
+
+    static boolean isMicOnly() { return micOnly && streamActive; }
     private java.util.concurrent.ScheduledExecutorService ticker;
     private volatile int savedPort = 8080;
     private static volatile int servedPort = 8080;
@@ -800,8 +815,9 @@ public class MiroirService extends Service {
         }
 
         // Before the type is picked: a camera-only start must never claim screen capture
-        if (ACTION_START.equals(action)) cameraOnly = false;
-        else if (ACTION_START_CAMERA.equals(action)) cameraOnly = !Light.ON;
+        if (ACTION_START.equals(action)) { cameraOnly = false; micOnly = false; }
+        else if (ACTION_START_CAMERA.equals(action)) { cameraOnly = !Light.ON; micOnly = false; }
+        else if (ACTION_START_MIC.equals(action)) { cameraOnly = false; micOnly = hasMic(); }
         try {
             goForeground(savedPort > 0 ? savedPort : 8080);
         } catch (RuntimeException e) {
@@ -818,7 +834,7 @@ public class MiroirService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (ACTION_START.equals(action) || (ACTION_START_CAMERA.equals(action) && !Light.ON)) {
+        if (ACTION_START.equals(action) || (ACTION_START_CAMERA.equals(action) && !Light.ON) || (ACTION_START_MIC.equals(action) && micOnly)) {
             boolean screen = ACTION_START.equals(action);
             savedResultCode = screen ? intent.getIntExtra(EXTRA_RESULT_CODE, android.app.Activity.RESULT_CANCELED) : 0;
             savedData       = screen ? intent.getParcelableExtra(EXTRA_DATA) : null;
@@ -868,7 +884,7 @@ public class MiroirService extends Service {
 
     private static void readPicture(Intent i) {
         jpegQuality.set(i.getIntExtra(EXTRA_QUALITY, 70));
-        soundOnly = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && i.getBooleanExtra(EXTRA_SOUND_ONLY, false);
+        soundOnly = micOnly || canRecordSound() && i.getBooleanExtra(EXTRA_SOUND_ONLY, false);
         avMode = AV_SYNC.equals(i.getStringExtra(EXTRA_AV_MODE)) ? AV_SYNC : AV_LOW_DELAY;
         autoQuality.set(i.getBooleanExtra(EXTRA_AUTO_QUALITY, false));
         autoLocks = i.getIntExtra(EXTRA_AUTO_LOCKS, 0);
@@ -921,6 +937,8 @@ public class MiroirService extends Service {
         audioSampleRate.set(i.getIntExtra(EXTRA_AUDIO_SR, 44100));
         audioChannels.set(i.getIntExtra(EXTRA_AUDIO_CH, 2));
         audioEncoding.set(i.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
+        String src = i.getStringExtra(EXTRA_SOUND_SOURCE);
+        soundSource = SOURCE_MIC.equals(src) || SOURCE_BOTH.equals(src) ? src : SOURCE_APPS;
     }
 
     private static String pictureShape() {
@@ -929,8 +947,8 @@ public class MiroirService extends Service {
     }
 
     private static String sound() {
-        return !audioEnabled.get() ? "off" : CODEC_OPUS.equals(audioCodec.get()) ? "opus " + audioChannels
-            : audioSampleRate + " " + audioChannels + " " + audioEncoding;
+        return !audioEnabled.get() ? "off" : (CODEC_OPUS.equals(audioCodec.get()) ? "opus " + audioChannels
+            : audioSampleRate + " " + audioChannels + " " + audioEncoding) + " " + soundSource;
     }
 
     private static String logins() {
@@ -1012,7 +1030,7 @@ public class MiroirService extends Service {
 
         String oldSound = sound();
         readSound(i);
-        if (!sound().equals(oldSound) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (!sound().equals(oldSound) && canRecordSound()) {
             stopAudioCapture();
             if (audioEnabled.get()) {
                 // Sound turned on while streaming: the service says it records, for when the app is behind
@@ -1260,7 +1278,7 @@ public class MiroirService extends Service {
             return;
         }
 
-        if (!cameraOnly) try {
+        if (!noScreen()) try {
             MediaProjectionManager mpm =
                 (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
             if (mpm == null) throw new IllegalStateException("MediaProjectionManager unavailable");
@@ -1300,6 +1318,8 @@ public class MiroirService extends Service {
         syncCompositor();
         if (cameraOnly) {
             ErrorReporter.get().info(ErrorReporter.Source.CAMERA, "Camera alone, without screen capture");
+        } else if (micOnly) {
+            ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "Microphone alone, without screen capture");
         } else try {
             buildVirtualDisplay();
         } catch (Exception e) {
@@ -1322,7 +1342,7 @@ public class MiroirService extends Service {
         syncOnvif();
         watchNetworks(true);
 
-        if (audioEnabled.get() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (audioEnabled.get() && canRecordSound()) {
             startAudioCapture();
         } else if (audioEnabled.get()) {
             ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE,
@@ -1609,8 +1629,11 @@ public class MiroirService extends Service {
     /** The service types it runs as: the screen, and the camera while one is on. */
     private void goForeground(int port) {
         android.app.Notification n = buildNotification(port);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && cameraOnly) {
-            startForeground(NOTIFICATION_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && noScreen()) {
+            // The microphone too, when the sound comes from it
+            int types = (cameraOnly ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA : 0)
+                | (audioEnabled.get() && usesMic() && mayRecordAudio() ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0);
+            startForeground(NOTIFICATION_ID, n, types != 0 ? types : android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             int types = android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
             if (cameraMode != 0 && mayUseCamera()) types |= android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
@@ -2246,7 +2269,24 @@ public class MiroirService extends Service {
     static boolean isSoundOnly() { return soundOnly && streamActive; }
 
     /** Android lets an app record the sound other apps play from 10 on. */
-    static boolean canRecordSound() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q; }
+    /** Some sound can be recorded: the phone's (Android 10+), or the microphone's where the build has it. */
+    static boolean canRecordSound() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q || hasMic(); }
+
+    static boolean hasMic() { return com.miroir.core.Modules.find(SOURCE_MIC) != null; }
+
+    /** What the phone plays can be recorded: Android 10+, with the screen capture. */
+    static boolean canRecordApps() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && com.miroir.core.Modules.find("sound") != null; }
+
+    /** The source asked for, as this phone and build can give it. */
+    static String soundSourceNow() { return soundSourceFor(soundSource); }
+
+    static String soundSourceFor(String asked) {
+        if (!hasMic()) return SOURCE_APPS;
+        if (!canRecordApps()) return SOURCE_MIC;
+        return SOURCE_MIC.equals(asked) || SOURCE_BOTH.equals(asked) ? asked : SOURCE_APPS;
+    }
+
+    private static boolean usesMic() { return !SOURCE_APPS.equals(soundSourceNow()); }
 
     /** "none", "horizontal" or "vertical" for what was given, or null if it's none of them. */
     static String parseFlip(String s) {
@@ -2614,7 +2654,6 @@ public class MiroirService extends Service {
         }
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.Q)
     private void startAudioCapture() {
         if (!running) return;
         try {
@@ -2640,12 +2679,17 @@ public class MiroirService extends Service {
                     "AudioRecord.getMinBufferSize failed for sr=" + sr + " ch=" + ch);
                 return;
             }
-            java.util.List<com.miroir.core.SoundSource> sources = com.miroir.core.Modules.of(com.miroir.core.SoundSource.class);
-            if (sources.isEmpty()) {
+            // The phone's sound needs the screen capture; with none, Both is the microphone alone
+            String source = soundSourceNow();
+            if (SOURCE_BOTH.equals(source) && mediaProjection == null) source = SOURCE_MIC;
+            com.miroir.core.Module apps = com.miroir.core.Modules.find("sound"), mic = com.miroir.core.Modules.find(SOURCE_MIC);
+            com.miroir.core.SoundSource first = (com.miroir.core.SoundSource) (SOURCE_MIC.equals(source) ? mic : apps);
+            com.miroir.core.SoundSource second = SOURCE_BOTH.equals(source) ? (com.miroir.core.SoundSource) mic : null;
+            if (first == null) {
                 ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound in this build");
                 return;
             }
-            if (mediaProjection == null) {
+            if (mediaProjection == null && !SOURCE_MIC.equals(source)) {
                 // The sound is what the phone plays, which only screen capture can record
                 if (cameraOnly) ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound with the camera alone");
                 else ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE,
@@ -2656,11 +2700,12 @@ public class MiroirService extends Service {
             final int bitsPerSample = (enc == AudioFormat.ENCODING_PCM_8BIT) ? 8
                 : (enc == AudioFormat.ENCODING_PCM_FLOAT) ? 32 : 16;
 
-            audioRecord = sources.get(0).open(mediaProjection, new AudioFormat.Builder()
+            AudioFormat format = new AudioFormat.Builder()
                     .setEncoding(enc)
                     .setSampleRate(sr)
                     .setChannelMask(chCfg)
-                    .build(), minBuf * 16);
+                    .build();
+            audioRecord = first.open(mediaProjection, format, minBuf * 16);
             if (audioRecord == null) {
                 ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE, "The sound source can't record");
                 return;
@@ -2683,6 +2728,21 @@ public class MiroirService extends Service {
                 audioRecord = null;
                 return;
             }
+            // Both: the microphone is recorded beside it and added in; without it, the phone's sound goes on alone
+            AudioRecord micRec = null;
+            if (second != null) {
+                try {
+                    micRec = second.open(mediaProjection, format, minBuf * 16);
+                    if (micRec != null && micRec.getState() == AudioRecord.STATE_INITIALIZED) micRec.startRecording();
+                    else if (micRec != null) { micRec.release(); micRec = null; }
+                } catch (RuntimeException e) {
+                    if (micRec != null) micRec.release();
+                    micRec = null;
+                }
+                if (micRec == null) ErrorReporter.get().warn(ErrorReporter.Source.AUDIO_CAPTURE,
+                    "The microphone can't record now, the phone's sound goes on alone");
+            }
+            micRecord = micRec;
 
             final int finalReadUnit  = minBuf;
             final int finalSr        = sr;
@@ -2708,9 +2768,11 @@ public class MiroirService extends Service {
 
             // Own reference: other threads null the field on stop
             final AudioRecord rec = audioRecord;
+            final AudioRecord mixIn = micRec;
             audioThread = new Thread(() -> {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
                 byte[] buf = new byte[finalReadUnit];
+                byte[] micBuf = mixIn != null ? new byte[finalReadUnit] : null;
                 // The picture's clock, so players can line the sound up with it
                 AudioClock clock = new AudioClock(finalSr);
                 while (running && !Thread.currentThread().isInterrupted()) {
@@ -2718,11 +2780,13 @@ public class MiroirService extends Service {
                         // Nobody listening, or paused: stop recording until someone does
                         try {
                             rec.stop();
+                            if (mixIn != null) mixIn.stop();
                             synchronized (audioLock) {
                                 while (running && !audioWanted()) audioLock.wait(10_000);
                             }
                             if (!running) break;
                             rec.startRecording();
+                            if (mixIn != null) mixIn.startRecording();
                         } catch (InterruptedException e) {
                             break;
                         } catch (IllegalStateException e) {
@@ -2753,6 +2817,12 @@ public class MiroirService extends Service {
                         continue;
                     }
                     consecutiveErrors.set(0);
+                    if (mixIn != null && read > 0) {
+                        // The same format at the same pace: as much as was just read; a short read is added in as far as it goes
+                        int got = 0, r;
+                        while (got < read && (r = mixIn.read(micBuf, got, read - got)) > 0) got += r;
+                        if (got > 0) SoundMix.add(buf, micBuf, got, finalEnc);
+                    }
                     long ptsUs = read > 0 ? clock.start(AudioClock.nowUs(), read / (bitsPerSample / 8 * finalCh)) : 0;
                     if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read, ptsUs);
                     AacStreamer a = aac;
@@ -2785,9 +2855,10 @@ public class MiroirService extends Service {
 
     private void stopAudioCapture() {
         Thread thread = audioThread;
-        AudioRecord rec = audioRecord;
+        AudioRecord rec = audioRecord, micRec = micRecord;
         audioThread = null;
         audioRecord = null;
+        micRecord = null;
         // The next recording can have another format, which players only learn when they connect.
         // Before waiting for the thread below, as it could be stuck sending to one of them.
         pcmFanOut.closeAll();
@@ -2797,10 +2868,15 @@ public class MiroirService extends Service {
         if (rec != null) {
             // Stopping ends a read in progress; released only once nothing reads from it
             try { rec.stop(); } catch (Exception ignored) {}
+            if (micRec != null) try { micRec.stop(); } catch (Exception ignored) {}
             if (thread != null && thread != Thread.currentThread()) {
                 try { thread.join(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
             }
             try { rec.release(); } catch (Exception ignored) {}
+        }
+        if (micRec != null) {
+            if (rec == null) try { micRec.stop(); } catch (Exception ignored) {}
+            try { micRec.release(); } catch (Exception ignored) {}
         }
         stopOpus();
         // The next recording can have another rate
@@ -4232,7 +4308,7 @@ public class MiroirService extends Service {
 
     private void serveAudioStream(Socket socket) {
         try {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            if (!canRecordSound()) {
                 sendHttpError(socket, 501, "Audio requires Android 10+");
                 return;
             }
@@ -4333,7 +4409,7 @@ public class MiroirService extends Service {
     private void serveOpusStream(Socket socket) {
         try {
             com.miroir.core.AudioCodec.Encoder o = opus;
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !running || o == null) {
+            if (!running || o == null) {
                 sendHttpError(socket, 503, "Opus audio is off");
                 return;
             }

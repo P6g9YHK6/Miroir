@@ -20,6 +20,8 @@ final class AppParts {
         p.add(Part.source("screen", "Screen", Part.PICTURE));
         if (!light) p.add(Part.source("camera", "Camera", Part.PICTURE));
         if (!light) p.add(Part.mod("bubble", "Camera bubble"));
+        if (!light) p.add(Part.mod("gray", "Grayscale"));
+        if (!light) p.add(Part.mod("flip", "Flip"));
 
         p.add(Part.codec("h264", "H.264", Part.PICTURE));
         p.add(Part.codec("jpeg", "JPEG", Part.PICTURE));

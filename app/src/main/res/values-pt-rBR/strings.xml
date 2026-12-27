@@ -662,4 +662,16 @@
     <string name="camera_bubble_off">Desligada. Ajuste em Câmera</string>
     <string name="stamp_short">Data e hora</string>
     <string name="mods_none">Nenhum ligado</string>
+    <!-- Where the sound comes from -->
+    <string name="sound_source_label">De onde vem o som</string>
+    <string name="sound_source_apps">Apps</string>
+    <string name="sound_source_mic">Microfone</string>
+    <string name="sound_source_both">Ambos</string>
+    <string name="sound_source_hint_apps">O que os apps tocam. O Android pede para gravar a tela</string>
+    <string name="sound_source_hint_mic">O ambiente. Só som dele não precisa gravar a tela</string>
+    <string name="sound_source_hint_both">O que o celular toca, com o microfone por cima</string>
+    <string name="sound_only_hint_mic">Ouça em outros aparelhos. Só com o microfone, nada da tela é gravado</string>
+    <string name="audio_hint_mic">O que o celular toca ou ouve</string>
+    <string name="sound_from_mic">microfone</string>
+    <string name="sound_from_both">apps e microfone</string>
 </resources>

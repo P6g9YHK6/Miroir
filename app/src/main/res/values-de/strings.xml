@@ -661,4 +661,16 @@
     <string name="camera_bubble_off">Aus. Einstellbar unter Kamera</string>
     <string name="stamp_short">Datumsstempel</string>
     <string name="mods_none">Keine an</string>
+    <!-- Where the sound comes from -->
+    <string name="sound_source_label">Woher der Ton kommt</string>
+    <string name="sound_source_apps">Apps</string>
+    <string name="sound_source_mic">Mikrofon</string>
+    <string name="sound_source_both">Beides</string>
+    <string name="sound_source_hint_apps">Was Apps abspielen. Android fragt nach der Bildschirmaufnahme</string>
+    <string name="sound_source_hint_mic">Der Raum. Nur Ton davon braucht keine Bildschirmaufnahme</string>
+    <string name="sound_source_hint_both">Was das Handy abspielt, mit dem Mikrofon darüber</string>
+    <string name="sound_only_hint_mic">Auf anderen Geräten hören. Nur vom Mikrofon wird nichts vom Bildschirm aufgenommen</string>
+    <string name="audio_hint_mic">Was das Handy abspielt oder hört</string>
+    <string name="sound_from_mic">Mikrofon</string>
+    <string name="sound_from_both">Apps und Mikrofon</string>
 </resources>

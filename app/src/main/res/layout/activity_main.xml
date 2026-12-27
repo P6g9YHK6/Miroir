@@ -850,9 +850,24 @@
                             <LinearLayout style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_audio" android:text="@string/audio_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/audio_hint"/>
+                                    <TextView android:id="@+id/tv_audio_hint" style="@style/Hint" android:text="@string/audio_hint"/>
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_audio" style="@style/Toggle"/>
+                            </LinearLayout>
+                            <!-- What the phone plays, its microphone, or both mixed (full Miroir, Android 10+: before, the microphone only) -->
+                            <LinearLayout android:id="@+id/block_sound_source" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:orientation="vertical">
+                                <View style="@style/Divider"/>
+                                <TextView style="@style/Label" android:text="@string/sound_source_label"/>
+                                <LinearLayout android:id="@+id/row_sound_source" style="@style/Row" android:layout_marginTop="8dp">
+                                    <Button android:id="@+id/btn_source_apps" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/sound_source_apps"/>
+                                    <Button android:id="@+id/btn_source_mic" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/sound_source_mic"/>
+                                    <Button android:id="@+id/btn_source_both" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:text="@string/sound_source_both"/>
+                                </LinearLayout>
+                                <TextView android:id="@+id/tv_sound_source_hint" style="@style/Hint" android:layout_marginTop="6dp"/>
                             </LinearLayout>
                             <View style="@style/Divider"/>
                             <TextView style="@style/Label" android:labelFor="@+id/spinner_audio_codec" android:text="@string/audio_codec_label"/>

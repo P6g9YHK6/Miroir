@@ -659,4 +659,16 @@
     <string name="camera_bubble_off">꺼짐. 카메라에서 설정</string>
     <string name="stamp_short">날짜 스탬프</string>
     <string name="mods_none">켜진 것 없음</string>
+    <!-- Where the sound comes from -->
+    <string name="sound_source_label">소리를 가져올 곳</string>
+    <string name="sound_source_apps">앱</string>
+    <string name="sound_source_mic">마이크</string>
+    <string name="sound_source_both">둘 다</string>
+    <string name="sound_source_hint_apps">앱이 재생하는 소리. Android가 화면 녹화를 묻습니다</string>
+    <string name="sound_source_hint_mic">방 안의 소리. 이것만 보내면 화면 녹화가 필요 없습니다</string>
+    <string name="sound_source_hint_both">휴대전화 소리에 마이크를 더합니다</string>
+    <string name="sound_only_hint_mic">다른 기기에서 듣습니다. 마이크만 쓰면 화면은 전혀 녹화하지 않습니다</string>
+    <string name="audio_hint_mic">휴대전화가 재생하거나 듣는 소리</string>
+    <string name="sound_from_mic">마이크</string>
+    <string name="sound_from_both">앱과 마이크</string>
 </resources>

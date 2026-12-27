@@ -40,7 +40,7 @@ Releases have `Miroir-<version>.apk` (every phone), `-arm64-v8a.apk` (half the s
 
 ## Features
 
-- Screen and sound (Android 10+) in any browser; MJPEG and PCM by default, H.264 and Opus to save data
+- Screen and sound in any browser; MJPEG and PCM by default, H.264 and Opus to save data. The sound is what the phone plays (Android 10+), its microphone, or both
 - Only local networks can watch by default; PIN or password, HTTPS with a self-signed or imported certificate
 - 480p to 1080p or 50 to 100 %, up to 120 fps or down to a frame every few seconds for e-ink; crop, grayscale, flip
 - Presets, auto quality, picture and sound in sync, sound only
@@ -103,7 +103,7 @@ Drawn from the code by a test, so it can't drift. Solid boxes are modules. [Miro
 ## Troubleshooting
 
 - No page: same network? Try an IP address from **Not opening? Other addresses**; a VPN may block it
-- No sound: Android 10+, a click on the page, and some apps block capture. Hold **Diagnostics → Sound and picture in sync** while streaming: viewers should hear a beep each time the corner number changes
+- No sound: Android 10+ for what the phone plays (the microphone works on any), a click on the page, and some apps block capture. Hold **Diagnostics → Sound and picture in sync** while streaming: viewers should hear a beep each time the corner number changes
 - Nothing over RTSP: pick **Baseline** under Picture → Profile
 - Skip the capture prompt for good: `adb shell appops set com.miroir PROJECT_MEDIA allow`
 
@@ -113,7 +113,7 @@ Drawn from the code by a test, so it can't drift. Solid boxes are modules. [Miro
 | --- | --- |
 | Foreground service, notifications | Stream in the background, with its controls |
 | Internet, network and Wi-Fi state, multicast | Serve the stream, find the address, answer `miroir.local` |
-| Microphone (optional) | Capture the sound the phone plays |
+| Microphone (optional) | Capture the sound the phone plays, or record with the microphone |
 | Camera (optional) | Camera streaming |
 | Wake lock | Keep the screen on |
 | Start at boot, display over apps (optional) | Start after a power cut |

@@ -698,4 +698,16 @@
     <string name="camera_bubble_off">Off. Set in Camera</string>
     <string name="stamp_short">Date stamp</string>
     <string name="mods_none">None on</string>
+    <!-- Where the sound comes from -->
+    <string name="sound_source_label">Where the sound comes from</string>
+    <string name="sound_source_apps">Apps</string>
+    <string name="sound_source_mic">Microphone</string>
+    <string name="sound_source_both">Both</string>
+    <string name="sound_source_hint_apps">What apps play. Android asks to record the screen</string>
+    <string name="sound_source_hint_mic">The room. Sound only from it needs no screen recording</string>
+    <string name="sound_source_hint_both">What the phone plays, with the microphone over it</string>
+    <string name="sound_only_hint_mic">Listen on other devices. From the microphone alone, nothing of the screen is recorded</string>
+    <string name="audio_hint_mic">What the phone plays or hears</string>
+    <string name="sound_from_mic">microphone</string>
+    <string name="sound_from_both">apps and microphone</string>
 </resources>

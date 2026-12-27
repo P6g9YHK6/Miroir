@@ -178,6 +178,19 @@ public class ShortcutActionsTest {
     }
 
     @Test
+    public void soundSourceTakesItsThreeWays() {
+        ActivityController<MainActivity> c = launch(set().putExtra("sound_source", "both"));
+        assertEquals(MiroirService.SOURCE_BOTH, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
+        c.destroy();
+        c = launch(set().putExtra("sound_source", "room"));
+        assertEquals(MiroirService.SOURCE_BOTH, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
+        c.destroy();
+        c = launch(set().putExtra("sound_source", "mic"));
+        assertEquals(MiroirService.SOURCE_MIC, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
+        c.destroy();
+    }
+
+    @Test
     public void avModeTakesItsTwoWays() {
         ActivityController<MainActivity> c = launch(set().putExtra("av_mode", "sync"));
         assertEquals(MiroirService.AV_SYNC, settings().getString(Settings.KEY_AV_MODE, ""));
@@ -251,7 +264,7 @@ public class ShortcutActionsTest {
             .putExtra("codec", "h264").putExtra("fps", "30").putExtra("quality", "55").putExtra("percent", "60")
             .putExtra("size", "1000x600").putExtra("exact", "true").putExtra("auto_quality", "true").putExtra("auto_locks", "size,fps")
             .putExtra("audio", "false").putExtra("audio_codec", "opus").putExtra("sample_rate", "48000").putExtra("channels", "1")
-            .putExtra("encoding", "float").putExtra("port", "8099").putExtra("mdns", "false").putExtra("keep_awake", "false")
+            .putExtra("encoding", "float").putExtra("sound_source", "both").putExtra("port", "8099").putExtra("mdns", "false").putExtra("keep_awake", "false")
             .putExtra("auto_restart", "true").putExtra("camera", "off").putExtra("camera_lens", "front")
             .putExtra("camera_corner", "bottom_left").putExtra("camera_size", "large").putExtra("camera_turn", "90")
             .putExtra("auth", "password").putExtra("pin", "new").putExtra("user", "someone").putExtra("password", "new")
