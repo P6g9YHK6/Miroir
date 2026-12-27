@@ -34,7 +34,18 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-          cache: gradle
+
+      # Its own Gradle cache: the shared one is saved by whichever job ends first, often one
+      # without Robolectric, so its jars came from Maven Central each run, which sometimes says 429
+      - name: Cache Gradle and Robolectric downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: unit-tests-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: unit-tests-${{ runner.os }}-
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
