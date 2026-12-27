@@ -1,5 +1,6 @@
 package com.miroir;
 
+import com.miroir.core.AuthLimiter;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -19,7 +20,7 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34)
 public class OnvifControlTest {
 
-    private RtspServer.Login login;
+    private com.miroir.core.Login login;
     private final AuthLimiter limiter = new AuthLimiter(System::currentTimeMillis);
     private final OnvifEvents events = new OnvifEvents();
     private boolean control = true, motion = true, camera = true, torch, autoFocus = true, stamp;
@@ -39,7 +40,7 @@ public class OnvifControlTest {
         @Override public int quality() { return 70; }
         @Override public int bitrateKbps() { return 4000; }
         @Override public int h264Profile() { return 66; }
-        @Override public RtspServer.Login login() { return login; }
+        @Override public com.miroir.core.Login login() { return login; }
         @Override public AuthLimiter limiter() { return limiter; }
         @Override public String deviceId() { return "6f1a2b3c-0000-4000-8000-000000000001"; }
         @Override public String model() { return "Google Pixel 7"; }
@@ -202,7 +203,7 @@ public class OnvifControlTest {
 
     @Test
     public void controlsNeedTheLogin() {
-        login = new RtspServer.Login(null, "123456", true);
+        login = new com.miroir.core.Login(null, "123456", true);
         assertEquals(400, imaging("<tt:IrCutFilter>OFF</tt:IrCutFilter>").status);
         assertEquals(400, ask("/onvif/device_service", "<SystemReboot xmlns=\"" + DEV + "\"/>").status);
         assertFalse(torch);

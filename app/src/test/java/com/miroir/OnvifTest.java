@@ -1,5 +1,6 @@
 package com.miroir;
 
+import com.miroir.core.AuthLimiter;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -17,7 +18,7 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34)
 public class OnvifTest {
 
-    private RtspServer.Login login;
+    private com.miroir.core.Login login;
     private boolean rtsp = true;
     private boolean h264 = true;
     private final AuthLimiter limiter = new AuthLimiter(System::currentTimeMillis);
@@ -33,7 +34,7 @@ public class OnvifTest {
         @Override public int quality() { return 70; }
         @Override public int bitrateKbps() { return 4000; }
         @Override public int h264Profile() { return 66; }
-        @Override public RtspServer.Login login() { return login; }
+        @Override public com.miroir.core.Login login() { return login; }
         @Override public AuthLimiter limiter() { return limiter; }
         @Override public String deviceId() { return "6f1a2b3c-0000-4000-8000-000000000001"; }
         @Override public String model() { return "Google Pixel 7"; }
@@ -116,7 +117,7 @@ public class OnvifTest {
 
     @Test
     public void aLoginIsNeededExceptForTheClock() {
-        login = new RtspServer.Login(null, "2468", true);
+        login = new com.miroir.core.Login(null, "2468", true);
         assertEquals(200, ask(request(null, dev("GetSystemDateAndTime"))).status);
         Onvif.Response refused = ask(request(null, media("GetStreamUri")));
         assertEquals(400, refused.status);
@@ -143,7 +144,7 @@ public class OnvifTest {
 
     @Test
     public void oldTokensAreRefused() {
-        RtspServer.Login l = new RtspServer.Login(null, "userpassword", true);
+        com.miroir.core.Login l = new com.miroir.core.Login(null, "userpassword", true);
         Onvif.Request r = new Onvif.Request();
         r.user = "admin";
         r.passwordType = "...#PasswordDigest";

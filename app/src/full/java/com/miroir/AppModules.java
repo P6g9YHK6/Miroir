@@ -8,6 +8,7 @@ import com.miroir.eq.Equalizer;
 import com.miroir.mic.MicSound;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.opus.OpusCodec;
+import com.miroir.rtsp.RtspTarget;
 import com.miroir.sound.PlaybackSound;
 import com.miroir.stamp.StampMod;
 
@@ -22,6 +23,7 @@ final class AppModules {
         return Arrays.asList(
             new CastTarget(),
             new DlnaTarget(),
+            new RtspTarget(R.string.rtsp_label),
             new StampMod(),
             new OpusCodec(),
             new AacCodec(),

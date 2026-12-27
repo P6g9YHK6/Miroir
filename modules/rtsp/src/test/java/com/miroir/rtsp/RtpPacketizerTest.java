@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.rtsp;
 
 import org.junit.Test;
 
@@ -15,7 +15,7 @@ public class RtpPacketizerTest {
     private final List<byte[]> sent = new ArrayList<>();
     private final RtpPacketizer.Out out = (data, length) -> sent.add(Arrays.copyOf(data, length));
 
-    private static byte[] annexB(byte[]... nals) { return H264Streamer.withStartCodes(nals); }
+    private static byte[] annexB(byte[]... nals) { return com.miroir.core.RawRecord.withStartCodes(nals); }
 
     private static int seq(byte[] p) { return ((p[2] & 0xff) << 8) | (p[3] & 0xff); }
     private static long ts(byte[] p) { return ((p[4] & 0xffL) << 24) | ((p[5] & 0xff) << 16) | ((p[6] & 0xff) << 8) | (p[7] & 0xff); }

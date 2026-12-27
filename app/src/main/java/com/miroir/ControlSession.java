@@ -1,5 +1,6 @@
 package com.miroir;
 
+import com.miroir.core.AuthLimiter;
 import android.os.Handler;
 import android.os.Looper;
 

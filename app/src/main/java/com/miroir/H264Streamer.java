@@ -34,7 +34,7 @@ final class H264Streamer {
     }
 
     private static final long REPEAT_US = 100_000;
-    static final int RAW_HEADER = 13;
+    static final int RAW_HEADER = com.miroir.core.RawRecord.HEADER;
 
     private final int width, height, fps, bitrate;
     // The H.264 profile asked for (H264Profiles), auto for the phone's own
@@ -279,29 +279,19 @@ final class H264Streamer {
      * {@code parameterSets} (SPS and PPS) in front unless the encoder already put them there.
      */
     static byte[] rawRecord(byte[] parameterSets, byte[] frame, long ptsUs, boolean key) {
-        return rawRecord(parameterSets, frame, frame.length, ptsUs, key);
+        return com.miroir.core.RawRecord.make(parameterSets, frame, ptsUs, key);
     }
 
-    /** The first {@code length} bytes of {@code frame}. */
     static byte[] rawRecord(byte[] parameterSets, byte[] frame, int length, long ptsUs, boolean key) {
-        byte[] prefix = parameterSets != null && !startsWithSps(frame, length) ? parameterSets : new byte[0];
-        return ByteBuffer.allocate(RAW_HEADER + prefix.length + length)
-            .putInt(prefix.length + length).put((byte) (key ? 1 : 0)).putLong(ptsUs)
-            .put(prefix).put(frame, 0, length).array();
+        return com.miroir.core.RawRecord.make(parameterSets, frame, length, ptsUs, key);
     }
+
+    static byte[] withStartCodes(byte[]... nals) { return com.miroir.core.RawRecord.withStartCodes(nals); }
 
     private static boolean startsWithSps(byte[] frame, int length) {
         int i = 0;
         while (i < length && frame[i] == 0) i++;
         return i + 1 < length && frame[i] == 1 && (frame[i + 1] & 0x1f) == 7;
-    }
-
-    static byte[] withStartCodes(byte[]... nals) {
-        int size = 0;
-        for (byte[] n : nals) size += 4 + n.length;
-        ByteBuffer b = ByteBuffer.allocate(size);
-        for (byte[] n : nals) b.putInt(1).put(n);
-        return b.array();
     }
 
     /** SPS and PPS arrive as csd-0 and csd-1 once the encoder has settled on its format. */

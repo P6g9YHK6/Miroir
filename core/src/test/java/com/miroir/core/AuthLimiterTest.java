@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.core;
 
 import org.junit.Test;
 

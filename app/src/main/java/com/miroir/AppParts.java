@@ -45,10 +45,6 @@ final class AppParts {
                 new Use("Home Assistant", "MJPEG or MP4", false)),
             "mjpeg", "jpeg", "mp4", "h264,opus,aac", "wav", "pcm"));
         if (!light) {
-            p.add(Part.target("rtsp", c.getString(R.string.rtsp_label), Use.list(
-                    new Use("VLC", "", false),
-                    new Use("Frigate, go2rtc, Scrypted", "", false)),
-                "rtp", "h264,opus,pcm"));
             // RTSP when it's on, otherwise the HTTP stream (Onvif.streamUri)
             p.add(Part.target("onvif", c.getString(R.string.onvif_label), Use.list(
                     new Use("Blue Iris, Agent DVR", "", false),

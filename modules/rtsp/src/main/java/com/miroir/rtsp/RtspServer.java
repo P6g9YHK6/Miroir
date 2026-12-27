@@ -1,10 +1,16 @@
-package com.miroir;
+package com.miroir.rtsp;
+
+import com.miroir.core.AuthLimiter;
+import com.miroir.core.Hub;
+import com.miroir.core.Login;
+import com.miroir.core.RawRecord;
+import com.miroir.core.Rtsp;
+import android.util.Base64;
 
 import com.miroir.core.ErrorReporter;
 
 import com.miroir.core.FanOut;
 import com.miroir.core.AudioClock;
-import android.util.Base64;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -21,8 +27,6 @@ import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.HashMap;
 import java.util.Locale;
@@ -39,51 +43,23 @@ import java.util.regex.Pattern;
  */
 final class RtspServer {
 
-    /** What the server needs from the stream. */
-    interface Host {
-        boolean live();
-        /** The H.264 encoder, or null while there is none (being replaced, or none at all). */
-        H264Streamer video();
-        /** Asks the screen for a frame, for an encoder that has nothing to start from. */
-        void needFrame();
-        /** "opus", "L16", or null without sound. */
-        String audioCodec();
-        int audioRate();
-        int audioChannels();
-        FanOut videoFeed();
-        FanOut audioFeed();
-        /** Who may watch, or null if anyone may. */
-        Login login();
-        AuthLimiter limiter();
-        void viewersChanged();
-        /** The phone's sound alone, without a picture: the stream has only the audio track. */
-        default boolean soundOnly() { return false; }
-    }
-
-    /** {@code user} null: any name will do, as with a PIN. {@code pin}: also accepted as ?pin= in the address. */
-    static final class Login {
-        final String user, password;
-        final boolean pin;
-        Login(String user, String password, boolean pin) { this.user = user; this.password = password; this.pin = pin; }
-    }
-
-    static final String REALM = "Miroir";
+    static final String REALM = Login.REALM;
     static final int VIDEO_PT = 96, AUDIO_PT = 97;
     private static final long REPORT_MS = 5000;
     /** Without RTP in the connection, a client that sends nothing for this long is gone. */
     private static final int UDP_IDLE_MS = 90_000;
 
-    private final Host host;
+    private final Rtsp.Feed host;
     private final SecureRandom random = new SecureRandom();
     private final String nonce;
     private final CopyOnWriteArrayList<Socket> clients = new CopyOnWriteArrayList<>();
     private volatile boolean stopped;
 
-    RtspServer(Host host) {
+    RtspServer(Rtsp.Feed host) {
         this.host = host;
         byte[] n = new byte[16];
         random.nextBytes(n);
-        nonce = hex(n);
+        nonce = Login.hex(n);
     }
 
     /** Hangs up on everyone, who come back if they still may. */
@@ -187,7 +163,7 @@ final class RtspServer {
             if (c != null) {
                 c.close();
                 if (c.viewer != 0) {
-                    Viewers.remove(c.viewer);
+                    host.viewerOut(c.viewer);
                     host.viewersChanged();
                 }
             }
@@ -304,7 +280,7 @@ final class RtspServer {
     private boolean describe(Connection c, Request r) throws IOException {
         if (!host.live()) { reply(c, r, 503, "Service Unavailable", "", null); return true; }
         boolean soundOnly = host.soundOnly();
-        H264Streamer s = soundOnly ? null : awaitVideo();
+        Hub.Video s = soundOnly ? null : awaitVideo();
         c.audioCodec = host.audioCodec();
         // Sound only, a stream needs its sound; else its picture
         if (soundOnly ? c.audioCodec == null : s == null) {
@@ -316,32 +292,20 @@ final class RtspServer {
         c.audioChannels = host.audioChannels();
         String local = c.socket.getLocalAddress().getHostAddress();
         String sdp = s == null ? sdp(local, null, null, 0, c.audioCodec, c.audioRate, c.audioChannels)
-            : sdp(local, s.sps(), s.pps(), s.fps(), c.audioCodec, c.audioRate, c.audioChannels);
+            : sdp(local, s.sps, s.pps, host.fps(), c.audioCodec, c.audioRate, c.audioChannels);
         String base = r.uri.endsWith("/") ? r.uri : r.uri + "/";
         reply(c, r, 200, "OK", "Content-Base: " + base + "\r\nContent-Type: application/sdp\r\n", sdp);
         return true;
     }
 
     /** The encoder once it has its SPS and PPS, waiting a little through a restart. */
-    private H264Streamer awaitVideo() {
+    private Hub.Video awaitVideo() {
         try {
-            long deadline = System.currentTimeMillis() + 4000;
-            boolean asked = false;
-            while (System.currentTimeMillis() < deadline && host.live()) {
-                H264Streamer s = host.video();
-                if (s != null) {
-                    if (s.sps() != null) return s;
-                    if (!asked) { host.needFrame(); asked = true; }
-                    s.awaitFormat(Math.max(1, deadline - System.currentTimeMillis()));
-                    if (s.sps() != null) return s;
-                } else {
-                    Thread.sleep(50);
-                }
-            }
+            return host.awaitVideo(4000);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            return null;
         }
-        return null;
     }
 
     static String sdp(String localIp, byte[] sps, byte[] pps, int fps, String audioCodec, int audioRate, int audioChannels) {
@@ -429,7 +393,7 @@ final class RtspServer {
         if (c.session == null) {
             byte[] id = new byte[8];
             random.nextBytes(id);
-            c.session = hex(id).toUpperCase(Locale.ROOT);
+            c.session = Login.hex(id).toUpperCase(Locale.ROOT);
         }
         Track t = new Track(index);
         int clock = index == 0 ? 90_000 : "opus".equals(c.audioCodec) ? 48_000 : c.audioRate;
@@ -489,7 +453,7 @@ final class RtspServer {
         c.playing = true;
         Map<String, String> h = new HashMap<>();
         if (c.userAgent != null) h.put("user-agent", c.userAgent);
-        c.viewer = Viewers.add(c.socket.getInetAddress().getHostAddress(), h, Viewers.RTSP);
+        c.viewer = host.viewerIn(c.socket.getInetAddress().getHostAddress(), h);
         host.viewersChanged();
         ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "RTSP client playing: " + c.socket.getInetAddress().getHostAddress()
             + (c.tracks[0] != null && c.tracks[0].tcp ? " (TCP)" : " (UDP)"));
@@ -507,15 +471,15 @@ final class RtspServer {
         t.start();
     }
 
-    /** A raw record from {@link H264Streamer#rawRecord}: size, flags, timestamp in µs, then Annex B. */
+    /** A raw record from {@link RawRecord}: size, flags, timestamp in µs, then Annex B. */
     private void sendVideo(Connection c, Track t, byte[] record) throws IOException {
-        if (record.length < H264Streamer.RAW_HEADER) return;
+        if (record.length < RawRecord.HEADER) return;
         ByteBuffer b = ByteBuffer.wrap(record);
         int size = b.getInt();
         b.get();
         long ptsUs = b.getLong();
         long ts = t.tsOffset + ptsUs * 9 / 100;
-        t.rtp.h264(record, H264Streamer.RAW_HEADER, Math.min(size, record.length - H264Streamer.RAW_HEADER), ts,
+        t.rtp.h264(record, RawRecord.HEADER, Math.min(size, record.length - RawRecord.HEADER), ts,
             (data, length) -> c.send(t, false, data, length));
         if (t.tcp) c.flush();
     }
@@ -578,7 +542,7 @@ final class RtspServer {
         if (limiter.blockedMs(key) > 0) return "";
         String tried = r.headers.get("authorization");
         String pin = login.pin ? pinIn(r.uri) : null;
-        boolean ok = (pin != null && MiroirService.constantTimeEquals(pin, login.password))
+        boolean ok = (pin != null && Login.same(pin, login.password))
             || (tried != null && credentialsOk(tried, r.method, login, nonce));
         if (ok) {
             limiter.right(key);
@@ -600,53 +564,9 @@ final class RtspServer {
         return m.find() ? m.group(1) : null;
     }
 
-    /** An Authorization header, Basic or Digest (RFC 2617 without qop, the way RTSP clients use it). */
     static boolean credentialsOk(String authorization, String method, Login login, String nonce) {
-        if (authorization.regionMatches(true, 0, "Basic ", 0, 6)) {
-            try {
-                String creds = new String(Base64.decode(authorization.substring(6).trim(), Base64.DEFAULT), StandardCharsets.UTF_8);
-                int sep = creds.indexOf(':');
-                if (sep < 0) return false;
-                return userOk(creds.substring(0, sep), login) & MiroirService.constantTimeEquals(creds.substring(sep + 1), login.password);
-            } catch (IllegalArgumentException e) {
-                return false;
-            }
-        }
-        if (!authorization.regionMatches(true, 0, "Digest ", 0, 7)) return false;
-        Map<String, String> p = digestParams(authorization.substring(7));
-        String user = p.get("username"), uri = p.get("uri"), response = p.get("response");
-        if (user == null || uri == null || response == null || !nonce.equals(p.get("nonce"))) return false;
-        String ha1 = md5(user + ":" + REALM + ":" + login.password);
-        String ha2 = md5(method + ":" + uri);
-        String qop = p.get("qop");
-        String expected = qop != null
-            ? md5(ha1 + ":" + nonce + ":" + p.get("nc") + ":" + p.get("cnonce") + ":" + qop + ":" + ha2)
-            : md5(ha1 + ":" + nonce + ":" + ha2);
-        return userOk(user, login) & MiroirService.constantTimeEquals(response.toLowerCase(Locale.ROOT), expected);
+        return Login.credentialsOk(authorization, method, login, nonce);
     }
 
-    private static boolean userOk(String user, Login login) {
-        return login.user == null || MiroirService.constantTimeEquals(user, login.user);
-    }
-
-    static Map<String, String> digestParams(String s) {
-        Map<String, String> p = new HashMap<>();
-        Matcher m = Pattern.compile("(\\w+)\\s*=\\s*(?:\"([^\"]*)\"|([^,\\s]*))").matcher(s);
-        while (m.find()) p.put(m.group(1).toLowerCase(Locale.ROOT), m.group(2) != null ? m.group(2) : m.group(3));
-        return p;
-    }
-
-    static String md5(String s) {
-        try {
-            return hex(MessageDigest.getInstance("MD5").digest(s.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    static String hex(byte[] b) {
-        StringBuilder s = new StringBuilder(b.length * 2);
-        for (byte x : b) s.append(String.format(Locale.ROOT, "%02x", x & 0xff));
-        return s.toString();
-    }
+    static String md5(String s) { return Login.md5(s); }
 }

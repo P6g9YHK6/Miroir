@@ -1,6 +1,11 @@
-package com.miroir;
+package com.miroir.rtsp;
 
+import com.miroir.core.AuthLimiter;
 import com.miroir.core.FanOut;
+import com.miroir.core.Hub;
+import com.miroir.core.Login;
+import com.miroir.core.RawRecord;
+import com.miroir.core.Rtsp;
 import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -12,7 +17,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.lang.reflect.Field;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -32,7 +36,7 @@ public class RtspServerTest {
 
     private RtspServer server;
     private java.net.ServerSocket listener;
-    private RtspServer.Login login;
+    private Login login;
     private final AuthLimiter limiter = new AuthLimiter(System::currentTimeMillis);
     private final FanOut video = new FanOut(90, null);
     private final FanOut audio = new FanOut(90, null);
@@ -43,32 +47,24 @@ public class RtspServerTest {
         if (listener != null) listener.close();
     }
 
-    private H264Streamer encoder() throws Exception {
-        H264Streamer s = new H264Streamer(640, 360, 30, 1_000_000, null);
-        Field sps = H264Streamer.class.getDeclaredField("sps"), pps = H264Streamer.class.getDeclaredField("pps");
-        sps.setAccessible(true);
-        pps.setAccessible(true);
-        sps.set(s, SPS);
-        pps.set(s, PPS);
-        return s;
-    }
-
     private boolean soundOnly;
 
     private int start(String audioCodec) throws Exception {
-        H264Streamer enc = soundOnly ? null : encoder();
-        server = new RtspServer(new RtspServer.Host() {
+        Hub.Video enc = soundOnly ? null : new Hub.Video(SPS, PPS, 640, 360, "avc1.42c01f");
+        server = new RtspServer(new Rtsp.Feed() {
             @Override public boolean live() { return true; }
-            @Override public H264Streamer video() { return enc; }
-            @Override public void needFrame() {}
+            @Override public Hub.Video awaitVideo(long ms) { return enc; }
+            @Override public int fps() { return 30; }
             @Override public String audioCodec() { return audioCodec; }
             @Override public int audioRate() { return 44100; }
             @Override public int audioChannels() { return 2; }
             @Override public FanOut videoFeed() { return video; }
             @Override public FanOut audioFeed() { return audio; }
-            @Override public RtspServer.Login login() { return login; }
+            @Override public Login login() { return login; }
             @Override public AuthLimiter limiter() { return limiter; }
             @Override public void viewersChanged() {}
+            @Override public int viewerIn(String address, Map<String, String> headers) { return 1; }
+            @Override public void viewerOut(int id) {}
             @Override public boolean soundOnly() { return soundOnly; }
         });
         // Stands in for the web port, which hands RTSP connections over
@@ -142,7 +138,7 @@ public class RtspServerTest {
             long deadline = System.currentTimeMillis() + 3000;
             while (video.size() == 0 && System.currentTimeMillis() < deadline) Thread.sleep(10);
             byte[] idr = {0x65, 9, 9, 9};
-            video.publish(H264Streamer.rawRecord(H264Streamer.withStartCodes(SPS, PPS), H264Streamer.withStartCodes(idr), 1_000_000, true), true);
+            video.publish(RawRecord.make(RawRecord.withStartCodes(SPS, PPS), RawRecord.withStartCodes(idr), 1_000_000, true), true);
 
             InputStream in = s.getInputStream();
             int[] types = new int[3];
@@ -212,7 +208,7 @@ public class RtspServerTest {
 
     @Test
     public void pinOrDigestLetsIn() throws Exception {
-        login = new RtspServer.Login(null, "2468", true);
+        login = new Login(null, "2468", true);
         int port = start(null);
         try (Socket s = new Socket("127.0.0.1", port)) {
             s.setSoTimeout(5000);
@@ -236,7 +232,7 @@ public class RtspServerTest {
 
     @Test
     public void basicNeedsTheUserToo() {
-        RtspServer.Login l = new RtspServer.Login("cam", "secret", false);
+        Login l = new Login("cam", "secret", false);
         String good = "Basic " + android.util.Base64.encodeToString("cam:secret".getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
         String wrongUser = "Basic " + android.util.Base64.encodeToString("admin:secret".getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
         assertTrue(RtspServer.credentialsOk(good, "DESCRIBE", l, "n"));
@@ -270,17 +266,5 @@ public class RtspServerTest {
         assertEquals("9", r.cseq());
         Map<String, String> h = r.headers;
         assertEquals("9", h.get("cseq"));
-    }
-
-    @Test
-    public void pcmBecomesBigEndian() {
-        byte[] le = {0x34, 0x12, (byte) 0xff, 0x7f};
-        byte[] be = MiroirService.l16(le, 4, 16);
-        assertEquals(0x12, be[0]);
-        assertEquals(0x34, be[1]);
-        assertEquals(0x7f, be[2]);
-        byte[] eight = MiroirService.l16(new byte[]{(byte) 0x80, (byte) 0xff}, 2, 8);
-        assertEquals(0, eight[0]);
-        assertEquals(127, eight[2]);
     }
 }

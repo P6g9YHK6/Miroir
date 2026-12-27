@@ -1,5 +1,6 @@
 package com.miroir;
 
+import com.miroir.core.AuthLimiter;
 import com.miroir.core.ErrorReporter;
 
 import com.miroir.core.DeadlineStream;
@@ -448,7 +449,14 @@ public class MiroirService extends Service {
         for (com.miroir.core.Format f : formats) if (f.wantsSound()) return true;
         return false;
     }
-    private volatile RtspServer rtsp;
+    // The rtsp module, null in builds without it, found once the modules are up; rtspOn while it takes connections
+    private volatile com.miroir.core.Rtsp rtsp;
+    private volatile boolean rtspOn;
+
+    private static com.miroir.core.Rtsp rtspModule() {
+        com.miroir.core.Module m = com.miroir.core.Modules.find("rtsp");
+        return m instanceof com.miroir.core.Rtsp ? (com.miroir.core.Rtsp) m : null;
+    }
     private WsDiscovery discovery;
     // Wi-Fi, a VPN or a hotspot coming and going while streaming: mDNS and discovery listen per network
     private android.net.ConnectivityManager.NetworkCallback networkWatch;
@@ -465,7 +473,7 @@ public class MiroirService extends Service {
             return asked != null ? asked : httpsEnabled.get() ? "https" : "http";
         }
         @Override public int httpPort() { return savedPort; }
-        @Override public boolean rtsp() { return rtsp != null; }
+        @Override public boolean rtsp() { return rtspOn; }
         @Override public boolean h264() { return sessionH264; }
         @Override public int width() { return streamWidth.get(); }
         @Override public int height() { return streamHeight.get(); }
@@ -477,7 +485,7 @@ public class MiroirService extends Service {
             byte[] sps = s != null ? s.sps() : null;
             return sps != null && sps.length > 1 ? sps[1] & 0xff : 0;
         }
-        @Override public RtspServer.Login login() { return rtspLogin(); }
+        @Override public com.miroir.core.Login login() { return rtspLogin(); }
         @Override public AuthLimiter limiter() { return authLimiter; }
         @Override public String deviceId() { return new Settings(MiroirService.this).deviceId(); }
         @Override public String model() { return Build.MANUFACTURER + " " + Build.MODEL; }
@@ -531,20 +539,40 @@ public class MiroirService extends Service {
         sendBroadcast(new Intent(ACTION_MOTION).setPackage(getPackageName())
             .putExtra(EXTRA_MOTION_NOW, on).putExtra(EXTRA_MOTION_LEVEL, level).putExtra(EXTRA_MOTION_THRESHOLD, threshold));
     };
-    private final RtspServer.Host rtspHost = new RtspServer.Host() {
+    private final com.miroir.core.Rtsp.Feed rtspFeed = new com.miroir.core.Rtsp.Feed() {
         @Override public boolean live() { return running; }
-        @Override public H264Streamer video() { return sessionH264 ? h264 : null; }
-        @Override public void needFrame() {
-            Handler h = imageHandler;
-            if (h != null) h.post(MiroirService.this::requestH264Frame);
+        @Override public com.miroir.core.Hub.Video awaitVideo(long ms) throws InterruptedException {
+            long deadline = System.currentTimeMillis() + ms;
+            boolean asked = false;
+            while (System.currentTimeMillis() < deadline && running) {
+                H264Streamer s = sessionH264 ? h264 : null;
+                if (s == null) { Thread.sleep(50); continue; }
+                if (s.sps() == null) {
+                    // An encoder that has nothing to start from needs a frame
+                    if (!asked) {
+                        Handler h = imageHandler;
+                        if (h != null) h.post(MiroirService.this::requestH264Frame);
+                        asked = true;
+                    }
+                    s.awaitFormat(Math.max(1, deadline - System.currentTimeMillis()));
+                }
+                if (s.sps() != null) return new com.miroir.core.Hub.Video(s.sps(), s.pps(), s.width(), s.height(), s.codecString());
+            }
+            return null;
+        }
+        @Override public int fps() {
+            H264Streamer s = h264;
+            return s != null ? s.fps() : MiroirService.fps();
         }
         @Override public String audioCodec() { return audioRecord == null ? null : opus != null ? "opus" : "L16"; }
         @Override public int audioRate() { return currentAudioRate; }
         @Override public int audioChannels() { return audioChannels.get(); }
         @Override public FanOut videoFeed() { return rtspVideo; }
         @Override public FanOut audioFeed() { return rtspAudio; }
-        @Override public RtspServer.Login login() { return rtspLogin(); }
+        @Override public com.miroir.core.Login login() { return rtspLogin(); }
         @Override public AuthLimiter limiter() { return authLimiter; }
+        @Override public int viewerIn(String address, Map<String, String> headers) { return Viewers.add(address, headers, Viewers.RTSP); }
+        @Override public void viewerOut(int id) { Viewers.remove(id); }
         @Override public void viewersChanged() {
             updateNotification();
             sendBroadcast(new Intent(ACTION_VIEWERS_CHANGED).setPackage(getPackageName()));
@@ -1098,8 +1126,7 @@ public class MiroirService extends Service {
         for (com.miroir.core.Format f : formats) f.closeAll();
         rawFanOut.closeAll();
         audioFanOut.closeAll();
-        RtspServer r = rtsp;
-        if (r != null) r.closeClients();
+        if (rtsp != null) rtsp.closeClients();
         ControlSession.Rights rights = control.rights();
         control.close();
         control.open(rights);
@@ -1858,8 +1885,7 @@ public class MiroirService extends Service {
             DisplayMetrics m = new DisplayMetrics();
             d.getRealMetrics(m);
             safeRebuild(m.widthPixels, m.heightPixels, true);
-            RtspServer r = rtsp;
-            if (r != null) r.closeClients();
+            if (rtsp != null) rtsp.closeClients();
         });
     }
 
@@ -2995,9 +3021,8 @@ public class MiroirService extends Service {
             SSLSocketFactory tls = listener instanceof TlsListener ? ((TlsListener) listener).tls : null;
             switch (r.kind) {
                 case RTSP: {
-                    RtspServer server = rtsp;
-                    if (server != null) {
-                        server.serve(r.socket);
+                    if (rtspOn) {
+                        rtsp.serve(r.socket);
                     } else {
                         ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
                             "RTSP from " + client.getInetAddress().getHostAddress() + ", but RTSP is off");
@@ -3776,11 +3801,7 @@ public class MiroirService extends Service {
         return null;
     }
 
-    static boolean constantTimeEquals(String a, String b) {
-        byte[] ab = (a != null ? a : "").getBytes(StandardCharsets.UTF_8);
-        byte[] bb = (b != null ? b : "").getBytes(StandardCharsets.UTF_8);
-        return MessageDigest.isEqual(ab, bb);
-    }
+    static boolean constantTimeEquals(String a, String b) { return com.miroir.core.Login.same(a, b); }
 
     private void sendHttpError(Socket socket, int code, String text) { sendHttpError(socket, code, text, ""); }
 
@@ -4023,13 +4044,14 @@ public class MiroirService extends Service {
     /** Starts or stops taking RTSP on the web port, to match the settings. */
     private synchronized void syncRtsp() {
         if (Light.ON) return;
-        boolean on = running && rtspEnabled.get();
-        RtspServer r = rtsp;
-        if (r != null && !on) {
-            rtsp = null;
-            r.stop();
-        } else if (r == null && on) {
-            rtsp = new RtspServer(rtspHost);
+        if (rtsp == null) rtsp = rtspModule();
+        boolean on = rtsp != null && running && rtspEnabled.get();
+        if (rtspOn && !on) {
+            rtspOn = false;
+            rtsp.stop();
+        } else if (!rtspOn && on) {
+            rtsp.start(rtspFeed);
+            rtspOn = true;
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "RTSP on the web port");
         }
     }
@@ -4165,10 +4187,10 @@ public class MiroirService extends Service {
     }
 
     /** The same PIN or login as the web page. A PIN goes as the password, with any name. */
-    static RtspServer.Login rtspLogin() {
+    static com.miroir.core.Login rtspLogin() {
         switch (authMode.get()) {
-            case PIN:   return new RtspServer.Login(null, requiredPin.get(), true);
-            case BASIC: return new RtspServer.Login(basicUser.get(), basicPass.get(), false);
+            case PIN:   return new com.miroir.core.Login(null, requiredPin.get(), true);
+            case BASIC: return new com.miroir.core.Login(basicUser.get(), basicPass.get(), false);
             default:    return null;
         }
     }

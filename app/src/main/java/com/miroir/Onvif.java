@@ -1,5 +1,6 @@
 package com.miroir;
 
+import com.miroir.core.AuthLimiter;
 import android.util.Base64;
 import android.util.Xml;
 
@@ -45,7 +46,7 @@ final class Onvif {
         /** The H.264 profile_idc, or 0 if not known yet. */
         int h264Profile();
         /** Who may watch, or null if anyone may. */
-        RtspServer.Login login();
+        com.miroir.core.Login login();
         AuthLimiter limiter();
         String deviceId();
         String model();
@@ -222,21 +223,21 @@ final class Onvif {
     // ---- Login ---------------------------------------------------------------------------------
 
     private static boolean authorized(Request r, Map<String, String> headers, String clientKey, Device d) {
-        RtspServer.Login login = d.login();
+        com.miroir.core.Login login = d.login();
         if (login == null) return true;
         AuthLimiter limiter = d.limiter();
         if (limiter.blockedMs(clientKey) > 0) return false;
         String http = headers.get("authorization");
         String tried = r.password != null ? r.user + ":" + r.password : http;
         boolean ok = (r.password != null && tokenOk(r, login, System.currentTimeMillis()))
-            || (http != null && http.regionMatches(true, 0, "Basic ", 0, 6) && RtspServer.credentialsOk(http, "POST", login, ""));
+            || (http != null && http.regionMatches(true, 0, "Basic ", 0, 6) && com.miroir.core.Login.credentialsOk(http, "POST", login, ""));
         if (ok) limiter.right(clientKey);
         else if (tried != null) limiter.wrong(clientKey, tried);
         return ok;
     }
 
     /** A WS-Security UsernameToken: the password as is, or digested with the nonce and the time. */
-    static boolean tokenOk(Request r, RtspServer.Login login, long nowMs) {
+    static boolean tokenOk(Request r, com.miroir.core.Login login, long nowMs) {
         if (r.user == null || r.password == null) return false;
         boolean userOk = login.user == null || MiroirService.constantTimeEquals(r.user, login.user);
         boolean digest = r.passwordType != null && r.passwordType.endsWith("#PasswordDigest");

@@ -175,6 +175,7 @@ dependencies {
     fullImplementation project(':modules:stamp')
     fullImplementation project(':modules:cast')
     fullImplementation project(':modules:dlna')
+    fullImplementation project(':modules:rtsp')
 
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.activity:activity:1.10.1'

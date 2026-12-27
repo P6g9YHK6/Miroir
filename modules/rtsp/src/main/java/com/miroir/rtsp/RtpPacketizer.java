@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.rtsp;
 
 import java.io.IOException;
 
