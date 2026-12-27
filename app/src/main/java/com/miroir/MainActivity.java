@@ -509,8 +509,9 @@ public class MainActivity extends AppCompatActivity {
                     Toast.makeText(this, getString(R.string.adb_only, "CAST"), Toast.LENGTH_LONG).show();
                     break;
                 }
-                String tv = intent.getStringExtra("tv");
-                if (tv != null && !tv.isEmpty()) castTo(tv, intent.getIntExtra("port", 8009), intent.getStringExtra("name"));
+                String tv = intent.getStringExtra("tv"), dlna = intent.getStringExtra("dlna");
+                if (tv != null && !tv.isEmpty()) castTo(TvLink.CAST, tv, intent.getIntExtra("port", 8009), intent.getStringExtra("name"));
+                if (dlna != null && dlna.startsWith("http://")) castTo(TvLink.DLNA, dlna, 0, intent.getStringExtra("name"));
                 break;
             case "CAST_STOP":
                 stopCast(null);
@@ -854,11 +855,11 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Plays the stream on a Cast TV, starting it first if needed. */
-    void castTo(String host, int port, String name) {
+    /** Plays the stream on a Cast or DLNA TV, starting it first if needed. */
+    void castTo(String kind, String host, int port, String name) {
         Intent svc = new Intent(this, MiroirService.class).setAction(MiroirService.ACTION_CAST)
             .putExtra(MiroirService.EXTRA_CAST_HOST, host).putExtra(MiroirService.EXTRA_CAST_PORT, port)
-            .putExtra(MiroirService.EXTRA_CAST_NAME, name);
+            .putExtra(MiroirService.EXTRA_CAST_NAME, name).putExtra(MiroirService.EXTRA_CAST_KIND, kind);
         startService(svc);
         startIfStopped();
     }
@@ -1227,7 +1228,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public int color(int attr) { return themeColor(attr); }
         });
         if (!Light.ON) castPage = new CastPage(this, new CastPage.Caster() {
-            @Override public void castTo(String host, int port, String name) { MainActivity.this.castTo(host, port, name); }
+            @Override public void castTo(String kind, String host, int port, String name) { MainActivity.this.castTo(kind, host, port, name); }
             @Override public void stopCast(String host) { MainActivity.this.stopCast(host); }
         }, this::refreshSummaries);
         setupMdns();

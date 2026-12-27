@@ -628,8 +628,10 @@
     <string name="buzz">Zumbido</string>
     <string name="section_targets">Adónde va la transmisión</string>
     <string name="targets_browsers">Navegadores</string>
-    <string name="cast_label">Enviar a una TV</string>
-    <string name="cast_hint">Chromecast y Google TV de esta red. La transmisión pasa a H.264 mientras tanto, unos segundos por detrás</string>
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV y Android TV de esta red. La transmisión pasa a H.264 mientras tanto, unos segundos por detrás</string>
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">Smart TV, Kodi y otros reproductores DLNA de esta red. La transmisión pasa a H.264 mientras tanto, unos segundos por detrás</string>
     <string name="cast_choose">Elegir</string>
     <string name="cast_looking">Buscando TV en esta red…</string>
     <string name="cast_none">No se encontró ninguna TV. ¿Está encendida y en esta red?</string>

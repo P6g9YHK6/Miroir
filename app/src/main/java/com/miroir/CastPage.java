@@ -19,19 +19,20 @@ import androidx.core.content.ContextCompat;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The "Where the stream goes" section: Cast TVs to pick, and the ones playing now. */
+/** The TVs in "Where the stream goes": Google Cast and DLNA, each with its picker and the ones playing now. */
 final class CastPage {
     interface Caster {
-        void castTo(String host, int port, String name);
+        void castTo(String kind, String host, int port, String name);
         void stopCast(String host);
     }
 
     private final MainActivity activity;
     private final Caster caster;
     private final Runnable onChange;
-    private final LinearLayout list;
+    private final LinearLayout castList, dlnaList;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private CastFinder finder;
+    private TvFinder finder;
+    private String kind;
     private AlertDialog dialog;
     private ListView tvList;
     private TextView tvEmpty;
@@ -45,9 +46,10 @@ final class CastPage {
         this.activity = activity;
         this.caster = caster;
         this.onChange = onChange;
-        list = activity.findViewById(R.id.list_casts);
-        Button choose = activity.findViewById(R.id.btn_cast);
-        choose.setOnClickListener(v -> choose());
+        castList = activity.findViewById(R.id.list_casts);
+        dlnaList = activity.findViewById(R.id.list_dlna);
+        activity.findViewById(R.id.btn_cast).setOnClickListener(v -> choose(TvLink.CAST));
+        activity.findViewById(R.id.btn_dlna).setOnClickListener(v -> choose(TvLink.DLNA));
         ContextCompat.registerReceiver(activity, changed, new IntentFilter(MiroirService.ACTION_CASTS_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED);
         refresh();
@@ -68,9 +70,11 @@ final class CastPage {
 
     /** One row per TV: its name, how it's going, and Stop. */
     void refresh() {
-        list.removeAllViews();
+        castList.removeAllViews();
+        dlnaList.removeAllViews();
         for (String c : MiroirService.castList()) {
             String[] f = c.split("\t");
+            LinearLayout list = TvLink.DLNA.equals(f[3]) ? dlnaList : castList;
             View row = activity.getLayoutInflater().inflate(R.layout.item_cast, list, false);
             ((TextView) row.findViewById(R.id.cast_name)).setText(f[1]);
             ((TextView) row.findViewById(R.id.cast_state)).setText(stateText(f[2]));
@@ -91,7 +95,8 @@ final class CastPage {
         }
     }
 
-    private void choose() {
+    private void choose(String kind) {
+        this.kind = kind;
         ListView view = tvList = new ListView(activity);
         TextView empty = tvEmpty = new TextView(activity);
         empty.setText(R.string.cast_looking);
@@ -105,22 +110,23 @@ final class CastPage {
         view.setOnItemClickListener((parent, v, pos, id) -> {
             if (pos >= tvs.size()) return;
             CastFinder.Tv tv = tvs.get(pos);
-            if (view.isItemChecked(pos)) caster.castTo(tv.host, tv.port, tv.name);
+            if (view.isItemChecked(pos)) caster.castTo(kind, tv.host, tv.port, tv.name);
             else caster.stopCast(tv.host);
         });
         dialog = new AlertDialog.Builder(activity)
-            .setTitle(R.string.cast_label)
+            .setTitle(TvLink.DLNA.equals(kind) ? R.string.dlna_label : R.string.cast_label)
             .setView(box)
             .setPositiveButton(R.string.done, null)
             .setOnDismissListener(d -> { stopFinding(); dialog = null; tvList = null; tvEmpty = null; })
             .create();
         dialog.show();
         tvs.clear();
-        finder = new CastFinder(activity, found -> {
+        TvFinder.Listener got = found -> {
             tvs.clear();
             tvs.addAll(found);
             showTvs();
-        });
+        };
+        finder = TvLink.DLNA.equals(kind) ? new DlnaFinder(activity, got) : new CastFinder(activity, got);
         finder.start();
         // Nothing after a while: most often the TV is off or on another network
         main.postDelayed(() -> { if (tvs.isEmpty()) empty.setText(R.string.cast_none); }, 8000);
@@ -134,7 +140,7 @@ final class CastPage {
         for (CastFinder.Tv tv : tvs) names.add(tv.name);
         view.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_list_item_multiple_choice, names));
         List<String> casting = new ArrayList<>();
-        for (String c : MiroirService.castList()) casting.add(c.split("\t")[0]);
+        for (String c : MiroirService.castList()) if (c.endsWith("\t" + kind)) casting.add(c.split("\t")[0]);
         for (int i = 0; i < tvs.size(); i++) view.setItemChecked(i, casting.contains(tvs.get(i).host));
         tvEmpty.setVisibility(tvs.isEmpty() ? View.VISIBLE : View.GONE);
     }

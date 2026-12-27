@@ -45,7 +45,7 @@ Releases have `Miroir-<version>.apk` (every phone), `-arm64-v8a.apk` (half the s
 - 480p to 1080p or 50 to 100 %, up to 120 fps or down to a frame every few seconds for e-ink; crop, grayscale, flip
 - Presets, auto quality, picture and sound in sync, sound only
 - Remote control, keyboard shortcuts, headset view (Cardboard) in the page
-- Runs on Android TV, worked with the remote; casts to Chromecast and Google TV without Google's libraries
+- Runs on Android TV, worked with the remote; plays on Chromecast, Google TV (without Google's libraries) and DLNA TVs (tested with Kodi)
 - Camera instead of or on top of the screen, both cameras at once, starts after a power cut
 - RTSP, ONVIF, motion detection and a date stamp for NVRs and Home Assistant
 - Quick Settings tile, launcher shortcuts, and every setting over [ADB](ADB_Shortcuts.md)

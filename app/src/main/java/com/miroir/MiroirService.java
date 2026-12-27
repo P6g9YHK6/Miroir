@@ -125,7 +125,8 @@ public class MiroirService extends Service {
     static final String ACTION_CAST                 = "com.miroir.ACTION_CAST";
     static final String ACTION_CAST_STOP            = "com.miroir.ACTION_CAST_STOP";
     static final String ACTION_CASTS_CHANGED        = "com.miroir.ACTION_CASTS_CHANGED";
-    static final String EXTRA_CAST_HOST = "cast_host", EXTRA_CAST_PORT = "cast_port", EXTRA_CAST_NAME = "cast_name";
+    static final String EXTRA_CAST_HOST = "cast_host", EXTRA_CAST_PORT = "cast_port", EXTRA_CAST_NAME = "cast_name",
+        EXTRA_CAST_KIND = "cast_kind";
     static final String EXTRA_CONTROL               = "EXTRA_CONTROL";
     static final String EXTRA_CONTROL_ID            = "EXTRA_CONTROL_ID";
     private static final String CONTROL_CHANNEL_ID  = "ControlRequests";
@@ -1577,6 +1578,7 @@ public class MiroirService extends Service {
         H264Streamer s = h264;
         h264 = null;
         if (s != null) s.stop();
+        tvStreamsCut = android.os.SystemClock.uptimeMillis();
         // Viewers reconnect and get the init segment for the new size
         videoFanOut.closeAll();
         rawFanOut.closeAll();
@@ -3270,20 +3272,23 @@ public class MiroirService extends Service {
         "/stream", "/audio", "/video.mp4", "/video.h264", "/audio.webm", "/events", "/ping", "/control",
         "/snapshot.jpg"));
 
-    // ----- Cast TVs -----
+    // ----- TVs: Google Cast and DLNA -----
 
-    private static final java.util.concurrent.ConcurrentHashMap<String, CastSession> casts = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentHashMap<String, TvLink> casts = new java.util.concurrent.ConcurrentHashMap<>();
     /** What the TVs load the stream with instead of the PIN or password; new for each round of casting */
     private static volatile String castToken;
     /** H.264 as chosen in the app, before RTSP or a cast asks for it */
     private static volatile boolean userH264;
 
+    /** When a rebuild last ended the TVs' streams: a DLNA TV that stops right after is told to play again */
+    static volatile long tvStreamsCut;
+
     static boolean casting() { return !casts.isEmpty(); }
 
-    /** The TVs casting now, as "host\tname\tstate". */
+    /** The TVs playing now, as "key\tname\tstate\tkind". */
     static java.util.List<String> castList() {
         java.util.List<String> out = new java.util.ArrayList<>();
-        for (CastSession c : casts.values()) out.add(c.host + "\t" + c.name + "\t" + c.state());
+        for (TvLink c : casts.values()) out.add(c.key() + "\t" + c.name() + "\t" + c.state() + "\t" + c.kind());
         return out;
     }
 
@@ -3313,8 +3318,8 @@ public class MiroirService extends Service {
         if (!running) return;
         String host = i.getStringExtra(EXTRA_CAST_HOST);
         if (ACTION_CAST_STOP.equals(i.getAction())) {
-            for (CastSession c : casts.values()) {
-                if (host == null || c.host.equals(host)) { casts.remove(c.host); c.stop(); }
+            for (TvLink c : casts.values()) {
+                if (host == null || c.key().equals(host)) { casts.remove(c.key()); c.stop(); }
             }
             if (casts.isEmpty()) {
                 castToken = null;
@@ -3337,20 +3342,22 @@ public class MiroirService extends Service {
             for (byte x : b) t.append(String.format(Locale.ROOT, "%02x", x));
             castToken = t.toString();
         }
-        CastSession c = new CastSession(host, i.getIntExtra(EXTRA_CAST_PORT, 8009), name, CastSession::openTls, this::onCastState);
+        TvLink c = TvLink.DLNA.equals(i.getStringExtra(EXTRA_CAST_KIND))
+            ? new DlnaSession(host, i.getStringExtra(EXTRA_CAST_NAME), this::onCastState, () -> tvStreamsCut)
+            : new CastSession(host, i.getIntExtra(EXTRA_CAST_PORT, 8009), name, CastSession::openTls, this::onCastState);
         casts.put(host, c);
         // Before the TV loads it: a switch to H.264 would end its stream
         useH264ForCasts();
         c.start(this::castUrl);
         castsChanged();
-        ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Casting to " + name);
+        ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Playing on " + c.name());
     }
 
-    private void onCastState(CastSession c, CastSession.State state) {
+    private void onCastState(TvLink c, CastSession.State state) {
         if (state == CastSession.State.FAILED || state == CastSession.State.ENDED) {
-            if (!casts.remove(c.host, c)) return;
+            if (!casts.remove(c.key(), c)) return;
             if (state == CastSession.State.FAILED) {
-                ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "Couldn't play the stream on " + c.name);
+                ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "Couldn't play the stream on " + c.name());
             }
             if (casts.isEmpty()) {
                 castToken = null;
@@ -3384,7 +3391,7 @@ public class MiroirService extends Service {
 
     private void stopCasts() {
         if (casts.isEmpty()) return;
-        for (CastSession c : casts.values()) c.stop();
+        for (TvLink c : casts.values()) c.stop();
         casts.clear();
         castToken = null;
         castsChanged();

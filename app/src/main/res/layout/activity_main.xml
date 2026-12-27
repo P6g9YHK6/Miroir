@@ -1402,7 +1402,7 @@
                             </LinearLayout>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>
-                    <!-- Where the stream goes: browsers, Cast TVs, RTSP and ONVIF (full Miroir only) -->
+                    <!-- Where the stream goes: browsers, Cast and DLNA TVs, RTSP and ONVIF (full Miroir only) -->
                     <androidx.cardview.widget.CardView android:id="@+id/section_targets" style="@style/Card">
                         <LinearLayout android:id="@+id/body_targets" style="@style/SectionBody" android:paddingTop="14dp">
                             <LinearLayout style="@style/Row">
@@ -1422,6 +1422,16 @@
                             </LinearLayout>
                             <!-- One row per TV playing the stream, each with its Stop -->
                             <LinearLayout android:id="@+id/list_casts" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:orientation="vertical"/>
+                            <View style="@style/Divider"/>
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/btn_dlna" android:text="@string/dlna_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/dlna_hint"/>
+                                </LinearLayout>
+                                <Button android:id="@+id/btn_dlna" style="@style/FlatButton" android:minHeight="48dp" android:text="@string/cast_choose"/>
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/list_dlna" android:layout_width="match_parent"
                                 android:layout_height="wrap_content" android:orientation="vertical"/>
                             <View style="@style/Divider"/>
                             <LinearLayout style="@style/Row">

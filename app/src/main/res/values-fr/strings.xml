@@ -628,8 +628,10 @@
     <string name="buzz">Bip</string>
     <string name="section_targets">Où va le flux</string>
     <string name="targets_browsers">Navigateurs</string>
-    <string name="cast_label">Caster sur une TV</string>
-    <string name="cast_hint">Chromecast et Google TV de ce réseau. Le flux passe en H.264 pendant ce temps, avec quelques secondes de retard</string>
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV et Android TV de ce réseau. Le flux passe en H.264 pendant ce temps, avec quelques secondes de retard</string>
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">TV connectées, Kodi et autres lecteurs DLNA de ce réseau. Le flux passe en H.264 pendant ce temps, avec quelques secondes de retard</string>
     <string name="cast_choose">Choisir</string>
     <string name="cast_looking">Recherche de TV sur ce réseau…</string>
     <string name="cast_none">Aucune TV trouvée. Est-elle allumée, sur ce réseau ?</string>

@@ -627,8 +627,10 @@
     <string name="buzz">Bip</string>
     <string name="section_targets">Yayının gittiği yer</string>
     <string name="targets_browsers">Tarayıcılar</string>
-    <string name="cast_label">Bir TV\'ye yansıt</string>
-    <string name="cast_hint">Bu ağdaki Chromecast ve Google TV. Yansıtma sırasında yayın H.264\'e geçer, birkaç saniye geriden gelir</string>
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Bu ağdaki Chromecast, Google TV ve Android TV. Yansıtma sırasında yayın H.264\'e geçer, birkaç saniye geriden gelir</string>
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">Bu ağdaki akıllı TV\'ler, Kodi ve diğer DLNA oynatıcılar. Oynatma sırasında yayın H.264\'e geçer, birkaç saniye geriden gelir</string>
     <string name="cast_choose">Seç</string>
     <string name="cast_looking">Bu ağda TV aranıyor…</string>
     <string name="cast_none">TV bulunamadı. Açık ve bu ağda mı?</string>

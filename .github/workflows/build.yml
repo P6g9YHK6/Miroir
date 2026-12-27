@@ -168,6 +168,8 @@ jobs:
             api-level: 34
             flavor: full
             script: device-smoke-test.sh
+            # Then plays on a DLNA player on the runner
+            dlna: true
           # Light is for older, weaker phones: tested on the oldest Android CI runs
           - name: Miroir Light, Android 9
             id: light-android-9
@@ -195,6 +197,12 @@ jobs:
           name: apks
           path: app/build/outputs
 
+      - name: Install a DLNA player
+        if: matrix.dlna
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gmediarender gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav >/dev/null
+
       # Hardware acceleration for the emulator on GitHub's Linux runners
       - name: Enable KVM
         run: |
@@ -214,7 +222,9 @@ jobs:
           profile: ${{ matrix.profile }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot ${{ matrix.cameras || '-camera-back emulated -camera-front emulated' }}
-          script: scripts/${{ matrix.script }} app/build/outputs/apk/${{ matrix.flavor }}/debug/app-${{ matrix.flavor }}-debug.apk
+          script: |
+            scripts/${{ matrix.script }} app/build/outputs/apk/${{ matrix.flavor }}/debug/app-${{ matrix.flavor }}-debug.apk
+            ${{ matrix.dlna && 'scripts/dlna-test.sh' || 'true' }}
 
       - name: Summarize device test
         if: always()

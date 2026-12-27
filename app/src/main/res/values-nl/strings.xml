@@ -627,8 +627,10 @@
     <string name="buzz">Zoemer</string>
     <string name="section_targets">Waar de stream heen gaat</string>
     <string name="targets_browsers">Browsers</string>
-    <string name="cast_label">Casten naar een tv</string>
-    <string name="cast_hint">Chromecast en Google TV op dit netwerk. De stream gaat dan over op H.264, een paar seconden later</string>
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV en Android TV op dit netwerk. De stream gaat dan over op H.264, een paar seconden later</string>
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">Smart-tv\'s, Kodi en andere DLNA-spelers op dit netwerk. De stream gaat dan over op H.264, een paar seconden later</string>
     <string name="cast_choose">Kiezen</string>
     <string name="cast_looking">Tv\'s zoeken op dit netwerk…</string>
     <string name="cast_none">Geen tv gevonden. Staat hij aan, op dit netwerk?</string>

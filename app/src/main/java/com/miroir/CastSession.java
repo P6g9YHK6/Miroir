@@ -25,7 +25,7 @@ import javax.net.ssl.X509TrustManager;
  * protocol (TLS on port 8009, length-prefixed protobuf messages carrying JSON), the Default Media
  * Receiver, and a LOAD of /live.mp4 as a live stream.
  */
-final class CastSession {
+final class CastSession implements TvLink {
     static final String RECEIVER_APP = "CC1AD845";
     static final String NS_CONNECTION = "urn:x-cast:com.google.cast.tp.connection";
     static final String NS_HEARTBEAT = "urn:x-cast:com.google.cast.tp.heartbeat";
@@ -38,7 +38,7 @@ final class CastSession {
 
     enum State { CONNECTING, BUFFERING, PLAYING, ENDED, FAILED }
 
-    interface Listener { void onState(CastSession s, State state); }
+    interface Listener { void onState(TvLink s, State state); }
 
     /** Opens the connection to the TV; tests give a plain socket. */
     interface Opener { Socket open(String host, int port) throws IOException; }
@@ -64,9 +64,12 @@ final class CastSession {
         this.listener = listener;
     }
 
-    State state() { return state; }
+    @Override public String key() { return host; }
+    @Override public String name() { return name; }
+    @Override public String kind() { return CAST; }
+    @Override public State state() { return state; }
 
-    synchronized void start(Address address) {
+    @Override public synchronized void start(Address address) {
         if (thread != null) return;
         thread = new Thread(() -> run(address), "Cast " + name);
         thread.setDaemon(true);
@@ -74,7 +77,7 @@ final class CastSession {
     }
 
     /** Ends the cast: the TV closes the player and goes back to what it showed. */
-    void stop() {
+    @Override public void stop() {
         stopping = true;
         Socket s = socket;
         if (s == null) return;

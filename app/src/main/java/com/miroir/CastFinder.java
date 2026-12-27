@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Finds Chromecasts and Google TVs on the network, by their mDNS service, with Android's own discovery. */
-final class CastFinder {
+final class CastFinder implements TvFinder {
     static final String SERVICE = "_googlecast._tcp";
 
     static final class Tv {
@@ -24,10 +24,8 @@ final class CastFinder {
         Tv(String name, String host, int port) { this.name = name; this.host = host; this.port = port; }
     }
 
-    interface Listener { void onTvs(List<Tv> tvs); }
-
     private final NsdManager nsd;
-    private final Listener listener;
+    private final TvFinder.Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Map<String, Tv> found = new LinkedHashMap<>();
     /** Older Androids resolve one service at a time */
@@ -35,12 +33,12 @@ final class CastFinder {
     private boolean resolving;
     private NsdManager.DiscoveryListener discovery;
 
-    CastFinder(Context context, Listener listener) {
+    CastFinder(Context context, TvFinder.Listener listener) {
         nsd = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
         this.listener = listener;
     }
 
-    void start() {
+    @Override public void start() {
         if (discovery != null || nsd == null) return;
         discovery = new NsdManager.DiscoveryListener() {
             @Override public void onDiscoveryStarted(String type) {}
@@ -63,7 +61,7 @@ final class CastFinder {
         }
     }
 
-    void stop() {
+    @Override public void stop() {
         NsdManager.DiscoveryListener d = discovery;
         discovery = null;
         toResolve.clear();
