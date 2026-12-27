@@ -1,4 +1,6 @@
-package com.miroir.core;
+package com.miroir.mp4;
+
+import com.miroir.core.SoundTrack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -7,7 +9,7 @@ import java.util.List;
  * Sound packets gathered into MP4 fragments for {@code /live.mp4}, about {@link #FRAGMENT_MS}
  * at a time: one fragment per packet would cost a box header every 20 ms.
  */
-public final class LiveSound {
+final class LiveSound {
 
     public static final int FRAGMENT_MS = 60;
     /** Further than this from where the gathered packets end, a packet starts a fragment of its own. */
@@ -15,14 +17,17 @@ public final class LiveSound {
 
     public interface Out { void fragment(byte[] fragment); }
 
-    public final Fmp4Muxer.Sound sound;
+    /** What the encoder said its sound is, and the same as an MP4 track. */
+    final SoundTrack track;
+    final Fmp4Muxer.Sound sound;
     private final Out out;
     private final List<byte[]> packets = new ArrayList<>();
     private int[] samples = new int[8];
     private long firstUs;
     private long total;
 
-    public LiveSound(Fmp4Muxer.Sound sound, Out out) {
+    LiveSound(SoundTrack track, Fmp4Muxer.Sound sound, Out out) {
+        this.track = track;
         this.sound = sound;
         this.out = out;
     }

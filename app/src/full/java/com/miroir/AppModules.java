@@ -3,6 +3,7 @@ package com.miroir;
 import com.miroir.cast.CastTarget;
 import com.miroir.core.Module;
 import com.miroir.dlna.DlnaTarget;
+import com.miroir.mp4.Mp4Format;
 import com.miroir.opus.OpusCodec;
 import com.miroir.sound.PlaybackSound;
 import com.miroir.stamp.StampMod;
@@ -20,6 +21,7 @@ final class AppModules {
             new DlnaTarget(),
             new StampMod(),
             new OpusCodec(),
-            new PlaybackSound());
+            new PlaybackSound(),
+            new Mp4Format());
     }
 }

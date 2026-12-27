@@ -13,6 +13,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * TVs playing. They load the live MP4 by a one-time link and need H.264 while any plays.
  */
 public abstract class TvTarget implements Module {
+    /** TVs play the live MP4. */
+    @Override public java.util.List<String> needs() { return java.util.Collections.singletonList("mp4"); }
+
     private final ConcurrentHashMap<String, TvLink> links = new ConcurrentHashMap<>();
     private volatile Hub hub;
 

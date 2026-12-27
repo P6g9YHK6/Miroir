@@ -5,6 +5,9 @@ public interface Module {
     /** Short and stable: settings, adb and logs use it */
     String id();
 
+    /** The ids of the modules it can't work without, such as the formats a target plays. */
+    default java.util.List<String> needs() { return java.util.Collections.emptyList(); }
+
     /** The service is up: what the module may ask of it from now on. */
     default void attach(Hub hub) {}
 

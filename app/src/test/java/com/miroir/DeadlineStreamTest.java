@@ -27,7 +27,7 @@ public class DeadlineStreamTest {
             viewer.setReceiveBufferSize(4096);
             served.setSendBufferSize(4096);
             // The viewer never reads: the writes fill the socket's buffers and then block
-            MiroirService.DeadlineStream out = new MiroirService.DeadlineStream(served, 1024);
+            com.miroir.core.DeadlineStream out = new com.miroir.core.DeadlineStream(served, 1024);
             AtomicReference<IOException> failed = new AtomicReference<>();
             Thread writer = new Thread(() -> {
                 byte[] chunk = new byte[64 * 1024];
@@ -43,8 +43,8 @@ public class DeadlineStreamTest {
             Thread.sleep(500);
             assertTrue(writer.isAlive());
 
-            assertEquals("not yet", 0, MiroirService.DeadlineStream.sweep(start + 1000));
-            assertEquals(1, MiroirService.DeadlineStream.sweep(start + MiroirService.DeadlineStream.DEADLINE_MS + 1000));
+            assertEquals("not yet", 0, com.miroir.core.DeadlineStream.sweep(start + 1000));
+            assertEquals(1, com.miroir.core.DeadlineStream.sweep(start + com.miroir.core.DeadlineStream.DEADLINE_MS + 1000));
 
             writer.join(5000);
             assertNotNull("the write ended with an error", failed.get());
@@ -57,10 +57,10 @@ public class DeadlineStreamTest {
         try (ServerSocket server = new ServerSocket(0);
              Socket viewer = new Socket("127.0.0.1", server.getLocalPort());
              Socket served = server.accept()) {
-            MiroirService.DeadlineStream out = new MiroirService.DeadlineStream(served, 1024);
+            com.miroir.core.DeadlineStream out = new com.miroir.core.DeadlineStream(served, 1024);
             out.write(new byte[100], 0, 100);
             out.flush();
-            assertEquals(0, MiroirService.DeadlineStream.sweep(android.os.SystemClock.uptimeMillis() + 60_000));
+            assertEquals(0, com.miroir.core.DeadlineStream.sweep(android.os.SystemClock.uptimeMillis() + 60_000));
             assertTrue(!served.isClosed());
             out.close();
         }

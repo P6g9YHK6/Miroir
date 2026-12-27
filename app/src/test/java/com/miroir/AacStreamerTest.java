@@ -17,11 +17,11 @@ public class AacStreamerTest {
 
     @Test
     public void framesFollowWhenTheSoundWasRecorded() {
-        AacStreamer aac = new AacStreamer(48_000, 2, f -> {});
+        AacStreamer aac = new AacStreamer(48_000, 2, (t, p, n, us) -> {});
         aac.queued(new long[][]{{1_000_000, 2048}, {9_000_000, 1024}});
         assertEquals(1_000_000, aac.take(1024));
         assertEquals(1_021_333, aac.take(1024));
         assertEquals(9_000_000, aac.take(1024));
-        assertEquals("mp4a.40.2", aac.sound().codec);
+        assertEquals("aac", aac.track().codec);
     }
 }

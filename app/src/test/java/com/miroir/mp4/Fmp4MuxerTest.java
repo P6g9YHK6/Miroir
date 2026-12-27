@@ -1,6 +1,5 @@
-package com.miroir;
+package com.miroir.mp4;
 
-import com.miroir.core.Fmp4Muxer;
 import org.junit.Test;
 
 import java.nio.ByteBuffer;

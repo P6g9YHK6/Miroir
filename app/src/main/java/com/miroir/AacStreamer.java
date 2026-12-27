@@ -1,8 +1,8 @@
 package com.miroir;
 
 import com.miroir.core.SoundEncoder;
-import com.miroir.core.LiveSound;
-import com.miroir.core.Fmp4Muxer;
+import com.miroir.core.SoundListener;
+import com.miroir.core.SoundTrack;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
 
@@ -15,14 +15,16 @@ final class AacStreamer extends SoundEncoder {
     /** Samples per AAC-LC frame. */
     static final int FRAME = 1024;
 
-    private final LiveSound live;
+    private final SoundListener live;
+    private final SoundTrack track;
 
-    AacStreamer(int rate, int channels, LiveSound.Out out) {
+    AacStreamer(int rate, int channels, SoundListener live) {
         super("AAC", rate, channels);
-        this.live = new LiveSound(sound(rate, channels), out);
+        this.live = live;
+        this.track = new SoundTrack("aac", rate, channels, config(rate, channels));
     }
 
-    Fmp4Muxer.Sound sound() { return live.sound; }
+    SoundTrack track() { return track; }
 
     /** Throws if the device has no AAC encoder. */
     void start() throws Exception {
@@ -35,11 +37,7 @@ final class AacStreamer extends SoundEncoder {
     @Override protected int samples(byte[] packet, int size) { return FRAME; }
 
     @Override protected void onPacket(byte[] packet, int size, int count, long ptsUs) {
-        live.add(java.util.Arrays.copyOf(packet, size), count, ptsUs);
-    }
-
-    static Fmp4Muxer.Sound sound(int rate, int channels) {
-        return Fmp4Muxer.Sound.aac(config(rate, channels), rate, channels);
+        live.soundPacket(track, java.util.Arrays.copyOf(packet, size), count, ptsUs);
     }
 
     /**

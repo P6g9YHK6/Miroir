@@ -1,7 +1,5 @@
 package com.miroir;
 
-import com.miroir.core.FanOut;
-import com.miroir.core.Fmp4Muxer;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
@@ -14,21 +12,23 @@ import java.util.List;
 
 /**
  * Hardware H.264 encoding of the virtual display. The display renders straight into the
- * encoder's input surface; each encoded frame becomes an fMP4 fragment and a raw record, each
- * for its own {@link FanOut}.
+ * encoder's input surface; each encoded frame goes to the formats as is, and as a raw record.
  */
 final class H264Streamer {
 
     interface FrameSink {
-        /** An fMP4 fragment, one frame late (see {@link #drain}). */
-        void onFragment(byte[] fragment, boolean keyframe);
+        /** The encoder settled on its format: SPS and PPS without start codes. */
+        void onFormat(byte[] sps, byte[] pps);
+        /** A frame in Annex B, unchanged until two frames later: see {@link #drain}. */
+        void onFrame(byte[] frame, int length, long ptsUs, boolean keyframe);
         /** The same frame as a {@link #rawRecord}, as soon as it's encoded. */
         void onRaw(byte[] record, boolean keyframe);
         /** Every frame, as soon as it's encoded, whether anyone gets it or not. */
         default void onEncoded(int bytes, boolean keyframe) {}
         /** Nobody would get them: they aren't built. */
-        default boolean wantsFragments() { return true; }
         default boolean wantsRaw() { return true; }
+        /** Woken from a rest: see {@link #setSuspended}. */
+        default void onResumed() {}
     }
 
     private static final long REPEAT_US = 100_000;
@@ -43,8 +43,6 @@ final class H264Streamer {
     private Surface surface;
     private Thread drainThread;
     private volatile boolean running;
-    private volatile Fmp4Muxer muxer;
-    private volatile byte[] initSegment;
     private volatile byte[] parameterSets;
     private volatile byte[] sps, pps;
     // The newest keyframe with its SPS and PPS in front, for a snapshot to decode
@@ -152,28 +150,25 @@ final class H264Streamer {
         }
     }
 
-    /** The init segment, waiting up to {@code timeoutMs} for the encoder to produce it. */
-    byte[] awaitInitSegment(long timeoutMs) throws InterruptedException {
+    /** Whether the encoder settled on its format, waiting up to {@code timeoutMs} for it. */
+    boolean awaitFormat(long timeoutMs) throws InterruptedException {
         long deadline = System.currentTimeMillis() + timeoutMs;
         synchronized (initLock) {
-            while (initSegment == null && running) {
+            while (sps == null && running) {
                 long left = deadline - System.currentTimeMillis();
                 if (left <= 0) break;
                 initLock.wait(left);
             }
-            return initSegment;
+            return sps != null;
         }
     }
 
-    /** The init segment with a sound track beside the picture, or null before the encoder has one. */
-    byte[] initSegment(Fmp4Muxer.Sound sound) {
-        Fmp4Muxer m = muxer;
-        return m != null ? m.initSegment(sound) : null;
-    }
-
+    /** The codec string players are given, from the SPS: profile, constraints and level. */
     String codecString() {
-        Fmp4Muxer m = muxer;
-        return m != null ? m.codecString() : "avc1.42e01f";
+        byte[] s = sps;
+        return s != null && s.length >= 4
+            ? String.format(java.util.Locale.ROOT, "avc1.%02x%02x%02x", s[1] & 0xff, s[2] & 0xff, s[3] & 0xff)
+            : "avc1.42e01f";
     }
 
     /** Takes effect at once, without restarting the encoder. */
@@ -192,14 +187,12 @@ final class H264Streamer {
         suspended = on;
         setParameter(MediaCodec.PARAMETER_KEY_SUSPEND, on ? 1 : 0);
         if (!on) {
-            // The frame held from before the rest would reach the next viewer as one picture
+            // A frame held from before the rest would reach the next viewer as one picture
             // lasting the whole rest, before anything live: it goes, the keyframe asked for replaces it
-            dropHeld = true;
+            sink.onResumed();
             requestKeyframe();
         }
     }
-
-    private volatile boolean dropHeld;
 
     boolean suspended() { return suspended; }
 
@@ -214,15 +207,11 @@ final class H264Streamer {
     }
 
     /**
-     * Each frame is held until the next one arrives, so its fragment can carry its real
-     * duration: frames come irregularly (a static screen only sends repeats), and with a fixed
-     * duration the browser's timeline gets holes it stalls at. Costs at most one frame, or
-     * REPEAT_US on a static screen.
+     * Frames go out in the encoder's own buffers, two in turn: a format may hold one frame until
+     * the next arrives (MP4 does, for its duration) while the next is read into the other.
      */
     private void drain() {
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-        FrameDelay delay = new FrameDelay();
-        // Two buffers in turn: the delay holds one frame while the next is read into the other
         byte[][] frames = {new byte[64 * 1024], new byte[64 * 1024]};
         int turn = 0;
         while (running) {
@@ -238,8 +227,7 @@ final class H264Streamer {
             }
             if (idx < 0) continue;
             try {
-                Fmp4Muxer m = muxer;
-                if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0 && m != null) {
+                if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0 && sps != null) {
                     ByteBuffer buf = codec.getOutputBuffer(idx);
                     if (buf != null) {
                         int size = info.size;
@@ -255,13 +243,7 @@ final class H264Streamer {
                         if (sink.wantsRaw()) {
                             sink.onRaw(rawRecord(key ? parameterSets : null, frame, size, info.presentationTimeUs, key), key);
                         }
-                        if (dropHeld) {
-                            dropHeld = false;
-                            delay.clear();
-                        }
-                        delay.offer(frame, size, info.presentationTimeUs, key, (f, length, ptsUs, durationUs, k) -> {
-                            if (sink.wantsFragments()) sink.onFragment(m.fragment(f, 0, length, ptsUs, durationUs, k), k);
-                        });
+                        sink.onFrame(frame, size, info.presentationTimeUs, key);
                     }
                 }
                 codec.releaseOutputBuffer(idx, false);
@@ -320,30 +302,6 @@ final class H264Streamer {
         return b.array();
     }
 
-    /** Holds each frame until the next one arrives, then emits it with the real gap as its duration. */
-    static final class FrameDelay {
-        /** {@code frame} holds {@code length} bytes, and only until emit returns. */
-        interface Out { void emit(byte[] frame, int length, long ptsUs, long durationUs, boolean key); }
-
-        private byte[] held;
-        private int heldLength;
-        private long heldPts;
-        private boolean heldKey;
-
-        /** Keeps {@code frame}, unchanged, until the next offer: the caller mustn't write into it before. */
-        void offer(byte[] frame, int length, long ptsUs, boolean key, Out out) {
-            // 1 ms floor: a zero duration would make the browser drop the frame
-            if (held != null) out.emit(held, heldLength, heldPts, Math.max(1000, ptsUs - heldPts), heldKey);
-            held = frame;
-            heldLength = length;
-            heldPts = ptsUs;
-            heldKey = key;
-        }
-
-        /** Forgets the held frame without emitting it. */
-        void clear() { held = null; }
-    }
-
     /** SPS and PPS arrive as csd-0 and csd-1 once the encoder has settled on its format. */
     private void onFormat(MediaFormat format) {
         byte[] sps = firstNal(format.getByteBuffer("csd-0"));
@@ -359,19 +317,15 @@ final class H264Streamer {
             ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE,
                 "Asked for the " + asked + " profile, the encoder makes " + (made != null ? made : "profile " + (sps[1] & 0xff)));
         parameterSets = withStartCodes(sps, pps);
-        Fmp4Muxer m = new Fmp4Muxer(sps, pps, width, height);
-        muxer = m;
-        synchronized (initLock) {
-            initSegment = m.initSegment();
-            initLock.notifyAll();
-        }
+        sink.onFormat(sps, pps);
+        synchronized (initLock) { initLock.notifyAll(); }
     }
 
     private static byte[] firstNal(ByteBuffer b) {
         if (b == null) return null;
         byte[] raw = new byte[b.remaining()];
         b.duplicate().get(raw);
-        List<byte[]> nals = Fmp4Muxer.nalUnits(raw, 0, raw.length);
+        List<byte[]> nals = com.miroir.core.Nals.units(raw, 0, raw.length);
         return nals.isEmpty() ? raw : nals.get(0);
     }
 

@@ -10,9 +10,14 @@ public final class Modules {
 
     private Modules() {}
 
-    /** Once per process: the app's list. */
+    /** Once per process: the app's list, without the modules whose needs it doesn't have. */
     public static synchronized void install(List<Module> modules) {
-        if (all.isEmpty()) all = Collections.unmodifiableList(new ArrayList<>(modules));
+        if (!all.isEmpty()) return;
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Module m : modules) ids.add(m.id());
+        List<Module> usable = new ArrayList<>();
+        for (Module m : modules) if (ids.containsAll(m.needs())) usable.add(m);
+        all = Collections.unmodifiableList(usable);
     }
 
     public static List<Module> all() { return all; }

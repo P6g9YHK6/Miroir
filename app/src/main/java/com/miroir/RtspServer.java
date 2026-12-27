@@ -330,7 +330,7 @@ final class RtspServer {
                 if (s != null) {
                     if (s.sps() != null) return s;
                     if (!asked) { host.needFrame(); asked = true; }
-                    s.awaitInitSegment(Math.max(1, deadline - System.currentTimeMillis()));
+                    s.awaitFormat(Math.max(1, deadline - System.currentTimeMillis()));
                     if (s.sps() != null) return s;
                 } else {
                     Thread.sleep(50);

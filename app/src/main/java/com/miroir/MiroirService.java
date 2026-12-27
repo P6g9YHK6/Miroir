@@ -1,9 +1,8 @@
 package com.miroir;
 
+import com.miroir.core.DeadlineStream;
 import com.miroir.core.FanOut;
 import com.miroir.core.AudioClock;
-import com.miroir.core.LiveSound;
-import com.miroir.core.Fmp4Muxer;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -358,19 +357,19 @@ public class MiroirService extends Service {
     private volatile boolean      sessionH264;
     private volatile H264Streamer h264;
     private volatile com.miroir.core.AudioCodec.Encoder opus;
-    // A viewer more than about a second behind starts again from the newest keyframe: a longer
-    // queue only means seeing (and hearing) things late
-    private final FanOut videoFanOut = new FanOut(30, this::onH264ViewersChanged);
-    // The same frames for browsers that decode them without MediaSource
+    // The formats this build has (MP4...), each serving its own paths; set in onCreate
+    private volatile java.util.List<com.miroir.core.Format> formats = java.util.Collections.emptyList();
+    private volatile java.util.List<com.miroir.core.VideoListener> videoListeners = java.util.Collections.emptyList();
+    private volatile java.util.List<com.miroir.core.SoundListener> soundListeners = java.util.Collections.emptyList();
+    // Browsers that decode the frames without MediaSource. A viewer more than about a second
+    // behind starts again from the newest keyframe: a longer queue only means seeing things late
     private final FanOut rawFanOut   = new FanOut(30, this::onH264ViewersChanged);
     private final FanOut audioFanOut = new FanOut(50, this::onAudioListenersChanged);
-    // Picture and sound in one MP4 (/live.mp4): frames and sound fragments, in the order they come
-    private final FanOut liveFanOut  = new FanOut(60, this::onLiveViewersChanged);
-    // The same with AAC, for browsers without Opus in MP4: encoded only while one watches
-    private final FanOut liveAacFanOut = new FanOut(60, this::onLiveAacViewersChanged);
+    // AAC, for /live.mp4 in browsers without Opus in MP4: encoded only while one watches
     private volatile AacStreamer aac;
+    private volatile boolean aacWanted;
     private final Object aacLock = new Object();
-    private final Runnable stopAacIfUnused = () -> { if (liveAacFanOut.size() == 0) stopAac(); };
+    private final Runnable stopAacIfUnused = () -> { if (!aacWanted) stopAac(); };
     // /audio's raw samples, one chunk per read (about 32 ms)
     private final FanOut pcmFanOut   = new FanOut(32, this::onAudioListenersChanged);
     // RTSP gets the raw records, and the sound as timed Opus packets or 16-bit big-endian samples
@@ -383,27 +382,22 @@ public class MiroirService extends Service {
         synchronized (audioLock) { audioLock.notifyAll(); }
     }
 
-    private void onLiveViewersChanged(boolean needKeyframe) {
-        onH264ViewersChanged(needKeyframe);
-        onAudioListenersChanged(needKeyframe);
-    }
+    /** Encoded sound for the formats. */
+    private final com.miroir.core.SoundListener toFormats = (track, packet, samples, ptsUs) -> {
+        for (com.miroir.core.SoundListener l : soundListeners) l.soundPacket(track, packet, samples, ptsUs);
+    };
 
-    private void onLiveAacViewersChanged(boolean needKeyframe) {
-        onLiveViewersChanged(needKeyframe);
-        mainHandler.removeCallbacks(stopAacIfUnused);
-        // A page reloading comes back within seconds: the encoder waits for it a little
-        if (liveAacFanOut.size() == 0) mainHandler.postDelayed(stopAacIfUnused, 10_000);
+    private void soundEnded(String codec) {
+        for (com.miroir.core.SoundListener l : soundListeners) l.soundEnded(codec);
     }
 
     /** The AAC track for a {@code /live.mp4?audio=aac} viewer, starting the encoder; null without sound. */
-    private Fmp4Muxer.Sound startAac() {
+    private com.miroir.core.SoundTrack startAac() {
         synchronized (aacLock) {
             AacStreamer a = aac;
-            if (a != null) return a.sound();
+            if (a != null) return a.track();
             if (audioThread == null || currentAudioBits != 16 || currentAudioChannels <= 0) return null;
-            a = new AacStreamer(currentAudioRate, currentAudioChannels, f -> {
-                if (liveAacFanOut.size() > 0 && !paused.get()) liveAacFanOut.publish(f, false);
-            });
+            a = new AacStreamer(currentAudioRate, currentAudioChannels, toFormats);
             try {
                 a.start();
             } catch (Exception e) {
@@ -414,7 +408,7 @@ public class MiroirService extends Service {
             }
             aac = a;
             ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "AAC encoder started for a viewer");
-            return a.sound();
+            return a.track();
         }
     }
 
@@ -427,12 +421,14 @@ public class MiroirService extends Service {
                 ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "AAC encoder stopped");
             }
         }
-        liveAacFanOut.closeAll();
+        soundEnded("aac");
     }
 
     private boolean audioWanted() {
-        return !paused.get() && (pcmFanOut.size() > 0 || audioFanOut.size() > 0 || rtspAudio.size() > 0
-            || liveFanOut.size() > 0 || liveAacFanOut.size() > 0);
+        if (paused.get()) return false;
+        if (pcmFanOut.size() > 0 || audioFanOut.size() > 0 || rtspAudio.size() > 0) return true;
+        for (com.miroir.core.Format f : formats) if (f.wantsSound()) return true;
+        return false;
     }
     private volatile RtspServer rtsp;
     private WsDiscovery discovery;
@@ -757,6 +753,9 @@ public class MiroirService extends Service {
         ticker.scheduleWithFixedDelay(this::lookAtViewers, AUTO_LOOK_S, AUTO_LOOK_S, TimeUnit.SECONDS);
         com.miroir.core.Modules.install(AppModules.create());
         for (com.miroir.core.Module m : com.miroir.core.Modules.all()) m.attach(hub);
+        formats = com.miroir.core.Modules.of(com.miroir.core.Format.class);
+        videoListeners = com.miroir.core.Modules.of(com.miroir.core.VideoListener.class);
+        soundListeners = com.miroir.core.Modules.of(com.miroir.core.SoundListener.class);
     }
 
     @Override
@@ -1057,81 +1056,15 @@ public class MiroirService extends Service {
     /** Ends every viewer's connections, control included. Pages come back by themselves if they still may. */
     private void disconnectViewers() {
         closeClients();
-        videoFanOut.closeAll();
+        for (com.miroir.core.Format f : formats) f.closeAll();
         rawFanOut.closeAll();
         audioFanOut.closeAll();
-        liveFanOut.closeAll();
-        liveAacFanOut.closeAll();
         RtspServer r = rtsp;
         if (r != null) r.closeClients();
         ControlSession.Rights rights = control.rights();
         control.close();
         control.open(rights);
         if (paused.get()) control.setPaused(true);
-    }
-
-    /**
-     * Closing hangs up at once. Sending what's left first, as streams normally do, would wait for a
-     * slow viewer, and crashes on the main thread, where Android allows no network use.
-     */
-    /**
-     * A viewer's connection that gives up on a write making no progress for {@link #DEADLINE_MS}:
-     * a phone or laptop that vanished from the Wi-Fi leaves no error, and its write would block
-     * for many minutes with its thread and buffers. {@link #sweep} runs every few seconds.
-     */
-    static class DeadlineStream extends BufferedOutputStream {
-        static final long DEADLINE_MS = 10_000;
-        private static final java.util.Set<DeadlineStream> open =
-            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
-        final Socket socket;
-        /** When the write going on began, 0 between writes. */
-        private volatile long writingSince;
-
-        DeadlineStream(Socket socket, int size) throws IOException {
-            super(socket.getOutputStream(), size);
-            this.socket = socket;
-            open.add(this);
-        }
-
-        private boolean begin() {
-            if (writingSince != 0) return false;
-            writingSince = android.os.SystemClock.uptimeMillis();
-            return true;
-        }
-
-        @Override public synchronized void write(byte[] b, int off, int len) throws IOException {
-            boolean mine = begin();
-            try { super.write(b, off, len); } finally { if (mine) writingSince = 0; }
-        }
-        @Override public synchronized void write(int b) throws IOException {
-            boolean mine = begin();
-            try { super.write(b); } finally { if (mine) writingSince = 0; }
-        }
-        @Override public synchronized void flush() throws IOException {
-            boolean mine = begin();
-            try { super.flush(); } finally { if (mine) writingSince = 0; }
-        }
-        @Override public void close() throws IOException {
-            open.remove(this);
-            socket.close();
-        }
-
-        /** Hangs up the connections stuck in one write too long; returns how many. */
-        static int sweep(long now) {
-            int stuck = 0;
-            for (DeadlineStream d : open) {
-                if (d.socket.isClosed()) { open.remove(d); continue; }
-                long since = d.writingSince;
-                if (since == 0 || now - since < DEADLINE_MS) continue;
-                open.remove(d);
-                stuck++;
-                // Not here: closing a TLS connection says goodbye, which can block too
-                Thread t = new Thread(() -> { try { d.socket.close(); } catch (IOException ignored) {} }, "HangUp");
-                t.setDaemon(true);
-                t.start();
-            }
-            return stuck;
-        }
     }
 
     private static final class ViewerStream extends DeadlineStream {
@@ -1414,8 +1347,13 @@ public class MiroirService extends Service {
     private void pushSize() { pushSseEvent("{\"type\":\"orient\"," + sizeJson() + "}"); }
 
     int viewerCount() {
-        return videoClients.size() + videoFanOut.size() + rawFanOut.size() + liveFanOut.size() + liveAacFanOut.size()
-            + rtspVideo.size();
+        return videoClients.size() + rawFanOut.size() + rtspVideo.size() + formatViewers();
+    }
+
+    private int formatViewers() {
+        int n = 0;
+        for (com.miroir.core.Format f : formats) n += f.viewers();
+        return n;
     }
 
     private void onH264ViewersChanged(boolean needKeyframe) {
@@ -1500,8 +1438,10 @@ public class MiroirService extends Service {
         float delivered;
         if (sessionH264) {
             delivered = -1;
-            for (FanOut f : new FanOut[]{videoFanOut, rawFanOut, liveFanOut, liveAacFanOut}) {
-                float d = f.worstDelivered();
+            float d = rawFanOut.worstDelivered();
+            if (d >= 0) delivered = d;
+            for (com.miroir.core.Format f : formats) {
+                d = f.worstDelivered();
                 if (d >= 0) delivered = delivered < 0 ? d : Math.min(delivered, d);
             }
         } else {
@@ -1565,11 +1505,14 @@ public class MiroirService extends Service {
                     framesEncoded.incrementAndGet();
                     frameBytes.addAndGet(bytes);
                 }
-                @Override public void onFragment(byte[] fragment, boolean key) {
-                    if (paused.get()) return;
-                    videoFanOut.publish(fragment, key);
-                    liveFanOut.publish(fragment, key);
-                    liveAacFanOut.publish(fragment, key);
+                @Override public void onFormat(byte[] sps, byte[] pps) {
+                    for (com.miroir.core.VideoListener l : videoListeners) l.videoFormat(sps, pps, w, h);
+                }
+                @Override public void onFrame(byte[] frame, int length, long ptsUs, boolean key) {
+                    for (com.miroir.core.VideoListener l : videoListeners) l.videoFrame(frame, length, ptsUs, key);
+                }
+                @Override public void onResumed() {
+                    for (com.miroir.core.VideoListener l : videoListeners) l.videoResumed();
                 }
                 @Override public void onRaw(byte[] record, boolean key) {
                     if (paused.get()) return;
@@ -1577,9 +1520,6 @@ public class MiroirService extends Service {
                     rtspVideo.publish(record, key);
                 }
                 // Copies of every frame for nobody otherwise
-                @Override public boolean wantsFragments() {
-                    return videoFanOut.size() > 0 || liveFanOut.size() > 0 || liveAacFanOut.size() > 0;
-                }
                 @Override public boolean wantsRaw() { return rawFanOut.size() > 0 || rtspVideo.size() > 0; }
             });
         s.setProfile(h264Profile.get());
@@ -1604,10 +1544,8 @@ public class MiroirService extends Service {
         if (s != null) s.stop();
         tvStreamsCut = android.os.SystemClock.uptimeMillis();
         // Viewers reconnect and get the init segment for the new size
-        videoFanOut.closeAll();
+        for (com.miroir.core.Format f : formats) f.closeAll();
         rawFanOut.closeAll();
-        liveFanOut.closeAll();
-        liveAacFanOut.closeAll();
         rtspVideo.closeAll();
     }
 
@@ -1636,7 +1574,7 @@ public class MiroirService extends Service {
     private void keepH264Going() {
         H264Streamer s = h264;
         if (s == null || s.suspended() || rebuilding.get()) return;
-        if (videoFanOut.size() + rawFanOut.size() + liveFanOut.size() + liveAacFanOut.size() + rtspVideo.size() == 0) return;
+        if (rawFanOut.size() + rtspVideo.size() + formatViewers() == 0) return;
         if (android.os.SystemClock.uptimeMillis() - s.lastFrameAt() < 2000) return;
         Handler h = imageHandler;
         if (h != null) h.post(this::requestH264Frame);
@@ -2341,10 +2279,8 @@ public class MiroirService extends Service {
         H264Streamer s = h264;
         if (!on && s != null) {
             // Frames were held back, so the next ones would reference ones viewers never got
-            videoFanOut.restartFromKeyframe();
             rawFanOut.restartFromKeyframe();
-            liveFanOut.restartFromKeyframe();
-            liveAacFanOut.restartFromKeyframe();
+            for (com.miroir.core.Format f : formats) f.restart();
             s.requestKeyframe();
         }
         wakeCapture();
@@ -2753,9 +2689,7 @@ public class MiroirService extends Service {
             com.miroir.core.AudioCodec.Encoder opusLocal = null;
             if (useOpus) {
                 try {
-                    opusLocal = opusCodec.open(ch, new com.miroir.core.AudioCodec.Outputs(audioFanOut, rtspAudio, f -> {
-                        if (liveFanOut.size() > 0 && !paused.get()) liveFanOut.publish(f, false);
-                    }));
+                    opusLocal = opusCodec.open(ch, new com.miroir.core.AudioCodec.Outputs(audioFanOut, rtspAudio, toFormats));
                 } catch (Exception e) {
                     ErrorReporter.get().warn(ErrorReporter.Source.AUDIO_CAPTURE,
                         "No Opus encoder on this phone (" + e.getMessage() + "), serving PCM only");
@@ -2870,8 +2804,7 @@ public class MiroirService extends Service {
         opus = null;
         if (o != null) o.stop();
         audioFanOut.closeAll();
-        // Their init segment named the sound
-        liveFanOut.closeAll();
+        soundEnded("opus");
     }
 
     private void ensureHttpsKeyExists() throws GeneralSecurityException, IOException {
@@ -3009,7 +2942,7 @@ public class MiroirService extends Service {
             String query = target.contains("?") ? target.substring(target.indexOf('?') + 1) : "";
             if (isCast(path, query)) {
                 socket.setSoTimeout(0);
-                serveLiveStream(socket, headers, query);
+                serveFormat(path, socket, headers, query);
                 return;
             }
             sendHttpError(socket, 301, "Moved Permanently", "Location: " + httpsLocation(headers.get("host"),
@@ -3364,6 +3297,53 @@ public class MiroirService extends Service {
         @Override public void tvsChanged() {
             sendBroadcast(new Intent(ACTION_CASTS_CHANGED).setPackage(getPackageName()));
         }
+
+        @Override public Video awaitVideo(Socket socket) throws InterruptedException {
+            try {
+                H264Streamer s = awaitH264(socket);
+                return s == null ? null : new Video(s.sps(), s.pps(), s.width(), s.height(), s.codecString());
+            } catch (IOException e) {
+                return null;
+            }
+        }
+
+        @Override public void requestKeyframe() {
+            H264Streamer s = h264;
+            if (s != null) s.requestKeyframe();
+        }
+
+        @Override public boolean paused() { return paused.get(); }
+
+        @Override public com.miroir.core.SoundTrack sound(String codec) {
+            if ("aac".equals(codec)) return startAac();
+            com.miroir.core.AudioCodec.Encoder o = opus;
+            return o != null && codec.equals(o.track().codec) ? o.track() : null;
+        }
+
+        @Override public void soundWanted(String codec, boolean wanted) {
+            if (!"aac".equals(codec)) return;
+            aacWanted = wanted;
+            mainHandler.removeCallbacks(stopAacIfUnused);
+            // A page reloading comes back within seconds: the encoder waits for it a little
+            if (!wanted) mainHandler.postDelayed(stopAacIfUnused, 10_000);
+        }
+
+        @Override public void viewersChanged(boolean needKeyframe) {
+            onH264ViewersChanged(needKeyframe);
+            onAudioListenersChanged(needKeyframe);
+        }
+
+        @Override public int viewerJoined(Socket socket, Map<String, String> headers, String what) {
+            return Viewers.add(socket.getInetAddress().getHostAddress(), headers, what);
+        }
+
+        @Override public void viewerLeft(int viewer) { Viewers.remove(viewer); }
+
+        @Override public void httpError(Socket socket, int code, String text) { sendHttpError(socket, code, text); }
+
+        @Override public void event(String text) {
+            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, text);
+        }
     };
 
     /** The TV targets this build has */
@@ -3481,9 +3461,7 @@ public class MiroirService extends Service {
             switch (Light.route(this, path) ? path : "/") {
                 case "/stream": serveMjpegStream(socket, headers); break;
                 case "/audio":  serveAudioStream(socket); break;
-                case "/video.mp4":  serveH264Stream(socket, false, headers); break;
-                case "/video.h264": serveH264Stream(socket, true, headers); break;
-                case "/live.mp4":   serveLiveStream(socket, headers, query); break;
+                case "/video.h264": serveH264Stream(socket, headers); break;
                 case "/audio.webm": serveOpusStream(socket); break;
                 case "/events": serveSseStream(socket, headers); break;
                 case "/ping":
@@ -3493,7 +3471,9 @@ public class MiroirService extends Service {
                     break;
                 case "/snapshot.jpg": serveSnapshot(socket); break;
                 case "/control": if (!Light.ON) serveControl(socket, headers); break;
-                default:        serveHtml(socket, languageChoice(query, headers), headers); break;
+                default:
+                    if (!serveFormat(path, socket, headers, query)) serveHtml(socket, languageChoice(query, headers), headers);
+                    break;
             }
             return;
           }
@@ -4260,7 +4240,7 @@ public class MiroirService extends Service {
 
     /** H.264 for the viewer page: fMP4 for its MediaSource, or {@code raw} records for its own decoder. */
     /**
-     * The running H.264 encoder once it has its init segment, waking it if it rests; else answers
+     * The running H.264 encoder once it settled on its format, waking it if it rests; else answers
      * the error itself and returns null.
      */
     private H264Streamer awaitH264(Socket socket) throws IOException, InterruptedException {
@@ -4276,78 +4256,47 @@ public class MiroirService extends Service {
             Handler h = imageHandler;
             if (h != null) h.post(this::requestH264Frame);
         }
-        byte[] init = s.awaitInitSegment(500);
-        if (init == null) {
+        if (!s.awaitFormat(500)) {
             // A fully static screen never draws a frame, so the encoder has nothing to start from
             Handler h = imageHandler;
             if (h != null) h.post(this::requestH264Frame);
-            init = s.awaitInitSegment(3000);
+            if (!s.awaitFormat(3000)) { sendHttpError(socket, 503, "Encoder not ready"); return null; }
         }
-        if (init == null) { sendHttpError(socket, 503, "Encoder not ready"); return null; }
         return s;
     }
 
-    private void serveH264Stream(Socket socket, boolean raw, Map<String, String> headers) {
+    /** A format serves {@code path}: it keeps the connection. False when no format has it. */
+    private boolean serveFormat(String path, Socket socket, Map<String, String> headers, String query) throws IOException {
+        for (com.miroir.core.Format f : formats) {
+            if (f.paths().contains(path)) {
+                f.serve(path, socket, headers, query);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The raw H.264 records for browsers that decode them themselves (WebCodecs). */
+    private void serveH264Stream(Socket socket, Map<String, String> headers) {
         int viewer = 0;
         try {
             H264Streamer s = awaitH264(socket);
             if (s == null) return;
-            byte[] init = s.awaitInitSegment(0);
             // Send the end of each frame right away instead of waiting for an acknowledgement
             socket.setTcpNoDelay(true);
             OutputStream os = new DeadlineStream(socket, 64 * 1024);
-            os.write(("HTTP/1.1 200 OK\r\nContent-Type: " + (raw ? "application/octet-stream" : "video/mp4") + "\r\n"
+            os.write(("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n"
                 + "X-Video-Codec: " + s.codecString() + "\r\nAccess-Control-Expose-Headers: X-Video-Codec\r\n"
                 + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
                 "H.264 client connected (total=" + (viewerCount() + 1) + ")");
-            viewer = Viewers.add(socket.getInetAddress().getHostAddress(), headers, raw ? Viewers.WEBCODECS : Viewers.H264);
-            if (raw) rawFanOut.serve(socket, os, new byte[0], true);
-            else videoFanOut.serve(socket, os, init, true);
+            viewer = Viewers.add(socket.getInetAddress().getHostAddress(), headers, Viewers.WEBCODECS);
+            rawFanOut.serve(socket, os, new byte[0], true);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (IOException e) {
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "H.264 client disconnected");
-        } finally {
-            Viewers.remove(viewer);
-            try { socket.close(); } catch (IOException ignored) {}
-        }
-    }
-
-    /**
-     * Picture and sound in one MP4 for a single {@code <video>}, so they play in step and the
-     * browser offers picture-in-picture and media controls. Picture only when the sound is off or
-     * PCM: the header X-Audio-Codec says "none" then.
-     */
-    private void serveLiveStream(Socket socket, Map<String, String> headers, String query) {
-        int viewer = 0;
-        try {
-            H264Streamer s = awaitH264(socket);
-            if (s == null) return;
-            // ?audio=aac: for browsers without Opus in MP4, and for any when the sound is PCM
-            boolean wantAac = ("&" + query + "&").contains("&audio=aac&");
-            com.miroir.core.AudioCodec.Encoder o = opus;
-            Fmp4Muxer.Sound sound = wantAac ? startAac()
-                : o != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? o.liveSound() : null;
-            FanOut fan = sound == null ? videoFanOut : wantAac ? liveAacFanOut : liveFanOut;
-            byte[] init = sound != null ? s.initSegment(sound) : s.awaitInitSegment(0);
-            if (init == null) { sendHttpError(socket, 503, "Encoder not ready"); return; }
-            socket.setTcpNoDelay(true);
-            OutputStream os = new DeadlineStream(socket, 64 * 1024);
-            os.write(("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\n"
-                + "X-Video-Codec: " + s.codecString() + "\r\nX-Audio-Codec: " + (sound != null ? sound.codec : "none") + "\r\n"
-                + "Access-Control-Expose-Headers: X-Video-Codec, X-Audio-Codec\r\n"
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
-                .getBytes(StandardCharsets.UTF_8));
-            ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
-                "Live MP4 client connected (" + (sound != null ? sound.codec : "no sound") + ", total=" + (viewerCount() + 1) + ")");
-            viewer = Viewers.add(socket.getInetAddress().getHostAddress(), headers, Viewers.H264);
-            fan.serve(socket, os, init, true);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (IOException e) {
-            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Live MP4 client disconnected");
         } finally {
             Viewers.remove(viewer);
             try { socket.close(); } catch (IOException ignored) {}

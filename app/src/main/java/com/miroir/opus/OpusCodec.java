@@ -3,8 +3,6 @@ package com.miroir.opus;
 import android.os.Build;
 
 import com.miroir.core.AudioCodec;
-import com.miroir.core.Fmp4Muxer;
-import com.miroir.core.LiveSound;
 
 /** Opus: WebM for the viewer page, RTP for RTSP, and the sound of {@code /live.mp4}. Android 10 and up. */
 public final class OpusCodec implements AudioCodec {
@@ -28,7 +26,7 @@ public final class OpusCodec implements AudioCodec {
     public Encoder open(int channels, Outputs out) throws Exception {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) throw new UnsupportedOperationException("needs Android 10");
         OpusStreamer s = new OpusStreamer(channels, out.stream, out.packets);
-        if (out.live != null) s.setLive(new LiveSound(Fmp4Muxer.Sound.opus(channels, 0), out.live));
+        s.setLive(out.live);
         try {
             s.start();
         } catch (Exception e) {

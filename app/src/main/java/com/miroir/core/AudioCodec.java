@@ -19,8 +19,8 @@ public interface AudioCodec extends Module {
         /** What every new listener of its own stream gets first. */
         byte[] header();
 
-        /** Its track in {@code /live.mp4}, or null without one. */
-        Fmp4Muxer.Sound liveSound();
+        /** What its packets are, for the formats. */
+        SoundTrack track();
     }
 
     /** Where the sound goes once encoded. */
@@ -29,10 +29,10 @@ public interface AudioCodec extends Module {
         public final FanOut stream;
         /** Bare packets for RTSP, each with its time in front: see {@link #timed}. */
         public final FanOut packets;
-        /** Fragments for {@code /live.mp4}. */
-        public final LiveSound.Out live;
+        /** Each packet, for the formats; null when none takes them. */
+        public final SoundListener live;
 
-        public Outputs(FanOut stream, FanOut packets, LiveSound.Out live) {
+        public Outputs(FanOut stream, FanOut packets, SoundListener live) {
             this.stream = stream;
             this.packets = packets;
             this.live = live;

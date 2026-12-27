@@ -7,9 +7,9 @@ import androidx.annotation.RequiresApi;
 
 import com.miroir.core.AudioCodec;
 import com.miroir.core.FanOut;
-import com.miroir.core.Fmp4Muxer;
-import com.miroir.core.LiveSound;
 import com.miroir.core.SoundEncoder;
+import com.miroir.core.SoundListener;
+import com.miroir.core.SoundTrack;
 
 /** Encodes captured 16-bit PCM to Opus and hands WebM clusters to a {@link FanOut}. */
 @RequiresApi(api = Build.VERSION_CODES.Q)
@@ -18,11 +18,12 @@ final class OpusStreamer extends SoundEncoder implements AudioCodec.Encoder {
     static final int SAMPLE_RATE = 48000;
 
     private final FanOut out;
-    // Bare packets for RTSP, each with its timestamp in front: see {@link #timed}
+    // Bare packets for RTSP, each with its timestamp in front: see AudioCodec.timed
     private final FanOut packets;
     private final byte[] header;
-    /** Each packet as it comes out, for {@code /live.mp4}: see {@link LiveSound}. */
-    private volatile LiveSound live;
+    /** Each packet as it comes out, for the formats. */
+    private volatile SoundListener live;
+    private final SoundTrack track;
 
     OpusStreamer(int channels, FanOut out) { this(channels, out, null); }
 
@@ -31,15 +32,12 @@ final class OpusStreamer extends SoundEncoder implements AudioCodec.Encoder {
         this.out = out;
         this.packets = packets;
         this.header = WebmMuxer.header(channels, SAMPLE_RATE);
+        this.track = new SoundTrack("opus", SAMPLE_RATE, channels, null);
     }
 
-    void setLive(LiveSound live) { this.live = live; }
+    void setLive(SoundListener live) { this.live = live; }
 
-    /** The sound track for {@code /live.mp4}, or null without one. */
-    @Override public Fmp4Muxer.Sound liveSound() {
-        LiveSound l = live;
-        return l != null ? l.sound : null;
-    }
+    @Override public SoundTrack track() { return track; }
 
     /** What every new viewer gets first. */
     @Override public byte[] header() { return header; }
@@ -56,8 +54,7 @@ final class OpusStreamer extends SoundEncoder implements AudioCodec.Encoder {
     @Override protected void onPacket(byte[] packet, int size, int count, long ptsUs) {
         out.publish(WebmMuxer.cluster(ptsUs / 1000, packet, 0, size), true);
         if (packets != null && packets.size() > 0) packets.publish(AudioCodec.timed(ptsUs, packet, 0, size), true);
-        LiveSound l = live;
-        if (l != null) l.add(java.util.Arrays.copyOf(packet, size), count, ptsUs);
+        SoundListener l = live;
+        if (l != null) l.soundPacket(track, java.util.Arrays.copyOf(packet, size), count, ptsUs);
     }
-
 }

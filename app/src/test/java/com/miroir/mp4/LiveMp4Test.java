@@ -1,7 +1,5 @@
-package com.miroir;
+package com.miroir.mp4;
 
-import com.miroir.core.LiveSound;
-import com.miroir.core.Fmp4Muxer;
 import org.junit.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -67,7 +65,7 @@ public class LiveMp4Test {
     private static byte[] live(boolean aac) throws IOException {
         List<byte[]> frames = frames(read("picture.h264"));
         byte[] sps = null, pps = null;
-        for (byte[] nal : Fmp4Muxer.nalUnits(frames.get(0), 0, frames.get(0).length)) {
+        for (byte[] nal : com.miroir.core.Nals.units(frames.get(0), 0, frames.get(0).length)) {
             if ((nal[0] & 0x1f) == 7) sps = nal;
             if ((nal[0] & 0x1f) == 8) pps = nal;
         }
@@ -76,15 +74,18 @@ public class LiveMp4Test {
         for (int i = 0; i < frames.size(); i++) {
             byte[] f = frames.get(i);
             boolean key = false;
-            for (byte[] nal : Fmp4Muxer.nalUnits(f, 0, f.length)) key |= (nal[0] & 0x1f) == 5;
+            for (byte[] nal : com.miroir.core.Nals.units(f, 0, f.length)) key |= (nal[0] & 0x1f) == 5;
             long at = START_US + i * FRAME_US;
             out.add(new Timed(at, video.fragment(f, 0, f.length, at, FRAME_US, key)));
         }
-        Fmp4Muxer.Sound sound = aac ? AacStreamer.sound(48_000, 2) : Fmp4Muxer.Sound.opus(2, 0);
+        // AAC-LC at 48 kHz in stereo: its AudioSpecificConfig, as the encoder gives it
+        com.miroir.core.SoundTrack track = aac ? new com.miroir.core.SoundTrack("aac", 48_000, 2, new byte[]{0x11, (byte) 0x90})
+            : new com.miroir.core.SoundTrack("opus", 48_000, 2, null);
+        Fmp4Muxer.Sound sound = aac ? Fmp4Muxer.Sound.aac(track.config, 48_000, 2) : Fmp4Muxer.Sound.opus(2, 0);
         long[] at = {START_US};
-        LiveSound gather = new LiveSound(sound, f -> out.add(new Timed(at[0], f)));
+        LiveSound gather = new LiveSound(track, sound, f -> out.add(new Timed(at[0], f)));
         for (byte[] p : packets(aac ? "sound.aac.packets" : "sound.opus.packets")) {
-            int n = aac ? AacStreamer.FRAME : com.miroir.opus.OpusCodec.samples(p[0]);
+            int n = aac ? 1024 : com.miroir.opus.OpusCodec.samples(p[0]);
             gather.add(p, n, at[0]);
             at[0] += n * 1_000_000L / 48_000;
         }

@@ -3,6 +3,8 @@ package com.miroir.core;
 import android.content.Context;
 
 import java.net.InetAddress;
+import java.net.Socket;
+import java.util.Map;
 
 /** What the service offers modules. */
 public interface Hub {
@@ -25,4 +27,52 @@ public interface Hub {
 
     /** The TVs playing changed: the app redraws them. */
     void tvsChanged();
+
+    /** What the H.264 encoder settled on. */
+    final class Video {
+        public final byte[] sps, pps;
+        public final int width, height;
+        /** Such as "avc1.42c032". */
+        public final String codec;
+
+        public Video(byte[] sps, byte[] pps, int width, int height, String codec) {
+            this.sps = sps;
+            this.pps = pps;
+            this.width = width;
+            this.height = height;
+            this.codec = codec;
+        }
+    }
+
+    /**
+     * The H.264 encoder for a viewer just in, woken if it rests and waited for a few seconds;
+     * null when there's none, after answering the viewer with the error.
+     */
+    Video awaitVideo(Socket socket) throws InterruptedException;
+
+    /** Asks the encoder for a keyframe. */
+    void requestKeyframe();
+
+    /** Paused on the phone: nothing goes out. */
+    boolean paused();
+
+    /** The sound in {@code codec} ("opus", "aac") for a new viewer, starting its encoder if needed; null without. */
+    SoundTrack sound(String codec);
+
+    /** Whether anyone still wants {@code codec}: an encoder started for viewers stops some time after the last. */
+    void soundWanted(String codec, boolean wanted);
+
+    /** Viewers came or went: the capture and the recording follow; a new one may need a keyframe. */
+    void viewersChanged(boolean needKeyframe);
+
+    /** A viewer is in, for the list in the app; returns its number for {@link #viewerLeft}. */
+    int viewerJoined(Socket socket, Map<String, String> headers, String what);
+
+    void viewerLeft(int viewer);
+
+    /** Answers with an HTTP error and nothing else. */
+    void httpError(Socket socket, int code, String text);
+
+    /** Something worth a line in the events. */
+    void event(String text);
 }

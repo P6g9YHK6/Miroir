@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.mp4;
 
 import org.junit.Test;
 
@@ -9,7 +9,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-public class H264FrameDelayTest {
+public class FrameDelayTest {
 
     private static final class Emitted {
         final byte[] frame; final long pts, duration; final boolean key;
@@ -19,7 +19,7 @@ public class H264FrameDelayTest {
     }
 
     private final List<Emitted> out = new ArrayList<>();
-    private final H264Streamer.FrameDelay delay = new H264Streamer.FrameDelay();
+    private final FrameDelay delay = new FrameDelay();
 
     private void offer(int id, long ptsUs, boolean key) {
         delay.offer(new byte[]{(byte) id}, 1, ptsUs, key, (f, n, p, d, k) -> out.add(new Emitted(f, p, d, k)));

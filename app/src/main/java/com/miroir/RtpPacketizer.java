@@ -1,6 +1,5 @@
 package com.miroir;
 
-import com.miroir.core.Fmp4Muxer;
 import java.io.IOException;
 
 /**
@@ -63,7 +62,7 @@ final class RtpPacketizer {
         }
     }
 
-    private final Fmp4Muxer.Nals nals = new Fmp4Muxer.Nals();
+    private final com.miroir.core.Nals nals = new com.miroir.core.Nals();
 
     /** Audio: one packet per chunk, split if it's too big, each part with its own timestamp. */
     synchronized void audio(byte[] data, int offset, int length, long timestamp, int bytesPerSample, Out out) throws IOException {
