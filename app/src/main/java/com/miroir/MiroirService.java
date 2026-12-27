@@ -759,6 +759,18 @@ public class MiroirService extends Service {
         return m != null ? m.lenses(c) : java.util.Collections.emptyList();
     }
 
+    /** The JPEG encoder, when this build has it. */
+    static com.miroir.core.ImageCodec jpegCodec() {
+        com.miroir.core.Module m = com.miroir.core.Modules.find("jpeg");
+        return m instanceof com.miroir.core.ImageCodec ? (com.miroir.core.ImageCodec) m : null;
+    }
+
+    /** H.264 as chosen, or the only picture codec this build has. */
+    private boolean h264Session() {
+        if (soundOnly || h264Codec() == null) return false;
+        return jpegCodec() == null || CODEC_H264.equals(videoCodec.get());
+    }
+
     /** The H.264 encoder, when this build has it. */
     static com.miroir.core.VideoCodec h264Codec() {
         com.miroir.core.Module m = com.miroir.core.Modules.find("h264");
@@ -1345,7 +1357,7 @@ public class MiroirService extends Service {
         // The tile class can't even load before Android 7, so check here rather than inside it
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) MiroirTileService.requestUpdate(this);
         int sid = sessionId.incrementAndGet();
-        sessionH264 = CODEC_H264.equals(videoCodec.get()) && !soundOnly && h264Codec() != null;
+        sessionH264 = h264Session();
         synchronized (auto) {
             autoLimits();
             auto.reset();
@@ -2174,7 +2186,7 @@ public class MiroirService extends Service {
                 }
             }
             if (sessionH264) stopH264();
-            if (newSettings) sessionH264 = CODEC_H264.equals(videoCodec.get()) && !soundOnly && h264Codec() != null;
+            if (newSettings) sessionH264 = h264Session();
 
             Display display = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
             if (display == null) {
@@ -2620,10 +2632,12 @@ public class MiroirService extends Service {
                 out = cropBmp;
             }
 
+            com.miroir.core.ImageCodec codec = jpegCodec();
+            if (codec == null) return null;
             com.miroir.core.JpegFrames.Frame jpeg;
             synchronized (frameLock) { jpeg = jpegFrames.take(latestFrame.get()); }
-            if (!out.compress(Bitmap.CompressFormat.JPEG, quality(), jpeg)) {
-                ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Bitmap.compress returned false");
+            if (!codec.encode(out, quality(), jpeg)) {
+                ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "The JPEG encoder returned false");
                 return null;
             }
             return jpeg;

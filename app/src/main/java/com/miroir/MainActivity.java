@@ -576,7 +576,8 @@ public class MainActivity extends AppCompatActivity {
             boolean ok = true;
             switch (key) {
                 case "codec": {
-                    ok = v.equals(MiroirService.CODEC_MJPEG) || (v.equals(MiroirService.CODEC_H264) && MiroirService.h264Codec() != null);
+                    ok = (v.equals(MiroirService.CODEC_MJPEG) && MiroirService.jpegCodec() != null)
+                        || (v.equals(MiroirService.CODEC_H264) && MiroirService.h264Codec() != null);
                     if (ok && !v.equals(videoCodec)) (v.equals(MiroirService.CODEC_H264) ? btnCodecH264 : btnCodecMjpeg).performClick();
                     break;
                 }
@@ -1126,8 +1127,9 @@ public class MainActivity extends AppCompatActivity {
         barFps           = findViewById(R.id.bar_fps);
         btnCodecMjpeg    = findViewById(R.id.btn_codec_mjpeg);
         btnCodecH264     = findViewById(R.id.btn_codec_h264);
-        // A build without the encoder streams MJPEG only
+        // A build with one picture codec offers only that one
         if (MiroirService.h264Codec() == null) btnCodecH264.setVisibility(View.GONE);
+        if (MiroirService.jpegCodec() == null) btnCodecMjpeg.setVisibility(View.GONE);
         groupAv          = findViewById(R.id.group_av);
         btnAvSync        = findViewById(R.id.btn_av_sync);
         btnSources       = new Button[]{findViewById(R.id.btn_source_apps), findViewById(R.id.btn_source_mic), findViewById(R.id.btn_source_both)};

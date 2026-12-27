@@ -78,7 +78,7 @@ public final class Part {
         if (m instanceof Mod || m instanceof Look) return new Part(Kind.MOD, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
         if (m instanceof SoundMod) return new Part(Kind.MOD, m.id(), m.label(), SOUND, NONE, NONE, Collections.emptyList(), true);
         if (m instanceof AudioCodec) return new Part(Kind.CODEC, m.id(), m.label(), SOUND, NONE, NONE, Collections.emptyList(), true);
-        if (m instanceof VideoCodec) return new Part(Kind.CODEC, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
+        if (m instanceof VideoCodec || m instanceof ImageCodec) return new Part(Kind.CODEC, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
         if (m instanceof Format) {
             Format f = (Format) m;
             Map<String, List<String>> paths = new LinkedHashMap<>();

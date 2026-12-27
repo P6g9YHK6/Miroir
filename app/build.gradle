@@ -177,6 +177,7 @@ dependencies {
     implementation project(':modules:annexb')
     implementation project(':modules:mjpeg')
     implementation project(':modules:h264')
+    implementation project(':modules:jpeg')
     fullImplementation project(':modules:camera')
     fullImplementation project(':modules:stamp')
     fullImplementation project(':modules:gray')

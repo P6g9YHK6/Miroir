@@ -4,6 +4,7 @@ import com.miroir.aac.AacCodec;
 import com.miroir.annexb.AnnexbFormat;
 import com.miroir.core.Module;
 import com.miroir.h264.H264Codec;
+import com.miroir.jpeg.JpegCodec;
 import com.miroir.mjpeg.MjpegFormat;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.opus.OpusCodec;
@@ -28,6 +29,7 @@ final class AppModules {
             new WebmFormat(),
             new AnnexbFormat(),
             new MjpegFormat(),
-            new H264Codec());
+            new H264Codec(),
+            new JpegCodec());
     }
 }
