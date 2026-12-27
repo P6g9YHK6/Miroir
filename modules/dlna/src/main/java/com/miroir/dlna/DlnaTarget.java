@@ -14,6 +14,10 @@ public final class DlnaTarget extends TvTarget {
     @Override public int title() { return R.string.dlna_label; }
     @Override public int hint() { return R.string.dlna_hint; }
 
+    @Override public java.util.List<com.miroir.core.Part.Use> worksWith() {
+        return com.miroir.core.Part.Use.list(new com.miroir.core.Part.Use("Smart TVs, Kodi", "", false));
+    }
+
     @Override public TvFinder finder(Context context, TvFinder.Listener listener) { return new DlnaFinder(context, listener); }
 
     @Override protected TvLink open(String key, int port, String name, TvLink.Listener listener, Hub hub) {

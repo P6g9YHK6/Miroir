@@ -1,0 +1,106 @@
+package com.miroir.core;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * One box on the map of a build ({@link ModuleMap}): a module, or a part still inside the app,
+ * declared with the same facts until it becomes a module.
+ */
+public final class Part {
+    public enum Kind { SOURCE, MOD, CODEC, FORMAT, TARGET }
+
+    public static final String PICTURE = "picture", SOUND = "sound";
+
+    public final Kind kind;
+    public final String id, label;
+    /** Sources and codecs: {@link #PICTURE} or {@link #SOUND} */
+    public final String media;
+    /** Formats: what each path carries */
+    public final Map<String, List<String>> paths;
+    /** Targets: the formats played, each with the codecs taken in it */
+    public final Map<String, List<String>> plays;
+    /** Targets: the apps and devices it works with */
+    public final List<Use> uses;
+    /** Inside a module, or still in the app */
+    public final boolean module;
+
+    private Part(Kind kind, String id, String label, String media, Map<String, List<String>> paths,
+                 Map<String, List<String>> plays, List<Use> uses, boolean module) {
+        this.kind = kind;
+        this.id = id;
+        this.label = label;
+        this.media = media;
+        this.paths = paths;
+        this.plays = plays;
+        this.uses = uses;
+        this.module = module;
+    }
+
+    private static final Map<String, List<String>> NONE = Collections.emptyMap();
+
+    public static Part source(String id, String label, String media) {
+        return new Part(Kind.SOURCE, id, label, media, NONE, NONE, Collections.emptyList(), false);
+    }
+
+    public static Part mod(String id, String label) {
+        return new Part(Kind.MOD, id, label, PICTURE, NONE, NONE, Collections.emptyList(), false);
+    }
+
+    public static Part codec(String id, String label, String media) {
+        return new Part(Kind.CODEC, id, label, media, NONE, NONE, Collections.emptyList(), false);
+    }
+
+    /** {@code pathsAndCodecs}: a path, then the codecs it carries, comma-separated; again for each path. */
+    public static Part format(String id, String label, String... pathsAndCodecs) {
+        return new Part(Kind.FORMAT, id, label, null, pairs(pathsAndCodecs), NONE, Collections.emptyList(), false);
+    }
+
+    /** {@code formatsAndCodecs}: a format, then the codecs it takes in it, comma-separated; again for each. */
+    public static Part target(String id, String label, List<Use> uses, String... formatsAndCodecs) {
+        return new Part(Kind.TARGET, id, label, null, NONE, pairs(formatsAndCodecs), uses, false);
+    }
+
+    private static Map<String, List<String>> pairs(String... kv) {
+        Map<String, List<String>> m = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < kv.length; i += 2) m.put(kv[i], Arrays.asList(kv[i + 1].split(",")));
+        return m;
+    }
+
+    /** The same facts, as a module declares them. */
+    public static Part of(Module m, String targetLabel) {
+        if (m instanceof SoundSource) return new Part(Kind.SOURCE, m.id(), m.label(), SOUND, NONE, NONE, Collections.emptyList(), true);
+        if (m instanceof Mod) return new Part(Kind.MOD, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
+        if (m instanceof AudioCodec) return new Part(Kind.CODEC, m.id(), m.label(), SOUND, NONE, NONE, Collections.emptyList(), true);
+        if (m instanceof Format) {
+            Format f = (Format) m;
+            Map<String, List<String>> paths = new LinkedHashMap<>();
+            for (String p : f.paths()) paths.put(p, f.carries(p));
+            return new Part(Kind.FORMAT, m.id(), m.label(), null, paths, NONE, Collections.emptyList(), true);
+        }
+        if (m instanceof Target) {
+            Target t = (Target) m;
+            return new Part(Kind.TARGET, m.id(), targetLabel, null, NONE, t.plays(), t.worksWith(), true);
+        }
+        return null;
+    }
+
+    /** What a target works with: apps and devices, and what they take. */
+    public static final class Use {
+        public final String label, note;
+        /** Checked by a test; drawn dotted when not */
+        public final boolean tested;
+
+        public Use(String label, String note, boolean tested) {
+            this.label = label;
+            this.note = note;
+            this.tested = tested;
+        }
+
+        public static List<Use> list(Use... uses) { return new ArrayList<>(Arrays.asList(uses)); }
+    }
+}

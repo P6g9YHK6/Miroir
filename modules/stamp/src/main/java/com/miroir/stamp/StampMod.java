@@ -23,6 +23,7 @@ public final class StampMod implements Mod {
     private final Painter painter = new Painter();
 
     @Override public String id() { return "stamp"; }
+    @Override public String label() { return "Date stamp"; }
     @Override public String key() { return "timestamp"; }
     @Override public boolean on() { return on; }
     @Override public void set(boolean on) { this.on = on; second = -1; }

@@ -21,8 +21,7 @@ public abstract class TvTarget implements Target {
     private final ConcurrentHashMap<String, TvLink> links = new ConcurrentHashMap<>();
     private volatile Hub hub;
 
-    /** The row's label and hint */
-    public abstract int title();
+    /** The row's hint, under its title */
     public abstract int hint();
 
     /** Looks for TVs while the picker is open. */

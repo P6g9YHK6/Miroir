@@ -7,6 +7,7 @@ import com.miroir.core.AudioCodec;
 /** Opus: WebM for the viewer page, RTP for RTSP, and the sound of {@code /live.mp4}. Android 10 and up. */
 public final class OpusCodec implements AudioCodec {
     @Override public String id() { return "opus"; }
+    @Override public String label() { return "Opus"; }
     @Override public String name() { return "opus"; }
     @Override public int sampleRate() { return OpusStreamer.SAMPLE_RATE; }
 

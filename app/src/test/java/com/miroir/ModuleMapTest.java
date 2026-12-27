@@ -1,6 +1,13 @@
 package com.miroir;
 
+import android.content.Context;
+
+import org.robolectric.RuntimeEnvironment;
+
+import com.miroir.core.Module;
 import com.miroir.core.ModuleMap;
+import com.miroir.core.Part;
+import com.miroir.core.Target;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -10,34 +17,38 @@ import org.robolectric.annotation.Config;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.Assert.fail;
 
 /**
- * The README's picture of what each build is made of comes from its modules. After a module
- * changes: UPDATE_MODULE_MAP=1 ./gradlew testFullDebugUnitTest testLightDebugUnitTest
+ * The map of each build (site/modules.svg, site/modules-light.svg; the README and the site show
+ * it) is drawn from what its parts declare. After a change:
+ * UPDATE_MODULE_MAP=1 ./gradlew testFullDebugUnitTest testLightDebugUnitTest
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class ModuleMapTest {
-    private static final File README = new File("../README.md");
-
     @Test
-    public void readmeShowsTheModules() throws Exception {
-        String flavor = BuildConfig.FLAVOR;
-        String start = "<!-- modules:" + flavor + " -->\n", end = "<!-- /modules:" + flavor + " -->";
-        String now = new ModuleMap(AppModules.create()).markdown();
-        String readme = new String(Files.readAllBytes(README.toPath()), StandardCharsets.UTF_8);
-        int i = readme.indexOf(start), j = readme.indexOf(end);
-        if (i < 0 || j < i) fail("README.md has no " + start.trim() + " ... " + end + " block");
-        String was = readme.substring(i + start.length(), j);
+    public void siteShowsTheBuild() throws Exception {
+        Context c = RuntimeEnvironment.getApplication();
+        boolean light = BuildConfig.LIGHT;
+        List<Part> parts = new ArrayList<>(AppParts.all(c, light));
+        for (Module m : AppModules.create()) {
+            Part p = Part.of(m, m instanceof Target ? c.getString(((Target) m).title()) : null);
+            if (p != null) parts.add(p);
+        }
+        String name = light ? "Miroir Light" : "Miroir";
+        String now = new ModuleMap(parts, path -> Light.route(c, path)).svg("What " + name + " is built from");
+        File file = new File(light ? "../site/modules-light.svg" : "../site/modules.svg");
+        String was = file.exists() ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8) : "";
         if (was.equals(now)) return;
         if (System.getenv("UPDATE_MODULE_MAP") != null) {
-            Files.write(README.toPath(), (readme.substring(0, i + start.length()) + now + readme.substring(j))
-                .getBytes(StandardCharsets.UTF_8));
+            Files.write(file.toPath(), now.getBytes(StandardCharsets.UTF_8));
             return;
         }
-        fail("README.md's module map for " + flavor + " is out of date. Run "
-            + "UPDATE_MODULE_MAP=1 ./gradlew testFullDebugUnitTest testLightDebugUnitTest\n" + now);
+        fail(file + " no longer matches what " + name + " is built from. Run "
+            + "UPDATE_MODULE_MAP=1 ./gradlew testFullDebugUnitTest testLightDebugUnitTest");
     }
 }

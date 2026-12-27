@@ -13,6 +13,7 @@ import com.miroir.core.SoundSource;
 /** What the phone plays (media, games), recorded through the screen capture. Android 10 and up. */
 public final class PlaybackSound implements SoundSource {
     @Override public String id() { return "sound"; }
+    @Override public String label() { return "Sound"; }
 
     // The caller holds RECORD_AUDIO
     @SuppressLint("MissingPermission")

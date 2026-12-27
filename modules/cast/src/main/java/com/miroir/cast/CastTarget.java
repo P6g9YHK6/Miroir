@@ -15,6 +15,10 @@ public final class CastTarget extends TvTarget {
     @Override public int title() { return R.string.cast_label; }
     @Override public int hint() { return R.string.cast_hint; }
 
+    @Override public java.util.List<com.miroir.core.Part.Use> worksWith() {
+        return com.miroir.core.Part.Use.list(new com.miroir.core.Part.Use("Chromecast, Google TV", "", false));
+    }
+
     @Override public TvFinder finder(Context context, TvFinder.Listener listener) { return new CastFinder(context, listener); }
 
     @Override protected TvLink open(String key, int port, String name, TvLink.Listener listener, Hub hub) {

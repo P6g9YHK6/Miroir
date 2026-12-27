@@ -36,7 +36,12 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
     private volatile LiveSound opusSound, aacSound;
 
     @Override public String id() { return "mp4"; }
+    @Override public String label() { return "MP4"; }
     @Override public List<String> carries() { return Arrays.asList("h264", "opus", "aac"); }
+    /** /video.mp4 is the picture alone */
+    @Override public List<String> carries(String path) {
+        return "/video.mp4".equals(path) ? Arrays.asList("h264") : carries();
+    }
     @Override public List<String> paths() { return Arrays.asList("/video.mp4", "/live.mp4"); }
     @Override public void attach(Hub hub) { this.hub = hub; }
 

@@ -90,27 +90,15 @@ Same APK on Android TV and Google TV, worked with the remote. Viewers in control
 
 ## Camera and NVRs
 
-Stream a camera instead of the screen or in a corner of it, one or both sides. For other tools, use `http://miroir.local:8080/stream` (add `?pin=`) or `/snapshot.jpg`.
-
-| Tool | Add it as |
-| --- | --- |
-| OctoPrint, Mainsail, Fluidd | An MJPEG webcam |
-| Frigate, go2rtc, Scrypted | `rtsp://miroir.local:8080/live` (turn on RTSP) |
-| Blue Iris, Agent DVR, other NVRs | ONVIF, or the RTSP address |
-| Home Assistant | The ONVIF integration: stream, motion, light, zoom |
-| VLC | A network stream |
+Stream a camera instead of the screen or in a corner of it, one or both sides. For other tools, use `http://miroir.local:8080/stream` (add `?pin=`) or `/snapshot.jpg`; turn on RTSP or ONVIF for NVRs and Home Assistant. The map below shows each address and what plays it.
 
 With a PIN, the user name is anything and the PIN is the password. **Start when the phone starts** brings the camera back after a power cut.
 
-## Streams
+## What plays what
 
-| Address | What |
-| --- | --- |
-| `/stream` | MJPEG |
-| `/video.mp4`, `/live.mp4` | H.264 in MP4, the second with sound (`?audio=aac` for Safari) |
-| `/audio`, `/audio.webm` | PCM, Opus |
-| `/snapshot.jpg` | A still picture |
-| `rtsp://…/live` | H.264 with sound, same port |
+<a href="https://p6g9yhk6.github.io/Miroir/#built"><img src="site/modules.svg" alt="What Miroir is built from: sources, mods, codecs, formats with their addresses, targets, and the apps each works with"></a>
+
+Drawn from the code by a test, so it can't drift. Solid boxes are modules. [Miroir Light](site/modules-light.svg) has its own map. Hover it on the [site](https://p6g9yhk6.github.io/Miroir/#built).
 
 ## Troubleshooting
 
@@ -131,79 +119,6 @@ With a PIN, the user name is anything and the PIN is the password. **Start when 
 | Start at boot, display over apps (optional) | Start after a power cut |
 | Accessibility service (optional) | Remote control; sends touches and text, reads only the app title if allowed ([more](ACCESSIBILITY.md#the-accessibility-permission)) |
 | Wireless debugging, secure settings (optional) | The other way to remote control |
-
-## How it's built
-
-Miroir is a core with modules plugged in: sources, picture mods, codecs, formats and targets. Each build lists its own; dashed parts are still inside the app. Written from the code by a test.
-
-Miroir:
-
-<!-- modules:full -->
-```mermaid
-flowchart LR
-    subgraph Sources
-        sound
-    end
-    subgraph Mods
-        stamp
-    end
-    subgraph Codecs
-        h264
-        opus
-        aac
-    end
-    subgraph Formats
-        mp4
-    end
-    subgraph Targets
-        cast
-        dlna
-    end
-    sound --> opus
-    sound --> aac
-    stamp -. draws on .-> h264
-    h264 --> mp4
-    opus --> mp4
-    aac --> mp4
-    mp4 -->|h264 + aac| cast
-    mp4 -->|h264 + aac| dlna
-    classDef app stroke-dasharray: 4 4
-    class h264,aac app
-```
-
-| Target | mp4 |
-|---|---|
-| cast | h264 + aac |
-| dlna | h264 + aac |
-<!-- /modules:full -->
-
-Miroir Light:
-
-<!-- modules:light -->
-```mermaid
-flowchart LR
-    subgraph Sources
-        sound
-    end
-    subgraph Codecs
-        h264
-        opus
-        aac
-    end
-    subgraph Formats
-        mp4
-    end
-    sound --> opus
-    sound --> aac
-    h264 --> mp4
-    opus --> mp4
-    aac --> mp4
-    classDef app stroke-dasharray: 4 4
-    class h264,aac app
-```
-
-No target is a module yet.
-<!-- /modules:light -->
 
 ## Build
 
