@@ -29,8 +29,10 @@ copyFileSync(root + 'graphics/icon.svg', site + '/icon.svg');
 const STORE = ['app-live', 'viewer', 'viewer-control', 'app-home', 'app-settings', 'app-picture', 'app-access', 'app-control', 'app-dark', 'app-camera', 'viewer-camera'];
 // The store's TV screenshots, taken on an Android TV emulator by capture-tv.mjs
 const TV = ['tv-live', 'tv-home', 'tv-settings'];
-const shotPath = name => TV.includes(name) ? `${IMAGES}/tvScreenshots/${TV.indexOf(name) + 1}.png`
-  : `${IMAGES}/phoneScreenshots/${STORE.indexOf(name) + 1}.png`;
+// Named for what they show, numbered so stores that sort by name (F-Droid) keep this order
+const numbered = (list, name) => `${String(list.indexOf(name) + 1).padStart(2, '0')}-${name}.png`;
+const shotPath = name => TV.includes(name) ? `${IMAGES}/tvScreenshots/${numbered(TV, name)}`
+  : `${IMAGES}/phoneScreenshots/${numbered(STORE, name)}`;
 mkdirSync(store + '/tvScreenshots');
 for (const name of [...STORE, ...TV]) copyFileSync(`${raw}/${name}.png`, repo + '/' + shotPath(name));
 
@@ -80,19 +82,15 @@ try {
   };
   // The frame rate and delay are never the same twice, and the stream's picture moves
   const live = ['graphics/hero.png', 'graphics/social-preview.png', `${IMAGES}/featureGraphic.png`, shotPath('viewer'), shotPath('viewer-control')];
-  // The emulator's camera scene moves on its own (a poster with a red square): only a bigger change
-  // counts, and it's taken along whenever another picture really changed, so it never falls behind
+  // The emulator's camera room has a TV playing a moving checkerboard: the picture is kept unless
+  // half of it changed (another size, the room turned), so it doesn't change on every refresh
   const camera = shotPath('viewer-camera');
   const changed = [], kept = [];
   for (const path of [...live, ...[...STORE, ...TV].filter(n => n !== 'viewer' && n !== 'viewer-control').map(shotPath)]) {
     const d = await difference(path);
     console.log(`     ${(d * 100).toFixed(3)}% of ${path} changed`);
-    if (d > (path === camera ? .12 : live.includes(path) ? .01 : .00002)) changed.push(path);
+    if (d > (path === camera ? .5 : live.includes(path) ? .01 : .00002)) changed.push(path);
     else kept.push(path);
-  }
-  if (changed.some(path => !live.includes(path) && path !== camera) && !changed.includes(camera)) {
-    changed.push(camera);
-    kept.splice(kept.indexOf(camera), 1);
   }
   // Saved again, the same picture still comes out a little different
   for (const path of kept) copyFileSync(root + path, repo + '/' + path);

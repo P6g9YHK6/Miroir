@@ -25,10 +25,10 @@ An Android phone's screen and sound in any browser on the same network, with rem
 </p>
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="24%" alt="The start page: what is shared, who can watch, and the Start button" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Streaming live: the code to scan, the address and the PIN, with one person watching" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="24%" alt="The settings list" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.png" width="24%" alt="Streaming in the dark theme" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-app-home.png" width="24%" alt="The start page: what is shared, who can watch, and the Start button" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-app-live.png" width="24%" alt="Streaming live: the code to scan, the address and the PIN, with one person watching" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-app-settings.png" width="24%" alt="The settings list" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/09-app-dark.png" width="24%" alt="Streaming in the dark theme" />
 </p>
 
 ## Quick start
@@ -53,7 +53,7 @@ Releases have `Miroir-<version>.apk` (every phone), `-arm64-v8a.apk` (half the s
 ## Remote control
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="80%" alt="The stream page while controlling the phone, with the control buttons under the picture" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-viewer-control.png" width="80%" alt="The stream page while controlling the phone, with the control buttons under the picture" />
 </p>
 
 Turn it on under **Remote control**, then allow one of these:
@@ -83,7 +83,7 @@ The media Play/Pause key pauses this viewer.
 ## On a TV
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/tvScreenshots/1.png" width="80%" alt="Miroir live on a TV: the address and its QR code, the number of viewers, and Stop with the remote's focus on it" />
+  <img src="fastlane/metadata/android/en-US/images/tvScreenshots/01-tv-live.png" width="80%" alt="Miroir live on a TV: the address and its QR code, the number of viewers, and Stop with the remote's focus on it" />
 </p>
 
 Same APK on Android TV and Google TV, worked with the remote. Viewers in control get a remote pad. Dolby and DTS sound can't be captured: set the TV to stereo or PCM.
