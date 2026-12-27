@@ -1,0 +1,13 @@
+• Play on Chromecast, Google TV and DLNA TVs
+• Choose where the stream goes: browsers, TVs, RTSP, ONVIF
+• Runs on Android TV boxes, with the remote
+• Two cameras at once
+• VR headset view
+• Picture and sound in sync in one stream, also in Safari
+• Low delay by default
+• Sound only mode and Music preset
+• Grayscale, flip, crop and an E-ink preset
+• Filter which networks can watch
+• Start on boot
+• Media keys in the viewer page
+• Diagnostics page with a sound and picture sync test
