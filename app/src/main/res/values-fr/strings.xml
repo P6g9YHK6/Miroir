@@ -554,7 +554,6 @@
     <string name="section_nvr">Caméra de surveillance</string>
     <string name="nvr_summary_off">Désactivée</string>
     <string name="nvr_summary_motion">mouvement</string>
-    <string name="nvr_summary_timestamp">date incrustée</string>
     <string name="nvr_add_title">Pour l\'ajouter dans un NVR ou Home Assistant</string>
     <string name="nvr_add_details">Adresse %1$s, port %2$d. %3$s</string>
     <string name="nvr_login_none">Aucune connexion requise.</string>
@@ -655,4 +654,12 @@
     <string name="browsers_off">Les navigateurs sont désactivés</string>
     <string name="browsers_off_to">Le flux va vers : %1$s</string>
     <string name="browsers_turn_on">Activer</string>
+    <!-- Mods -->
+    <string name="section_mods">Mods</string>
+    <string name="mods_picture">Sur l\'image</string>
+    <string name="camera_bubble_label">Bulle caméra</string>
+    <string name="camera_bubble_on">Activée. Se règle dans Caméra</string>
+    <string name="camera_bubble_off">Désactivée. Se règle dans Caméra</string>
+    <string name="stamp_short">Horodatage</string>
+    <string name="mods_none">Aucun activé</string>
 </resources>

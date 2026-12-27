@@ -376,7 +376,12 @@ public class MainActivity extends AppCompatActivity {
         layout = new AdaptiveLayout(this, savedInstanceState, this::onPageChanged);
         if (AdaptiveLayout.isTv(this)) TvFocus.setUp(this);
         // Most TVs, and some phones, have no camera: nothing to set up then
-        if (!getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) findViewById(R.id.header_camera).setVisibility(View.GONE);
+        if (!getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
+            findViewById(R.id.header_camera).setVisibility(View.GONE);
+            findViewById(R.id.row_camera_bubble).setVisibility(View.GONE);
+            findViewById(R.id.divider_camera_bubble).setVisibility(View.GONE);
+        }
+        findViewById(R.id.row_camera_bubble).setOnClickListener(v -> layout.open(AdaptiveLayout.CAMERA));
         if (com.miroir.core.Modules.of(com.miroir.core.SoundSource.class).isEmpty()) findViewById(R.id.header_sound).setVisibility(View.GONE);
         bindViewsAndListeners();
         onPageChanged();
@@ -1041,6 +1046,18 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_add_pin).setVisibility(open ? View.VISIBLE : View.GONE);
         findViewById(R.id.chevron_home_access).setVisibility(open ? View.GONE : View.VISIBLE);
         ((TextView) findViewById(R.id.tv_home_control)).setText(controlLabel());
+    }
+
+    /** The Mods row: the mods that are on, by name, and the camera bubble's line on the Mods page. */
+    private void refreshMods() {
+        java.util.List<String> on = new java.util.ArrayList<>();
+        if (timestampEnabled) on.add(getString(R.string.stamp_short));
+        boolean bubble = cameraPage != null && cameraPage.mode() == Compositor.OVER;
+        if (bubble) on.add(getString(R.string.camera_bubble_label));
+        if (grayscale) on.add(getString(R.string.grayscale_label));
+        if (!MiroirService.FLIP_NONE.equals(flip)) on.add(getString(MiroirService.FLIP_H.equals(flip) ? R.string.flip_h : R.string.flip_v));
+        layout.setSummary(AdaptiveLayout.MODS, on.isEmpty() ? getString(R.string.mods_none) : android.text.TextUtils.join(", ", on));
+        ((TextView) findViewById(R.id.tv_camera_bubble)).setText(bubble ? R.string.camera_bubble_on : R.string.camera_bubble_off);
     }
 
     private String controlLabel() {
@@ -3237,10 +3254,8 @@ public class MainActivity extends AppCompatActivity {
         refreshProfileViews(h264Now());
         refreshHome();
         String picture = soundOnly ? getString(R.string.sound_only_summary) : getString(R.string.summary_pair, sizeName(), fpsText());
-        if (grayscale) picture = getString(R.string.summary_pair, picture, getString(R.string.gray_summary));
-        if (!MiroirService.FLIP_NONE.equals(flip)) picture = getString(R.string.summary_pair, picture,
-            getString(MiroirService.FLIP_H.equals(flip) ? R.string.flip_h : R.string.flip_v));
         layout.setSummary(AdaptiveLayout.PICTURE, picture);
+        refreshMods();
         layout.setSummary(AdaptiveLayout.SOUND, getString(!audioEnabled ? R.string.sound_off
             : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm));
         layout.setSummary(AdaptiveLayout.ACCESS, getString(authMode == MiroirService.AuthMode.PIN ? R.string.who_pin
@@ -3251,11 +3266,7 @@ public class MainActivity extends AppCompatActivity {
         if (!Light.ON && mdnsEnabled) network = getString(R.string.summary_pair, network, MdnsResponder.claimedHost() != null
             ? MdnsResponder.claimedHost() : "miroir.local");
         layout.setSummary(AdaptiveLayout.NETWORK, network);
-        String nvr = null;
-        if (onvifEnabled && motionEnabled) nvr = getString(R.string.nvr_summary_motion);
-        if (timestampEnabled) nvr = nvr == null ? getString(R.string.nvr_summary_timestamp)
-            : getString(R.string.summary_pair, nvr, getString(R.string.nvr_summary_timestamp));
-        // "motion, date stamp" reads as a list: its first letter up
+        String nvr = onvifEnabled && motionEnabled ? getString(R.string.nvr_summary_motion) : null;
         if (nvr != null) nvr = nvr.substring(0, 1).toUpperCase(Locale.getDefault()) + nvr.substring(1);
         layout.setSummary(AdaptiveLayout.NVR, nvr != null ? nvr : getString(R.string.nvr_summary_off));
         layout.setSummary(AdaptiveLayout.CONTROL, controlLabel());

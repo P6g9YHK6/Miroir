@@ -24,14 +24,14 @@ final class AdaptiveLayout {
 
     /** Pages besides the sections, which are numbered from 0 like {@link #SECTIONS}. */
     static final int HOME = -2, SETTINGS = -1;
-    static final int PICTURE = 0, SOUND = 1, ACCESS = 2, CONTROL = 3, NETWORK = 4, CAMERA = 5, NVR = 6, TARGETS = 7, DIAGNOSTICS = 8;
+    static final int PICTURE = 0, SOUND = 1, ACCESS = 2, CONTROL = 3, NETWORK = 4, CAMERA = 5, NVR = 6, TARGETS = 7, DIAGNOSTICS = 8, MODS = 9;
 
     private static final String STATE_PAGE = "page", STATE_FROM = "from";
 
-    private static final int[] SECTIONS  = {R.id.section_picture, R.id.section_sound, R.id.section_access, R.id.section_control, R.id.section_network, R.id.section_camera, R.id.section_nvr, R.id.section_targets, R.id.section_diagnostics};
-    private static final int[] HEADERS   = {R.id.header_picture,  R.id.header_sound,  R.id.header_access,  R.id.header_control,  R.id.header_network,  R.id.header_camera,  R.id.header_nvr,  R.id.header_targets,  R.id.header_diagnostics};
-    private static final int[] SUMMARIES = {R.id.summary_picture, R.id.summary_sound, R.id.summary_access, R.id.summary_control, R.id.summary_network, R.id.summary_camera, R.id.summary_nvr, R.id.summary_targets, R.id.summary_diagnostics};
-    private static final int[] TITLES    = {R.string.section_picture, R.string.section_sound, R.string.section_access, R.string.section_control, R.string.section_network, R.string.section_camera, R.string.section_nvr, R.string.section_targets, R.string.section_diagnostics};
+    private static final int[] SECTIONS  = {R.id.section_picture, R.id.section_sound, R.id.section_access, R.id.section_control, R.id.section_network, R.id.section_camera, R.id.section_nvr, R.id.section_targets, R.id.section_diagnostics, R.id.section_mods};
+    private static final int[] HEADERS   = {R.id.header_picture,  R.id.header_sound,  R.id.header_access,  R.id.header_control,  R.id.header_network,  R.id.header_camera,  R.id.header_nvr,  R.id.header_targets,  R.id.header_diagnostics, R.id.header_mods};
+    private static final int[] SUMMARIES = {R.id.summary_picture, R.id.summary_sound, R.id.summary_access, R.id.summary_control, R.id.summary_network, R.id.summary_camera, R.id.summary_nvr, R.id.summary_targets, R.id.summary_diagnostics, R.id.summary_mods};
+    private static final int[] TITLES    = {R.string.section_picture, R.string.section_sound, R.string.section_access, R.string.section_control, R.string.section_network, R.string.section_camera, R.string.section_nvr, R.string.section_targets, R.string.section_diagnostics, R.string.section_mods};
 
     private final Activity activity;
     private final float density;

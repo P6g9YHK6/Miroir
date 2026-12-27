@@ -555,7 +555,6 @@
     <string name="section_nvr">Камера спостереження</string>
     <string name="nvr_summary_off">Вимк.</string>
     <string name="nvr_summary_motion">рух</string>
-    <string name="nvr_summary_timestamp">дата на зображенні</string>
     <string name="nvr_add_title">Щоб додати її в NVR або Home Assistant</string>
     <string name="nvr_add_details">Адреса %1$s, порт %2$d. %3$s</string>
     <string name="nvr_login_none">Вхід не потрібен.</string>
@@ -658,4 +657,12 @@
     <string name="browsers_off">Браузери вимкнено</string>
     <string name="browsers_off_to">Трансляція йде: %1$s</string>
     <string name="browsers_turn_on">Увімкнути</string>
+    <!-- Mods -->
+    <string name="section_mods">Моди</string>
+    <string name="mods_picture">На зображенні</string>
+    <string name="camera_bubble_label">Бульбашка камери</string>
+    <string name="camera_bubble_on">Увімк. Налаштовується в розділі Камера</string>
+    <string name="camera_bubble_off">Вимк. Налаштовується в розділі Камера</string>
+    <string name="stamp_short">Дата й час</string>
+    <string name="mods_none">Жоден не ввімкнено</string>
 </resources>

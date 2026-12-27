@@ -554,7 +554,6 @@
     <string name="section_nvr">Câmera de segurança</string>
     <string name="nvr_summary_off">Desligada</string>
     <string name="nvr_summary_motion">movimento</string>
-    <string name="nvr_summary_timestamp">data na imagem</string>
     <string name="nvr_add_title">Para adicioná-la em um NVR ou no Home Assistant</string>
     <string name="nvr_add_details">Endereço %1$s, porta %2$d. %3$s</string>
     <string name="nvr_login_none">Sem login.</string>
@@ -655,4 +654,12 @@
     <string name="browsers_off">Navegadores desligados</string>
     <string name="browsers_off_to">A transmissão vai para: %1$s</string>
     <string name="browsers_turn_on">Ligar</string>
+    <!-- Mods -->
+    <string name="section_mods">Mods</string>
+    <string name="mods_picture">Na imagem</string>
+    <string name="camera_bubble_label">Bolha da câmera</string>
+    <string name="camera_bubble_on">Ligada. Ajuste em Câmera</string>
+    <string name="camera_bubble_off">Desligada. Ajuste em Câmera</string>
+    <string name="stamp_short">Data e hora</string>
+    <string name="mods_none">Nenhum ligado</string>
 </resources>

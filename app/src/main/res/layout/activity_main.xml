@@ -469,6 +469,15 @@
                                     </LinearLayout>
                                     <ImageView style="@style/Chevron"/>
                                 </LinearLayout>
+                                <!-- What changes the picture or the sound on its way out; each from its module -->
+                                <LinearLayout android:id="@+id/header_mods" style="@style/SettingRow">
+                                    <ImageView style="@style/RowIcon" android:src="@drawable/ic_mods"/>
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/RowTitle" android:text="@string/section_mods"/>
+                                        <TextView android:id="@+id/summary_mods" style="@style/RowSummary"/>
+                                    </LinearLayout>
+                                    <ImageView style="@style/Chevron"/>
+                                </LinearLayout>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
                         <androidx.cardview.widget.CardView android:id="@+id/group_people" style="@style/Card">
@@ -768,30 +777,6 @@
                                             tools:text="0"/>
                                     </LinearLayout>
                                 </LinearLayout>
-                            </LinearLayout>
-                        </androidx.cardview.widget.CardView>
-                        <!-- The whole picture in gray (e-ink), mirrored or upside down (a head-up display): not in Light, which has no compositor -->
-                        <androidx.cardview.widget.CardView android:id="@+id/card_look" style="@style/Card">
-                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
-                                <LinearLayout style="@style/Row">
-                                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                                        android:layout_weight="1" android:orientation="vertical">
-                                        <TextView style="@style/Label" android:labelFor="@+id/switch_grayscale" android:text="@string/grayscale_label"/>
-                                        <TextView style="@style/Hint" android:text="@string/grayscale_hint"/>
-                                    </LinearLayout>
-                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_grayscale" style="@style/Toggle"/>
-                                </LinearLayout>
-                                <View style="@style/Divider"/>
-                                <TextView style="@style/Label" android:text="@string/flip_label"/>
-                                <LinearLayout android:id="@+id/row_flip" style="@style/Row" android:layout_marginTop="8dp">
-                                    <Button android:id="@+id/btn_flip_none" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/flip_none"/>
-                                    <Button android:id="@+id/btn_flip_h" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/flip_h"/>
-                                    <Button android:id="@+id/btn_flip_v" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                        android:minHeight="48dp" android:text="@string/flip_v"/>
-                                </LinearLayout>
-                                <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/flip_hint"/>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
                         <androidx.cardview.widget.CardView style="@style/Card">
@@ -1391,16 +1376,57 @@
                                     <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_nvr_control" style="@style/Toggle"/>
                                 </LinearLayout>
                             </LinearLayout>
-                            <View android:id="@+id/divider_timestamp" style="@style/Divider"/>
-                            <LinearLayout android:id="@+id/row_timestamp" style="@style/Row">
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+                    <!-- Mods: on the picture (date stamp, camera bubble, grayscale, flip); not in Light, which has no compositor -->
+                    <LinearLayout
+                        android:id="@+id/section_mods"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <TextView android:id="@+id/caption_mods_picture" style="@style/GroupCaption" android:text="@string/mods_picture"/>
+                        <androidx.cardview.widget.CardView android:id="@+id/card_look" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
+                                                        <LinearLayout android:id="@+id/row_timestamp" style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_timestamp" android:text="@string/timestamp_label"/>
                                     <TextView style="@style/Hint" android:text="@string/timestamp_hint"/>
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_timestamp" style="@style/Toggle"/>
                             </LinearLayout>
-                        </LinearLayout>
-                    </androidx.cardview.widget.CardView>
+                                <View android:id="@+id/divider_timestamp" style="@style/Divider"/>
+                                <!-- The camera over the screen: set in Camera, shown here with the other mods -->
+                                <LinearLayout android:id="@+id/row_camera_bubble" style="@style/SettingRow" android:background="?attr/selectableItemBackground"
+                                    android:paddingStart="0dp" android:paddingEnd="0dp">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:text="@string/camera_bubble_label"/>
+                                        <TextView android:id="@+id/tv_camera_bubble" style="@style/Hint"/>
+                                    </LinearLayout>
+                                    <ImageView style="@style/Chevron"/>
+                                </LinearLayout>
+                                <View android:id="@+id/divider_camera_bubble" style="@style/Divider"/>
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                                        android:layout_weight="1" android:orientation="vertical">
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_grayscale" android:text="@string/grayscale_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/grayscale_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_grayscale" style="@style/Toggle"/>
+                                </LinearLayout>
+                                <View style="@style/Divider"/>
+                                <TextView style="@style/Label" android:text="@string/flip_label"/>
+                                <LinearLayout android:id="@+id/row_flip" style="@style/Row" android:layout_marginTop="8dp">
+                                    <Button android:id="@+id/btn_flip_none" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/flip_none"/>
+                                    <Button android:id="@+id/btn_flip_h" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/flip_h"/>
+                                    <Button android:id="@+id/btn_flip_v" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:text="@string/flip_v"/>
+                                </LinearLayout>
+                                <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/flip_hint"/>
+                                                        </LinearLayout>
+                        </androidx.cardview.widget.CardView>
+                    </LinearLayout>
                     <!-- Where the stream goes: browsers, Cast and DLNA TVs, RTSP and ONVIF (full Miroir only) -->
                     <androidx.cardview.widget.CardView android:id="@+id/section_targets" style="@style/Card">
                         <LinearLayout android:id="@+id/body_targets" style="@style/SectionBody" android:paddingTop="14dp">

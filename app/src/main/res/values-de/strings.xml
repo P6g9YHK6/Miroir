@@ -553,7 +553,6 @@
     <string name="section_nvr">Überwachungskamera</string>
     <string name="nvr_summary_off">Aus</string>
     <string name="nvr_summary_motion">Bewegung</string>
-    <string name="nvr_summary_timestamp">Datumsstempel</string>
     <string name="nvr_add_title">Zum Hinzufügen in einem NVR oder Home Assistant</string>
     <string name="nvr_add_details">Adresse %1$s, Port %2$d. %3$s</string>
     <string name="nvr_login_none">Keine Anmeldung nötig.</string>
@@ -654,4 +653,12 @@
     <string name="browsers_off">Browser sind aus</string>
     <string name="browsers_off_to">Der Stream geht an: %1$s</string>
     <string name="browsers_turn_on">Einschalten</string>
+    <!-- Mods -->
+    <string name="section_mods">Mods</string>
+    <string name="mods_picture">Im Bild</string>
+    <string name="camera_bubble_label">Kamerablase</string>
+    <string name="camera_bubble_on">An. Einstellbar unter Kamera</string>
+    <string name="camera_bubble_off">Aus. Einstellbar unter Kamera</string>
+    <string name="stamp_short">Datumsstempel</string>
+    <string name="mods_none">Keine an</string>
 </resources>

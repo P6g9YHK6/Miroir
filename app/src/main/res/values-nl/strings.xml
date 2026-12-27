@@ -553,7 +553,6 @@
     <string name="section_nvr">Beveiligingscamera</string>
     <string name="nvr_summary_off">Uit</string>
     <string name="nvr_summary_motion">beweging</string>
-    <string name="nvr_summary_timestamp">datumstempel</string>
     <string name="nvr_add_title">Om hem toe te voegen in een NVR of Home Assistant</string>
     <string name="nvr_add_details">Adres %1$s, poort %2$d. %3$s</string>
     <string name="nvr_login_none">Geen login nodig.</string>
@@ -654,4 +653,12 @@
     <string name="browsers_off">Browsers staan uit</string>
     <string name="browsers_off_to">De stream gaat naar: %1$s</string>
     <string name="browsers_turn_on">Aanzetten</string>
+    <!-- Mods -->
+    <string name="section_mods">Mods</string>
+    <string name="mods_picture">Op het beeld</string>
+    <string name="camera_bubble_label">Camerabel</string>
+    <string name="camera_bubble_on">Aan. In te stellen bij Camera</string>
+    <string name="camera_bubble_off">Uit. In te stellen bij Camera</string>
+    <string name="stamp_short">Datumstempel</string>
+    <string name="mods_none">Geen aan</string>
 </resources>
