@@ -3,6 +3,7 @@ package com.miroir;
 import com.miroir.aac.AacCodec;
 import com.miroir.annexb.AnnexbFormat;
 import com.miroir.core.Module;
+import com.miroir.mjpeg.MjpegFormat;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.opus.OpusCodec;
 import com.miroir.sound.PlaybackSound;
@@ -24,6 +25,7 @@ final class AppModules {
             new Mp4Format(),
             new WavFormat(),
             new WebmFormat(),
-            new AnnexbFormat());
+            new AnnexbFormat(),
+            new MjpegFormat());
     }
 }

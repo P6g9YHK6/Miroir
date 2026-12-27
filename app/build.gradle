@@ -175,6 +175,7 @@ dependencies {
     implementation project(':modules:wav')
     implementation project(':modules:webm')
     implementation project(':modules:annexb')
+    implementation project(':modules:mjpeg')
     fullImplementation project(':modules:stamp')
     fullImplementation project(':modules:gray')
     fullImplementation project(':modules:flip')

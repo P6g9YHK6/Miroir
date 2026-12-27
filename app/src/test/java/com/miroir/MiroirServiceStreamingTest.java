@@ -188,7 +188,9 @@ public class MiroirServiceStreamingTest {
     @Test
     public void newViewerGetsCurrentFrameImmediatelyThenUpdates() throws Exception {
         MiroirService.setHttpsEnabled(false);
-        service = new MiroirService();
+        // Attached to a context, without onCreate starting the rest
+        service = org.robolectric.Robolectric.buildService(MiroirService.class).get();
+        service.installModules();
         setField("running", true);
         invoke("startHttpServer", new Class<?>[]{int.class}, 0);
         int port = awaitPort();
@@ -217,7 +219,9 @@ public class MiroirServiceStreamingTest {
     @Test
     public void snapshotIsTheNewestFrame() throws Exception {
         MiroirService.setHttpsEnabled(false);
-        service = new MiroirService();
+        // Attached to a context, without onCreate starting the rest
+        service = org.robolectric.Robolectric.buildService(MiroirService.class).get();
+        service.installModules();
         setField("running", true);
         invoke("startHttpServer", new Class<?>[]{int.class}, 0);
         int port = awaitPort();
@@ -242,7 +246,9 @@ public class MiroirServiceStreamingTest {
     @Test
     public void noSnapshotWithoutAStream() throws Exception {
         MiroirService.setHttpsEnabled(false);
-        service = new MiroirService();
+        // Attached to a context, without onCreate starting the rest
+        service = org.robolectric.Robolectric.buildService(MiroirService.class).get();
+        service.installModules();
         setField("running", true);
         invoke("startHttpServer", new Class<?>[]{int.class}, 0);
         int port = awaitPort();

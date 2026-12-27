@@ -348,14 +348,13 @@ public class MiroirService extends Service {
     private static final AtomicReference<String>   basicUser   = new AtomicReference<>("");
     private static final AtomicReference<String>   basicPass   = new AtomicReference<>("");
 
-    private static final AtomicReference<JpegFrames.Frame> latestFrame  = new AtomicReference<>(null);
+    private static final AtomicReference<com.miroir.core.JpegFrames.Frame> latestFrame  = new AtomicReference<>(null);
     private static final AtomicInteger           streamWidth  = new AtomicInteger(0);
     private static final AtomicInteger           streamHeight = new AtomicInteger(0);
     private static final AtomicInteger           sessionId    = new AtomicInteger(0);
     private static final AtomicInteger           framesEncoded = new AtomicInteger(0);
 
     private final Object                             frameLock    = new Object();
-    private final CopyOnWriteArrayList<OutputStream> videoClients = new CopyOnWriteArrayList<>();
     private final CopyOnWriteArrayList<SseClient> sseClients = new CopyOnWriteArrayList<>();
 
     /** A page's events: queued by whoever has news, written by the connection's own thread. */
@@ -662,7 +661,7 @@ public class MiroirService extends Service {
     private Bitmap                encodeBmp, cropBmp;
     private android.graphics.Canvas cropCanvas;
     // Enough for the newest frame, one being encoded and a couple of viewers still sending older ones
-    private final JpegFrames jpegFrames = new JpegFrames(4, 256 * 1024);
+    private final com.miroir.core.JpegFrames jpegFrames = new com.miroir.core.JpegFrames(4, 256 * 1024);
     private long frameSeq;
     private final Runnable        encodeTask = () -> { encodeScheduled = false; encodePending(); };
 
@@ -829,6 +828,11 @@ public class MiroirService extends Service {
         });
         ticker.scheduleWithFixedDelay(this::checkCertificate, CERT_CHECK_S, CERT_CHECK_S, TimeUnit.SECONDS);
         ticker.scheduleWithFixedDelay(this::lookAtViewers, AUTO_LOOK_S, AUTO_LOOK_S, TimeUnit.SECONDS);
+        installModules();
+    }
+
+    /** The build's modules, attached to this service. */
+    void installModules() {
         com.miroir.core.Modules.install(AppModules.create());
         for (com.miroir.core.Module m : com.miroir.core.Modules.all()) m.attach(hub);
         formats = com.miroir.core.Modules.of(com.miroir.core.Format.class);
@@ -1158,11 +1162,8 @@ public class MiroirService extends Service {
         if (paused.get()) control.setPaused(true);
     }
 
+    /** Counts what it sends, for the stats. */
     private static final class ViewerStream extends DeadlineStream {
-        /** New frames written, and how many of them the last look at the viewers saw. */
-        volatile int sent;
-        int sentSeen;
-        boolean seen;
         ViewerStream(Socket socket, int size) throws IOException {
             super(socket, size);
         }
@@ -1177,10 +1178,10 @@ public class MiroirService extends Service {
     }
 
     private void closeClients() {
-        hangUp(videoClients);
+        closeJpegViewers();
         for (SseClient c : sseClients) hangUp(java.util.Collections.singletonList(c.os));
         for (com.miroir.core.RawSound r : rawSounds) r.closeAll();
-        videoClients.clear(); sseClients.clear();
+        sseClients.clear();
         Viewers.clear();
     }
 
@@ -1440,7 +1441,19 @@ public class MiroirService extends Service {
     private void pushSize() { pushSseEvent("{\"type\":\"orient\"," + sizeJson() + "}"); }
 
     int viewerCount() {
-        return videoClients.size() + rtspVideo.size() + formatViewers();
+        return rtspVideo.size() + formatViewers();
+    }
+
+    /** Viewers of the JPEGs (MJPEG): what keeps the JPEG encoder going. */
+    private int jpegViewers() {
+        int n = 0;
+        for (com.miroir.core.Format f : formats) if (f.carries().contains("jpeg")) n += f.viewers();
+        return n;
+    }
+
+    /** Their loops wait for JPEGs; hung up when no more come. */
+    private void closeJpegViewers() {
+        for (com.miroir.core.Format f : formats) if (f.carries().contains("jpeg")) f.closeAll();
     }
 
     private int formatViewers() {
@@ -1530,23 +1543,13 @@ public class MiroirService extends Service {
         long nowNs = System.nanoTime(), spent = encodeNanos.get();
         float load = 0;
         float delivered;
-        if (sessionH264) {
-            delivered = -1;
-            for (com.miroir.core.Format f : formats) {
-                float d = f.worstDelivered();
-                if (d >= 0) delivered = delivered < 0 ? d : Math.min(delivered, d);
-            }
-        } else {
-            int made = framesEncoded.get() - framesSeen;
-            delivered = made > 0 ? 1 : -1;
-            for (OutputStream os : videoClients) {
-                if (!(os instanceof ViewerStream)) continue;
-                ViewerStream v = (ViewerStream) os;
-                int got = v.sent - v.sentSeen;
-                v.sentSeen = v.sent;
-                if (!v.seen) { v.seen = true; continue; }
-                if (made > 0) delivered = Math.min(delivered, Math.min(1f, got / (float) made));
-            }
+        // In MJPEG, a frame made with nobody behind is delivered
+        delivered = !sessionH264 && framesEncoded.get() > framesSeen ? 1 : -1;
+        for (com.miroir.core.Format f : formats) {
+            float d = f.worstDelivered();
+            if (d >= 0) delivered = delivered < 0 ? d : Math.min(delivered, d);
+        }
+        if (!sessionH264) {
             if (lookedAt != 0) load = (spent - encodeNanosSeen) / (float) Math.max(1, nowNs - lookedAt);
         }
         framesSeen = framesEncoded.get();
@@ -2171,7 +2174,7 @@ public class MiroirService extends Service {
             if (!sessionH264) imageReader = createImageReader(lW, lH);
             if (sessionH264 && !wasH264) {
                 // Their loops wait for JPEGs that no longer come
-                hangUp(videoClients);
+                closeJpegViewers();
                 synchronized (frameLock) { frameLock.notifyAll(); }
             }
             latestFrame.set(null); // old size/orientation
@@ -2473,7 +2476,7 @@ public class MiroirService extends Service {
             pendingW = w;
             pendingH = h;
             // No viewer yet: drop the cached JPEG so the next viewer doesn't start on a stale frame
-            if (videoClients.isEmpty() && snapshotWaiters.get() == 0) latestFrame.set(null);
+            if (jpegViewers() == 0 && snapshotWaiters.get() == 0) latestFrame.set(null);
         } catch (IllegalStateException ise) {
             ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE, "ImageReader closed during frame");
             return;
@@ -2487,7 +2490,7 @@ public class MiroirService extends Service {
     /** Runs on imageHandler. Encodes the held image if a viewer is connected and the
      *  frame interval has passed, otherwise schedules itself for when it will be due. */
     private void encodePending() {
-        if (pendingImage == null || (videoClients.isEmpty() && snapshotWaiters.get() == 0) || !running || paused.get()) return;
+        if (pendingImage == null || (jpegViewers() == 0 && snapshotWaiters.get() == 0) || !running || paused.get()) return;
         long now  = android.os.SystemClock.uptimeMillis();
         long wait = lastEncodeMs + frameMs() - now;
         if (wait > 0) {
@@ -2500,7 +2503,7 @@ public class MiroirService extends Service {
         Image image = pendingImage;
         pendingImage = null;
         lastEncodeMs = now;
-        JpegFrames.Frame jpeg = imageToJpeg(image, pendingW, pendingH);
+        com.miroir.core.JpegFrames.Frame jpeg = imageToJpeg(image, pendingW, pendingH);
         if (jpeg != null) publishFrame(jpeg);
     }
 
@@ -2529,9 +2532,9 @@ public class MiroirService extends Service {
         }
     }
 
-    private void publishFrame(byte[] jpeg) { publishFrame(JpegFrames.Frame.of(jpeg)); }
+    private void publishFrame(byte[] jpeg) { publishFrame(com.miroir.core.JpegFrames.Frame.of(jpeg)); }
 
-    private void publishFrame(JpegFrames.Frame jpeg) {
+    private void publishFrame(com.miroir.core.JpegFrames.Frame jpeg) {
         framesEncoded.incrementAndGet();
         frameBytes.addAndGet(jpeg.length());
         synchronized (frameLock) {
@@ -2554,7 +2557,7 @@ public class MiroirService extends Service {
     }
 
     /** Runs on imageHandler. Always closes {@code image}. */
-    private JpegFrames.Frame imageToJpeg(Image image, int imgWidth, int imgHeight) {
+    private com.miroir.core.JpegFrames.Frame imageToJpeg(Image image, int imgWidth, int imgHeight) {
         long started = System.nanoTime();
         try {
             Image.Plane[] planes = image.getPlanes();
@@ -2591,7 +2594,7 @@ public class MiroirService extends Service {
                 out = cropBmp;
             }
 
-            JpegFrames.Frame jpeg;
+            com.miroir.core.JpegFrames.Frame jpeg;
             synchronized (frameLock) { jpeg = jpegFrames.take(latestFrame.get()); }
             if (!out.compress(Bitmap.CompressFormat.JPEG, quality(), jpeg)) {
                 ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE, "Bitmap.compress returned false");
@@ -3471,6 +3474,22 @@ public class MiroirService extends Service {
 
         @Override public boolean paused() { return paused.get(); }
 
+        @Override public String pictureCodec() { return !running ? null : sessionH264 ? "h264" : "jpeg"; }
+
+        @Override public com.miroir.core.JpegFrames.Frame awaitJpeg(long lastSeq, boolean fresh) throws InterruptedException {
+            // A browser shows a part only once the next one's headers arrive: when the screen
+            // stops changing, the last picture would wait for the keep-alive, seconds later.
+            // Sent again shortly after, it shows at once.
+            // Below a frame a second, no more often than the frames: on e-ink each one is a repaint
+            return awaitFrame(lastSeq, fresh ? FRAME_SETTLE_MS : keepaliveMs(frameMs()));
+        }
+
+        @Override public int jpegsMade() { return framesEncoded.get(); }
+
+        @Override public byte[] snapshot() throws InterruptedException {
+            return sessionH264 ? h264Snapshot() : mjpegSnapshot();
+        }
+
         @Override public com.miroir.core.SoundTrack sound(String codec) {
             if ("aac".equals(codec)) return startAac();
             com.miroir.core.AudioCodec.Encoder o = opus;
@@ -3487,6 +3506,8 @@ public class MiroirService extends Service {
 
         @Override public void viewersChanged(boolean needKeyframe) {
             onH264ViewersChanged(needKeyframe);
+            Handler h = imageHandler;
+            if (h != null && !sessionH264) h.post(MiroirService.this::encodePendingOrRequestFrame);
             onAudioListenersChanged(needKeyframe);
         }
 
@@ -3634,14 +3655,12 @@ public class MiroirService extends Service {
                 return;
             }
             switch (Light.route(this, path) ? path : "/") {
-                case "/stream": serveMjpegStream(socket, headers); break;
                 case "/events": serveSseStream(socket, headers); break;
                 case "/ping":
                     String connection = headers.get("connection");
                     boolean keep = connection == null || !connection.toLowerCase(Locale.ROOT).contains("close");
                     if (servePing(socket, keep)) { kept = true; continue; }
                     break;
-                case "/snapshot.jpg": serveSnapshot(socket); break;
                 case "/control": if (!Light.ON) serveControl(socket, headers); break;
                 default:
                     if (!serveFormat(path, socket, headers, query)) serveHtml(socket, languageChoice(query, headers), headers);
@@ -4003,73 +4022,6 @@ public class MiroirService extends Service {
         sendControlBroadcast();
     }
 
-    /** One sender loop per viewer, so a slow viewer can't hold up the others. */
-    private void serveMjpegStream(Socket socket, Map<String, String> headers) {
-        OutputStream os = null;
-        int viewer = 0;
-        try {
-            if (!running) { sendHttpError(socket, 503, "Stream not active"); return; }
-            if (sessionH264) { sendHttpError(socket, 503, "Stream is in H.264 mode, see /video.mp4"); return; }
-            os = new ViewerStream(socket, 64 * 1024);
-            os.write(("HTTP/1.1 200 OK\r\n"
-                + "Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n"
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
-                .getBytes(StandardCharsets.UTF_8));
-            os.flush();
-            viewer = Viewers.add(socket.getInetAddress().getHostAddress(), headers, Viewers.MJPEG);
-            videoClients.add(os);
-            ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
-                "Video client connected (total=" + videoClients.size() + ")");
-            updateNotification();
-            // Wake the capture and the encoder: neither runs while nobody is watching
-            Handler h = imageHandler;
-            if (h != null) {
-                h.post(this::syncCapture);
-                h.post(this::encodePendingOrRequestFrame);
-            }
-
-            long lastSent = -1;
-            boolean fresh = false;
-            while (running && !sessionH264) {
-                // A browser shows a part only once the next one's headers arrive: when the screen
-                // stops changing, the last picture would wait for the keep-alive, seconds later.
-                // Sent again shortly after, it shows at once
-                // Below a frame a second, no more often than the frames: on e-ink each one is a repaint
-                JpegFrames.Frame frame = awaitFrame(lastSent, fresh ? FRAME_SETTLE_MS : keepaliveMs(frameMs()));
-                if (frame == null) continue;
-                // Held until written: its buffer isn't used for a new frame meanwhile
-                long seq = frame.seq;
-                try {
-                    if (!running) break;
-                    os.write(("--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
-                        + frame.length() + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-                    os.write(frame.data(), 0, frame.length());
-                    os.write(CRLF);
-                    os.flush();
-                } finally {
-                    frame.release();
-                }
-                fresh = seq != lastSent;
-                if (fresh && os instanceof ViewerStream) ((ViewerStream) os).sent++;
-                lastSent = seq;
-            }
-        } catch (IOException e) {
-            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Video client disconnected");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (Exception e) {
-            ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "MJPEG stream error: " + e.getMessage(), e);
-        } finally {
-            Viewers.remove(viewer);
-            if (os != null && videoClients.remove(os)) {
-                updateNotification();
-                wakeCapture();
-            }
-            try { socket.close(); } catch (IOException ignored) {}
-        }
-    }
-
-    private static final byte[] CRLF = {'\r', '\n'};
 
     /** Starts or stops taking RTSP on the web port, to match the settings. */
     private synchronized void syncRtsp() {
@@ -4255,32 +4207,10 @@ public class MiroirService extends Service {
         return out;
     }
 
-    /** One still picture: what /stream shows right now, also in H.264 mode. */
-    private void serveSnapshot(Socket socket) {
-        try {
-            if (!running) { sendHttpError(socket, 503, "Stream not active"); return; }
-            byte[] jpeg = sessionH264 ? h264Snapshot() : mjpegSnapshot();
-            if (jpeg == null) { sendHttpError(socket, 503, "No picture yet"); return; }
-            OutputStream os = new BufferedOutputStream(socket.getOutputStream(), 16 * 1024);
-            os.write(("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: " + jpeg.length + "\r\n"
-                + "Cache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n")
-                .getBytes(StandardCharsets.UTF_8));
-            os.write(jpeg);
-            os.flush();
-            bytesSent.addAndGet(jpeg.length);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (IOException ignored) {
-            // went away
-        } finally {
-            try { socket.close(); } catch (IOException ignored) {}
-        }
-    }
-
     /** The newest JPEG, or a new one made for this request: with nobody watching, none is kept. */
     private byte[] mjpegSnapshot() throws InterruptedException {
         synchronized (frameLock) {
-            JpegFrames.Frame frame = latestFrame.get();
+            com.miroir.core.JpegFrames.Frame frame = latestFrame.get();
             if (frame != null) return frame.copy();
         }
         snapshotWaiters.incrementAndGet();
@@ -4290,7 +4220,7 @@ public class MiroirService extends Service {
                 h.post(this::syncCapture);
                 h.post(this::encodePendingOrRequestFrame);
             }
-            JpegFrames.Frame frame = awaitFrame(-1, 2000);
+            com.miroir.core.JpegFrames.Frame frame = awaitFrame(-1, 2000);
             if (frame == null) return null;
             try {
                 return frame.copy();
@@ -4361,10 +4291,10 @@ public class MiroirService extends Service {
      * again after {@code timeoutMs} as a keepalive (null if none yet). The frame comes acquired:
      * the caller releases it once written.
      */
-    private JpegFrames.Frame awaitFrame(long lastSent, long timeoutMs) throws InterruptedException {
+    private com.miroir.core.JpegFrames.Frame awaitFrame(long lastSent, long timeoutMs) throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
         synchronized (frameLock) {
-            JpegFrames.Frame frame = latestFrame.get();
+            com.miroir.core.JpegFrames.Frame frame = latestFrame.get();
             while (running && (frame == null || frame.seq == lastSent)) {
                 long left = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
                 if (left <= 0) break;

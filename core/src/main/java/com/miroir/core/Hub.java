@@ -67,6 +67,22 @@ public interface Hub {
     /** The sound being recorded, for a listener just in; null when there's none, after answering it with the error. */
     Recording recording(Socket socket);
 
+    /** What the picture is streamed as now: "jpeg" or "h264"; null when nothing streams. */
+    String pictureCodec();
+
+    /**
+     * The newest JPEG once it's newer than {@code lastSeq}, or the same again after a while as a
+     * keepalive (sooner when the last one sent was {@code fresh}); null when there's none. It comes
+     * acquired: release it once written.
+     */
+    JpegFrames.Frame awaitJpeg(long lastSeq, boolean fresh) throws InterruptedException;
+
+    /** The JPEGs made so far, for a format to tell how many of them its viewers got. */
+    int jpegsMade();
+
+    /** One still picture of the stream now, whatever its codec; null when there's none yet. */
+    byte[] snapshot() throws InterruptedException;
+
     /** Paused on the phone: nothing goes out. */
     boolean paused();
 
