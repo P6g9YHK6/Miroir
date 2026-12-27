@@ -375,6 +375,7 @@ public class MainActivity extends AppCompatActivity {
         if (AdaptiveLayout.isTv(this)) TvFocus.setUp(this);
         // Most TVs, and some phones, have no camera: nothing to set up then
         if (!getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) findViewById(R.id.header_camera).setVisibility(View.GONE);
+        if (com.miroir.core.Modules.of(com.miroir.core.SoundSource.class).isEmpty()) findViewById(R.id.header_sound).setVisibility(View.GONE);
         bindViewsAndListeners();
         onPageChanged();
         Light.hideUnlisted(getWindow().getDecorView());

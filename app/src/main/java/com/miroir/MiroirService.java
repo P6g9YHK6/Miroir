@@ -16,7 +16,6 @@ import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.AudioFormat;
-import android.media.AudioPlaybackCaptureConfiguration;
 import android.media.AudioRecord;
 import android.media.Image;
 import android.media.ImageReader;
@@ -2697,6 +2696,11 @@ public class MiroirService extends Service {
                     "AudioRecord.getMinBufferSize failed for sr=" + sr + " ch=" + ch);
                 return;
             }
+            java.util.List<com.miroir.core.SoundSource> sources = com.miroir.core.Modules.of(com.miroir.core.SoundSource.class);
+            if (sources.isEmpty()) {
+                ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound in this build");
+                return;
+            }
             if (mediaProjection == null) {
                 // The sound is what the phone plays, which only screen capture can record
                 if (cameraOnly) ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound with the camera alone");
@@ -2708,22 +2712,15 @@ public class MiroirService extends Service {
             final int bitsPerSample = (enc == AudioFormat.ENCODING_PCM_8BIT) ? 8
                 : (enc == AudioFormat.ENCODING_PCM_FLOAT) ? 32 : 16;
 
-            AudioPlaybackCaptureConfiguration config =
-                new AudioPlaybackCaptureConfiguration.Builder(mediaProjection)
-                    .addMatchingUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .addMatchingUsage(android.media.AudioAttributes.USAGE_GAME)
-                    .addMatchingUsage(android.media.AudioAttributes.USAGE_UNKNOWN)
-                    .build();
-
-            audioRecord = new AudioRecord.Builder()
-                .setAudioPlaybackCaptureConfig(config)
-                .setAudioFormat(new AudioFormat.Builder()
+            audioRecord = sources.get(0).open(mediaProjection, new AudioFormat.Builder()
                     .setEncoding(enc)
                     .setSampleRate(sr)
                     .setChannelMask(chCfg)
-                    .build())
-                .setBufferSizeInBytes(minBuf * 16)
-                .build();
+                    .build(), minBuf * 16);
+            if (audioRecord == null) {
+                ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE, "The sound source can't record");
+                return;
+            }
 
             if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
                 ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE,
