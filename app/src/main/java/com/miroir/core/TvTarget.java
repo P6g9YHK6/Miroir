@@ -12,9 +12,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * A target that plays the stream on TVs: its row in "Where the stream goes", its picker, and the
  * TVs playing. They load the live MP4 by a one-time link and need H.264 while any plays.
  */
-public abstract class TvTarget implements Module {
-    /** TVs play the live MP4. */
-    @Override public java.util.List<String> needs() { return java.util.Collections.singletonList("mp4"); }
+public abstract class TvTarget implements Target {
+    /** TVs play the live MP4, picture in H.264 and sound in AAC. */
+    @Override
+    public java.util.Map<String, java.util.List<String>> plays() {
+        return java.util.Collections.singletonMap("mp4", java.util.Arrays.asList("h264", "aac"));
+    }
 
     private final ConcurrentHashMap<String, TvLink> links = new ConcurrentHashMap<>();
     private volatile Hub hub;

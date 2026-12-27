@@ -7,6 +7,9 @@ import java.util.Map;
 
 /** A container on its own paths: wraps the codecs' output for players (MP4, WebM...). */
 public interface Format extends Module {
+    /** The codecs it can carry, from {@link Codecs}. */
+    List<String> carries();
+
     /** The paths it answers, such as "/live.mp4". */
     List<String> paths();
 

@@ -132,6 +132,79 @@ With a PIN, the user name is anything and the PIN is the password. **Start when 
 | Accessibility service (optional) | Remote control; sends touches and text, reads only the app title if allowed ([more](ACCESSIBILITY.md#the-accessibility-permission)) |
 | Wireless debugging, secure settings (optional) | The other way to remote control |
 
+## How it's built
+
+Miroir is a core with modules plugged in: sources, picture mods, codecs, formats and targets. Each build lists its own; dashed parts are still inside the app. Written from the code by a test.
+
+Miroir:
+
+<!-- modules:full -->
+```mermaid
+flowchart LR
+    subgraph Sources
+        sound
+    end
+    subgraph Mods
+        stamp
+    end
+    subgraph Codecs
+        h264
+        opus
+        aac
+    end
+    subgraph Formats
+        mp4
+    end
+    subgraph Targets
+        cast
+        dlna
+    end
+    sound --> opus
+    sound --> aac
+    stamp -. draws on .-> h264
+    h264 --> mp4
+    opus --> mp4
+    aac --> mp4
+    mp4 -->|h264 + aac| cast
+    mp4 -->|h264 + aac| dlna
+    classDef app stroke-dasharray: 4 4
+    class h264,aac app
+```
+
+| Target | mp4 |
+|---|---|
+| cast | h264 + aac |
+| dlna | h264 + aac |
+<!-- /modules:full -->
+
+Miroir Light:
+
+<!-- modules:light -->
+```mermaid
+flowchart LR
+    subgraph Sources
+        sound
+    end
+    subgraph Codecs
+        h264
+        opus
+        aac
+    end
+    subgraph Formats
+        mp4
+    end
+    sound --> opus
+    sound --> aac
+    h264 --> mp4
+    opus --> mp4
+    aac --> mp4
+    classDef app stroke-dasharray: 4 4
+    class h264,aac app
+```
+
+No target is a module yet.
+<!-- /modules:light -->
+
 ## Build
 
 ```bash
