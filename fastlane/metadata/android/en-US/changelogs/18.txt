@@ -1,0 +1,2 @@
+• Kodi and other TVs no longer stop after a few seconds without sound on some phones
+• Store screenshots in the right order on F-Droid
