@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Sound for the device tests, sourced after PKG, BASE, TMP, fail, pass and keep are set.
 # Android 10 and later: the debug build's test tone (0.3 s beeps each second) must reach /audio,
-# with silence between beeps. Android 9 can't record what plays: /audio must say so with a 501.
+# with silence between beeps. Android 9 can't record what plays: Miroir falls back to the microphone
+# (which hears nothing on an emulator) and Light, without one, must say so with a 501.
 type keep >/dev/null 2>&1 || keep() { [ -z "$OUT" ] || cp "$1" "$OUT/$2"; }
 
 check_sound() {
@@ -10,8 +11,14 @@ check_sound() {
     if [ "$sdk" -lt 29 ]; then
         local code
         code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/audio$q") || true
-        [ "$code" = 501 ] || fail "/audio returned $code on API $sdk, which can't record what plays (expected 501)"
-        pass "no sound on API $sdk, and /audio says so (501)"
+        if [ "$PKG" != "${PKG%.light*}" ] || ! adb shell pm has-feature android.hardware.microphone | grep -q true; then
+            [ "$code" = 501 ] || fail "/audio returned $code on API $sdk, which can't record what plays (expected 501)"
+            pass "no sound on API $sdk, and /audio says so (501)"
+        else
+            # curl gives up after 3 s on a stream that keeps going: 200 is the status it saw
+            [ "$code" = 200 ] || fail "/audio returned $code on API $sdk with a microphone (expected 200)"
+            pass "the microphone stands in for what plays on API $sdk"
+        fi
         return
     fi
     local hdr rate ch bits
