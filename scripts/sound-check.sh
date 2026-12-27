@@ -66,3 +66,63 @@ sys.exit(0 if loud >= 8 and quiet >= 8 else 1)
 PY
     return 1
 }
+
+# Full Miroir on Android 10+: what changes the sound on its way out. Both mixes the microphone
+# (silent on an emulator) with what plays, so the beeps still come through; the equalizer at
+# -12 dB on every band brings them down about four times, and off brings them back.
+check_sound_mods() {
+    local sdk
+    sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+    [ "$sdk" -ge 29 ] || return 0
+    set_sound() { adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET "$@" >/dev/null; sleep 2; }
+    local hdr rate ch bits base cut
+    hdr=$(curl -s -m 2 -D - -o /dev/null "$BASE/audio" | tr -d '\r') || true
+    rate=$(printf '%s\n' "$hdr" | sed -n 's/^X-Audio-SampleRate: //Ip')
+    ch=$(printf '%s\n' "$hdr" | sed -n 's/^X-Audio-Channels: //Ip')
+    bits=$(printf '%s\n' "$hdr" | sed -n 's/^X-Audio-Bits: //Ip')
+
+    set_sound --es sound_source both
+    if adb shell pm has-feature android.hardware.microphone | grep -q true; then
+        base=$(tone_level "$rate" "$ch" "$bits" mix)
+        [ "${base:-0}" -ge 20 ] || fail "with the microphone mixed in, the beeps didn't come through (level ${base:-none})"
+        pass "apps and microphone mixed: the beeps still come through (level $base)"
+    fi
+    set_sound --es sound_source apps --es eq off
+    base=$(tone_level "$rate" "$ch" "$bits" flat)
+    [ "${base:-0}" -ge 20 ] || fail "no beeps to measure the equalizer with (level ${base:-none})"
+    set_sound --es eq custom --es eq_bands -12,-12,-12,-12,-12
+    cut=$(tone_level "$rate" "$ch" "$bits" eq)
+    set_sound --es eq off
+    # -12 dB is a quarter; filters overlap, so anything from a sixteenth to a half passes
+    [ "${cut:-0}" -gt 0 ] && [ $((cut * 2)) -le "$base" ] && [ $((cut * 16)) -ge "$base" ] \
+        || fail "the equalizer at -12 dB took the beeps from $base to ${cut:-none}"
+    pass "the equalizer at -12 dB lowers the beeps from $base to $cut, before any codec"
+}
+
+# The beeps' loudness, in hundredths of full scale: the median of the loudest tenths of a second.
+tone_level() {
+    local rate=$1 ch=$2 bits=$3 name=$4
+    rm -f "$TMP/level.raw"
+    timeout 9 curl -s -N "$BASE/audio" -o "$TMP/level.raw" &
+    local cpid=$!
+    sleep 1
+    adb shell am broadcast -n "$PKG/com.miroir.TestTone" --ei seconds 5 >/dev/null
+    wait $cpid || true
+    keep "$TMP/level.raw" "sound-$name.raw"
+    python3 - "$TMP/level.raw" "$rate" "$ch" "$bits" <<'PY'
+import array, sys
+path, rate, ch, bits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+data = open(path, 'rb').read()
+if bits == 16:
+    a = array.array('h', data[:len(data) // 2 * 2]); full = 32768
+elif bits == 32:
+    a = array.array('f', data[:len(data) // 4 * 4]); full = 1.0
+else:
+    a = array.array('B', data); a = array.array('h', [(x - 128) * 256 for x in a]); full = 32768
+win = rate * ch // 10
+peaks = sorted((max((abs(x) for x in a[i:i + win]), default=0) / full for i in range(0, len(a) - win + 1, win)), reverse=True)
+top = peaks[:12]
+print(int(100 * top[len(top) // 2]) if top else 0)
+PY
+}
+
