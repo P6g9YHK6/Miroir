@@ -40,7 +40,7 @@ Releases have `Miroir-<version>.apk` (every phone), `-arm64-v8a.apk` (half the s
 
 ## Features
 
-- Screen and sound in any browser; MJPEG and PCM by default, H.264 and Opus to save data. The sound is what the phone plays (Android 10+), its microphone, or both
+- Screen and sound in any browser; MJPEG and PCM by default, H.264 and Opus to save data. The sound is what the phone plays (Android 10+), its microphone, or both, with an equalizer
 - Only local networks can watch by default; PIN or password, HTTPS with a self-signed or imported certificate
 - 480p to 1080p or 50 to 100 %, up to 120 fps or down to a frame every few seconds for e-ink; crop, grayscale, flip
 - Presets, auto quality, picture and sound in sync, sound only

@@ -179,7 +179,7 @@ public class ShortcutActionsTest {
 
     @Test
     public void soundSourceTakesItsThreeWays() {
-        ActivityController<MainActivity> c = launch(set().putExtra("sound_source", "both"));
+        ActivityController<MainActivity> c = launch(set().putExtra("sound_source", "both").putExtra("eq", "bass").putExtra("eq_bands", "1,2,-3,4,5"));
         assertEquals(MiroirService.SOURCE_BOTH, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
         c.destroy();
         c = launch(set().putExtra("sound_source", "room"));
@@ -187,6 +187,22 @@ public class ShortcutActionsTest {
         c.destroy();
         c = launch(set().putExtra("sound_source", "mic"));
         assertEquals(MiroirService.SOURCE_MIC, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
+        c.destroy();
+    }
+
+    @Test
+    public void eqTakesPresetsAndBands() {
+        ActivityController<MainActivity> c = launch(set().putExtra("eq", "voice").putExtra("eq_bands", "2,0,-1,3,1"));
+        assertEquals("voice", settings().getString(Settings.KEY_EQ, ""));
+        assertEquals("2,0,-1,3,1", settings().getString(Settings.KEY_EQ_BANDS, ""));
+        c.destroy();
+        // Past ±12, or not five bands: refused
+        c = launch(set().putExtra("eq", "loud").putExtra("eq_bands", "20,0,0,0,0"));
+        assertEquals("voice", settings().getString(Settings.KEY_EQ, ""));
+        assertEquals("2,0,-1,3,1", settings().getString(Settings.KEY_EQ_BANDS, ""));
+        c.destroy();
+        c = launch(set().putExtra("eq", "off"));
+        assertEquals("off", settings().getString(Settings.KEY_EQ, ""));
         c.destroy();
     }
 
@@ -264,7 +280,7 @@ public class ShortcutActionsTest {
             .putExtra("codec", "h264").putExtra("fps", "30").putExtra("quality", "55").putExtra("percent", "60")
             .putExtra("size", "1000x600").putExtra("exact", "true").putExtra("auto_quality", "true").putExtra("auto_locks", "size,fps")
             .putExtra("audio", "false").putExtra("audio_codec", "opus").putExtra("sample_rate", "48000").putExtra("channels", "1")
-            .putExtra("encoding", "float").putExtra("sound_source", "both").putExtra("port", "8099").putExtra("mdns", "false").putExtra("keep_awake", "false")
+            .putExtra("encoding", "float").putExtra("sound_source", "both").putExtra("eq", "bass").putExtra("eq_bands", "1,2,-3,4,5").putExtra("port", "8099").putExtra("mdns", "false").putExtra("keep_awake", "false")
             .putExtra("auto_restart", "true").putExtra("camera", "off").putExtra("camera_lens", "front")
             .putExtra("camera_corner", "bottom_left").putExtra("camera_size", "large").putExtra("camera_turn", "90")
             .putExtra("auth", "password").putExtra("pin", "new").putExtra("user", "someone").putExtra("password", "new")

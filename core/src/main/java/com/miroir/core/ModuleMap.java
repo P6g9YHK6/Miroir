@@ -105,7 +105,7 @@ public final class ModuleMap {
                     if (Part.PICTURE.equals(p.media) ? picture : sound) b = new Box(p.id, p.label, "", 0, p.module, false);
                     break;
                 case MOD:
-                    if (picture) b = new Box(p.id, p.label, "", 1, p.module, false);
+                    if (Part.PICTURE.equals(p.media) ? picture : sound) b = new Box(p.id, p.label, "", 1, p.module, false);
                     break;
                 case CODEC:
                     if (codecs.contains(p.id)) {
@@ -126,19 +126,23 @@ public final class ModuleMap {
         }
 
         // Edges, in the order they flow
+        // A source goes through the mods of its own kind (picture or sound) when there are any, else to the codecs
         List<Box> mods = cols.get(1);
         for (Box s : cols.get(0)) {
-            boolean pic = Part.PICTURE.equals(byId.get(s.id).media);
-            if (pic && !mods.isEmpty()) {
-                for (Box m : mods) edges.add(new Edge(s, m, false));
-                continue;
+            String media = byId.get(s.id).media;
+            boolean modded = false;
+            for (Box m : mods) {
+                if (!media.equals(byId.get(m.id).media)) continue;
+                edges.add(new Edge(s, m, false));
+                modded = true;
             }
+            if (modded) continue;
             for (Box c : cols.get(2)) {
-                if (byId.get(c.id).media.equals(byId.get(s.id).media)) edges.add(new Edge(s, c, false));
+                if (byId.get(c.id).media.equals(media)) edges.add(new Edge(s, c, false));
             }
         }
         for (Box m : mods) {
-            for (Box c : cols.get(2)) if (Part.PICTURE.equals(byId.get(c.id).media)) edges.add(new Edge(m, c, false));
+            for (Box c : cols.get(2)) if (byId.get(c.id).media.equals(byId.get(m.id).media)) edges.add(new Edge(m, c, false));
         }
         for (Box c : cols.get(2)) {
             for (Box f : cols.get(3)) if (carried.get(f.id).contains(c.id)) edges.add(new Edge(c, f, false));

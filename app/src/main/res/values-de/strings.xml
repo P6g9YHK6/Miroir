@@ -673,4 +673,12 @@
     <string name="audio_hint_mic">Was das Handy abspielt oder hört</string>
     <string name="sound_from_mic">Mikrofon</string>
     <string name="sound_from_both">Apps und Mikrofon</string>
+    <!-- Equalizer -->
+    <string name="mods_sound">Im Ton</string>
+    <string name="eq_label">Equalizer</string>
+    <string name="eq_hint">Formt den Ton für alle Zuschauer, Fernseher und NVRs</string>
+    <string name="eq_voice">Stimme</string>
+    <string name="eq_music">Musik</string>
+    <string name="eq_bass">Bass</string>
+    <string name="eq_custom">Eigene</string>
 </resources>

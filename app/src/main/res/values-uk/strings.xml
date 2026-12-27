@@ -677,4 +677,12 @@
     <string name="audio_hint_mic">Те, що телефон відтворює або чує</string>
     <string name="sound_from_mic">мікрофон</string>
     <string name="sound_from_both">застосунки й мікрофон</string>
+    <!-- Equalizer -->
+    <string name="mods_sound">У звуці</string>
+    <string name="eq_label">Еквалайзер</string>
+    <string name="eq_hint">Змінює звук для всіх глядачів, телевізорів і NVR</string>
+    <string name="eq_voice">Голос</string>
+    <string name="eq_music">Музика</string>
+    <string name="eq_bass">Бас</string>
+    <string name="eq_custom">Свій</string>
 </resources>

@@ -673,4 +673,12 @@
     <string name="audio_hint_mic">Wat de telefoon afspeelt of hoort</string>
     <string name="sound_from_mic">microfoon</string>
     <string name="sound_from_both">apps en microfoon</string>
+    <!-- Equalizer -->
+    <string name="mods_sound">Op het geluid</string>
+    <string name="eq_label">Equalizer</string>
+    <string name="eq_hint">Vormt het geluid voor elke kijker, tv en NVR</string>
+    <string name="eq_voice">Stem</string>
+    <string name="eq_music">Muziek</string>
+    <string name="eq_bass">Bas</string>
+    <string name="eq_custom">Eigen</string>
 </resources>

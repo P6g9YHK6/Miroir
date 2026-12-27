@@ -3,6 +3,7 @@ package com.miroir;
 import com.miroir.cast.CastTarget;
 import com.miroir.core.Module;
 import com.miroir.dlna.DlnaTarget;
+import com.miroir.eq.Equalizer;
 import com.miroir.mic.MicSound;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.opus.OpusCodec;
@@ -24,6 +25,7 @@ final class AppModules {
             new OpusCodec(),
             new PlaybackSound(),
             new MicSound(),
+            new Equalizer(),
             new Mp4Format());
     }
 }

@@ -674,4 +674,12 @@
     <string name="audio_hint_mic">O que o celular toca ou ouve</string>
     <string name="sound_from_mic">microfone</string>
     <string name="sound_from_both">apps e microfone</string>
+    <!-- Equalizer -->
+    <string name="mods_sound">No som</string>
+    <string name="eq_label">Equalizador</string>
+    <string name="eq_hint">Molda o som para cada espectador, TV e NVR</string>
+    <string name="eq_voice">Voz</string>
+    <string name="eq_music">Música</string>
+    <string name="eq_bass">Graves</string>
+    <string name="eq_custom">Próprio</string>
 </resources>

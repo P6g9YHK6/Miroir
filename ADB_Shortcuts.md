@@ -48,6 +48,8 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `encoding` | `16bit`, `8bit`, `float` |
 | `sound_only` | bool |
 | `sound_source` | `apps`, `mic`, `both` (full Miroir; before Android 10, the microphone only) |
+| `eq` | `off`, `voice`, `music`, `bass`, `custom` (full Miroir) |
+| `eq_bands` | five dB from -12 to 12 for `custom`, 60 Hz to 14 kHz: `2,0,-1,3,1` |
 | `av_mode` | `sync`, `low_delay` |
 | `camera` | `off`, `instead`, `over` |
 | `camera_lens` | `front`, `back`, or a lens name |

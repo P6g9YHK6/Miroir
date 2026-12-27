@@ -673,4 +673,12 @@
     <string name="audio_hint_mic">Telefonun çaldığı ya da duyduğu</string>
     <string name="sound_from_mic">mikrofon</string>
     <string name="sound_from_both">uygulamalar ve mikrofon</string>
+    <!-- Equalizer -->
+    <string name="mods_sound">Seste</string>
+    <string name="eq_label">Ekolayzer</string>
+    <string name="eq_hint">Sesi her izleyici, TV ve NVR için şekillendirir</string>
+    <string name="eq_voice">Ses</string>
+    <string name="eq_music">Müzik</string>
+    <string name="eq_bass">Bas</string>
+    <string name="eq_custom">Özel</string>
 </resources>

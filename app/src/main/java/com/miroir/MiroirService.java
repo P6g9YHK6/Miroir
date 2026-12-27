@@ -154,6 +154,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_AUDIO_ENC   = "EXTRA_AUDIO_ENC";
     /** Where the sound comes from: {@link #SOURCE_APPS}, {@link #SOURCE_MIC} or {@link #SOURCE_BOTH}. */
     public static final String EXTRA_SOUND_SOURCE = "EXTRA_SOUND_SOURCE";
+    /** The equalizer: "off", a preset, or "custom 2,0,-1,3,1". */
+    public static final String EXTRA_EQ = "EXTRA_EQ";
     static final String SOURCE_APPS = "apps", SOURCE_MIC = "mic", SOURCE_BOTH = "both";
     public static final String EXTRA_AUTH_MODE   = "EXTRA_AUTH_MODE";
     public static final String EXTRA_PIN         = "EXTRA_PIN";
@@ -937,6 +939,9 @@ public class MiroirService extends Service {
         audioSampleRate.set(i.getIntExtra(EXTRA_AUDIO_SR, 44100));
         audioChannels.set(i.getIntExtra(EXTRA_AUDIO_CH, 2));
         audioEncoding.set(i.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
+        // Changed in place, the recording goes on
+        com.miroir.core.Module eq = com.miroir.core.Modules.find("eq");
+        if (eq instanceof com.miroir.core.SoundMod) ((com.miroir.core.SoundMod) eq).set(i.getStringExtra(EXTRA_EQ));
         String src = i.getStringExtra(EXTRA_SOUND_SOURCE);
         soundSource = SOURCE_MIC.equals(src) || SOURCE_BOTH.equals(src) ? src : SOURCE_APPS;
     }
@@ -2769,6 +2774,7 @@ public class MiroirService extends Service {
             // Own reference: other threads null the field on stop
             final AudioRecord rec = audioRecord;
             final AudioRecord mixIn = micRec;
+            final java.util.List<com.miroir.core.SoundMod> soundMods = com.miroir.core.Modules.of(com.miroir.core.SoundMod.class);
             audioThread = new Thread(() -> {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
                 byte[] buf = new byte[finalReadUnit];
@@ -2823,6 +2829,7 @@ public class MiroirService extends Service {
                         while (got < read && (r = mixIn.read(micBuf, got, read - got)) > 0) got += r;
                         if (got > 0) SoundMix.add(buf, micBuf, got, finalEnc);
                     }
+                    if (read > 0) for (com.miroir.core.SoundMod m : soundMods) if (m.on()) m.process(buf, read, finalEnc, finalSr, finalCh);
                     long ptsUs = read > 0 ? clock.start(AudioClock.nowUs(), read / (bitsPerSample / 8 * finalCh)) : 0;
                     if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read, ptsUs);
                     AacStreamer a = aac;

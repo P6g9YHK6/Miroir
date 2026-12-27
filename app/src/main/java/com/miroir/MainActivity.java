@@ -538,7 +538,7 @@ public class MainActivity extends AppCompatActivity {
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
         "browsers", "direct_links", "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
-        "crop", "grayscale", "flip", "sound_only", "sound_source", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
+        "crop", "grayscale", "flip", "sound_only", "sound_source", "eq", "eq_bands", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
         "camera_second", "camera_layout", "camera_swap"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
@@ -732,6 +732,17 @@ public class MainActivity extends AppCompatActivity {
                 case "sound_source": {
                     ok = java.util.Arrays.asList(SOURCES).contains(v) && MiroirService.hasMic();
                     if (ok) setSoundSource(v);
+                    break;
+                }
+                case "eq": {
+                    ok = com.miroir.core.Modules.find("eq") != null && ("off".equals(v) || java.util.Arrays.asList(EQ_PRESETS).contains(v));
+                    if (ok) setEq(v);
+                    break;
+                }
+                case "eq_bands": {
+                    int[] d = parseEqBands(v);
+                    ok = com.miroir.core.Modules.find("eq") != null && d != null;
+                    if (ok) setEqBands(d);
                     break;
                 }
                 case "flip": {
@@ -1066,6 +1077,7 @@ public class MainActivity extends AppCompatActivity {
         if (bubble) on.add(getString(R.string.camera_bubble_label));
         if (grayscale) on.add(getString(R.string.grayscale_label));
         if (!MiroirService.FLIP_NONE.equals(flip)) on.add(getString(MiroirService.FLIP_H.equals(flip) ? R.string.flip_h : R.string.flip_v));
+        if (!"off".equals(eq)) on.add(getString(R.string.eq_label));
         layout.setSummary(AdaptiveLayout.MODS, on.isEmpty() ? getString(R.string.mods_none) : android.text.TextUtils.join(", ", on));
         ((TextView) findViewById(R.id.tv_camera_bubble)).setText(bubble ? R.string.camera_bubble_on : R.string.camera_bubble_off);
     }
@@ -2953,6 +2965,114 @@ public class MainActivity extends AppCompatActivity {
             btnFlips[i].setOnClickListener(v -> setFlip(which));
         }
         refreshLookViews();
+        setupEq();
+    }
+
+    // ---- The equalizer, a sound mod (the eq module, full Miroir only) ----
+
+    static final String[] EQ_PRESETS = {"voice", "music", "bass", "custom"};
+    static final int[] EQ_HZ = {60, 230, 910, 3600, 14000};
+    private static final int[] EQ_STOPS = new int[25];
+    static { for (int i = 0; i < EQ_STOPS.length; i++) EQ_STOPS[i] = i - 12; }
+    private String eq = "off";
+    private int[] eqBands = new int[5];
+
+    /** "2,0,-1,3,1": five whole dB from -12 to 12, or null. */
+    static int[] parseEqBands(String v) {
+        String[] parts = v == null ? new String[0] : v.split(",");
+        if (parts.length != EQ_HZ.length) return null;
+        int[] d = new int[parts.length];
+        for (int i = 0; i < d.length; i++) {
+            try { d[i] = Integer.parseInt(parts[i].trim()); } catch (NumberFormatException e) { return null; }
+            if (d[i] < -12 || d[i] > 12) return null;
+        }
+        return d;
+    }
+
+    private static String joinBands(int[] d) {
+        StringBuilder b = new StringBuilder();
+        for (int v : d) b.append(b.length() > 0 ? "," : "").append(v);
+        return b.toString();
+    }
+
+    /** What the service gets: off, a preset, or custom with its bands. */
+    private String eqValue() { return "custom".equals(eq) ? "custom " + joinBands(eqBands) : eq; }
+
+    private void setupEq() {
+        if (com.miroir.core.Modules.find("eq") == null) {
+            findViewById(R.id.caption_mods_sound).setVisibility(View.GONE);
+            findViewById(R.id.card_eq).setVisibility(View.GONE);
+            return;
+        }
+        String e = settings.getString(Settings.KEY_EQ, "off");
+        eq = java.util.Arrays.asList(EQ_PRESETS).contains(e) ? e : "off";
+        int[] b = parseEqBands(settings.getString(Settings.KEY_EQ_BANDS, "0,0,0,0,0"));
+        eqBands = b != null ? b : new int[EQ_HZ.length];
+        SwitchCompat sw = findViewById(R.id.switch_eq);
+        sw.setChecked(!"off".equals(eq));
+        // On again: the bands if they were set, else the voice preset
+        sw.setOnCheckedChangeListener((btn, on) -> setEq(on ? (joinBands(eqBands).equals("0,0,0,0,0") ? "voice" : "custom") : "off"));
+        int[] ids = {R.id.btn_eq_voice, R.id.btn_eq_music, R.id.btn_eq_bass, R.id.btn_eq_custom};
+        for (int i = 0; i < ids.length; i++) {
+            String which = EQ_PRESETS[i];
+            findViewById(ids[i]).setOnClickListener(v -> setEq(which));
+        }
+        java.text.NumberFormat khz = java.text.NumberFormat.getInstance();
+        khz.setMaximumFractionDigits(1);
+        String[] ends = new String[EQ_STOPS.length];
+        java.util.Arrays.fill(ends, "");
+        ends[0] = "−12";
+        ends[12] = "0";
+        ends[ends.length - 1] = "+12";
+        for (int i = 0; i < EQ_HZ.length; i++) {
+            int band = i;
+            ((TextView) findViewById(eqLabel(i))).setText(EQ_HZ[i] < 1000 ? EQ_HZ[i] + " Hz" : khz.format(EQ_HZ[i] / 1000.0) + " kHz");
+            ValueBar bar = findViewById(eqBar(i));
+            bar.setStops(EQ_STOPS, ends);
+            bar.setListener(v -> setEqBand(band, v));
+        }
+        refreshEqViews();
+    }
+
+    private static int eqLabel(int i) { return new int[]{R.id.label_eq_0, R.id.label_eq_1, R.id.label_eq_2, R.id.label_eq_3, R.id.label_eq_4}[i]; }
+    private static int eqBar(int i) { return new int[]{R.id.bar_eq_0, R.id.bar_eq_1, R.id.bar_eq_2, R.id.bar_eq_3, R.id.bar_eq_4}[i]; }
+    private static int eqValueBox(int i) { return new int[]{R.id.value_eq_0, R.id.value_eq_1, R.id.value_eq_2, R.id.value_eq_3, R.id.value_eq_4}[i]; }
+
+    private void setEq(String e) {
+        if (e.equals(eq)) return;
+        eq = e;
+        settings.putString(Settings.KEY_EQ, e);
+        SwitchCompat sw = findViewById(R.id.switch_eq);
+        if (sw.isChecked() == "off".equals(e)) sw.setChecked(!"off".equals(e));
+        refreshEqViews();
+        applyToStream();
+        refreshSummaries();
+    }
+
+    private void setEqBands(int[] d) {
+        eqBands = d;
+        settings.putString(Settings.KEY_EQ_BANDS, joinBands(d));
+        refreshEqViews();
+        if ("custom".equals(eq)) applyToStream();
+    }
+
+    private void setEqBand(int band, int db) {
+        int[] d = eqBands.clone();
+        d[band] = db;
+        setEqBands(d);
+    }
+
+    private void refreshEqViews() {
+        boolean on = !"off".equals(eq);
+        findViewById(R.id.block_eq).setVisibility(on ? View.VISIBLE : View.GONE);
+        findViewById(R.id.block_eq_bands).setVisibility("custom".equals(eq) ? View.VISIBLE : View.GONE);
+        int[] ids = {R.id.btn_eq_voice, R.id.btn_eq_music, R.id.btn_eq_bass, R.id.btn_eq_custom};
+        for (int i = 0; i < ids.length; i++) highlight(findViewById(ids[i]), EQ_PRESETS[i].equals(eq));
+        for (int i = 0; i < EQ_HZ.length; i++) {
+            ((ValueBar) findViewById(eqBar(i))).setValue(eqBands[i]);
+            int v = eqBands[i];
+            ((TextView) findViewById(eqValueBox(i))).setText((v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + " dB");
+        }
     }
 
     private void setGrayscale(boolean on) {
@@ -3562,6 +3682,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_AUDIO_CH, selectedChannels);
         svc.putExtra(MiroirService.EXTRA_AUDIO_ENC, selectedEncoding);
         svc.putExtra(MiroirService.EXTRA_SOUND_SOURCE, soundSource);
+        svc.putExtra(MiroirService.EXTRA_EQ, eqValue());
         svc.putExtra(MiroirService.EXTRA_MAX_WIDTH, maxWidthPref);
         svc.putExtra(MiroirService.EXTRA_MAX_HEIGHT, maxHeightPref);
         svc.putExtra(MiroirService.EXTRA_EXACT_SIZE, exactSize);

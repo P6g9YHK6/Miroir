@@ -65,6 +65,10 @@ public class Settings {
     public static final String KEY_AV_MODE              = "av_mode";
     /** apps, mic or both: what the phone plays, its microphone, or the two mixed */
     public static final String KEY_SOUND_SOURCE         = "sound_source";
+    /** off, voice, music, bass or custom: the equalizer on the sound */
+    public static final String KEY_EQ                   = "eq";
+    /** Its five bands for custom, in dB: "2,0,-1,3,1" */
+    public static final String KEY_EQ_BANDS             = "eq_bands";
     // Made once: how NVRs know the phone again after a restart or a new address
     static final String KEY_DEVICE_ID                   = "device_id";
     public static final String KEY_VIDEO_CODEC          = "video_codec";

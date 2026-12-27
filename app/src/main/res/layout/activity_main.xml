@@ -1441,6 +1441,62 @@
                                 <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/flip_hint"/>
                                                         </LinearLayout>
                         </androidx.cardview.widget.CardView>
+                        <!-- On the sound: before any codec, so every listener hears the same -->
+                        <TextView android:id="@+id/caption_mods_sound" style="@style/GroupCaption" android:layout_marginTop="8dp" android:text="@string/mods_sound"/>
+                        <androidx.cardview.widget.CardView android:id="@+id/card_eq" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_eq" android:text="@string/eq_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/eq_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_eq" style="@style/Toggle"/>
+                                </LinearLayout>
+                                <!-- Shown while it's on -->
+                                <LinearLayout android:id="@+id/block_eq" android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                                    <LinearLayout android:id="@+id/row_eq_presets" style="@style/Row" android:layout_marginTop="10dp">
+                                        <Button android:id="@+id/btn_eq_voice" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/eq_voice"/>
+                                        <Button android:id="@+id/btn_eq_music" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/eq_music"/>
+                                        <Button android:id="@+id/btn_eq_bass" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/eq_bass"/>
+                                        <Button android:id="@+id/btn_eq_custom" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:text="@string/eq_custom"/>
+                                    </LinearLayout>
+                                    <!-- Custom: five bands, ±12 dB -->
+                                    <LinearLayout android:id="@+id/block_eq_bands" android:layout_width="match_parent"
+                                        android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" android:visibility="gone">
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="4dp">
+                                        <TextView android:id="@+id/label_eq_0" style="@style/Label" android:labelFor="@+id/bar_eq_0" android:layout_width="0dp" android:layout_weight="1"/>
+                                        <TextView android:id="@+id/value_eq_0" style="@style/ValueBox"/>
+                                    </LinearLayout>
+                                    <com.miroir.ValueBar android:id="@+id/bar_eq_0" style="@style/ValueBar"/>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                        <TextView android:id="@+id/label_eq_1" style="@style/Label" android:labelFor="@+id/bar_eq_1" android:layout_width="0dp" android:layout_weight="1"/>
+                                        <TextView android:id="@+id/value_eq_1" style="@style/ValueBox"/>
+                                    </LinearLayout>
+                                    <com.miroir.ValueBar android:id="@+id/bar_eq_1" style="@style/ValueBar"/>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                        <TextView android:id="@+id/label_eq_2" style="@style/Label" android:labelFor="@+id/bar_eq_2" android:layout_width="0dp" android:layout_weight="1"/>
+                                        <TextView android:id="@+id/value_eq_2" style="@style/ValueBox"/>
+                                    </LinearLayout>
+                                    <com.miroir.ValueBar android:id="@+id/bar_eq_2" style="@style/ValueBar"/>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                        <TextView android:id="@+id/label_eq_3" style="@style/Label" android:labelFor="@+id/bar_eq_3" android:layout_width="0dp" android:layout_weight="1"/>
+                                        <TextView android:id="@+id/value_eq_3" style="@style/ValueBox"/>
+                                    </LinearLayout>
+                                    <com.miroir.ValueBar android:id="@+id/bar_eq_3" style="@style/ValueBar"/>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                        <TextView android:id="@+id/label_eq_4" style="@style/Label" android:labelFor="@+id/bar_eq_4" android:layout_width="0dp" android:layout_weight="1"/>
+                                        <TextView android:id="@+id/value_eq_4" style="@style/ValueBox"/>
+                                    </LinearLayout>
+                                    <com.miroir.ValueBar android:id="@+id/bar_eq_4" style="@style/ValueBar"/>
+                                    </LinearLayout>
+                                </LinearLayout>
+                            </LinearLayout>
+                        </androidx.cardview.widget.CardView>
                     </LinearLayout>
                     <!-- Where the stream goes: browsers, Cast and DLNA TVs, RTSP and ONVIF (full Miroir only) -->
                     <androidx.cardview.widget.CardView android:id="@+id/section_targets" style="@style/Card">

@@ -671,4 +671,12 @@
     <string name="audio_hint_mic">휴대전화가 재생하거나 듣는 소리</string>
     <string name="sound_from_mic">마이크</string>
     <string name="sound_from_both">앱과 마이크</string>
+    <!-- Equalizer -->
+    <string name="mods_sound">소리에</string>
+    <string name="eq_label">이퀄라이저</string>
+    <string name="eq_hint">모든 시청자, TV, NVR에 가는 소리를 다듬습니다</string>
+    <string name="eq_voice">음성</string>
+    <string name="eq_music">음악</string>
+    <string name="eq_bass">저음</string>
+    <string name="eq_custom">사용자</string>
 </resources>

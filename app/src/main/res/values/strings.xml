@@ -710,4 +710,12 @@
     <string name="audio_hint_mic">What the phone plays or hears</string>
     <string name="sound_from_mic">microphone</string>
     <string name="sound_from_both">apps and microphone</string>
+    <!-- Equalizer -->
+    <string name="mods_sound">On the sound</string>
+    <string name="eq_label">Equalizer</string>
+    <string name="eq_hint">Shapes the sound for every viewer, TV and NVR</string>
+    <string name="eq_voice">Voice</string>
+    <string name="eq_music">Music</string>
+    <string name="eq_bass">Bass</string>
+    <string name="eq_custom">Custom</string>
 </resources>

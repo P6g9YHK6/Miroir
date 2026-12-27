@@ -168,6 +168,7 @@ dependencies {
     implementation project(':core')
     implementation project(':modules:sound')
     fullImplementation project(':modules:mic')
+    fullImplementation project(':modules:eq')
     implementation project(':modules:opus')
     implementation project(':modules:mp4')
     fullImplementation project(':modules:stamp')

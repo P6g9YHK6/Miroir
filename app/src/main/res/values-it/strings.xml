@@ -674,4 +674,12 @@
     <string name="audio_hint_mic">Ciò che il telefono riproduce o sente</string>
     <string name="sound_from_mic">microfono</string>
     <string name="sound_from_both">app e microfono</string>
+    <!-- Equalizer -->
+    <string name="mods_sound">Sul suono</string>
+    <string name="eq_label">Equalizzatore</string>
+    <string name="eq_hint">Modella il suono per ogni spettatore, TV e NVR</string>
+    <string name="eq_voice">Voce</string>
+    <string name="eq_music">Musica</string>
+    <string name="eq_bass">Bassi</string>
+    <string name="eq_custom">Su misura</string>
 </resources>
