@@ -1,0 +1,19 @@
+package com.miroir;
+
+import com.miroir.cast.CastTarget;
+import com.miroir.core.Module;
+import com.miroir.dlna.DlnaTarget;
+
+import java.util.Arrays;
+import java.util.List;
+
+/** The modules Miroir is built with. Adding or leaving one out is one line here. */
+final class AppModules {
+    private AppModules() {}
+
+    static List<Module> create() {
+        return Arrays.asList(
+            new CastTarget(),
+            new DlnaTarget());
+    }
+}

@@ -1411,26 +1411,8 @@
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_browsers" style="@style/Toggle"/>
                             </LinearLayout>
-                            <View style="@style/Divider"/>
-                            <LinearLayout style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/btn_cast" android:text="@string/cast_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/cast_hint"/>
-                                </LinearLayout>
-                                <Button android:id="@+id/btn_cast" style="@style/FlatButton" android:minHeight="48dp" android:text="@string/cast_choose"/>
-                            </LinearLayout>
-                            <!-- One row per TV playing the stream, each with its Stop -->
-                            <LinearLayout android:id="@+id/list_casts" android:layout_width="match_parent"
-                                android:layout_height="wrap_content" android:orientation="vertical"/>
-                            <View style="@style/Divider"/>
-                            <LinearLayout style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/btn_dlna" android:text="@string/dlna_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/dlna_hint"/>
-                                </LinearLayout>
-                                <Button android:id="@+id/btn_dlna" style="@style/FlatButton" android:minHeight="48dp" android:text="@string/cast_choose"/>
-                            </LinearLayout>
-                            <LinearLayout android:id="@+id/list_dlna" android:layout_width="match_parent"
+                            <!-- One block per TV target this build has (Google Cast, DLNA...), each with its divider -->
+                            <LinearLayout android:id="@+id/list_tv_targets" android:layout_width="match_parent"
                                 android:layout_height="wrap_content" android:orientation="vertical"/>
                             <View style="@style/Divider"/>
                             <LinearLayout style="@style/Row">

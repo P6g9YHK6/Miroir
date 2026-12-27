@@ -1,4 +1,7 @@
-package com.miroir;
+package com.miroir.dlna;
+
+import com.miroir.ErrorReporter;
+import com.miroir.core.TvLink;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -17,7 +20,7 @@ import java.util.regex.Pattern;
  * Plays the stream on one DLNA TV (UPnP MediaRenderer): reads its description for the AVTransport
  * control address, sends SetAVTransportURI and Play, and asks how it's going every few seconds.
  */
-final class DlnaSession implements TvLink {
+public final class DlnaSession implements TvLink {
     static final String AV_TRANSPORT = "urn:schemas-upnp-org:service:AVTransport:1";
     /** Tests ask more often */
     static int pollMs = 3000;
@@ -27,18 +30,18 @@ final class DlnaSession implements TvLink {
     private static final int MISSES = 4;
 
     final String location;
-    private final CastSession.Listener listener;
+    private final TvLink.Listener listener;
     private final Cuts cuts;
     private volatile String name;
     private volatile String control;
     private volatile boolean stopping;
-    private volatile CastSession.State state = CastSession.State.CONNECTING;
+    private volatile TvLink.State state = TvLink.State.CONNECTING;
     private Thread thread;
 
     /** When Miroir itself last ended the TVs' streams (uptime ms), rebuilding the encoder */
     interface Cuts { long last(); }
 
-    DlnaSession(String location, String name, CastSession.Listener listener, Cuts cuts) {
+    DlnaSession(String location, String name, TvLink.Listener listener, Cuts cuts) {
         this.location = location;
         this.name = name != null && !name.isEmpty() ? name : hostOf(location);
         this.listener = listener;
@@ -47,10 +50,9 @@ final class DlnaSession implements TvLink {
 
     @Override public String key() { return location; }
     @Override public String name() { return name; }
-    @Override public String kind() { return DLNA; }
-    @Override public CastSession.State state() { return state; }
+    @Override public TvLink.State state() { return state; }
 
-    @Override public synchronized void start(CastSession.Address address) {
+    @Override public synchronized void start(TvLink.Address address) {
         if (thread != null) return;
         thread = new Thread(() -> run(address), "DLNA " + name);
         thread.setDaemon(true);
@@ -69,7 +71,7 @@ final class DlnaSession implements TvLink {
         }, "DLNA stop").start();
     }
 
-    private void run(CastSession.Address address) {
+    private void run(TvLink.Address address) {
         boolean played = false;
         try {
             Description d = Description.parse(location, get(location));
@@ -95,7 +97,7 @@ final class DlnaSession implements TvLink {
                 }
                 if ("PLAYING".equals(tv)) {
                     played = true;
-                    set(CastSession.State.PLAYING);
+                    set(TvLink.State.PLAYING);
                 } else if ("STOPPED".equals(tv) || "NO_MEDIA_PRESENT".equals(tv)) {
                     if (played && android.os.SystemClock.uptimeMillis() - cuts.last() < 20_000) {
                         // Miroir restarted the stream (rotation, size): the TV loads it again
@@ -114,22 +116,22 @@ final class DlnaSession implements TvLink {
         } catch (IOException e) {
             if (!stopping) {
                 ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "DLNA to " + name + ": " + e.getMessage());
-                set(played ? CastSession.State.ENDED : CastSession.State.FAILED);
+                set(played ? TvLink.State.ENDED : TvLink.State.FAILED);
                 return;
             }
         } catch (InterruptedException ignored) {
         }
-        set(CastSession.State.ENDED);
+        set(TvLink.State.ENDED);
     }
 
     private void play(String url) throws IOException {
         soap(control, "SetAVTransportURI", "<InstanceID>0</InstanceID><CurrentURI>" + xml(url)
             + "</CurrentURI><CurrentURIMetaData>" + xml(didl(url)) + "</CurrentURIMetaData>");
         soap(control, "Play", "<InstanceID>0</InstanceID><Speed>1</Speed>");
-        set(CastSession.State.BUFFERING);
+        set(TvLink.State.BUFFERING);
     }
 
-    private void set(CastSession.State s) {
+    private void set(TvLink.State s) {
         if (state == s) return;
         state = s;
         listener.onState(this, s);

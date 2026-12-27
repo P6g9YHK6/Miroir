@@ -727,6 +727,7 @@ public class MiroirService extends Service {
         rebuildExecutor = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "DisplayRebuild");
             t.setDaemon(true);
+            rebuildThread = t;
             return t;
         });
         ticker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -736,6 +737,8 @@ public class MiroirService extends Service {
         });
         ticker.scheduleWithFixedDelay(this::checkCertificate, CERT_CHECK_S, CERT_CHECK_S, TimeUnit.SECONDS);
         ticker.scheduleWithFixedDelay(this::lookAtViewers, AUTO_LOOK_S, AUTO_LOOK_S, TimeUnit.SECONDS);
+        com.miroir.core.Modules.install(AppModules.create());
+        for (com.miroir.core.Module m : com.miroir.core.Modules.all()) m.attach(hub);
     }
 
     @Override
@@ -884,7 +887,7 @@ public class MiroirService extends Service {
         rtspEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTSP, false));
         userH264 = CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC));
         // RTSP and Cast TVs only take H.264, so it takes the whole stream there
-        videoCodec.set(userH264 || rtspEnabled.get() || !casts.isEmpty() ? CODEC_H264 : CODEC_MJPEG);
+        videoCodec.set(wantedCodec());
     }
 
     private static void readSound(Intent i) {
@@ -3288,40 +3291,86 @@ public class MiroirService extends Service {
         "/stream", "/audio", "/video.mp4", "/video.h264", "/audio.webm", "/events", "/ping", "/control",
         "/snapshot.jpg"));
 
-    // ----- TVs: Google Cast and DLNA -----
+    // ----- Modules: what the service offers them (Hub) -----
 
-    private static final java.util.concurrent.ConcurrentHashMap<String, TvLink> casts = new java.util.concurrent.ConcurrentHashMap<>();
-    /** What the TVs load the stream with instead of the PIN or password; new for each round of casting */
-    private static volatile String castToken;
-    /** H.264 as chosen in the app, before RTSP or a cast asks for it */
+    /** The modules that need H.264 now, such as a TV target playing */
+    private static final java.util.Set<String> h264Needed = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+    /** The modules using the live MP4 link */
+    private static final java.util.Set<String> liveUsers = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+    /** What TVs load the stream with instead of the PIN or password; new for each round */
+    private static volatile String liveToken;
+    /** H.264 as chosen in the app, before RTSP or a module asks for it */
     private static volatile boolean userH264;
-
-    /** When a rebuild last ended the TVs' streams: a DLNA TV that stops right after is told to play again */
+    /** When a rebuild last ended the live streams */
     static volatile long tvStreamsCut;
+    private volatile Thread rebuildThread;
 
-    static boolean casting() { return !casts.isEmpty(); }
+    private final com.miroir.core.Hub hub = new com.miroir.core.Hub() {
+        @Override public Context context() { return MiroirService.this; }
 
-    /** The TVs playing now, as "key\tname\tstate\tkind". */
-    static java.util.List<String> castList() {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (TvLink c : casts.values()) out.add(c.key() + "\t" + c.name() + "\t" + c.state() + "\t" + c.kind());
-        return out;
+        @Override public void needH264(String who, boolean need) {
+            boolean changed = need ? h264Needed.add(who) : h264Needed.remove(who);
+            if (!changed) return;
+            // On the rebuild thread already (a TV asked for it): now, before the TV loads the stream
+            if (Thread.currentThread() == rebuildThread) useH264ForModules();
+            else if (rebuildExecutor != null) rebuildExecutor.execute(MiroirService.this::useH264ForModules);
+        }
+
+        @Override public String liveUrl(java.net.InetAddress phone, String who) {
+            synchronized (liveUsers) {
+                if (liveToken == null) {
+                    byte[] b = new byte[16];
+                    new java.security.SecureRandom().nextBytes(b);
+                    StringBuilder t = new StringBuilder();
+                    for (byte x : b) t.append(String.format(Locale.ROOT, "%02x", x));
+                    liveToken = t.toString();
+                }
+                liveUsers.add(who);
+            }
+            String ip = phone.getHostAddress();
+            if (ip.contains("%")) ip = ip.substring(0, ip.indexOf('%'));
+            if (ip.contains(":")) ip = "[" + ip + "]";
+            return "http://" + ip + ":" + servedPort + "/live.mp4?cast=" + liveToken + (audioEnabled.get() ? "&audio=aac" : "");
+        }
+
+        @Override public void doneWithLive(String who) {
+            synchronized (liveUsers) {
+                liveUsers.remove(who);
+                if (liveUsers.isEmpty()) liveToken = null;
+            }
+        }
+
+        @Override public long streamsCut() { return tvStreamsCut; }
+
+        @Override public boolean soundOnly() { return soundOnly; }
+
+        @Override public void tvsChanged() {
+            sendBroadcast(new Intent(ACTION_CASTS_CHANGED).setPackage(getPackageName()));
+        }
+    };
+
+    /** The TV targets this build has */
+    static java.util.List<com.miroir.core.TvTarget> tvTargets() { return com.miroir.core.Modules.of(com.miroir.core.TvTarget.class); }
+
+    static boolean casting() {
+        for (com.miroir.core.TvTarget t : tvTargets()) if (!t.playing().isEmpty()) return true;
+        return false;
     }
 
-    /** With browsers off, what still answers: a Cast TV's stream, and what ONVIF hands NVRs. */
+    /** With browsers off, what still answers: a TV's stream, and what ONVIF hands NVRs. */
     static boolean forTargets(String path, String query) {
         if (isCast(path, query)) return true;
         return onvifEnabled.get() && ("/snapshot.jpg".equals(path) || "/stream".equals(path) || "/video.mp4".equals(path));
     }
 
     static boolean isCast(String path, String query) {
-        String token = castToken;
+        String token = liveToken;
         String given = extractQueryParam(query, "cast");
         return "/live.mp4".equals(path) && token != null && given != null
             && java.security.MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8), given.getBytes(StandardCharsets.UTF_8));
     }
 
-    /** A cast asked for along with the start waits for the stream, up to 15 s. */
+    /** A TV asked for along with the start waits for the stream, up to 15 s. */
     private void castWhenRunning(Intent i, int tries) {
         if (running) {
             captureExecutor.execute(() -> rebuildExecutor.execute(() -> onCast(i)));
@@ -3330,64 +3379,25 @@ public class MiroirService extends Service {
         }
     }
 
+    /** Hands a play or stop to the TV target it's for; a stop without a target stops every one. */
     private void onCast(Intent i) {
         if (!running) return;
-        String host = i.getStringExtra(EXTRA_CAST_HOST);
+        String key = i.getStringExtra(EXTRA_CAST_HOST);
+        String kind = i.getStringExtra(EXTRA_CAST_KIND);
         if (ACTION_CAST_STOP.equals(i.getAction())) {
-            for (TvLink c : casts.values()) {
-                if (host == null || c.key().equals(host)) { casts.remove(c.key()); c.stop(); }
-            }
-            if (casts.isEmpty()) {
-                castToken = null;
-                useH264ForCasts();
-            }
-            castsChanged();
+            for (com.miroir.core.TvTarget t : tvTargets()) t.stop(key);
             return;
         }
-        if (host == null || casts.containsKey(host)) return;
-        if (soundOnly) {
-            ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "Sound only: there's no picture to cast");
-            return;
+        com.miroir.core.Module m = com.miroir.core.Modules.find(kind != null ? kind : "cast");
+        if (m instanceof com.miroir.core.TvTarget) {
+            ((com.miroir.core.TvTarget) m).play(key, i.getIntExtra(EXTRA_CAST_PORT, 0), i.getStringExtra(EXTRA_CAST_NAME));
         }
-        String name = i.getStringExtra(EXTRA_CAST_NAME);
-        if (name == null || name.isEmpty()) name = host;
-        if (casts.isEmpty()) {
-            byte[] b = new byte[16];
-            new java.security.SecureRandom().nextBytes(b);
-            StringBuilder t = new StringBuilder();
-            for (byte x : b) t.append(String.format(Locale.ROOT, "%02x", x));
-            castToken = t.toString();
-        }
-        TvLink c = TvLink.DLNA.equals(i.getStringExtra(EXTRA_CAST_KIND))
-            ? new DlnaSession(host, i.getStringExtra(EXTRA_CAST_NAME), this::onCastState, () -> tvStreamsCut)
-            : new CastSession(host, i.getIntExtra(EXTRA_CAST_PORT, 8009), name, CastSession::openTls, this::onCastState);
-        casts.put(host, c);
-        // Before the TV loads it: a switch to H.264 would end its stream
-        useH264ForCasts();
-        c.start(this::castUrl);
-        castsChanged();
-        // A DLNA TV says its name once its description is read
-        if (c instanceof CastSession) ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Playing on " + c.name());
     }
 
-    private void onCastState(TvLink c, CastSession.State state) {
-        if (state == CastSession.State.FAILED || state == CastSession.State.ENDED) {
-            if (!casts.remove(c.key(), c)) return;
-            if (state == CastSession.State.FAILED) {
-                ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "Couldn't play the stream on " + c.name());
-            }
-            if (casts.isEmpty()) {
-                castToken = null;
-                rebuildExecutor.execute(this::useH264ForCasts);
-            }
-        }
-        castsChanged();
-    }
-
-    /** Casting needs H.264; once it's over, the codec chosen in the app comes back. */
-    private void useH264ForCasts() {
+    /** Modules may need H.264; once none does, the codec chosen in the app comes back. */
+    private void useH264ForModules() {
         if (!running) return;
-        String codec = userH264 || rtspEnabled.get() || !casts.isEmpty() ? CODEC_H264 : CODEC_MJPEG;
+        String codec = wantedCodec();
         if (codec.equals(videoCodec.get())) return;
         videoCodec.set(codec);
         DisplayMetrics m = new DisplayMetrics();
@@ -3399,23 +3409,12 @@ public class MiroirService extends Service {
             CODEC_H264.equals(codec) ? "Casting: the stream is in H.264 for the TV" : "Casting over: back to MJPEG");
     }
 
-    private String castUrl(java.net.InetAddress phone) {
-        String ip = phone.getHostAddress();
-        if (ip.contains("%")) ip = ip.substring(0, ip.indexOf('%'));
-        if (ip.contains(":")) ip = "[" + ip + "]";
-        return "http://" + ip + ":" + servedPort + "/live.mp4?cast=" + castToken + (audioEnabled.get() ? "&audio=aac" : "");
+    private static String wantedCodec() {
+        return userH264 || rtspEnabled.get() || !h264Needed.isEmpty() ? CODEC_H264 : CODEC_MJPEG;
     }
 
     private void stopCasts() {
-        if (casts.isEmpty()) return;
-        for (TvLink c : casts.values()) c.stop();
-        casts.clear();
-        castToken = null;
-        castsChanged();
-    }
-
-    private void castsChanged() {
-        sendBroadcast(new Intent(ACTION_CASTS_CHANGED).setPackage(getPackageName()));
+        for (com.miroir.core.TvTarget t : tvTargets()) t.stop(null);
     }
 
     private void handleClient(Socket socket) {
@@ -4680,6 +4679,7 @@ public class MiroirService extends Service {
         liveControl = null;
         if (live == this) live = null;
         stopCapture();
+        for (com.miroir.core.Module m : com.miroir.core.Modules.all()) m.detach();
         InputSources.setListener(null);
         InputSources.setCopyListener(null);
         WirelessDebugging.release(this);

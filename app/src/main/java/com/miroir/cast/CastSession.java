@@ -1,4 +1,7 @@
-package com.miroir;
+package com.miroir.cast;
+
+import com.miroir.ErrorReporter;
+import com.miroir.core.TvLink;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -25,7 +28,7 @@ import javax.net.ssl.X509TrustManager;
  * protocol (TLS on port 8009, length-prefixed protobuf messages carrying JSON), the Default Media
  * Receiver, and a LOAD of /live.mp4 as a live stream.
  */
-final class CastSession implements TvLink {
+public final class CastSession implements TvLink {
     static final String RECEIVER_APP = "CC1AD845";
     static final String NS_CONNECTION = "urn:x-cast:com.google.cast.tp.connection";
     static final String NS_HEARTBEAT = "urn:x-cast:com.google.cast.tp.heartbeat";
@@ -36,15 +39,8 @@ final class CastSession implements TvLink {
     /** Cast drops a sender it hasn't heard from in 10 s, and Miroir does the same */
     private static final int SILENT_MS = 15_000;
 
-    enum State { CONNECTING, BUFFERING, PLAYING, ENDED, FAILED }
-
-    interface Listener { void onState(TvLink s, State state); }
-
     /** Opens the connection to the TV; tests give a plain socket. */
     interface Opener { Socket open(String host, int port) throws IOException; }
-
-    /** The address the TV loads, from the phone's own address as the TV reaches it. */
-    interface Address { String forTv(InetAddress phone); }
 
     final String host, name;
     final int port;
@@ -66,7 +62,6 @@ final class CastSession implements TvLink {
 
     @Override public String key() { return host; }
     @Override public String name() { return name; }
-    @Override public String kind() { return CAST; }
     @Override public State state() { return state; }
 
     @Override public synchronized void start(Address address) {

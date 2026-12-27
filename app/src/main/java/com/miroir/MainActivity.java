@@ -333,7 +333,7 @@ public class MainActivity extends AppCompatActivity {
             if (then != null) then.accept(granted);
         });
     private CameraPage cameraPage;
-    private CastPage castPage;
+    private com.miroir.core.TvPage castPage;
     private DiagnosticsPage diagnosticsPage;
 
     private final ActivityResultLauncher<String> audioPermissionLauncher =
@@ -510,8 +510,8 @@ public class MainActivity extends AppCompatActivity {
                     break;
                 }
                 String tv = intent.getStringExtra("tv"), dlna = intent.getStringExtra("dlna");
-                if (tv != null && !tv.isEmpty()) castTo(TvLink.CAST, tv, intent.getIntExtra("port", 8009), intent.getStringExtra("name"));
-                if (dlna != null && dlna.startsWith("http://")) castTo(TvLink.DLNA, dlna, 0, intent.getStringExtra("name"));
+                if (tv != null && !tv.isEmpty()) castTo("cast", tv, intent.getIntExtra("port", 8009), intent.getStringExtra("name"));
+                if (dlna != null && dlna.startsWith("http://")) castTo("dlna", dlna, 0, intent.getStringExtra("name"));
                 break;
             case "CAST_STOP":
                 stopCast(null);
@@ -1226,7 +1226,8 @@ public class MainActivity extends AppCompatActivity {
             }
             @Override public int color(int attr) { return themeColor(attr); }
         });
-        if (!Light.ON) castPage = new CastPage(this, new CastPage.Caster() {
+        com.miroir.core.Modules.install(AppModules.create());
+        if (!Light.ON) castPage = new com.miroir.core.TvPage(this, MiroirService.ACTION_CASTS_CHANGED, new com.miroir.core.TvPage.Caster() {
             @Override public void castTo(String kind, String host, int port, String name) { MainActivity.this.castTo(kind, host, port, name); }
             @Override public void stopCast(String host) { MainActivity.this.stopCast(host); }
         }, this::refreshSummaries);

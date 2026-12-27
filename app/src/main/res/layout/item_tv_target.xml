@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One TV target in Where the stream goes: its picker, then one row per TV playing -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <View style="@style/Divider"/>
+    <LinearLayout style="@style/Row">
+        <LinearLayout style="@style/RowText">
+            <TextView android:id="@+id/tv_target_title" style="@style/Label" android:labelFor="@+id/btn_tv_target"/>
+            <TextView android:id="@+id/tv_target_hint" style="@style/Hint"/>
+        </LinearLayout>
+        <Button android:id="@+id/btn_tv_target" style="@style/FlatButton" android:minHeight="48dp" android:text="@string/cast_choose"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/list_tv_playing" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical"/>
+</LinearLayout>

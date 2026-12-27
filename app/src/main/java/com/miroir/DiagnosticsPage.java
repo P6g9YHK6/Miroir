@@ -150,10 +150,11 @@ final class DiagnosticsPage {
             sb.append(e.device).append(": ").append(activity.getString(R.string.summary_pair,
                 activity.getString(R.string.summary_pair, where, e.format), DateUtils.formatElapsedTime(e.seconds())));
         }
-        for (String tv : MiroirService.castList()) {
-            String[] f = tv.split("\t");
-            if (sb.length() > 0) sb.append('\n');
-            sb.append(f[1]).append(": ").append(TvLink.DLNA.equals(f[3]) ? "DLNA" : "Google Cast");
+        for (com.miroir.core.TvTarget t : MiroirService.tvTargets()) {
+            for (com.miroir.core.TvLink l : t.playing()) {
+                if (sb.length() > 0) sb.append('\n');
+                sb.append(l.name()).append(": ").append(activity.getString(t.title()));
+            }
         }
         setIfChanged(viewersText, sb.length() > 0 ? sb.toString() : activity.getString(R.string.viewers_none));
     }

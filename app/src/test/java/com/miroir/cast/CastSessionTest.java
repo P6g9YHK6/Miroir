@@ -1,4 +1,6 @@
-package com.miroir;
+package com.miroir.cast;
+
+import com.miroir.core.TvLink;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -42,7 +44,7 @@ public class CastSessionTest {
             BlockingQueue<JSONObject> got = new LinkedBlockingQueue<>();
             Thread tv = new Thread(() -> fakeTv(server, got, true));
             tv.start();
-            List<CastSession.State> states = new CopyOnWriteArrayList<>();
+            List<TvLink.State> states = new CopyOnWriteArrayList<>();
             CastSession s = new CastSession("127.0.0.1", server.getLocalPort(), "Test TV",
                 (h, p) -> new Socket(h, p), (c, st) -> states.add(st));
             s.start(phone -> "http://" + phone.getHostAddress() + ":8080/live.mp4?cast=t0k");
@@ -60,9 +62,9 @@ public class CastSessionTest {
             assertEquals("video/mp4", media.getString("contentType"));
 
             tv.join(5000);
-            for (int i = 0; i < 50 && s.state() != CastSession.State.ENDED; i++) Thread.sleep(50);
-            assertEquals(CastSession.State.ENDED, s.state());
-            assertTrue("it played before it ended: " + states, states.contains(CastSession.State.PLAYING));
+            for (int i = 0; i < 50 && s.state() != TvLink.State.ENDED; i++) Thread.sleep(50);
+            assertEquals(TvLink.State.ENDED, s.state());
+            assertTrue("it played before it ended: " + states, states.contains(TvLink.State.PLAYING));
         }
     }
 
@@ -77,7 +79,7 @@ public class CastSessionTest {
             s.start(phone -> "http://x/live.mp4");
             JSONObject m;
             do { m = next(got); } while (!"LOAD".equals(m.getString("type")));
-            for (int i = 0; i < 50 && s.state() != CastSession.State.PLAYING; i++) Thread.sleep(50);
+            for (int i = 0; i < 50 && s.state() != TvLink.State.PLAYING; i++) Thread.sleep(50);
             s.stop();
             do { m = next(got); } while ("PING".equals(m.getString("type")));
             assertEquals("STOP", m.getString("type"));

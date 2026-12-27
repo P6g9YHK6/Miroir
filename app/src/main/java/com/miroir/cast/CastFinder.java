@@ -1,10 +1,13 @@
-package com.miroir;
+package com.miroir.cast;
 
 import android.content.Context;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.os.Handler;
 import android.os.Looper;
+
+import com.miroir.core.TvFinder;
+import com.miroir.core.TvFinder.Tv;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
@@ -15,14 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 /** Finds Chromecasts and Google TVs on the network, by their mDNS service, with Android's own discovery. */
-final class CastFinder implements TvFinder {
+public final class CastFinder implements TvFinder {
     static final String SERVICE = "_googlecast._tcp";
-
-    static final class Tv {
-        final String name, host;
-        final int port;
-        Tv(String name, String host, int port) { this.name = name; this.host = host; this.port = port; }
-    }
 
     private final NsdManager nsd;
     private final TvFinder.Listener listener;
@@ -33,7 +30,7 @@ final class CastFinder implements TvFinder {
     private boolean resolving;
     private NsdManager.DiscoveryListener discovery;
 
-    CastFinder(Context context, TvFinder.Listener listener) {
+    public CastFinder(Context context, TvFinder.Listener listener) {
         nsd = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
         this.listener = listener;
     }

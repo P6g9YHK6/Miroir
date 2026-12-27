@@ -1,0 +1,13 @@
+package com.miroir.core;
+
+/** One piece Miroir is built with: a source, codec, mod or target. The app lists the ones it has. */
+public interface Module {
+    /** Short and stable: settings, adb and logs use it */
+    String id();
+
+    /** The service is up: what the module may ask of it from now on. */
+    default void attach(Hub hub) {}
+
+    /** The service is going: the module lets go of everything. */
+    default void detach() {}
+}

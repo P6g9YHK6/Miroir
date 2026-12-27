@@ -1,4 +1,6 @@
-package com.miroir;
+package com.miroir.dlna;
+
+import com.miroir.core.TvLink;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -74,7 +76,7 @@ public class DlnaSessionTest {
             return "<s:Envelope><s:Body><u:R><CurrentTransportState>" + tvState[0] + "</CurrentTransportState></u:R></s:Body></s:Envelope>";
         });
         try {
-            List<CastSession.State> states = new CopyOnWriteArrayList<>();
+            List<TvLink.State> states = new CopyOnWriteArrayList<>();
             String loc = "http://127.0.0.1:" + tv.port() + "/desc.xml";
             DlnaSession s = new DlnaSession(loc, null, (c, st) -> states.add(st), () -> -60_000);
             s.start(phone -> "http://" + phone.getHostAddress() + ":8080/live.mp4?cast=t0k&audio=aac");
@@ -84,14 +86,14 @@ public class DlnaSessionTest {
             assertTrue(set, set.contains("<CurrentURI>http://127.0.0.1:8080/live.mp4?cast=t0k&amp;audio=aac</CurrentURI>"));
             assertTrue(set, set.contains("video/mp4"));
             assertTrue(got.poll(5, TimeUnit.SECONDS).startsWith("Play "));
-            for (int i = 0; i < 50 && s.state() != CastSession.State.PLAYING; i++) Thread.sleep(50);
-            assertEquals(CastSession.State.PLAYING, s.state());
+            for (int i = 0; i < 50 && s.state() != TvLink.State.PLAYING; i++) Thread.sleep(50);
+            assertEquals(TvLink.State.PLAYING, s.state());
             assertEquals("Kodi & co", s.name());
 
             tvState[0] = "STOPPED";
-            for (int i = 0; i < 50 && s.state() != CastSession.State.ENDED; i++) Thread.sleep(50);
-            assertEquals(CastSession.State.ENDED, s.state());
-            assertTrue(states.toString(), states.contains(CastSession.State.PLAYING));
+            for (int i = 0; i < 50 && s.state() != TvLink.State.ENDED; i++) Thread.sleep(50);
+            assertEquals(TvLink.State.ENDED, s.state());
+            assertTrue(states.toString(), states.contains(TvLink.State.PLAYING));
         } finally {
             tv.close();
         }
@@ -111,14 +113,14 @@ public class DlnaSessionTest {
             DlnaSession s = new DlnaSession("http://127.0.0.1:" + tv.port() + "/desc.xml", "TV", (c, st) -> {},
                 android.os.SystemClock::uptimeMillis);
             s.start(phone -> "http://x/live.mp4");
-            for (int i = 0; i < 50 && s.state() != CastSession.State.PLAYING; i++) Thread.sleep(50);
+            for (int i = 0; i < 50 && s.state() != TvLink.State.PLAYING; i++) Thread.sleep(50);
             got.clear();
             tvState[0] = "STOPPED";
             String a;
             do { a = got.poll(5, TimeUnit.SECONDS); } while (a != null && !a.equals("SetAVTransportURI"));
             assertEquals("SetAVTransportURI", a);
-            for (int i = 0; i < 50 && s.state() != CastSession.State.PLAYING; i++) Thread.sleep(50);
-            assertEquals(CastSession.State.PLAYING, s.state());
+            for (int i = 0; i < 50 && s.state() != TvLink.State.PLAYING; i++) Thread.sleep(50);
+            assertEquals(TvLink.State.PLAYING, s.state());
             s.stop();
         } finally {
             tv.close();
@@ -136,7 +138,7 @@ public class DlnaSessionTest {
         try {
             DlnaSession s = new DlnaSession("http://127.0.0.1:" + tv.port() + "/desc.xml", "TV", (c, st) -> {}, () -> -60_000);
             s.start(phone -> "http://x/live.mp4");
-            for (int i = 0; i < 50 && s.state() != CastSession.State.PLAYING; i++) Thread.sleep(50);
+            for (int i = 0; i < 50 && s.state() != TvLink.State.PLAYING; i++) Thread.sleep(50);
             s.stop();
             String a;
             do { a = got.poll(5, TimeUnit.SECONDS); } while (a != null && !a.equals("Stop"));
@@ -153,8 +155,8 @@ public class DlnaSessionTest {
         try {
             DlnaSession s = new DlnaSession("http://127.0.0.1:" + tv.port() + "/desc.xml", "TV", (c, st) -> {}, () -> -60_000);
             s.start(phone -> "http://x/live.mp4");
-            for (int i = 0; i < 100 && s.state() != CastSession.State.FAILED; i++) Thread.sleep(50);
-            assertEquals(CastSession.State.FAILED, s.state());
+            for (int i = 0; i < 100 && s.state() != TvLink.State.FAILED; i++) Thread.sleep(50);
+            assertEquals(TvLink.State.FAILED, s.state());
         } finally {
             tv.close();
         }

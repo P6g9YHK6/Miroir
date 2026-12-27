@@ -1,9 +1,11 @@
-package com.miroir;
+package com.miroir.dlna;
 
 import android.content.Context;
 import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.Looper;
+
+import com.miroir.core.TvFinder;
 
 import java.io.IOException;
 import java.net.DatagramPacket;
@@ -23,21 +25,21 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Finds DLNA TVs (UPnP MediaRenderers) on the network: an SSDP search every few seconds, then each one's description. */
-final class DlnaFinder implements TvFinder {
+public final class DlnaFinder implements TvFinder {
     static final String RENDERER = "urn:schemas-upnp-org:device:MediaRenderer:1";
     private static final int EVERY_MS = 5000;
 
     private final Context context;
     private final TvFinder.Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Map<String, CastFinder.Tv> found = new LinkedHashMap<>();
+    private final Map<String, TvFinder.Tv> found = new LinkedHashMap<>();
     private final Set<String> asked = new HashSet<>();
     private volatile boolean running;
     private Thread thread;
     private ExecutorService describe;
     private WifiManager.MulticastLock lock;
 
-    DlnaFinder(Context context, TvFinder.Listener listener) {
+    public DlnaFinder(Context context, TvFinder.Listener listener) {
         this.context = context.getApplicationContext();
         this.listener = listener;
     }
@@ -124,8 +126,8 @@ final class DlnaFinder implements TvFinder {
                     String name = d.name != null ? d.name : DlnaSession.hostOf(location);
                     main.post(() -> {
                         if (!running) return;
-                        found.put(location, new CastFinder.Tv(name, location, 0));
-                        List<CastFinder.Tv> tvs = new ArrayList<>(found.values());
+                        found.put(location, new TvFinder.Tv(name, location, 0));
+                        List<TvFinder.Tv> tvs = new ArrayList<>(found.values());
                         Collections.sort(tvs, (a, b) -> a.name.compareToIgnoreCase(b.name));
                         listener.onTvs(tvs);
                     });
