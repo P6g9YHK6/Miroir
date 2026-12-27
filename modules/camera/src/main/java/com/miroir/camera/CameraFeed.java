@@ -1,4 +1,7 @@
-package com.miroir;
+package com.miroir.camera;
+
+import com.miroir.core.Camera;
+import com.miroir.core.Camera.Lens;
 
 import com.miroir.core.ErrorReporter;
 
@@ -30,43 +33,7 @@ import java.util.Locale;
  * may use: the cameras Android lists, and on Android 9 and newer the separate lenses behind a
  * camera that switches between them by itself.
  */
-final class CameraFeed {
-
-    /** A lens, as the camera page shows it and the settings keep it. */
-    static final class Lens {
-        final String cameraId;
-        /** The lens behind a switching camera, or null to let the camera choose. */
-        final String physicalId;
-        final boolean front;
-        /** Field of view compared with the side's main lens: .5 for an ultra wide, 3 for a telephoto. */
-        float zoom = 1;
-        final int megapixels;
-        final float aperture;
-        final float equivalent;
-
-        Lens(String cameraId, String physicalId, boolean front, int megapixels, float aperture, float equivalent) {
-            this.cameraId = cameraId;
-            this.physicalId = physicalId;
-            this.front = front;
-            this.megapixels = megapixels;
-            this.aperture = aperture;
-            this.equivalent = equivalent;
-        }
-
-        /** How the settings keep it. */
-        String key() { return physicalId == null ? cameraId : cameraId + "/" + physicalId; }
-
-        String zoomLabel() {
-            float z = Math.round(zoom * 10) / 10f;
-            return (z == Math.round(z) ? String.valueOf(Math.round(z)) : String.format(Locale.ROOT, "%.1f", z).replaceFirst("^0", "")) + "×";
-        }
-
-        int nameRes() {
-            if (zoom < .8f) return front ? R.string.lens_wide : R.string.lens_ultra_wide;
-            if (zoom > 1.4f) return R.string.lens_tele;
-            return R.string.lens_main;
-        }
-    }
+final class CameraFeed implements Camera.Feed {
 
     private final CameraManager manager;
     private final Lens lens;
@@ -100,7 +67,7 @@ final class CameraFeed {
     }
 
     /** Runs the camera no faster than the stream needs, when it offers such a range. */
-    void setFps(int fps) {
+    @Override public void setFps(int fps) {
         if (this.fps == fps) return;
         this.fps = fps;
         handler.post(this::applyControls);
@@ -163,16 +130,6 @@ final class CameraFeed {
         return out;
     }
 
-    /** The lens kept as {@code key}, else the side's main lens, else any. */
-    static Lens find(List<Lens> lenses, String key, boolean front) {
-        Lens side = null;
-        for (Lens l : lenses) {
-            if (l.key().equals(key)) return l;
-            if (l.front == front && side == null) side = l;
-        }
-        return side != null ? side : lenses.isEmpty() ? null : lenses.get(0);
-    }
-
     private static boolean canShow(CameraCharacteristics c) {
         int[] caps = c.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES);
         if (caps == null) return false;
@@ -208,7 +165,7 @@ final class CameraFeed {
      * Whether the lens sits sideways in the phone. Its pictures then come out of the camera already
      * turned upright, so their width and height swap places.
      */
-    boolean sideways() {
+    @Override public boolean sideways() {
         try {
             Integer s = characteristics().get(CameraCharacteristics.SENSOR_ORIENTATION);
             return s != null && s % 180 != 0;
@@ -222,12 +179,10 @@ final class CameraFeed {
      * upright for the phone held upright (the lens's own angle is taken care of there), so following
      * the phone means turning back what the screen turned. A fixed turn ignores the phone.
      */
-    static int turn(int displayDegrees, int fixed) {
-        return fixed >= 0 ? fixed % 360 : (360 - displayDegrees) % 360;
-    }
+    static int turn(int displayDegrees, int fixed) { return Camera.turn(displayDegrees, fixed); }
 
     /** The output size closest to {@code longEdge} on its long side, in the sensor's shape. */
-    Size size(int longEdge) {
+    @Override public Size size(int longEdge) {
         try {
             String id = lens.physicalId != null ? lens.physicalId : lens.cameraId;
             StreamConfigurationMap map = manager.getCameraCharacteristics(id).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
@@ -246,9 +201,9 @@ final class CameraFeed {
         }
     }
 
-    Lens lens() { return lens; }
+    @Override public Lens lens() { return lens; }
 
-    void setOnFail(Runnable r) { onFail = r; }
+    @Override public void setOnFail(Runnable r) { onFail = r; }
 
     /**
      * Whether Android lists the two lenses' cameras as able to run at once (Android 11 and newer).
@@ -273,7 +228,7 @@ final class CameraFeed {
     }
 
     @SuppressLint("MissingPermission") // checked by the caller, which knows what to say
-    void open() throws CameraAccessException {
+    @Override public void open() throws Exception {
         manager.openCamera(lens.cameraId, new CameraDevice.StateCallback() {
             @Override public void onOpened(CameraDevice d) {
                 if (closed) { d.close(); return; }
@@ -328,7 +283,7 @@ final class CameraFeed {
     }
 
     /** Whether this lens has a light to turn on. */
-    boolean hasTorch() {
+    @Override public boolean hasTorch() {
         try {
             Boolean f = characteristics().get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
             return f != null && f;
@@ -338,7 +293,7 @@ final class CameraFeed {
     }
 
     /** Sets what an NVR asks for; kept for when the camera opens if it isn't yet. */
-    void setControls(boolean torch, boolean autoFocus, float zoom) {
+    @Override public void setControls(boolean torch, boolean autoFocus, float zoom) {
         this.torch = torch;
         this.autoFocus = autoFocus;
         this.zoom = Math.max(0, Math.min(1, zoom));
@@ -388,7 +343,7 @@ final class CameraFeed {
     }
 
     /** The ratios at zoom 0 and 1, as {@link #setZoom} uses them, for viewers to show. */
-    float[] zoomRange() {
+    @Override public float[] zoomRange() {
         try {
             CameraCharacteristics c = characteristics();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -426,7 +381,7 @@ final class CameraFeed {
         return false;
     }
 
-    void close() {
+    @Override public void close() {
         closed = true;
         handler.post(() -> {
             if (session != null) { try { session.close(); } catch (Exception ignored) {} session = null; }

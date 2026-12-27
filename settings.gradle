@@ -22,6 +22,6 @@ rootProject.name = "Miroir"
 include ':app'
 include ':core'
 // One folder per module; app/build.gradle says which go into each build
-['aac', 'annexb', 'cast', 'dlna', 'eq', 'flip', 'gray', 'h264', 'mic', 'mjpeg', 'mp4', 'onvif', 'opus', 'rtsp', 'sound', 'stamp', 'wav', 'webm'].each { m ->
+['aac', 'annexb', 'camera', 'cast', 'dlna', 'eq', 'flip', 'gray', 'h264', 'mic', 'mjpeg', 'mp4', 'onvif', 'opus', 'rtsp', 'sound', 'stamp', 'wav', 'webm'].each { m ->
     include ":modules:$m"
 }

@@ -381,7 +381,8 @@ public class MainActivity extends AppCompatActivity {
         layout = new AdaptiveLayout(this, savedInstanceState, this::onPageChanged);
         if (AdaptiveLayout.isTv(this)) TvFocus.setUp(this);
         // Most TVs, and some phones, have no camera: nothing to set up then
-        if (!getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
+        if (MiroirService.cameraModule() == null
+                || !getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
             findViewById(R.id.header_camera).setVisibility(View.GONE);
             findViewById(R.id.row_camera_bubble).setVisibility(View.GONE);
             findViewById(R.id.divider_camera_bubble).setVisibility(View.GONE);

@@ -1,5 +1,6 @@
 package com.miroir;
 
+import com.miroir.camera.CameraModule;
 import com.miroir.cast.CastTarget;
 import com.miroir.aac.AacCodec;
 import com.miroir.annexb.AnnexbFormat;
@@ -33,6 +34,7 @@ final class AppModules {
             new DlnaTarget(),
             new RtspTarget(R.string.rtsp_label),
             new OnvifTarget(R.string.onvif_label),
+            new CameraModule(),
             new StampMod(),
             new GrayLook(),
             new FlipLook(),

@@ -35,15 +35,6 @@ public class PerfQuickWinsTest {
         assertEquals(before, ErrorReporter.get().listenerCount());
     }
 
-    @Test public void cameraRunsNoFasterThanTheStream() {
-        int[][] ranges = {{15, 15}, {7, 30}, {30, 30}, {15, 30}, {60, 60}};
-        assertArrayEquals(new int[]{15, 15}, CameraFeed.fpsRange(ranges, 10));
-        // The lowest floor among the slowest that reach it: longer exposures in the dark
-        assertArrayEquals(new int[]{7, 30}, CameraFeed.fpsRange(ranges, 24));
-        assertArrayEquals(new int[]{60, 60}, CameraFeed.fpsRange(ranges, 45));
-        assertNull(CameraFeed.fpsRange(ranges, 120));
-    }
-
     @Test public void pageGzipsBackToTheSameBytes() throws Exception {
         StringBuilder page = new StringBuilder();
         for (int i = 0; i < 2000; i++) page.append("<div class=\"row\">Miroir ").append(i % 7).append("</div>\n");

@@ -211,7 +211,7 @@ public class MiroirService extends Service {
     public static final String EXTRA_FRONT_APP = "EXTRA_FRONT_APP";
     /** 0: no camera, {@link Compositor#INSTEAD} or {@link Compositor#OVER} the screen. */
     public static final String EXTRA_CAMERA        = "EXTRA_CAMERA";
-    /** The lens, as {@link CameraFeed.Lens#key} gives it. */
+    /** The lens, as {@link com.miroir.core.Camera.Lens#key} gives it. */
     public static final String EXTRA_CAMERA_LENS   = "EXTRA_CAMERA_LENS";
     public static final String EXTRA_CAMERA_FRONT  = "EXTRA_CAMERA_FRONT";
     public static final String EXTRA_CAMERA_CORNER = "EXTRA_CAMERA_CORNER";
@@ -271,7 +271,7 @@ public class MiroirService extends Service {
     static void tryBothAgain() { secondRefused = false; }
     // While a camera is on, the screen and the camera are mixed here before the stream gets them
     private volatile Compositor         compositor;
-    private volatile CameraFeed         camera;
+    private volatile com.miroir.core.Camera.Feed         camera;
     // Time spent turning frames into JPEGs, and the frame count, as of the last look
     private final AtomicLong encodeNanos = new AtomicLong();
     // For scripts/perf-test.sh, through dump(): what the app does, viewers or not
@@ -747,6 +747,18 @@ public class MiroirService extends Service {
     /** While auto quality runs: the share of the screen and the frame rate it uses now, or -1. */
     static int autoPercentNow()                     { return streamActive && autoQuality.get() && !sizePx ? livePercent.get() : -1; }
     static int autoFpsNow()                         { return streamActive && autoQuality.get() ? liveFps.get() : -1; }
+    /** The cameras, when this build has them. */
+    static com.miroir.core.Camera cameraModule() {
+        com.miroir.core.Module m = com.miroir.core.Modules.find("camera");
+        return m instanceof com.miroir.core.Camera ? (com.miroir.core.Camera) m : null;
+    }
+
+    /** The lenses an app may use; none in a build without the cameras. */
+    static java.util.List<com.miroir.core.Camera.Lens> lenses(Context c) {
+        com.miroir.core.Camera m = cameraModule();
+        return m != null ? m.lenses(c) : java.util.Collections.emptyList();
+    }
+
     /** The H.264 encoder, when this build has it. */
     static com.miroir.core.VideoCodec h264Codec() {
         com.miroir.core.Module m = com.miroir.core.Modules.find("h264");
@@ -1101,7 +1113,7 @@ public class MiroirService extends Service {
         if (c != null) {
             c.setLayout(cameraMode, cameraCorner, cameraSize, cameraLayout);
             c.setFrameMs(frameMs());
-            CameraFeed cam = camera;
+            com.miroir.core.Camera.Feed cam = camera;
             if (cam != null) cam.setFps(fps());
             turnCamera();
         }
@@ -1595,7 +1607,7 @@ public class MiroirService extends Service {
         if ((changed & AutoQuality.FPS) != 0) {
             Compositor c = compositor;
             if (c != null) c.setFrameMs(frameMs());
-            CameraFeed cam = camera;
+            com.miroir.core.Camera.Feed cam = camera;
             if (cam != null) cam.setFps(fps());
         }
         if (sessionH264 && (changed & AutoQuality.QUALITY) != 0) setBitrate();
@@ -1812,7 +1824,7 @@ public class MiroirService extends Service {
         boolean waiting = cameraOpening;
         cameraOpening = false;
         closeSecond();
-        CameraFeed f = camera;
+        com.miroir.core.Camera.Feed f = camera;
         camera = null;
         if (f != null) {
             cameraClosedAt = android.os.SystemClock.uptimeMillis();
@@ -1827,15 +1839,15 @@ public class MiroirService extends Service {
 
     /** Hands the flashlight, focus and zoom NVRs asked for to the camera; the light to whichever camera has one. */
     private void applyCameraControls() {
-        CameraFeed f = camera, f2 = camera2, light = torchFeed();
+        com.miroir.core.Camera.Feed f = camera, f2 = camera2, light = torchFeed();
         if (f != null) f.setControls(torchOn && light == f, autoFocusOn, zoomLevel);
         if (f2 != null) f2.setControls(torchOn && light == f2, true, 0);
         pushCameraState();
     }
 
     /** The camera with a light: the main one, else the second (a front camera seldom has one). */
-    private CameraFeed torchFeed() {
-        CameraFeed f = camera, f2 = camera2;
+    private com.miroir.core.Camera.Feed torchFeed() {
+        com.miroir.core.Camera.Feed f = camera, f2 = camera2;
         return f != null && f.hasTorch() ? f : f2 != null && f2.hasTorch() ? f2 : null;
     }
 
@@ -1944,7 +1956,7 @@ public class MiroirService extends Service {
     /** Opens the chosen lens, and the second one when asked, closing the ones before. */
     private void openCamera() {
         if (compositor == null) return;
-        CameraFeed old = camera;
+        com.miroir.core.Camera.Feed old = camera;
         camera = null;
         if (old != null) { old.close(); cameraClosedAt = android.os.SystemClock.uptimeMillis(); }
         closeSecond();
@@ -1968,13 +1980,13 @@ public class MiroirService extends Service {
         cameraOpening = false;
         Compositor c = compositor;
         if (c == null || camera != null) return;
-        CameraFeed.Lens lens = CameraFeed.find(CameraFeed.lenses(this), cameraLens, cameraFront);
+        com.miroir.core.Camera.Lens lens = com.miroir.core.Camera.find(lenses(this), cameraLens, cameraFront);
         if (lens == null) {
             ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "This phone has no camera an app can use");
             return;
         }
-        android.util.Size size = new CameraFeed(this, lens, null, c.handler()).size(1280);
-        CameraFeed feed = new CameraFeed(this, lens, c.cameraInput(size.getWidth(), size.getHeight()), c.handler());
+        android.util.Size size = cameraModule().feed(this, lens, null, c.handler()).size(1280);
+        com.miroir.core.Camera.Feed feed = cameraModule().feed(this, lens, c.cameraInput(size.getWidth(), size.getHeight()), c.handler());
         feed.setFps(fps());
         feed.setControls(torchOn && feed.hasTorch(), autoFocusOn, zoomLevel);
         feed.setOnFail(() -> mainHandler.post(() -> cameraFailed(feed)));
@@ -1994,19 +2006,19 @@ public class MiroirService extends Service {
         cameraChanged();
     }
 
-    private volatile CameraFeed camera2;
+    private volatile com.miroir.core.Camera.Feed camera2;
     private int camera2W = 1280, camera2H = 720;
 
     /** The other side's lens too, when asked and this phone hasn't refused it already. */
-    private void openSecond(Compositor c, CameraFeed.Lens main) {
+    private void openSecond(Compositor c, com.miroir.core.Camera.Lens main) {
         if (cameraLens2.isEmpty() || secondFailed) return;
-        CameraFeed.Lens lens = CameraFeed.find(CameraFeed.lenses(this), cameraLens2, !main.front);
+        com.miroir.core.Camera.Lens lens = com.miroir.core.Camera.find(lenses(this), cameraLens2, !main.front);
         // A phone with a camera on one side only has nothing to show as the second
         if (lens == null || lens.front == main.front) return;
-        if (!CameraFeed.together(this, main, lens)) ErrorReporter.get().info(ErrorReporter.Source.CAMERA,
+        if (!cameraModule().together(this, main, lens)) ErrorReporter.get().info(ErrorReporter.Source.CAMERA,
             "This phone doesn't list " + main.cameraId + " and " + lens.cameraId + " as running together: trying anyway");
-        android.util.Size size = new CameraFeed(this, lens, null, c.handler()).size(1280);
-        CameraFeed feed = new CameraFeed(this, lens, c.camera2Input(size.getWidth(), size.getHeight()), c.handler());
+        android.util.Size size = cameraModule().feed(this, lens, null, c.handler()).size(1280);
+        com.miroir.core.Camera.Feed feed = cameraModule().feed(this, lens, c.camera2Input(size.getWidth(), size.getHeight()), c.handler());
         feed.setFps(fps());
         feed.setOnFail(() -> mainHandler.post(() -> cameraFailed(feed)));
         camera2 = feed;
@@ -2024,7 +2036,7 @@ public class MiroirService extends Service {
     }
 
     private void closeSecond() {
-        CameraFeed f = camera2;
+        com.miroir.core.Camera.Feed f = camera2;
         camera2 = null;
         if (f == null) return;
         f.close();
@@ -2037,7 +2049,7 @@ public class MiroirService extends Service {
      * A camera failed or was taken. With two running, it is most likely the phone refusing both at
      * once: the main camera opens again alone and the app says so.
      */
-    private void cameraFailed(CameraFeed feed) {
+    private void cameraFailed(com.miroir.core.Camera.Feed feed) {
         if (feed != camera && feed != camera2) return;
         if (camera2 == null) return; // one camera alone: as before, the warning is enough
         secondFailed = true;
@@ -2054,17 +2066,17 @@ public class MiroirService extends Service {
 
     private void turnCamera() {
         Compositor c = compositor;
-        CameraFeed f = camera;
+        com.miroir.core.Camera.Feed f = camera;
         if (c == null || f == null) return;
         Display d = displayManager != null ? displayManager.getDisplay(Display.DEFAULT_DISPLAY) : null;
         int degrees = d == null ? 0 : d.getRotation() * 90;
-        int turn = CameraFeed.turn(degrees, cameraTurn);
+        int turn = com.miroir.core.Camera.turn(degrees, cameraTurn);
         boolean sideways = f.sideways();
         c.setCamera(turn, sideways ? cameraH : cameraW, sideways ? cameraW : cameraH);
-        CameraFeed f2 = camera2;
+        com.miroir.core.Camera.Feed f2 = camera2;
         if (f2 != null) {
             boolean side2 = f2.sideways();
-            c.setCamera2(CameraFeed.turn(degrees, cameraTurn), side2 ? camera2H : camera2W, side2 ? camera2W : camera2H);
+            c.setCamera2(com.miroir.core.Camera.turn(degrees, cameraTurn), side2 ? camera2H : camera2W, side2 ? camera2W : camera2H);
         }
         if (turn != cameraTurnedTo) {
             cameraTurnedTo = turn;
@@ -2079,7 +2091,7 @@ public class MiroirService extends Service {
         boolean waiting = cameraOpening;
         cameraOpening = false;
         closeSecond();
-        CameraFeed f = camera;
+        com.miroir.core.Camera.Feed f = camera;
         camera = null;
         if (f != null) {
             cameraClosedAt = android.os.SystemClock.uptimeMillis();

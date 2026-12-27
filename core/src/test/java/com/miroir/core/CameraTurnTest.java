@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.core;
 
 import org.junit.Test;
 
@@ -10,20 +10,20 @@ public class CameraTurnTest {
     @Test
     public void uprightPhoneLeavesThePictureAlone() {
         // The camera already turned it for the lens's own angle: turning it again was the bug
-        assertEquals(0, CameraFeed.turn(0, -1));
+        assertEquals(0, Camera.turn(0, -1));
     }
 
     @Test
     public void withThePhoneItTurnsBackWhatTheScreenTurned() {
-        assertEquals(270, CameraFeed.turn(90, -1));
-        assertEquals(180, CameraFeed.turn(180, -1));
-        assertEquals(90, CameraFeed.turn(270, -1));
+        assertEquals(270, Camera.turn(90, -1));
+        assertEquals(180, Camera.turn(180, -1));
+        assertEquals(90, Camera.turn(270, -1));
     }
 
     @Test
     public void aFixedTurnIgnoresHowThePhoneIsHeld() {
         for (int display = 0; display < 360; display += 90) {
-            for (int fixed = 0; fixed < 360; fixed += 90) assertEquals(fixed, CameraFeed.turn(display, fixed));
+            for (int fixed = 0; fixed < 360; fixed += 90) assertEquals(fixed, Camera.turn(display, fixed));
         }
     }
 }

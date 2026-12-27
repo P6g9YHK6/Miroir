@@ -53,7 +53,7 @@ final class CameraPage {
     private final Button[] turns = new Button[4];
     private final Button[] layouts = new Button[3];
     private final androidx.appcompat.widget.SwitchCompat second;
-    private List<CameraFeed.Lens> lenses;
+    private List<com.miroir.core.Camera.Lens> lenses;
     private boolean setting;
 
     CameraPage(Activity a, Settings settings, Host host) {
@@ -142,8 +142,8 @@ final class CameraPage {
             activity.getString(R.string.lens_choose), (view, args) -> { showLenses(isFront); return true; });
     }
 
-    private List<CameraFeed.Lens> lenses() {
-        if (lenses == null) lenses = CameraFeed.lenses(activity);
+    private List<com.miroir.core.Camera.Lens> lenses() {
+        if (lenses == null) lenses = MiroirService.lenses(activity);
         return lenses;
     }
 
@@ -164,7 +164,7 @@ final class CameraPage {
         String lens = intent.getStringExtra("lens");
         if ("front".equals(lens) || "back".equals(lens)) settings.putBoolean(KEY_FRONT, "front".equals(lens));
         else if (lens != null) {
-            for (CameraFeed.Lens l : lenses()) {
+            for (com.miroir.core.Camera.Lens l : lenses()) {
                 if (!l.key().equals(lens)) continue;
                 settings.putBoolean(KEY_FRONT, l.front);
                 settings.putString(l.front ? KEY_FRONT_LENS : KEY_BACK_LENS, lens);
@@ -204,12 +204,19 @@ final class CameraPage {
         return -1;
     }
 
-    private CameraFeed.Lens lens(boolean isFront) {
-        return CameraFeed.find(lenses(), settings.getString(isFront ? KEY_FRONT_LENS : KEY_BACK_LENS, ""), isFront);
+    private com.miroir.core.Camera.Lens lens(boolean isFront) {
+        return com.miroir.core.Camera.find(lenses(), settings.getString(isFront ? KEY_FRONT_LENS : KEY_BACK_LENS, ""), isFront);
     }
 
-    private String lensName(CameraFeed.Lens l) {
-        return l == null ? "" : activity.getString(l.nameRes()) + " " + l.zoomLabel();
+    /** Its name on the page: wide, ultra wide, main or tele, by its field of view. */
+    static int nameRes(com.miroir.core.Camera.Lens l) {
+        if (l.zoom < .8f) return l.front ? R.string.lens_wide : R.string.lens_ultra_wide;
+        if (l.zoom > 1.4f) return R.string.lens_tele;
+        return R.string.lens_main;
+    }
+
+    private String lensName(com.miroir.core.Camera.Lens l) {
+        return l == null ? "" : activity.getString(nameRes(l)) + " " + l.zoomLabel();
     }
 
     /** Settings list summary. */
@@ -228,7 +235,7 @@ final class CameraPage {
         if (mode != 0 && androidx.core.content.ContextCompat.checkSelfPermission(activity, android.Manifest.permission.CAMERA)
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) mode = 0;
         boolean isFront = settings.getBoolean(KEY_FRONT, false);
-        CameraFeed.Lens l = mode != 0 ? lens(isFront) : null;
+        com.miroir.core.Camera.Lens l = mode != 0 ? lens(isFront) : null;
         svc.putExtra(MiroirService.EXTRA_CAMERA, mode);
         svc.putExtra(MiroirService.EXTRA_CAMERA_LENS, l != null ? l.key() : "");
         svc.putExtra(MiroirService.EXTRA_CAMERA_FRONT, isFront);
@@ -236,7 +243,7 @@ final class CameraPage {
         svc.putExtra(MiroirService.EXTRA_CAMERA_SIZE, settings.getInt(KEY_SIZE, Compositor.MEDIUM));
         svc.putExtra(MiroirService.EXTRA_CAMERA_TURN, settings.getInt(KEY_TURN, -1));
         // The second camera is the other side's chosen lens
-        CameraFeed.Lens other = mode != 0 && settings.getBoolean(KEY_SECOND, false) ? lens(!isFront) : null;
+        com.miroir.core.Camera.Lens other = mode != 0 && settings.getBoolean(KEY_SECOND, false) ? lens(!isFront) : null;
         svc.putExtra(MiroirService.EXTRA_CAMERA_LENS2, other != null && other.front != isFront ? other.key() : "");
         svc.putExtra(MiroirService.EXTRA_CAMERA_LAYOUT, settings.getInt(KEY_LAYOUT, Compositor.BUBBLE));
     }
@@ -292,7 +299,7 @@ final class CameraPage {
         }
     }
 
-    private void side(Button b, int name, CameraFeed.Lens l, boolean picked) {
+    private void side(Button b, int name, com.miroir.core.Camera.Lens l, boolean picked) {
         String lensName = lensName(l);
         b.setText(lensName.isEmpty() ? activity.getString(name) : activity.getString(R.string.lens_button, activity.getString(name), lensName));
         // "Back" alone would sound like the button that leaves the page
@@ -324,8 +331,8 @@ final class CameraPage {
         title.setPadding(0, dp(8), 0, dp(12));
         ViewCompat.setAccessibilityHeading(title, true);
         list.addView(title);
-        CameraFeed.Lens chosen = lens(isFront);
-        for (CameraFeed.Lens l : lenses()) {
+        com.miroir.core.Camera.Lens chosen = lens(isFront);
+        for (com.miroir.core.Camera.Lens l : lenses()) {
             if (l.front != isFront) continue;
             RadioButton row = new RadioButton(activity);
             String detail = l.aperture > 0 ? activity.getString(R.string.lens_detail, l.megapixels, l.aperture)

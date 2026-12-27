@@ -12,19 +12,19 @@ import static org.junit.Assert.assertSame;
 /** How lenses are named, kept and found again. */
 public class CameraLensTest {
 
-    private static CameraFeed.Lens lens(String id, String physical, boolean front, float zoom) {
-        CameraFeed.Lens l = new CameraFeed.Lens(id, physical, front, 12, 1.8f, .1f);
+    private static com.miroir.core.Camera.Lens lens(String id, String physical, boolean front, float zoom) {
+        com.miroir.core.Camera.Lens l = new com.miroir.core.Camera.Lens(id, physical, front, 12, 1.8f, .1f);
         l.zoom = zoom;
         return l;
     }
 
     @Test
     public void namesFollowTheFieldOfView() {
-        assertEquals(R.string.lens_ultra_wide, lens("0", "2", false, .5f).nameRes());
-        assertEquals(R.string.lens_main, lens("0", null, false, 1).nameRes());
-        assertEquals(R.string.lens_tele, lens("0", "3", false, 3).nameRes());
+        assertEquals(R.string.lens_ultra_wide, CameraPage.nameRes(lens("0", "2", false, .5f)));
+        assertEquals(R.string.lens_main, CameraPage.nameRes(lens("0", null, false, 1)));
+        assertEquals(R.string.lens_tele, CameraPage.nameRes(lens("0", "3", false, 3)));
         // A wider selfie lens is just wide
-        assertEquals(R.string.lens_wide, lens("1", "4", true, .7f).nameRes());
+        assertEquals(R.string.lens_wide, CameraPage.nameRes(lens("1", "4", true, .7f)));
     }
 
     @Test
@@ -43,13 +43,13 @@ public class CameraLensTest {
 
     @Test
     public void findsTheKeptLensElseTheSidesFirst() {
-        CameraFeed.Lens main = lens("0", null, false, 1), ultra = lens("0", "2", false, .5f), selfie = lens("1", null, true, 1);
-        List<CameraFeed.Lens> all = Arrays.asList(main, ultra, selfie);
-        assertSame(ultra, CameraFeed.find(all, "0/2", false));
-        assertSame(main, CameraFeed.find(all, "gone", false));
-        assertSame(selfie, CameraFeed.find(all, "", true));
+        com.miroir.core.Camera.Lens main = lens("0", null, false, 1), ultra = lens("0", "2", false, .5f), selfie = lens("1", null, true, 1);
+        List<com.miroir.core.Camera.Lens> all = Arrays.asList(main, ultra, selfie);
+        assertSame(ultra, com.miroir.core.Camera.find(all, "0/2", false));
+        assertSame(main, com.miroir.core.Camera.find(all, "gone", false));
+        assertSame(selfie, com.miroir.core.Camera.find(all, "", true));
         // No front camera at all: the back one rather than nothing
-        assertSame(main, CameraFeed.find(Arrays.asList(main, ultra), "", true));
-        assertNull(CameraFeed.find(Arrays.<CameraFeed.Lens>asList(), "", false));
+        assertSame(main, com.miroir.core.Camera.find(Arrays.asList(main, ultra), "", true));
+        assertNull(com.miroir.core.Camera.find(Arrays.<com.miroir.core.Camera.Lens>asList(), "", false));
     }
 }
