@@ -93,6 +93,14 @@ try {
   check('the camera section names the stream address', await js('document.querySelector("#camera .address").textContent'), 'http://miroir.local:8080/stream');
   check('and the tools it works with', await js('[...document.querySelectorAll("#camera dt")].map(d=>d.textContent).join()').then(t => /OctoPrint/.test(t) && /Home Assistant/.test(t)), null);
 
+  // The map of what plays what: drawn by ModuleMapTest, followed by pointing at a box
+  await js('new Promise(r=>{const w=()=>document.querySelector("#map svg")?r():setTimeout(w,50);w();})');
+  const lit = await js('(document.querySelector("#map .n[data-k=rtsp]").dispatchEvent(new MouseEvent("mouseenter")),[...document.querySelectorAll("#map .n.on")].map(n=>n.dataset.k))');
+  check('pointing at a target on the map lights its path', lit.includes('rtp') && lit.includes('sound') && !lit.includes('cast'), lit);
+  await js('document.querySelector("[data-map=\'modules-light.svg\']").click()');
+  await js('new Promise(r=>{const w=()=>document.querySelector("#map .n[data-k=rtsp]")?setTimeout(w,50):r();w();})');
+  check('and the Light switch shows the Light map', await js('document.querySelector("#map .n[data-k=browsers]")!==null&&document.querySelector("#map .n[data-k=rtsp]")===null'), true);
+
   // Narrow screens: nothing wider than the screen
   await tab.resize(390, 800, 1);
   await new Promise(r => setTimeout(r, 300));
