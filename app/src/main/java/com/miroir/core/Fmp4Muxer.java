@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.core;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
@@ -12,16 +12,16 @@ import java.util.Locale;
  * an init segment (ftyp + moov), then one moof + mdat fragment per frame. A sound track can go
  * along as track 2 (see {@link Sound}), in fragments of its own between the frames.
  */
-final class Fmp4Muxer {
+public final class Fmp4Muxer {
 
-    static final int TIMESCALE = 90_000;
+    public static final int TIMESCALE = 90_000;
 
     private final byte[] sps, pps;
     private final int width, height;
     private int sequence;
 
     /** {@code sps} and {@code pps} are single NAL units, without start codes. */
-    Fmp4Muxer(byte[] sps, byte[] pps, int width, int height) {
+    public Fmp4Muxer(byte[] sps, byte[] pps, int width, int height) {
         this.sps = sps;
         this.pps = pps;
         this.width = width;
@@ -29,14 +29,14 @@ final class Fmp4Muxer {
     }
 
     /** RFC 6381 codec string for MediaSource.isTypeSupported / addSourceBuffer, e.g. avc1.42c01f. */
-    String codecString() {
+    public String codecString() {
         return String.format(Locale.ROOT, "avc1.%02x%02x%02x", sps[1] & 0xff, sps[2] & 0xff, sps[3] & 0xff);
     }
 
-    byte[] initSegment() { return initSegment(null); }
+    public byte[] initSegment() { return initSegment(null); }
 
     /** With {@code sound}, the picture is track 1 and the sound track 2. */
-    byte[] initSegment(Sound sound) {
+    public byte[] initSegment(Sound sound) {
         Box ftyp = new Box("ftyp").ascii("iso5").u32(512).ascii("iso5").ascii("iso6").ascii("avc1").ascii("mp41");
 
         Box mvhd = new Box("mvhd").u32(0).u32(0).u32(0).u32(1000).u32(0)
@@ -85,7 +85,7 @@ final class Fmp4Muxer {
      * One frame as moof + mdat. {@code annexB} is the encoder output (start-code delimited);
      * {@code ptsUs} is its timestamp and {@code durationUs} the expected time to the next frame.
      */
-    byte[] fragment(byte[] annexB, int offset, int length, long ptsUs, long durationUs, boolean key) {
+    public byte[] fragment(byte[] annexB, int offset, int length, long ptsUs, long durationUs, boolean key) {
         // Written in one pass into one array: the boxes before the frame always take the same room
         int nals = nalsFound.scan(annexB, offset, length);
         int sampleSize = 0;
@@ -117,11 +117,11 @@ final class Fmp4Muxer {
     }
 
     /** What a sound track is: its sample entry, its rate and its codec string. */
-    static final class Sound {
-        static final int TRACK = 2;
+    public static final class Sound {
+        public static final int TRACK = 2;
 
-        final String codec;
-        final int rate, channels;
+        public final String codec;
+        public final int rate, channels;
         private final Box entry;
         private int sequence;
 
@@ -133,13 +133,13 @@ final class Fmp4Muxer {
         }
 
         /** Opus in MP4 (the "Opus" sample entry and its dOps box, from the Opus-in-ISOBMFF spec). */
-        static Sound opus(int channels, int preSkip) {
+        public static Sound opus(int channels, int preSkip) {
             Box dOps = new Box("dOps").u8(0).u8(channels).u16(preSkip).u32(48_000).u16(0).u8(0);
             return new Sound("opus", 48_000, channels, audioEntry("Opus", channels, 48_000).child(dOps));
         }
 
         /** AAC-LC from its two-byte AudioSpecificConfig, as an encoder hands it over (csd-0). */
-        static Sound aac(byte[] config, int rate, int channels) {
+        public static Sound aac(byte[] config, int rate, int channels) {
             // ES descriptor: the decoder config with the AudioSpecificConfig inside, then the SL config
             Box esds = new Box("esds").u32(0)
                 .u8(0x03).u8(23 + config.length).u16(0).u8(0)
@@ -173,7 +173,7 @@ final class Fmp4Muxer {
          * Packets as one moof + mdat on track 2: {@code packets[i]} holds {@code samples[i]}
          * samples, the first of them starting at {@code ptsUs}.
          */
-        synchronized byte[] fragment(List<byte[]> packets, int[] samples, long ptsUs) {
+        public synchronized byte[] fragment(List<byte[]> packets, int[] samples, long ptsUs) {
             int n = packets.size(), data = 0;
             for (byte[] p : packets) data += p.length;
             int trun = 20 + 8 * n, traf = 8 + 16 + 20 + trun, moof = 8 + 16 + traf;
@@ -207,12 +207,12 @@ final class Fmp4Muxer {
      * The NAL units of Annex-B data, found as {@link #nalUnits} finds them but without copying
      * them out: only where each starts and ends. Reused from frame to frame.
      */
-    static final class Nals {
+    public static final class Nals {
         private int[] bounds = new int[32];
         private int count;
 
         /** Returns how many units there are. */
-        int scan(byte[] b, int offset, int length) {
+        public int scan(byte[] b, int offset, int length) {
             count = 0;
             int end = offset + length, start = -1, i = offset;
             while (i + 2 < end) {
@@ -228,8 +228,8 @@ final class Fmp4Muxer {
             return count;
         }
 
-        int start(int n) { return bounds[2 * n]; }
-        int end(int n) { return bounds[2 * n + 1]; }
+        public int start(int n) { return bounds[2 * n]; }
+        public int end(int n) { return bounds[2 * n + 1]; }
 
         private void add(byte[] b, int from, int to) {
             // Drops the trailing zero that belongs to a following 4-byte start code
@@ -252,7 +252,7 @@ final class Fmp4Muxer {
     // ---- H.264 bitstream -------------------------------------------------------------------
 
     /** Splits Annex-B data on 00 00 01 / 00 00 00 01 start codes. */
-    static List<byte[]> nalUnits(byte[] b, int offset, int length) {
+    public static List<byte[]> nalUnits(byte[] b, int offset, int length) {
         List<byte[]> out = new ArrayList<>();
         int end = offset + length, start = -1, i = offset;
         while (i + 2 < end) {
@@ -282,25 +282,25 @@ final class Fmp4Muxer {
         private final String type;
         private final ByteArrayOutputStream body = new ByteArrayOutputStream();
 
-        Box(String type) { this.type = type; }
+        public Box(String type) { this.type = type; }
 
-        Box u8(int v)  { body.write(v); return this; }
-        Box u16(int v) { body.write(v >>> 8); body.write(v); return this; }
-        Box u32(int v) { u16(v >>> 16); return u16(v & 0xffff); }
-        Box u64(long v) { u32((int) (v >>> 32)); return u32((int) v); }
-        Box zeros(int n) { for (int i = 0; i < n; i++) body.write(0); return this; }
-        Box bytes(byte[] b) { body.write(b, 0, b.length); return this; }
-        Box ascii(String s) { return bytes(s.getBytes(StandardCharsets.US_ASCII)); }
-        Box child(Box c) { c.writeTo(body); return this; }
+        public Box u8(int v)  { body.write(v); return this; }
+        public Box u16(int v) { body.write(v >>> 8); body.write(v); return this; }
+        public Box u32(int v) { u16(v >>> 16); return u16(v & 0xffff); }
+        public Box u64(long v) { u32((int) (v >>> 32)); return u32((int) v); }
+        public Box zeros(int n) { for (int i = 0; i < n; i++) body.write(0); return this; }
+        public Box bytes(byte[] b) { body.write(b, 0, b.length); return this; }
+        public Box ascii(String s) { return bytes(s.getBytes(StandardCharsets.US_ASCII)); }
+        public Box child(Box c) { c.writeTo(body); return this; }
 
         /** Unity transformation matrix. */
-        Box matrix() {
+        public Box matrix() {
             return u32(0x00010000).u32(0).u32(0).u32(0).u32(0x00010000).u32(0).u32(0).u32(0).u32(0x40000000);
         }
 
-        int size() { return 8 + body.size(); }
+        public int size() { return 8 + body.size(); }
 
-        void writeTo(ByteArrayOutputStream o) {
+        public void writeTo(ByteArrayOutputStream o) {
             int size = size();
             o.write(size >>> 24); o.write(size >>> 16); o.write(size >>> 8); o.write(size);
             byte[] t = type.getBytes(StandardCharsets.US_ASCII);

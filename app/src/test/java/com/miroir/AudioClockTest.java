@@ -1,5 +1,6 @@
 package com.miroir;
 
+import com.miroir.core.AudioClock;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;

@@ -3,6 +3,7 @@ package com.miroir;
 import com.miroir.cast.CastTarget;
 import com.miroir.core.Module;
 import com.miroir.dlna.DlnaTarget;
+import com.miroir.opus.OpusCodec;
 import com.miroir.stamp.StampMod;
 
 import java.util.Arrays;
@@ -16,6 +17,7 @@ final class AppModules {
         return Arrays.asList(
             new CastTarget(),
             new DlnaTarget(),
-            new StampMod());
+            new StampMod(),
+            new OpusCodec());
     }
 }

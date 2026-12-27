@@ -1,5 +1,9 @@
 package com.miroir;
 
+import com.miroir.core.FanOut;
+import com.miroir.core.AudioClock;
+import com.miroir.core.LiveSound;
+import com.miroir.core.Fmp4Muxer;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -239,7 +243,7 @@ public class MiroirService extends Service {
     private static volatile int         autoLocks;
     private static volatile boolean     shareDiagnostics, frontApp;
     /** Everything sent to viewers, and the encoded frames' bytes, for the page's Diagnostics. */
-    static final AtomicLong             bytesSent       = new AtomicLong();
+    static final AtomicLong             bytesSent       = com.miroir.core.FanOut.BYTES_SENT;
     private static final AtomicLong     frameBytes      = new AtomicLong();
     /** The share of the time the phone spent encoding at the last look, MJPEG only. */
     private volatile float              lastLoad;
@@ -354,7 +358,7 @@ public class MiroirService extends Service {
     // H.264 session: the virtual display draws into the encoder instead of the ImageReader
     private volatile boolean      sessionH264;
     private volatile H264Streamer h264;
-    private volatile OpusStreamer opus;
+    private volatile com.miroir.core.AudioCodec.Encoder opus;
     // A viewer more than about a second behind starts again from the newest keyframe: a longer
     // queue only means seeing (and hearing) things late
     private final FanOut videoFanOut = new FanOut(30, this::onH264ViewersChanged);
@@ -2672,8 +2676,10 @@ public class MiroirService extends Service {
         if (!running) return;
         try {
             // Opus takes 16-bit at 48 kHz; the saved PCM settings are left as they are
-            final boolean useOpus = CODEC_OPUS.equals(audioCodec.get());
-            int sr    = useOpus ? OpusStreamer.SAMPLE_RATE : audioSampleRate.get();
+            com.miroir.core.Module found = com.miroir.core.Modules.find(CODEC_OPUS);
+            final com.miroir.core.AudioCodec opusCodec = found instanceof com.miroir.core.AudioCodec ? (com.miroir.core.AudioCodec) found : null;
+            final boolean useOpus = opusCodec != null && CODEC_OPUS.equals(audioCodec.get());
+            int sr    = useOpus ? opusCodec.sampleRate() : audioSampleRate.get();
             int ch    = audioChannels.get();
             int enc   = useOpus ? AudioFormat.ENCODING_PCM_16BIT : audioEncoding.get();
             int chCfg = (ch == 1) ? AudioFormat.CHANNEL_IN_MONO : AudioFormat.CHANNEL_IN_STEREO;
@@ -2747,23 +2753,19 @@ public class MiroirService extends Service {
             currentAudioRate = sr;
             currentAudioChannels = ch;
 
-            OpusStreamer opusLocal = null;
+            com.miroir.core.AudioCodec.Encoder opusLocal = null;
             if (useOpus) {
                 try {
-                    opusLocal = new OpusStreamer(ch, audioFanOut, rtspAudio);
-                    opusLocal.setLive(new LiveSound(Fmp4Muxer.Sound.opus(ch, 0), f -> {
+                    opusLocal = opusCodec.open(ch, new com.miroir.core.AudioCodec.Outputs(audioFanOut, rtspAudio, f -> {
                         if (liveFanOut.size() > 0 && !paused.get()) liveFanOut.publish(f, false);
                     }));
-                    opusLocal.start();
                 } catch (Exception e) {
                     ErrorReporter.get().warn(ErrorReporter.Source.AUDIO_CAPTURE,
                         "No Opus encoder on this phone (" + e.getMessage() + "), serving PCM only");
-                    if (opusLocal != null) opusLocal.stop();
-                    opusLocal = null;
                 }
             }
             opus = opusLocal;
-            final OpusStreamer finalOpus = opusLocal;
+            final com.miroir.core.AudioCodec.Encoder finalOpus = opusLocal;
 
             // Own reference: other threads null the field on stop
             final AudioRecord rec = audioRecord;
@@ -2818,7 +2820,7 @@ public class MiroirService extends Service {
                     if (read > 0 && a != null && bitsPerSample == 16 && !paused.get()) a.feed(buf, read, ptsUs);
                     if (read > 0 && finalOpus == null && rtspAudio.size() > 0 && !paused.get()) {
                         byte[] samples = l16(buf, read, bitsPerSample);
-                        rtspAudio.publish(OpusStreamer.timed(ptsUs, samples, 0, samples.length), true);
+                        rtspAudio.publish(com.miroir.core.AudioCodec.timed(ptsUs, samples, 0, samples.length), true);
                     }
                     if (read > 0) perfAudioReads.incrementAndGet();
                     // Each listener writes on its own thread: a slow one can't hold up the recording
@@ -2867,9 +2869,9 @@ public class MiroirService extends Service {
     }
 
     private void stopOpus() {
-        OpusStreamer o = opus;
+        com.miroir.core.AudioCodec.Encoder o = opus;
         opus = null;
-        if (o != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) o.stop();
+        if (o != null) o.stop();
         audioFanOut.closeAll();
         // Their init segment named the sound
         liveFanOut.closeAll();
@@ -4328,7 +4330,7 @@ public class MiroirService extends Service {
             if (s == null) return;
             // ?audio=aac: for browsers without Opus in MP4, and for any when the sound is PCM
             boolean wantAac = ("&" + query + "&").contains("&audio=aac&");
-            OpusStreamer o = opus;
+            com.miroir.core.AudioCodec.Encoder o = opus;
             Fmp4Muxer.Sound sound = wantAac ? startAac()
                 : o != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? o.liveSound() : null;
             FanOut fan = sound == null ? videoFanOut : wantAac ? liveAacFanOut : liveFanOut;
@@ -4358,7 +4360,7 @@ public class MiroirService extends Service {
     /** WebM Opus for the viewer page's MediaSource. */
     private void serveOpusStream(Socket socket) {
         try {
-            OpusStreamer o = opus;
+            com.miroir.core.AudioCodec.Encoder o = opus;
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !running || o == null) {
                 sendHttpError(socket, 503, "Opus audio is off");
                 return;

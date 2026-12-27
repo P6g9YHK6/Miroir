@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.core;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -13,29 +13,32 @@ import java.util.concurrent.atomic.AtomicInteger;
  * written from its own HTTP thread, so a slow viewer can't hold up the encoder or the others.
  * A viewer that falls a queue behind skips ahead to the next keyframe.
  */
-final class FanOut {
+public final class FanOut {
+    /** Every byte sent to viewers, for the diagnostics and the performance report. */
+    public static final java.util.concurrent.atomic.AtomicLong BYTES_SENT = new java.util.concurrent.atomic.AtomicLong();
 
-    interface Listener {
+
+    public interface Listener {
         /** A viewer joined, left, or needs a keyframe to continue. */
-        void onChange(boolean needKeyframe);
+        public void onChange(boolean needKeyframe);
     }
 
     private static final class Chunk {
-        final byte[] data;
-        final boolean key;
-        Chunk(byte[] data, boolean key) { this.data = data; this.key = key; }
+        public final byte[] data;
+        public final boolean key;
+        public Chunk(byte[] data, boolean key) { this.data = data; this.key = key; }
     }
 
     private static final Chunk CLOSE = new Chunk(new byte[0], true);
 
     private static final class Client {
-        final ArrayBlockingQueue<Chunk> queue;
-        volatile boolean needKey;
+        public final ArrayBlockingQueue<Chunk> queue;
+        public volatile boolean needKey;
         /** Chunks written to this viewer, and how many of them {@link #worstDelivered} has seen. */
-        volatile int sent;
-        int sentSeen;
-        boolean seen;
-        Client(int capacity, boolean needKey) { this.queue = new ArrayBlockingQueue<>(capacity); this.needKey = needKey; }
+        public volatile int sent;
+        public int sentSeen;
+        public boolean seen;
+        public Client(int capacity, boolean needKey) { this.queue = new ArrayBlockingQueue<>(capacity); this.needKey = needKey; }
     }
 
     private final CopyOnWriteArrayList<Client> clients = new CopyOnWriteArrayList<>();
@@ -44,15 +47,15 @@ final class FanOut {
     private final AtomicInteger published = new AtomicInteger();
     private int publishedSeen;
 
-    FanOut(int capacity, Listener listener) {
+    public FanOut(int capacity, Listener listener) {
         this.capacity = capacity;
         this.listener = listener;
     }
 
-    int size() { return clients.size(); }
+    public int size() { return clients.size(); }
 
     /** Queues a chunk for every viewer. Viewers waiting for a keyframe skip anything else. */
-    void publish(byte[] data, boolean key) {
+    public void publish(byte[] data, boolean key) {
         Chunk chunk = new Chunk(data, key);
         published.incrementAndGet();
         boolean wantKey = false;
@@ -76,7 +79,7 @@ final class FanOut {
      * 1 with no viewers, or -1 if nothing was published. A viewer that just joined counts from
      * the next call. Only ever called from one thread.
      */
-    synchronized float worstDelivered() {
+    public synchronized float worstDelivered() {
         int p = published.get(), made = p - publishedSeen;
         publishedSeen = p;
         float worst = made > 0 ? 1 : -1;
@@ -90,7 +93,7 @@ final class FanOut {
     }
 
     /** After a gap (pause), every viewer has to restart from a keyframe. */
-    void restartFromKeyframe() {
+    public void restartFromKeyframe() {
         for (Client c : clients) {
             c.queue.clear();
             c.needKey = true;
@@ -98,7 +101,7 @@ final class FanOut {
     }
 
     /** Ends every viewer's stream; their pages reconnect and get the new header. */
-    void closeAll() {
+    public void closeAll() {
         for (Client c : clients) {
             c.queue.clear();
             c.queue.offer(CLOSE);
@@ -106,13 +109,13 @@ final class FanOut {
     }
 
     /** Where a viewer's chunks go, for viewers that aren't a plain stream of bytes (RTSP). */
-    interface Sink { void write(byte[] chunk) throws IOException; }
+    public interface Sink { void write(byte[] chunk) throws IOException; }
 
     /**
      * Writes {@code header} and then queued chunks to {@code os} until the viewer leaves or
      * {@link #closeAll} is called. Runs on the caller's thread.
      */
-    void serve(Socket socket, OutputStream os, byte[] header, boolean waitForKeyframe) {
+    public void serve(Socket socket, OutputStream os, byte[] header, boolean waitForKeyframe) {
         try {
             os.write(header);
             os.flush();
@@ -127,7 +130,7 @@ final class FanOut {
     }
 
     /** Hands queued chunks to {@code sink} until the viewer leaves or {@link #closeAll} is called. */
-    void serve(Socket socket, Sink sink, boolean waitForKeyframe) {
+    public void serve(Socket socket, Sink sink, boolean waitForKeyframe) {
         Client c = new Client(capacity, waitForKeyframe);
         try {
             clients.add(c);
@@ -137,7 +140,7 @@ final class FanOut {
                 if (chunk == null) continue;
                 if (chunk == CLOSE) break;
                 sink.write(chunk.data);
-                MiroirService.bytesSent.addAndGet(chunk.data.length);
+                BYTES_SENT.addAndGet(chunk.data.length);
                 c.sent++;
             }
         } catch (IOException ignored) {

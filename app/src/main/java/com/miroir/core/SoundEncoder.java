@@ -1,7 +1,9 @@
-package com.miroir;
+package com.miroir.core;
 
 import android.media.MediaCodec;
 import android.media.MediaFormat;
+
+import com.miroir.ErrorReporter;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
@@ -11,9 +13,9 @@ import java.util.ArrayDeque;
  * its first sample was recorded: encoders count their output times on from the first buffer and
  * miss the gaps, so the times are kept here.
  */
-abstract class SoundEncoder {
+public abstract class SoundEncoder {
 
-    final int rate, channels;
+    public final int rate, channels;
     private final String name;
     private MediaCodec codec;
     private Thread drainThread;
@@ -24,20 +26,20 @@ abstract class SoundEncoder {
     /** Samples of the oldest queued buffer already in a packet. */
     private long usedOfHead;
 
-    SoundEncoder(String name, int rate, int channels) {
+    public SoundEncoder(String name, int rate, int channels) {
         this.name = name;
         this.rate = rate;
         this.channels = channels;
     }
 
     /** A packet out of the encoder, {@code samples} long, recorded from {@code ptsUs} on. */
-    abstract void onPacket(byte[] packet, int size, int samples, long ptsUs);
+    protected abstract void onPacket(byte[] packet, int size, int samples, long ptsUs);
 
     /** How many samples per channel {@code packet} holds. */
-    abstract int samples(byte[] packet, int size);
+    protected abstract int samples(byte[] packet, int size);
 
     /** Throws if the device has no such encoder. */
-    void start(MediaFormat f) throws Exception {
+    public void start(MediaFormat f) throws Exception {
         f.setInteger(MediaFormat.KEY_PCM_ENCODING, android.media.AudioFormat.ENCODING_PCM_16BIT);
         codec = MediaCodec.createEncoderByType(f.getString(MediaFormat.KEY_MIME));
         codec.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
@@ -52,7 +54,7 @@ abstract class SoundEncoder {
      * Called from the audio capture thread with interleaved 16-bit samples, the first of them
      * recorded at {@code ptsUs} on the picture's clock (see {@link AudioClock}).
      */
-    void feed(byte[] pcm, int length, long ptsUs) {
+    public void feed(byte[] pcm, int length, long ptsUs) {
         MediaCodec c = codec;
         if (!running || c == null) return;
         int offset = 0;
@@ -118,7 +120,7 @@ abstract class SoundEncoder {
     }
 
     /** When the next {@code count} samples out of the encoder were recorded, and moves past them. */
-    long take(int count) {
+    public long take(int count) {
         synchronized (queued) {
             long[] head = queued.peek();
             if (head == null) return AudioClock.nowUs();
@@ -135,11 +137,11 @@ abstract class SoundEncoder {
     }
 
     /** For tests: buffers as if queued, each {when, samples}. */
-    void queued(long[][] buffers) {
+    public void queued(long[][] buffers) {
         synchronized (queued) { for (long[] b : buffers) queued.add(b.clone()); }
     }
 
-    void stop() {
+    public void stop() {
         running = false;
         if (drainThread != null) {
             try { drainThread.join(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }

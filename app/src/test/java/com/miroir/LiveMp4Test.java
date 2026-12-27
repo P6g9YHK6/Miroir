@@ -1,5 +1,7 @@
 package com.miroir;
 
+import com.miroir.core.LiveSound;
+import com.miroir.core.Fmp4Muxer;
 import org.junit.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -82,7 +84,7 @@ public class LiveMp4Test {
         long[] at = {START_US};
         LiveSound gather = new LiveSound(sound, f -> out.add(new Timed(at[0], f)));
         for (byte[] p : packets(aac ? "sound.aac.packets" : "sound.opus.packets")) {
-            int n = aac ? AacStreamer.FRAME : OpusStreamer.samples(p[0]);
+            int n = aac ? AacStreamer.FRAME : com.miroir.opus.OpusCodec.samples(p[0]);
             gather.add(p, n, at[0]);
             at[0] += n * 1_000_000L / 48_000;
         }

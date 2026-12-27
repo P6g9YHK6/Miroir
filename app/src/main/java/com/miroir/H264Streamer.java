@@ -1,5 +1,7 @@
 package com.miroir;
 
+import com.miroir.core.FanOut;
+import com.miroir.core.Fmp4Muxer;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;

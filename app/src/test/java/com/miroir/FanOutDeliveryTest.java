@@ -1,5 +1,6 @@
 package com.miroir;
 
+import com.miroir.core.FanOut;
 import org.junit.Test;
 
 import java.io.InputStream;

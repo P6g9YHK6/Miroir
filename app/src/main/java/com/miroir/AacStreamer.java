@@ -1,5 +1,8 @@
 package com.miroir;
 
+import com.miroir.core.SoundEncoder;
+import com.miroir.core.LiveSound;
+import com.miroir.core.Fmp4Muxer;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
 
@@ -29,9 +32,9 @@ final class AacStreamer extends SoundEncoder {
         start(f);
     }
 
-    @Override int samples(byte[] packet, int size) { return FRAME; }
+    @Override protected int samples(byte[] packet, int size) { return FRAME; }
 
-    @Override void onPacket(byte[] packet, int size, int count, long ptsUs) {
+    @Override protected void onPacket(byte[] packet, int size, int count, long ptsUs) {
         live.add(java.util.Arrays.copyOf(packet, size), count, ptsUs);
     }
 

@@ -1,5 +1,6 @@
-package com.miroir;
+package com.miroir.opus;
 
+import com.miroir.core.FanOut;
 import android.media.MediaFormat;
 
 import org.junit.After;
@@ -89,10 +90,10 @@ public class OpusStreamerTest {
 
     @Test
     public void packetSizesComeFromTheFirstByte() {
-        assertEquals(960, OpusStreamer.samples((byte) 0xfc));   // CELT 20 ms, one frame
-        assertEquals(480, OpusStreamer.samples((byte) 0xf0));  // CELT 10 ms
-        assertEquals(960, OpusStreamer.samples((byte) 0x08));   // SILK 20 ms
-        assertEquals(1920, OpusStreamer.samples((byte) 0xfd));  // two CELT 20 ms frames
+        assertEquals(960, OpusCodec.samples((byte) 0xfc));   // CELT 20 ms, one frame
+        assertEquals(480, OpusCodec.samples((byte) 0xf0));  // CELT 10 ms
+        assertEquals(960, OpusCodec.samples((byte) 0x08));   // SILK 20 ms
+        assertEquals(1920, OpusCodec.samples((byte) 0xfd));  // two CELT 20 ms frames
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.miroir;
 
 import com.miroir.core.Module;
+import com.miroir.opus.OpusCodec;
 
 import java.util.Collections;
 import java.util.List;
@@ -10,6 +11,6 @@ final class AppModules {
     private AppModules() {}
 
     static List<Module> create() {
-        return Collections.emptyList();
+        return Collections.singletonList(new OpusCodec());
     }
 }

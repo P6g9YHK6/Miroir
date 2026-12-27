@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.core;
 
 /**
  * Puts the sound on the picture's clock: microseconds of {@link System#nanoTime}, which the
@@ -6,22 +6,22 @@ package com.miroir;
  * it never jitters; after a gap (a pause, a stall) or once it drifts too far, it starts again from
  * when the sound was read.
  */
-final class AudioClock {
+public final class AudioClock {
 
     /** How far the counted time may drift from the read time before it is set again. */
-    static final long SLACK_US = 100_000;
+    public static final long SLACK_US = 100_000;
 
     private final int rate;
     private boolean started;
     private long anchorUs, samples;
 
-    AudioClock(int rate) { this.rate = rate; }
+    public AudioClock(int rate) { this.rate = rate; }
 
     /**
      * When the first of {@code frames} samples per channel, just read at {@code nowUs}, was
      * recorded: the read returns once they're all there, so it was that long before.
      */
-    synchronized long start(long nowUs, long frames) {
+    public synchronized long start(long nowUs, long frames) {
         long recorded = nowUs - frames * 1_000_000L / rate;
         long counted = anchorUs + samples * 1_000_000L / rate;
         if (!started || Math.abs(recorded - counted) > SLACK_US) {
@@ -34,5 +34,5 @@ final class AudioClock {
         return counted;
     }
 
-    static long nowUs() { return System.nanoTime() / 1000; }
+    public static long nowUs() { return System.nanoTime() / 1000; }
 }
