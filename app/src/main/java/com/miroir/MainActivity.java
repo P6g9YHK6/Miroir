@@ -130,11 +130,11 @@ public class MainActivity extends AppCompatActivity {
     private ValueBar barQuality, barSize, barFps;
     private TextView tvSizeHint;
     private Button   btnUnitPercent, btnUnitPx, btnCodecMjpeg, btnCodecH264;
-    // Auto, Baseline, Main, High, in H264Profiles.ALL's order
-    private final Button[] btnProfiles = new Button[H264Profiles.ALL.length];
+    // Auto, Baseline, Main, High, in com.miroir.core.VideoCodec.PROFILES's order
+    private final Button[] btnProfiles = new Button[com.miroir.core.VideoCodec.PROFILES.length];
     private View     blockProfile;
     private TextView tvProfileHint;
-    private String   h264Profile = H264Profiles.AUTO;
+    private String   h264Profile = com.miroir.core.VideoCodec.AUTO;
     private Button   btnToggle, btnPause;
     private Button   btnPinRegen, btnBasicRegen, btnShare;
     private int          selectedQuality = 70;
@@ -575,13 +575,14 @@ public class MainActivity extends AppCompatActivity {
             boolean ok = true;
             switch (key) {
                 case "codec": {
-                    ok = v.equals(MiroirService.CODEC_MJPEG) || v.equals(MiroirService.CODEC_H264);
+                    ok = v.equals(MiroirService.CODEC_MJPEG) || (v.equals(MiroirService.CODEC_H264) && MiroirService.h264Codec() != null);
                     if (ok && !v.equals(videoCodec)) (v.equals(MiroirService.CODEC_H264) ? btnCodecH264 : btnCodecMjpeg).performClick();
                     break;
                 }
                 case "h264_profile": {
-                    String p = H264Profiles.parse(v);
-                    ok = p != null && H264Profiles.offers(H264Profiles.encoderLevels(), p);
+                    com.miroir.core.VideoCodec vc = MiroirService.h264Codec();
+                    String p = vc != null ? vc.parseProfile(v) : null;
+                    ok = p != null && vc.offers(p);
                     if (ok) setH264Profile(p);
                     break;
                 }
@@ -1124,6 +1125,8 @@ public class MainActivity extends AppCompatActivity {
         barFps           = findViewById(R.id.bar_fps);
         btnCodecMjpeg    = findViewById(R.id.btn_codec_mjpeg);
         btnCodecH264     = findViewById(R.id.btn_codec_h264);
+        // A build without the encoder streams MJPEG only
+        if (MiroirService.h264Codec() == null) btnCodecH264.setVisibility(View.GONE);
         groupAv          = findViewById(R.id.group_av);
         btnAvSync        = findViewById(R.id.btn_av_sync);
         btnSources       = new Button[]{findViewById(R.id.btn_source_apps), findViewById(R.id.btn_source_mic), findViewById(R.id.btn_source_both)};
@@ -2773,10 +2776,11 @@ public class MainActivity extends AppCompatActivity {
                 refreshCodecViews();
             });
         }
-        String profile = H264Profiles.parse(settings.getString(Settings.KEY_H264_PROFILE, H264Profiles.AUTO));
-        h264Profile = profile != null ? profile : H264Profiles.AUTO;
+        com.miroir.core.VideoCodec vc = MiroirService.h264Codec();
+        String profile = vc != null ? vc.parseProfile(settings.getString(Settings.KEY_H264_PROFILE, com.miroir.core.VideoCodec.AUTO)) : null;
+        h264Profile = profile != null ? profile : com.miroir.core.VideoCodec.AUTO;
         for (int i = 0; i < btnProfiles.length; i++) {
-            String p = H264Profiles.ALL[i];
+            String p = com.miroir.core.VideoCodec.PROFILES[i];
             btnProfiles[i].setOnClickListener(v -> setH264Profile(p));
         }
         bindCodecSpinner(spinnerAudioCodec, R.array.audio_codec_labels, AUDIO_CODECS, audioCodec, picked -> {
@@ -2802,11 +2806,11 @@ public class MainActivity extends AppCompatActivity {
         if (blockProfile == null) return;
         blockProfile.setVisibility(h264 ? View.VISIBLE : View.GONE);
         if (!h264) return;
-        int[][] levels = H264Profiles.encoderLevels();
+        com.miroir.core.VideoCodec vc = MiroirService.h264Codec();
         StringBuilder missing = new StringBuilder();
         for (int i = 0; i < btnProfiles.length; i++) {
-            String p = H264Profiles.ALL[i];
-            boolean offered = H264Profiles.offers(levels, p);
+            String p = com.miroir.core.VideoCodec.PROFILES[i];
+            boolean offered = vc != null && vc.offers(p);
             highlight(btnProfiles[i], p.equals(h264Profile));
             btnProfiles[i].setEnabled(offered);
             // highlight() sets the colors, which hides the disabled look
@@ -2821,7 +2825,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private String profileName(String p) {
-        for (int i = 0; i < btnProfiles.length; i++) if (H264Profiles.ALL[i].equals(p)) return btnProfiles[i].getText().toString();
+        for (int i = 0; i < btnProfiles.length; i++) if (com.miroir.core.VideoCodec.PROFILES[i].equals(p)) return btnProfiles[i].getText().toString();
         return p;
     }
 
@@ -2862,7 +2866,7 @@ public class MainActivity extends AppCompatActivity {
     private String qualityName(int quality) {
         if (!h264Now()) return getString(R.string.percent, quality);
         int[] size = streamSize();
-        return getString(R.string.mbps, H264Streamer.bitrateFor(size[0], size[1], fpsNow(), quality) / 1_000_000f);
+        return getString(R.string.mbps, MiroirService.h264Bitrate(size[0], size[1], fpsNow(), quality) / 1_000_000f);
     }
 
     /** The values on the bars, and with auto quality, what it uses now. */

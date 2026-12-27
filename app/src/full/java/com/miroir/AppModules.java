@@ -7,6 +7,7 @@ import com.miroir.core.Module;
 import com.miroir.dlna.DlnaTarget;
 import com.miroir.eq.Equalizer;
 import com.miroir.mic.MicSound;
+import com.miroir.h264.H264Codec;
 import com.miroir.mjpeg.MjpegFormat;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.onvif.OnvifTarget;
@@ -44,6 +45,7 @@ final class AppModules {
             new WavFormat(),
             new WebmFormat(),
             new AnnexbFormat(),
-            new MjpegFormat());
+            new MjpegFormat(),
+            new H264Codec());
     }
 }

@@ -1,6 +1,7 @@
-package com.miroir;
+package com.miroir.h264;
 
 import com.miroir.core.ErrorReporter;
+import com.miroir.core.VideoCodec;
 
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
@@ -16,22 +17,7 @@ import java.util.List;
  * Hardware H.264 encoding of the virtual display. The display renders straight into the
  * encoder's input surface; each encoded frame goes to the formats as is, and as a raw record.
  */
-final class H264Streamer {
-
-    interface FrameSink {
-        /** The encoder settled on its format: SPS and PPS without start codes. */
-        void onFormat(byte[] sps, byte[] pps);
-        /** A frame in Annex B, unchanged until two frames later: see {@link #drain}. */
-        void onFrame(byte[] frame, int length, long ptsUs, boolean keyframe);
-        /** The same frame as a {@link #rawRecord}, as soon as it's encoded. */
-        void onRaw(byte[] record, boolean keyframe);
-        /** Every frame, as soon as it's encoded, whether anyone gets it or not. */
-        default void onEncoded(int bytes, boolean keyframe) {}
-        /** Nobody would get them: they aren't built. */
-        default boolean wantsRaw() { return true; }
-        /** Woken from a rest: see {@link #setSuspended}. */
-        default void onResumed() {}
-    }
+final class H264Streamer implements VideoCodec.Encoder {
 
     private static final long REPEAT_US = 100_000;
     static final int RAW_HEADER = com.miroir.core.RawRecord.HEADER;
@@ -39,7 +25,7 @@ final class H264Streamer {
     private final int width, height, fps, bitrate;
     // The H.264 profile asked for (H264Profiles), auto for the phone's own
     private volatile String profile = H264Profiles.AUTO;
-    private final FrameSink sink;
+    private final VideoCodec.Sink sink;
     private final Object initLock = new Object();
     private MediaCodec codec;
     private Surface surface;
@@ -54,9 +40,9 @@ final class H264Streamer {
     private volatile long lastFrameAt;
 
     /** When the encoder last gave a frame, in uptime ms. */
-    long lastFrameAt() { return lastFrameAt; }
+    @Override public long lastFrameAt() { return lastFrameAt; }
 
-    H264Streamer(int width, int height, int fps, int bitrate, FrameSink sink) {
+    H264Streamer(int width, int height, int fps, int bitrate, VideoCodec.Sink sink) {
         this.width = width;
         this.height = height;
         this.fps = fps;
@@ -93,7 +79,7 @@ final class H264Streamer {
     }
 
     /** Starts the encoder and returns the surface the virtual display should draw into. */
-    Surface start() throws Exception {
+    @Override public Surface start() throws Exception {
         String asked = profile;
         int level = H264Profiles.askLevel(H264Profiles.encoderLevels(), asked);
         codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
@@ -117,25 +103,25 @@ final class H264Streamer {
         return surface;
     }
 
-    Surface surface() { return surface; }
+    @Override public Surface surface() { return surface; }
 
-    int width()  { return width; }
-    int height() { return height; }
-    int fps()    { return fps; }
+    @Override public int width()  { return width; }
+    @Override public int height() { return height; }
+    @Override public int fps()    { return fps; }
     int bitrate() { return bitrate; }
     /** Before start(): the profile to ask for, from H264Profiles. */
     void setProfile(String p) { profile = p != null ? p : H264Profiles.AUTO; }
     /** The profile the encoder makes, from its SPS, or null before it settled or if it's another. */
-    String profileNow() { return H264Profiles.ofSps(sps); }
+    @Override public String profileNow() { return H264Profiles.ofSps(sps); }
     /** The parameter sets without start codes, or null before the encoder settled on its format. */
-    byte[] sps() { return sps; }
-    byte[] pps() { return pps; }
+    @Override public byte[] sps() { return sps; }
+    @Override public byte[] pps() { return pps; }
 
     /**
      * A keyframe (Annex B, SPS and PPS first) at most {@code maxAgeMs} old, asking the encoder for a
      * new one if needed and waiting up to {@code timeoutMs}. Null if none came.
      */
-    byte[] awaitKeyframe(long maxAgeMs, long timeoutMs) throws InterruptedException {
+    @Override public byte[] awaitKeyframe(long maxAgeMs, long timeoutMs) throws InterruptedException {
         long now = android.os.SystemClock.uptimeMillis();
         synchronized (keyLock) {
             if (lastKeyframe != null && now - lastKeyAt <= maxAgeMs) return lastKeyframe;
@@ -153,7 +139,7 @@ final class H264Streamer {
     }
 
     /** Whether the encoder settled on its format, waiting up to {@code timeoutMs} for it. */
-    boolean awaitFormat(long timeoutMs) throws InterruptedException {
+    @Override public boolean awaitFormat(long timeoutMs) throws InterruptedException {
         long deadline = System.currentTimeMillis() + timeoutMs;
         synchronized (initLock) {
             while (sps == null && running) {
@@ -166,7 +152,7 @@ final class H264Streamer {
     }
 
     /** The codec string players are given, from the SPS: profile, constraints and level. */
-    String codecString() {
+    @Override public String codecString() {
         byte[] s = sps;
         return s != null && s.length >= 4
             ? String.format(java.util.Locale.ROOT, "avc1.%02x%02x%02x", s[1] & 0xff, s[2] & 0xff, s[3] & 0xff)
@@ -174,9 +160,9 @@ final class H264Streamer {
     }
 
     /** Takes effect at once, without restarting the encoder. */
-    void setBitrate(int bps) { setParameter(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bps); }
+    @Override public void setBitrate(int bps) { setParameter(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bps); }
 
-    void requestKeyframe() { setParameter(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); }
+    @Override public void requestKeyframe() { setParameter(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); }
 
     private volatile boolean suspended;
 
@@ -184,7 +170,7 @@ final class H264Streamer {
      * Suspended, the encoder takes no pictures and repeats none: with nobody watching it would
      * otherwise send its last frame again every {@link #REPEAT_US}. A keyframe comes on waking.
      */
-    void setSuspended(boolean on) {
+    @Override public void setSuspended(boolean on) {
         if (suspended == on) return;
         suspended = on;
         setParameter(MediaCodec.PARAMETER_KEY_SUSPEND, on ? 1 : 0);
@@ -196,7 +182,7 @@ final class H264Streamer {
         }
     }
 
-    boolean suspended() { return suspended; }
+    @Override public boolean suspended() { return suspended; }
 
     private void setParameter(String key, int value) {
         MediaCodec c = codec;
@@ -321,7 +307,7 @@ final class H264Streamer {
         return nals.isEmpty() ? raw : nals.get(0);
     }
 
-    void stop() {
+    @Override public void stop() {
         running = false;
         synchronized (initLock) { initLock.notifyAll(); }
         synchronized (keyLock) { keyLock.notifyAll(); }

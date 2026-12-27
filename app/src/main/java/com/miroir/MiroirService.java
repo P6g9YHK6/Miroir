@@ -147,7 +147,7 @@ public class MiroirService extends Service {
     public static final String EXTRA_FPS         = "EXTRA_FPS";
     // Below one frame a second: the time between frames in ms, 0 when EXTRA_FPS rules
     public static final String EXTRA_FRAME_MS    = "EXTRA_FRAME_MS";
-    // The H.264 profile to ask the encoder for: H264Profiles.AUTO, BASELINE, MAIN or HIGH
+    // The H.264 profile to ask the encoder for: one of VideoCodec.PROFILES
     public static final String EXTRA_H264_PROFILE = "EXTRA_H264_PROFILE";
     public static final String EXTRA_AUDIO       = "EXTRA_AUDIO";
     public static final String EXTRA_AUDIO_SR    = "EXTRA_AUDIO_SR";
@@ -242,7 +242,7 @@ public class MiroirService extends Service {
     private static final AtomicInteger  jpegQuality     = new AtomicInteger(70);
     private static final AtomicInteger  targetFps       = new AtomicInteger(24);
     private static final AtomicInteger  slowFrameMs     = new AtomicInteger(0);
-    private static final AtomicReference<String> h264Profile = new AtomicReference<>(H264Profiles.AUTO);
+    private static final AtomicReference<String> h264Profile = new AtomicReference<>(com.miroir.core.VideoCodec.AUTO);
     // The streaming service, for what only it knows (the profile its encoder makes)
     private static volatile MiroirService live;
     private static final AtomicBoolean  autoQuality     = new AtomicBoolean(false);
@@ -385,7 +385,7 @@ public class MiroirService extends Service {
     private MdnsResponder   mdns;
     // H.264 session: the virtual display draws into the encoder instead of the ImageReader
     private volatile boolean      sessionH264;
-    private volatile H264Streamer h264;
+    private volatile com.miroir.core.VideoCodec.Encoder h264;
     private volatile com.miroir.core.AudioCodec.Encoder opus;
     // The formats this build has (MP4...), each serving its own paths; set in onCreate
     private volatile java.util.List<com.miroir.core.Format> formats = java.util.Collections.emptyList();
@@ -505,9 +505,9 @@ public class MiroirService extends Service {
         @Override public int height() { return streamHeight.get(); }
         @Override public int fps() { return MiroirService.fps(); }
         @Override public int quality() { return MiroirService.quality(); }
-        @Override public int bitrateKbps() { return H264Streamer.bitrateFor(capWidth, capHeight, MiroirService.fps(), MiroirService.quality()) / 1000; }
+        @Override public int bitrateKbps() { return h264Bitrate(capWidth, capHeight, MiroirService.fps(), MiroirService.quality()) / 1000; }
         @Override public int h264Profile() {
-            H264Streamer s = h264;
+            com.miroir.core.VideoCodec.Encoder s = h264;
             byte[] sps = s != null ? s.sps() : null;
             return sps != null && sps.length > 1 ? sps[1] & 0xff : 0;
         }
@@ -569,7 +569,7 @@ public class MiroirService extends Service {
             long deadline = System.currentTimeMillis() + ms;
             boolean asked = false;
             while (System.currentTimeMillis() < deadline && running) {
-                H264Streamer s = sessionH264 ? h264 : null;
+                com.miroir.core.VideoCodec.Encoder s = sessionH264 ? h264 : null;
                 if (s == null) { Thread.sleep(50); continue; }
                 if (s.sps() == null) {
                     // An encoder that has nothing to start from needs a frame
@@ -585,7 +585,7 @@ public class MiroirService extends Service {
             return null;
         }
         @Override public int fps() {
-            H264Streamer s = h264;
+            com.miroir.core.VideoCodec.Encoder s = h264;
             return s != null ? s.fps() : MiroirService.fps();
         }
         @Override public String audioCodec() { return audioRecord == null ? null : opus != null ? "opus" : "L16"; }
@@ -747,10 +747,22 @@ public class MiroirService extends Service {
     /** While auto quality runs: the share of the screen and the frame rate it uses now, or -1. */
     static int autoPercentNow()                     { return streamActive && autoQuality.get() && !sizePx ? livePercent.get() : -1; }
     static int autoFpsNow()                         { return streamActive && autoQuality.get() ? liveFps.get() : -1; }
+    /** The H.264 encoder, when this build has it. */
+    static com.miroir.core.VideoCodec h264Codec() {
+        com.miroir.core.Module m = com.miroir.core.Modules.find("h264");
+        return m instanceof com.miroir.core.VideoCodec ? (com.miroir.core.VideoCodec) m : null;
+    }
+
+    /** What the H.264 encoder would get for this quality; 0 without one. */
+    static int h264Bitrate(int width, int height, int fps, int quality) {
+        com.miroir.core.VideoCodec c = h264Codec();
+        return c != null ? c.bitrateFor(width, height, fps, quality) : 0;
+    }
+
     /** The H.264 profile the encoder makes now, or null when it isn't running or hasn't settled. */
     static String h264ProfileNow() {
         MiroirService m = live;
-        H264Streamer s = m != null && streamActive ? m.h264 : null;
+        com.miroir.core.VideoCodec.Encoder s = m != null && streamActive ? m.h264 : null;
         return s != null ? s.profileNow() : null;
     }
     private static int quality()                    { return autoQuality.get() ? liveQuality.get() : jpegQuality.get(); }
@@ -964,8 +976,9 @@ public class MiroirService extends Service {
         cameraTurn   = i.getIntExtra(EXTRA_CAMERA_TURN, -1);
         targetFps.set(i.getIntExtra(EXTRA_FPS, 24));
         slowFrameMs.set(Math.max(0, Math.min(100_000, i.getIntExtra(EXTRA_FRAME_MS, 0))));
-        String profile = H264Profiles.parse(i.getStringExtra(EXTRA_H264_PROFILE));
-        h264Profile.set(profile != null ? profile : H264Profiles.AUTO);
+        com.miroir.core.VideoCodec vc = h264Codec();
+        String profile = vc != null ? vc.parseProfile(i.getStringExtra(EXTRA_H264_PROFILE)) : null;
+        h264Profile.set(profile != null ? profile : com.miroir.core.VideoCodec.AUTO);
         maxWidth.set(i.getIntExtra(EXTRA_MAX_WIDTH, 1280));
         maxHeight.set(i.getIntExtra(EXTRA_MAX_HEIGHT, 720));
         sizePx = i.getBooleanExtra(EXTRA_SIZE_PX, false);
@@ -1320,7 +1333,7 @@ public class MiroirService extends Service {
         // The tile class can't even load before Android 7, so check here rather than inside it
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) MiroirTileService.requestUpdate(this);
         int sid = sessionId.incrementAndGet();
-        sessionH264 = CODEC_H264.equals(videoCodec.get()) && !soundOnly;
+        sessionH264 = CODEC_H264.equals(videoCodec.get()) && !soundOnly && h264Codec() != null;
         synchronized (auto) {
             autoLimits();
             auto.reset();
@@ -1464,7 +1477,7 @@ public class MiroirService extends Service {
     }
 
     private void onH264ViewersChanged(boolean needKeyframe) {
-        H264Streamer s = h264;
+        com.miroir.core.VideoCodec.Encoder s = h264;
         if (needKeyframe && s != null) s.requestKeyframe();
         wakeCapture();
         updateNotification();
@@ -1502,7 +1515,7 @@ public class MiroirService extends Service {
         VirtualDisplay vd = virtualDisplay;
         if (vd == null || rebuilding.get()) return;
         boolean want = screenWanted();
-        H264Streamer s = h264;
+        com.miroir.core.VideoCodec.Encoder s = h264;
         try {
             if (!want) {
                 if (s != null) s.setSuspended(true);
@@ -1523,8 +1536,8 @@ public class MiroirService extends Service {
     }
 
     private void setBitrate() {
-        H264Streamer h = h264;
-        if (h != null) h.setBitrate(H264Streamer.bitrateFor(capWidth, capHeight, fps(), quality()));
+        com.miroir.core.VideoCodec.Encoder h = h264;
+        if (h != null) h.setBitrate(h264Bitrate(capWidth, capHeight, fps(), quality()));
     }
 
     /**
@@ -1592,8 +1605,10 @@ public class MiroirService extends Service {
     /** Starts the H.264 encoder at the capture size. Frames are held back while paused. */
     private void startH264(int w, int h) throws Exception {
         int fps = fps();
-        H264Streamer s = new H264Streamer(w, h, fps, H264Streamer.bitrateFor(w, h, fps, quality()),
-            new H264Streamer.FrameSink() {
+        com.miroir.core.VideoCodec codec = h264Codec();
+        if (codec == null) throw new UnsupportedOperationException("no H.264 in this build");
+        com.miroir.core.VideoCodec.Encoder s = codec.create(w, h, fps, codec.bitrateFor(w, h, fps, quality()), h264Profile.get(),
+            new com.miroir.core.VideoCodec.Sink() {
                 @Override public void onEncoded(int bytes, boolean key) {
                     perfCodecFrames.incrementAndGet();
                     if (paused.get()) return;
@@ -1616,7 +1631,6 @@ public class MiroirService extends Service {
                 // Copies of every frame for nobody otherwise
                 @Override public boolean wantsRaw() { return rtspVideo.size() > 0; }
             });
-        s.setProfile(h264Profile.get());
         s.start();
         h264 = s;
     }
@@ -1633,7 +1647,7 @@ public class MiroirService extends Service {
     }
 
     private void stopH264() {
-        H264Streamer s = h264;
+        com.miroir.core.VideoCodec.Encoder s = h264;
         h264 = null;
         if (s != null) s.stop();
         tvStreamsCut = android.os.SystemClock.uptimeMillis();
@@ -1648,7 +1662,7 @@ public class MiroirService extends Service {
         pictureWantedUntil = android.os.SystemClock.uptimeMillis() + 5000;
         syncCapture();
         VirtualDisplay vd = virtualDisplay;
-        H264Streamer s = h264;
+        com.miroir.core.VideoCodec.Encoder s = h264;
         if (vd == null || s == null || rebuilding.get()) return;
         try {
             vd.setSurface(null);
@@ -1665,7 +1679,7 @@ public class MiroirService extends Service {
      * viewer and no frame for a while, the display draws again.
      */
     private void keepH264Going() {
-        H264Streamer s = h264;
+        com.miroir.core.VideoCodec.Encoder s = h264;
         if (s == null || s.suspended() || rebuilding.get()) return;
         if (rtspVideo.size() + formatViewers() == 0) return;
         if (android.os.SystemClock.uptimeMillis() - s.lastFrameAt() < 2000) return;
@@ -2091,7 +2105,7 @@ public class MiroirService extends Service {
 
     /** The surface the stream itself takes its pictures from: the encoder's, or the JPEG reader's. */
     private android.view.Surface captureSurface() {
-        H264Streamer s = h264;
+        com.miroir.core.VideoCodec.Encoder s = h264;
         if (s != null) return s.surface();
         ImageReader r = imageReader;
         return r != null ? r.getSurface() : null;
@@ -2148,7 +2162,7 @@ public class MiroirService extends Service {
                 }
             }
             if (sessionH264) stopH264();
-            if (newSettings) sessionH264 = CODEC_H264.equals(videoCodec.get()) && !soundOnly;
+            if (newSettings) sessionH264 = CODEC_H264.equals(videoCodec.get()) && !soundOnly && h264Codec() != null;
 
             Display display = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
             if (display == null) {
@@ -2388,7 +2402,7 @@ public class MiroirService extends Service {
                 }
             });
         }
-        H264Streamer s = h264;
+        com.miroir.core.VideoCodec.Encoder s = h264;
         if (!on && s != null) {
             // Frames were held back, so the next ones would reference ones viewers never got
             for (com.miroir.core.Format f : formats) f.restart();
@@ -3460,7 +3474,7 @@ public class MiroirService extends Service {
 
         @Override public Video awaitVideo(Socket socket) throws InterruptedException {
             try {
-                H264Streamer s = awaitH264(socket);
+                com.miroir.core.VideoCodec.Encoder s = awaitH264(socket);
                 return s == null ? null : new Video(s.sps(), s.pps(), s.width(), s.height(), s.codecString());
             } catch (IOException e) {
                 return null;
@@ -3468,7 +3482,7 @@ public class MiroirService extends Service {
         }
 
         @Override public void requestKeyframe() {
-            H264Streamer s = h264;
+            com.miroir.core.VideoCodec.Encoder s = h264;
             if (s != null) s.requestKeyframe();
         }
 
@@ -4254,7 +4268,7 @@ public class MiroirService extends Service {
 
     /** Holds snapshotLock. */
     private byte[] h264SnapshotNow() throws InterruptedException {
-        H264Streamer s = h264;
+        com.miroir.core.VideoCodec.Encoder s = h264;
         for (int i = 0; i < 40 && s == null && running && sessionH264; i++) {
             Thread.sleep(50);
             s = h264;
@@ -4311,8 +4325,8 @@ public class MiroirService extends Service {
      * The running H.264 encoder once it settled on its format, waking it if it rests; else answers
      * the error itself and returns null.
      */
-    private H264Streamer awaitH264(Socket socket) throws IOException, InterruptedException {
-        H264Streamer s = h264;
+    private com.miroir.core.VideoCodec.Encoder awaitH264(Socket socket) throws IOException, InterruptedException {
+        com.miroir.core.VideoCodec.Encoder s = h264;
         // There's none for a moment while a rotation or a new setting replaces the encoder
         for (int i = 0; i < 40 && s == null && running && sessionH264; i++) {
             Thread.sleep(50);

@@ -30,8 +30,8 @@ final class SnapshotDecoder {
         MediaCodec codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
         try {
             MediaFormat f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height);
-            f.setByteBuffer("csd-0", ByteBuffer.wrap(H264Streamer.withStartCodes(sps)));
-            f.setByteBuffer("csd-1", ByteBuffer.wrap(H264Streamer.withStartCodes(pps)));
+            f.setByteBuffer("csd-0", ByteBuffer.wrap(com.miroir.core.RawRecord.withStartCodes(sps)));
+            f.setByteBuffer("csd-1", ByteBuffer.wrap(com.miroir.core.RawRecord.withStartCodes(pps)));
             f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
             codec.configure(f, null, null, 0);
             codec.start();

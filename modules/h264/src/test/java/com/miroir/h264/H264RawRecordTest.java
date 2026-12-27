@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.h264;
 
 import org.junit.Test;
 

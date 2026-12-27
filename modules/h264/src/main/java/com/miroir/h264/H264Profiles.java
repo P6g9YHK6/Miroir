@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.h264;
 
 import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
@@ -13,7 +13,7 @@ import java.util.Locale;
 final class H264Profiles {
     private H264Profiles() {}
 
-    static final String AUTO = "auto", BASELINE = "baseline", MAIN = "main", HIGH = "high";
+    static final String AUTO = com.miroir.core.VideoCodec.AUTO, BASELINE = "baseline", MAIN = "main", HIGH = "high";
     static final String[] ALL = {AUTO, BASELINE, MAIN, HIGH};
 
     // MediaCodecInfo.CodecProfileLevel constants, the constrained ones only named from API 27

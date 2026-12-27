@@ -21,7 +21,6 @@ final class AppParts {
         if (!light) p.add(Part.source("camera", "Camera", Part.PICTURE));
         if (!light) p.add(Part.mod("bubble", "Camera bubble"));
 
-        p.add(Part.codec("h264", "H.264", Part.PICTURE));
         p.add(Part.codec("jpeg", "JPEG", Part.PICTURE));
         p.add(Part.codec("pcm", "PCM", Part.SOUND));
 
