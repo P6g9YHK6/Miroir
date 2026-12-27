@@ -2,6 +2,7 @@ package com.miroir;
 
 import com.miroir.cast.CastTarget;
 import com.miroir.aac.AacCodec;
+import com.miroir.annexb.AnnexbFormat;
 import com.miroir.core.Module;
 import com.miroir.dlna.DlnaTarget;
 import com.miroir.eq.Equalizer;
@@ -40,6 +41,7 @@ final class AppModules {
             new Equalizer(),
             new Mp4Format(),
             new WavFormat(),
-            new WebmFormat());
+            new WebmFormat(),
+            new AnnexbFormat());
     }
 }
