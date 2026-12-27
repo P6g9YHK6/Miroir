@@ -646,8 +646,10 @@
     <string name="cast_loading">Laden…</string>
     <string name="cast_starting">Starten…</string>
     <string name="cast_stop_named">Casten naar %1$s stoppen</string>
-    <string name="browsers_hint">De kijkpagina en haar streams. Uit: alleen tv\'s en NVR\'s krijgen de stream</string>
-    <string name="targets_one_on">Eén blijft aan: Browsers, RTSP of ONVIF</string>
+    <string name="direct_links_label">Directe links</string>
+    <string name="direct_links_hint">OctoPrint, VLC, Home Assistant en andere apps die een adres openen</string>
+    <string name="browsers_hint">De kijkpagina. Uit: niemand kan hem openen</string>
+    <string name="targets_one_on">Eén blijft aan: Browsers, Directe links, RTSP of ONVIF</string>
     <string name="nvr_needs_onvif">Beweging en NVR-bediening hebben ONVIF nodig, onder Waar de stream heen gaat</string>
     <string name="browsers_off">Browsers staan uit</string>
     <string name="browsers_off_to">De stream gaat naar: %1$s</string>

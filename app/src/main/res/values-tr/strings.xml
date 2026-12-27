@@ -646,8 +646,10 @@
     <string name="cast_loading">Yükleniyor…</string>
     <string name="cast_starting">Başlatılıyor…</string>
     <string name="cast_stop_named">%1$s cihazına yansıtmayı durdur</string>
-    <string name="browsers_hint">İzleyici sayfası ve akışları. Kapalı: yayını yalnızca TV\'ler ve NVR\'ler alır</string>
-    <string name="targets_one_on">Biri açık kalır: Tarayıcılar, RTSP veya ONVIF</string>
+    <string name="direct_links_label">Doğrudan bağlantılar</string>
+    <string name="direct_links_hint">OctoPrint, VLC, Home Assistant ve bir adres açan diğer uygulamalar</string>
+    <string name="browsers_hint">İzleme sayfası. Kapalı: kimse açamaz</string>
+    <string name="targets_one_on">Biri açık kalır: Tarayıcılar, Doğrudan bağlantılar, RTSP veya ONVIF</string>
     <string name="nvr_needs_onvif">Hareket ve NVR denetimi ONVIF gerektirir, Yayının gittiği yer bölümünde</string>
     <string name="browsers_off">Tarayıcılar kapalı</string>
     <string name="browsers_off_to">Yayının gittiği yer: %1$s</string>

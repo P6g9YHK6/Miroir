@@ -35,10 +35,14 @@ final class AppParts {
         // Measured in real browsers by scripts/live-mp4-test.mjs
         p.add(Part.target("browsers", c.getString(R.string.targets_browsers), Use.list(
                 new Use("Chrome, Edge, Firefox", light ? "" : "Opus or AAC in MP4", true),
-                new Use("Safari", light ? "" : "AAC only in MP4", true),
-                new Use("OctoPrint, Mainsail, Fluidd", "MJPEG", false),
-                new Use("VLC", "", false)),
+                new Use("Safari", light ? "" : "AAC only in MP4", true)),
             "mp4", "h264,opus,aac", "annexb", "h264", "webm", "opus", "wav", "pcm", "mjpeg", "jpeg"));
+        // MiroirService.LINKS: the addresses apps open themselves
+        p.add(Part.target("links", c.getString(R.string.direct_links_label), Use.list(
+                new Use("OctoPrint, Mainsail, Fluidd", "MJPEG", false),
+                new Use("VLC", "", false),
+                new Use("Home Assistant", "MJPEG or MP4", false)),
+            "mjpeg", "jpeg", "mp4", "h264,opus,aac", "wav", "pcm"));
         if (!light) {
             p.add(Part.target("rtsp", c.getString(R.string.rtsp_label), Use.list(
                     new Use("VLC", "", false),
@@ -46,7 +50,8 @@ final class AppParts {
                 "rtp", "h264,opus,pcm"));
             // RTSP when it's on, otherwise the HTTP stream (Onvif.streamUri)
             p.add(Part.target("onvif", c.getString(R.string.onvif_label), Use.list(
-                    new Use("Blue Iris, Agent DVR", "Home Assistant", false)),
+                    new Use("Blue Iris, Agent DVR", "", false),
+                    new Use("Home Assistant", "MJPEG or MP4", false)),
                 "rtp", "h264,opus,pcm", "mp4", "h264", "mjpeg", "jpeg"));
         }
         return p;

@@ -334,7 +334,8 @@ var PIN={{PIN}};
 var I18N={{I18N}};
 var LANGS={{LANGS}},LANG_CHOICE={{LANG_CHOICE}};
 var PINQ=PIN?("pin="+encodeURIComponent(PIN)):"";
-function q(first){return PINQ?(first?"?":"&")+PINQ:"";}
+// from=page: the phone tells the page (Browsers) from apps opening an address (Direct links)
+function q(first){return (first?"?":"&")+"from=page"+(PINQ?"&"+PINQ:"");}
 function $(id){return document.getElementById(id);}
 /* Android-style %1$s / %1$d placeholders */
 function t(key){

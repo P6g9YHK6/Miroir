@@ -647,8 +647,10 @@
     <string name="cast_loading">Cargando…</string>
     <string name="cast_starting">Iniciando…</string>
     <string name="cast_stop_named">Dejar de enviar a %1$s</string>
-    <string name="browsers_hint">La página del espectador y sus transmisiones. Apagado: solo las TV y los NVR reciben la transmisión</string>
-    <string name="targets_one_on">Uno queda activado: Navegadores, RTSP u ONVIF</string>
+    <string name="direct_links_label">Enlaces directos</string>
+    <string name="direct_links_hint">OctoPrint, VLC, Home Assistant y otras apps que abren una dirección</string>
+    <string name="browsers_hint">La página para ver. Desactivado: nadie puede abrirla</string>
+    <string name="targets_one_on">Uno queda activado: Navegadores, Enlaces directos, RTSP u ONVIF</string>
     <string name="nvr_needs_onvif">El movimiento y el control del NVR necesitan ONVIF, en Adónde va la transmisión</string>
     <string name="browsers_off">Los navegadores están apagados</string>
     <string name="browsers_off_to">La transmisión va a: %1$s</string>

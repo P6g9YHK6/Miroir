@@ -1411,6 +1411,24 @@
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_browsers" style="@style/Toggle"/>
                             </LinearLayout>
+                            <View style="@style/Divider"/>
+                            <LinearLayout style="@style/Row">
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/Label" android:labelFor="@+id/switch_direct_links" android:text="@string/direct_links_label"/>
+                                    <TextView style="@style/Hint" android:text="@string/direct_links_hint"/>
+                                </LinearLayout>
+                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_direct_links" style="@style/Toggle"/>
+                            </LinearLayout>
+                            <!-- Shown while Direct links is on: the addresses apps open -->
+                            <TextView
+                                android:id="@+id/tv_direct_links"
+                                style="@style/Hint"
+                                android:layout_width="match_parent"
+                                android:layout_marginTop="4dp"
+                                android:fontFamily="monospace"
+                                android:textIsSelectable="true"
+                                android:visibility="gone"
+                                tools:text="http://miroir.local:8080/stream"/>
                             <!-- One block per TV target this build has (Google Cast, DLNA...), each with its divider -->
                             <LinearLayout android:id="@+id/list_tv_targets" android:layout_width="match_parent"
                                 android:layout_height="wrap_content" android:orientation="vertical"/>

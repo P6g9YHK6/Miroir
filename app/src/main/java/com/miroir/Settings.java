@@ -46,6 +46,8 @@ public class Settings {
     public static final String KEY_RTSP                 = "rtsp";
     public static final String KEY_ONVIF                = "onvif";
     public static final String KEY_BROWSERS             = "browsers";
+    // Apps that open an address themselves (OctoPrint, VLC); unset, it follows Browsers
+    public static final String KEY_DIRECT_LINKS         = "direct_links";
     // Motion detection told to NVRs, how small a movement counts (1 to 100), and seconds it stays on
     public static final String KEY_MOTION               = "motion";
     public static final String KEY_MOTION_SENSITIVITY   = "motion_sensitivity";

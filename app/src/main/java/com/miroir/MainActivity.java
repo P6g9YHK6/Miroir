@@ -153,8 +153,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean frontApp;
     private TextView tvBootHint;
     private TextView tvNetworksSummary;
-    private SwitchCompat switchBrowsers, switchRtsp, switchOnvif, switchMotion, switchNvrControl, switchTimestamp;
-    private TextView tvRtspAddress, tvNvrDetails, tvMotionNow, valueMotionSensitivity, valueMotionHold;
+    private SwitchCompat switchBrowsers, switchDirectLinks, switchRtsp, switchOnvif, switchMotion, switchNvrControl, switchTimestamp;
+    private TextView tvRtspAddress, tvDirectLinks, tvNvrDetails, tvMotionNow, valueMotionSensitivity, valueMotionHold;
     private View blockOnvif, blockMotion, blockNvrOnvif, tvNvrNeedsOnvif;
     private ValueBar barMotionSensitivity, barMotionHold;
     private static final int[] MOTION_SENSITIVITY_STOPS = {1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100};
@@ -224,7 +224,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean mdnsEnabled        = true;
     private Set<NetworkGate.Kind> networks = EnumSet.copyOf(NetworkGate.DEFAULT);
     private boolean internetViewers;
-    private boolean browsersEnabled = true, rtspEnabled, onvifEnabled, motionEnabled, nvrControlEnabled = true, timestampEnabled;
+    private boolean browsersEnabled = true, directLinksEnabled = true, rtspEnabled, onvifEnabled, motionEnabled, nvrControlEnabled = true, timestampEnabled;
     private int motionSensitivity = 50, motionHold = 5;
     private boolean shareDiagnostics   = false;
     private String  videoCodec         = MiroirService.CODEC_MJPEG;
@@ -527,7 +527,7 @@ public class MainActivity extends AppCompatActivity {
     /** What com.miroir.SET takes, open to any app: nothing here turns protection down. */
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
-        "browsers", "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
+        "browsers", "direct_links", "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
         "crop", "grayscale", "flip", "sound_only", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
         "camera_second", "camera_layout", "camera_swap"};
     /** Only once the app's own switch allows it: any app can send SET. */
@@ -546,9 +546,9 @@ public class MainActivity extends AppCompatActivity {
         Intent camera = new Intent();
         int cameraMode = -1;
         boolean cameraChanged = false;
-        // Browsers last: RTSP or ONVIF turned on in the same command lets it go off
+        // Browsers and Direct links last: RTSP or ONVIF turned on in the same command lets them go off
         List<String> keys = new ArrayList<>(new java.util.TreeSet<>(extras.keySet()));
-        if (keys.remove("browsers")) keys.add("browsers");
+        for (String last : new String[]{"direct_links", "browsers"}) if (keys.remove(last)) keys.add(last);
         for (String key : keys) {
             Object raw = extras.get(key);
             String v = raw == null ? "" : String.valueOf(raw).trim().toLowerCase(Locale.ROOT);
@@ -688,10 +688,10 @@ public class MainActivity extends AppCompatActivity {
                     if (ok) { editPort.setText(String.valueOf(n)); validateAndApplyPort(); }
                     break;
                 }
-                case "browsers": case "rtsp": case "onvif": case "motion": case "nvr_control": case "timestamp": {
+                case "browsers": case "direct_links": case "rtsp": case "onvif": case "motion": case "nvr_control": case "timestamp": {
                     Boolean b = parseBool(v);
                     ok = b != null;
-                    if (ok) (key.equals("browsers") ? switchBrowsers : key.equals("rtsp") ? switchRtsp : key.equals("onvif") ? switchOnvif : key.equals("motion") ? switchMotion
+                    if (ok) (key.equals("browsers") ? switchBrowsers : key.equals("direct_links") ? switchDirectLinks : key.equals("rtsp") ? switchRtsp : key.equals("onvif") ? switchOnvif : key.equals("motion") ? switchMotion
                         : key.equals("nvr_control") ? switchNvrControl : switchTimestamp).setChecked(b);
                     break;
                 }
@@ -1145,6 +1145,8 @@ public class MainActivity extends AppCompatActivity {
         switchRtsp         = findViewById(R.id.switch_rtsp);
         switchOnvif        = findViewById(R.id.switch_onvif);
         switchBrowsers     = findViewById(R.id.switch_browsers);
+        switchDirectLinks  = findViewById(R.id.switch_direct_links);
+        tvDirectLinks      = findViewById(R.id.tv_direct_links);
         findViewById(R.id.btn_browsers_on).setOnClickListener(v -> switchBrowsers.setChecked(true));
         blockNvrOnvif      = findViewById(R.id.block_nvr_onvif);
         tvNvrNeedsOnvif    = findViewById(R.id.tv_nvr_needs_onvif);
@@ -1747,12 +1749,16 @@ public class MainActivity extends AppCompatActivity {
         onvifEnabled = settings.getBoolean(Settings.KEY_ONVIF, false);
         // Light has only browsers
         browsersEnabled = Light.ON || settings.getBoolean(Settings.KEY_BROWSERS, true);
+        // Unset after the update: as Browsers was, so apps that open an address keep working
+        directLinksEnabled = Light.ON || settings.getBoolean(Settings.KEY_DIRECT_LINKS, browsersEnabled);
         motionEnabled = settings.getBoolean(Settings.KEY_MOTION, false);
         motionSensitivity = Math.max(1, Math.min(100, settings.getInt(Settings.KEY_MOTION_SENSITIVITY, 50)));
         motionHold = Math.max(1, Math.min(600, settings.getInt(Settings.KEY_MOTION_HOLD, 5)));
         nvrControlEnabled = settings.getBoolean(Settings.KEY_NVR_CONTROL, true);
         timestampEnabled = settings.getBoolean(Settings.KEY_TIMESTAMP, false);
         switchBrowsers.setChecked(browsersEnabled);
+        switchDirectLinks.setChecked(directLinksEnabled);
+        tvDirectLinks.setVisibility(directLinksEnabled ? View.VISIBLE : View.GONE);
         switchRtsp.setChecked(rtspEnabled);
         switchOnvif.setChecked(onvifEnabled);
         switchMotion.setChecked(motionEnabled);
@@ -1764,6 +1770,14 @@ public class MainActivity extends AppCompatActivity {
             if (!checked && lastTarget(btn)) return;
             browsersEnabled = checked;
             settings.putBoolean(Settings.KEY_BROWSERS, checked);
+            refreshSummaries();
+            applyToStream();
+        });
+        switchDirectLinks.setOnCheckedChangeListener((btn, checked) -> {
+            if (!checked && lastTarget(btn)) return;
+            directLinksEnabled = checked;
+            settings.putBoolean(Settings.KEY_DIRECT_LINKS, checked);
+            tvDirectLinks.setVisibility(checked ? View.VISIBLE : View.GONE);
             refreshSummaries();
             applyToStream();
         });
@@ -1849,9 +1863,9 @@ public class MainActivity extends AppCompatActivity {
             getString(R.string.motion_hold_label), valueMotionHold.getText()));
     }
 
-    /** Turning off the last of Browsers, RTSP and ONVIF: refused, the switch goes back on. */
+    /** Turning off the last of Browsers, Direct links, RTSP and ONVIF: refused, the switch goes back on. */
     private boolean lastTarget(android.widget.CompoundButton turnedOff) {
-        int on = (browsersEnabled ? 1 : 0) + (rtspEnabled ? 1 : 0) + (onvifEnabled ? 1 : 0);
+        int on = (browsersEnabled ? 1 : 0) + (directLinksEnabled ? 1 : 0) + (rtspEnabled ? 1 : 0) + (onvifEnabled ? 1 : 0);
         if (on > 1) return false;
         turnedOff.post(() -> turnedOff.setChecked(true));
         Toast.makeText(this, R.string.targets_one_on, Toast.LENGTH_SHORT).show();
@@ -1894,9 +1908,21 @@ public class MainActivity extends AppCompatActivity {
     private void refreshRtspAddress() {
         if (tvRtspAddress == null) return;
         String host = currentHost != null && !currentHost.isEmpty() ? currentHost : "miroir.local";
+        refreshDirectLinks(host);
         tvRtspAddress.setText(getString(R.string.rtsp_address, "rtsp://" + host + ":" + selectedPort + "/live"));
         refreshNvrDetails();
         refreshBrowsersOff();
+    }
+
+    /** The addresses apps open, the first in full: under Direct links while it's on. */
+    private void refreshDirectLinks(String host) {
+        if (tvDirectLinks == null) return;
+        String base = (httpsEnabled ? "https://" : "http://") + host + ":" + selectedPort;
+        StringBuilder b = new StringBuilder();
+        for (String path : new String[]{"/stream", "/snapshot.jpg", "/video.mp4", "/live.mp4", "/audio"}) {
+            b.append(b.length() == 0 ? base + path : "\n…" + path);
+        }
+        tvDirectLinks.setText(b);
     }
 
     /** Browsers off: the card says what gets the stream in place of a code nobody could open. */
@@ -1910,6 +1936,7 @@ public class MainActivity extends AppCompatActivity {
         if (!off) return;
         List<String> to = new ArrayList<>();
         String host = currentHost != null && !currentHost.isEmpty() ? currentHost : "miroir.local";
+        if (directLinksEnabled) to.add(getString(R.string.direct_links_label));
         if (rtspEnabled) to.add("rtsp://" + host + ":" + selectedPort + "/live");
         if (onvifEnabled) to.add("ONVIF");
         if (castPage != null) to.addAll(castPage.tvs());
@@ -3237,6 +3264,7 @@ public class MainActivity extends AppCompatActivity {
         if (castPage != null) {
             java.util.List<String> to = new java.util.ArrayList<>();
             if (browsersEnabled) to.add(getString(R.string.targets_browsers));
+            if (directLinksEnabled) to.add(getString(R.string.direct_links_label));
             to.addAll(castPage.tvs());
             if (rtspEnabled) to.add("RTSP");
             if (onvifEnabled) to.add("ONVIF");
@@ -3440,6 +3468,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_RTSP, rtspEnabled);
         svc.putExtra(MiroirService.EXTRA_ONVIF, onvifEnabled);
         svc.putExtra(MiroirService.EXTRA_BROWSERS, browsersEnabled);
+        svc.putExtra(MiroirService.EXTRA_DIRECT_LINKS, directLinksEnabled);
         svc.putExtra(MiroirService.EXTRA_MOTION, motionEnabled);
         svc.putExtra(MiroirService.EXTRA_MOTION_SENSITIVITY, motionSensitivity);
         svc.putExtra(MiroirService.EXTRA_MOTION_HOLD, motionHold);

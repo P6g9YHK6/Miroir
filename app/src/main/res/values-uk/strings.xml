@@ -650,8 +650,10 @@
     <string name="cast_loading">Завантаження…</string>
     <string name="cast_starting">Запуск…</string>
     <string name="cast_stop_named">Зупинити трансляцію на %1$s</string>
-    <string name="browsers_hint">Сторінка глядача та її потоки. Вимк.: трансляцію отримують лише телевізори й NVR</string>
-    <string name="targets_one_on">Щось одне лишається ввімкненим: Браузери, RTSP або ONVIF</string>
+    <string name="direct_links_label">Прямі посилання</string>
+    <string name="direct_links_hint">OctoPrint, VLC, Home Assistant та інші застосунки, що відкривають адресу</string>
+    <string name="browsers_hint">Сторінка перегляду. Вимкнено: ніхто не зможе її відкрити</string>
+    <string name="targets_one_on">Щось одне лишається увімкненим: Браузери, Прямі посилання, RTSP або ONVIF</string>
     <string name="nvr_needs_onvif">Для руху й керування з NVR потрібен ONVIF, у розділі Куди йде трансляція</string>
     <string name="browsers_off">Браузери вимкнено</string>
     <string name="browsers_off_to">Трансляція йде: %1$s</string>

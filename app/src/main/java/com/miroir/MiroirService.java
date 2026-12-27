@@ -164,8 +164,10 @@ public class MiroirService extends Service {
     public static final String EXTRA_RTSP        = "EXTRA_RTSP";
     /** ONVIF: NVRs find the phone on the network and learn its stream by themselves. */
     public static final String EXTRA_ONVIF       = "EXTRA_ONVIF";
-    /** Browsers off: only Cast TVs and NVRs get the stream. */
+    /** Browsers off: the viewer page is closed. */
     public static final String EXTRA_BROWSERS    = "EXTRA_BROWSERS";
+    /** Direct links off: apps can't open the stream's addresses themselves. */
+    public static final String EXTRA_DIRECT_LINKS = "EXTRA_DIRECT_LINKS";
     /** Motion detection in the streamed picture, told to NVRs as ONVIF events. Needs ONVIF. */
     public static final String EXTRA_MOTION      = "EXTRA_MOTION";
     /** 1 (large movements only) to 100 (the smallest). */
@@ -280,6 +282,7 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  rtspEnabled     = new AtomicBoolean(false);
     private static final AtomicBoolean  onvifEnabled    = new AtomicBoolean(false);
     private static final AtomicBoolean  browsersEnabled = new AtomicBoolean(true);
+    private static final AtomicBoolean  directLinks     = new AtomicBoolean(true);
     private static final AtomicBoolean  motionEnabled   = new AtomicBoolean(false);
     private static final AtomicBoolean  nvrControl      = new AtomicBoolean(true);
     /** The date stamp, when this build has it. */
@@ -834,6 +837,7 @@ public class MiroirService extends Service {
             mdnsEnabled.set(!Light.ON && intent.getBooleanExtra(EXTRA_MDNS, true));
             readNetworks(intent);
             browsersEnabled.set(Light.ON || intent.getBooleanExtra(EXTRA_BROWSERS, true));
+            directLinks.set(Light.ON || intent.getBooleanExtra(EXTRA_DIRECT_LINKS, true));
             onvifEnabled.set(!Light.ON && intent.getBooleanExtra(EXTRA_ONVIF, false));
             servedPort = savedPort;
             servedCert = certStamp();
@@ -889,6 +893,7 @@ public class MiroirService extends Service {
         sizePercent = Math.max(10, Math.min(100, i.getIntExtra(EXTRA_SIZE_PERCENT, 100)));
         exactSize = sizePx && i.getBooleanExtra(EXTRA_EXACT_SIZE, false);
         browsersEnabled.set(Light.ON || i.getBooleanExtra(EXTRA_BROWSERS, true));
+        directLinks.set(Light.ON || i.getBooleanExtra(EXTRA_DIRECT_LINKS, true));
         onvifEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_ONVIF, false));
         motionEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_MOTION, false));
         motionSensitivity = Math.max(1, Math.min(100, i.getIntExtra(EXTRA_MOTION_SENSITIVITY, 50)));
@@ -1043,6 +1048,7 @@ public class MiroirService extends Service {
         }
         syncRtsp();
         browsersEnabled.set(Light.ON || i.getBooleanExtra(EXTRA_BROWSERS, true));
+        directLinks.set(Light.ON || i.getBooleanExtra(EXTRA_DIRECT_LINKS, true));
         onvifEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_ONVIF, false));
         syncOnvif();
         updateNotification();
@@ -3356,6 +3362,23 @@ public class MiroirService extends Service {
         return false;
     }
 
+    /** The addresses apps open themselves (Direct links); the viewer page uses them too. */
+    static final java.util.Set<String> LINKS = new java.util.HashSet<>(java.util.Arrays.asList(
+        "/stream", "/snapshot.jpg", "/video.mp4", "/live.mp4", "/audio"));
+
+    /**
+     * Why a request is turned away, or null. The viewer page marks its own requests (from=page)
+     * and goes by Browsers; an app opening one of {@link #LINKS} goes by Direct links. TVs and
+     * NVRs get theirs either way.
+     */
+    static String refusal(String path, String query, boolean browsers, boolean links) {
+        if (forTargets(path, query)) return null;
+        if (LINKS.contains(path) && !"page".equals(extractQueryParam(query, "from"))) {
+            return links ? null : "Direct links are turned off on this device";
+        }
+        return browsers ? null : "Browsers are turned off on this device";
+    }
+
     /** With browsers off, what still answers: a TV's stream, and what ONVIF hands NVRs. */
     static boolean forTargets(String path, String query) {
         if (isCast(path, query)) return true;
@@ -3446,8 +3469,9 @@ public class MiroirService extends Service {
                 return;
             }
             socket.setSoTimeout(0);
-            if (!browsersEnabled.get() && !forTargets(path, query)) {
-                sendHttpError(socket, 403, "Browsers are turned off on this device");
+            String refused = refusal(path, query, browsersEnabled.get(), directLinks.get());
+            if (refused != null) {
+                sendHttpError(socket, 403, refused);
                 return;
             }
             // The headset view's code: the same for everyone and nothing private in it, so no PIN
