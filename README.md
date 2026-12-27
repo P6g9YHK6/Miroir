@@ -56,7 +56,7 @@ Releases have `Miroir-<version>.apk` (every phone), `-arm64-v8a.apk` (half the s
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-viewer-control.png" width="80%" alt="The stream page while controlling the phone, with the control buttons under the picture" />
 </p>
 
-Turn it on under **Remote control**, then allow one of these:
+Turn it on under **Where the stream goes → Browsers → Remote control**, then allow one of these:
 
 | | Accessibility | Wireless debugging |
 | --- | --- | --- |

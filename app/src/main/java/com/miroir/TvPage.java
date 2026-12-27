@@ -61,8 +61,11 @@ public final class TvPage {
             ((TextView) block.findViewById(R.id.tv_target_hint)).setText(t.hint());
             block.findViewById(R.id.btn_tv_target).setOnClickListener(v -> choose(t));
             playingLists.add(block.findViewById(R.id.list_tv_playing));
+            // Dividers go between targets: the first sits at the top of its card
+            if (box.getChildCount() == 0) ((LinearLayout) block).getChildAt(0).setVisibility(View.GONE);
             box.addView(block);
         }
+        activity.findViewById(R.id.card_tv_targets).setVisibility(targets.isEmpty() ? View.GONE : View.VISIBLE);
         ContextCompat.registerReceiver(activity, changed, new IntentFilter(changedAction), ContextCompat.RECEIVER_NOT_EXPORTED);
         refresh();
     }

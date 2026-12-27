@@ -653,7 +653,6 @@
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant та інші застосунки, що відкривають адресу</string>
     <string name="browsers_hint">Сторінка перегляду. Вимкнено: ніхто не зможе її відкрити</string>
     <string name="targets_one_on">Щось одне лишається увімкненим: Браузери, Прямі посилання, RTSP або ONVIF</string>
-    <string name="nvr_needs_onvif">Для руху й керування з NVR потрібен ONVIF, у розділі Куди йде трансляція</string>
     <string name="browsers_off">Браузери вимкнено</string>
     <string name="browsers_off_to">Трансляція йде: %1$s</string>
     <string name="browsers_turn_on">Увімкнути</string>
@@ -685,4 +684,9 @@
     <string name="eq_music">Музика</string>
     <string name="eq_bass">Бас</string>
     <string name="eq_custom">Свій</string>
+    <!-- Settings, in the map's order -->
+    <string name="settings_sent">Що надсилається</string>
+    <string name="settings_changed">Змінюється дорогою</string>
+    <string name="settings_where">Куди йде</string>
+    <string name="settings_app">Цей застосунок</string>
 </resources>

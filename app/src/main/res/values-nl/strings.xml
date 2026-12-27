@@ -649,7 +649,6 @@
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant en andere apps die een adres openen</string>
     <string name="browsers_hint">De kijkpagina. Uit: niemand kan hem openen</string>
     <string name="targets_one_on">Eén blijft aan: Browsers, Directe links, RTSP of ONVIF</string>
-    <string name="nvr_needs_onvif">Beweging en NVR-bediening hebben ONVIF nodig, onder Waar de stream heen gaat</string>
     <string name="browsers_off">Browsers staan uit</string>
     <string name="browsers_off_to">De stream gaat naar: %1$s</string>
     <string name="browsers_turn_on">Aanzetten</string>
@@ -681,4 +680,9 @@
     <string name="eq_music">Muziek</string>
     <string name="eq_bass">Bas</string>
     <string name="eq_custom">Eigen</string>
+    <!-- Settings, in the map's order -->
+    <string name="settings_sent">Wat er verstuurd wordt</string>
+    <string name="settings_changed">Onderweg veranderd</string>
+    <string name="settings_where">Waar het heen gaat</string>
+    <string name="settings_app">Deze app</string>
 </resources>

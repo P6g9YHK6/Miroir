@@ -155,7 +155,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvNetworksSummary;
     private SwitchCompat switchBrowsers, switchDirectLinks, switchRtsp, switchOnvif, switchMotion, switchNvrControl, switchTimestamp;
     private TextView tvRtspAddress, tvDirectLinks, tvNvrDetails, tvMotionNow, valueMotionSensitivity, valueMotionHold;
-    private View blockOnvif, blockMotion, blockNvrOnvif, tvNvrNeedsOnvif;
+    private View blockOnvif, blockMotion, blockNvrOnvif;
     private ValueBar barMotionSensitivity, barMotionHold;
     private static final int[] MOTION_SENSITIVITY_STOPS = {1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100};
     private static final int[] MOTION_HOLD_STOPS = {2, 3, 5, 10, 15, 20, 30, 45, 60};
@@ -1189,7 +1189,6 @@ public class MainActivity extends AppCompatActivity {
         tvDirectLinks      = findViewById(R.id.tv_direct_links);
         findViewById(R.id.btn_browsers_on).setOnClickListener(v -> switchBrowsers.setChecked(true));
         blockNvrOnvif      = findViewById(R.id.block_nvr_onvif);
-        tvNvrNeedsOnvif    = findViewById(R.id.tv_nvr_needs_onvif);
         tvRtspAddress      = findViewById(R.id.tv_rtsp_address);
         switchMotion       = findViewById(R.id.switch_motion);
         switchNvrControl   = findViewById(R.id.switch_nvr_control);
@@ -1296,8 +1295,9 @@ public class MainActivity extends AppCompatActivity {
 
         setupPresets();
         findViewById(R.id.row_live_preset).setOnClickListener(v -> layout.open(AdaptiveLayout.PICTURE));
-        findViewById(R.id.row_home_access).setOnClickListener(v -> layout.open(AdaptiveLayout.ACCESS));
-        findViewById(R.id.row_home_control).setOnClickListener(v -> layout.open(AdaptiveLayout.CONTROL));
+        // Who can watch and remote control are on the Browsers page now
+        findViewById(R.id.row_home_access).setOnClickListener(v -> layout.open(AdaptiveLayout.BROWSERS));
+        findViewById(R.id.row_home_control).setOnClickListener(v -> layout.open(AdaptiveLayout.BROWSERS));
         findViewById(R.id.row_home_control).setVisibility(getResources().getBoolean(R.bool.control_supported) ? View.VISIBLE : View.GONE);
         findViewById(R.id.btn_add_pin).setOnClickListener(v -> setAuthMode(MiroirService.AuthMode.PIN));
         findViewById(R.id.btn_copy).setOnClickListener(v -> copyUrl());
@@ -1948,11 +1948,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void refreshNvrBlocks() {
         blockOnvif.setVisibility(onvifEnabled ? View.VISIBLE : View.GONE);
-        // Motion and NVR control go through ONVIF: shown greyed, with where to turn it on
-        tvNvrNeedsOnvif.setVisibility(onvifEnabled ? View.GONE : View.VISIBLE);
-        blockNvrOnvif.setAlpha(onvifEnabled ? 1f : 0.45f);
-        switchMotion.setEnabled(onvifEnabled);
-        switchNvrControl.setEnabled(onvifEnabled);
+        // Motion and NVR control go through ONVIF: on its page, under it, while it's on
+        findViewById(R.id.block_nvr).setVisibility(onvifEnabled ? View.VISIBLE : View.GONE);
         blockMotion.setVisibility(onvifEnabled && motionEnabled ? View.VISIBLE : View.GONE);
         refreshNvrDetails();
     }
@@ -3071,7 +3068,10 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < EQ_HZ.length; i++) {
             ((ValueBar) findViewById(eqBar(i))).setValue(eqBands[i]);
             int v = eqBands[i];
-            ((TextView) findViewById(eqValueBox(i))).setText((v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + " dB");
+            TextView box = findViewById(eqValueBox(i));
+            box.setText((v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + " dB");
+            // Five boxes would all read "0 dB": each says its band too
+            box.setContentDescription(((TextView) findViewById(eqLabel(i))).getText() + ", " + box.getText());
         }
     }
 
@@ -3250,7 +3250,7 @@ public class MainActivity extends AppCompatActivity {
         btnAccessibility     = findViewById(R.id.btn_accessibility);
         btnWireless          = findViewById(R.id.btn_wireless);
         boolean supported = !Light.ON && getResources().getBoolean(R.bool.control_supported);
-        findViewById(R.id.header_control).setVisibility(supported ? View.VISIBLE : View.GONE);
+        findViewById(R.id.section_control).setVisibility(supported ? View.VISIBLE : View.GONE);
         controlRights = supported ? ControlSession.Rights.parse(settings.getString(Settings.KEY_CONTROL, null))
             : ControlSession.Rights.NONE;
 
@@ -3327,7 +3327,7 @@ public class MainActivity extends AppCompatActivity {
     /** Connects to wireless debugging while the remote control page shows it, to show whether it works. */
     private void checkWireless() {
         if (layout == null || switchControl == null) return;
-        boolean want = isResumed && layout.page() == AdaptiveLayout.CONTROL
+        boolean want = isResumed && layout.page() == AdaptiveLayout.BROWSERS
             && controlRights != ControlSession.Rights.NONE && WirelessDebugging.isSetUp(this);
         if (want == checkingWireless) return;
         checkingWireless = want;
@@ -3427,18 +3427,26 @@ public class MainActivity extends AppCompatActivity {
         if (audioEnabled && !MiroirService.SOURCE_APPS.equals(from)) sound = getString(R.string.summary_pair, sound,
             getString(MiroirService.SOURCE_MIC.equals(from) ? R.string.sound_from_mic : R.string.sound_from_both));
         layout.setSummary(AdaptiveLayout.SOUND, sound);
-        layout.setSummary(AdaptiveLayout.ACCESS, getString(authMode == MiroirService.AuthMode.PIN ? R.string.who_pin
-            : authMode == MiroirService.AuthMode.BASIC ? R.string.who_password : R.string.who_anyone));
+        String who = getString(authMode == MiroirService.AuthMode.PIN ? R.string.who_pin
+            : authMode == MiroirService.AuthMode.BASIC ? R.string.who_password : R.string.who_anyone);
         String network = getString(R.string.port_summary, selectedPort);
         if (httpsEnabled) network = getString(R.string.summary_pair, network, getString(R.string.https_label));
         if (internetViewers) network = getString(R.string.summary_pair, network, getString(R.string.internet_summary));
         if (!Light.ON && mdnsEnabled) network = getString(R.string.summary_pair, network, MdnsResponder.claimedHost() != null
             ? MdnsResponder.claimedHost() : "miroir.local");
         layout.setSummary(AdaptiveLayout.NETWORK, network);
-        String nvr = onvifEnabled && motionEnabled ? getString(R.string.nvr_summary_motion) : null;
-        if (nvr != null) nvr = nvr.substring(0, 1).toUpperCase(Locale.getDefault()) + nvr.substring(1);
-        layout.setSummary(AdaptiveLayout.NVR, nvr != null ? nvr : getString(R.string.nvr_summary_off));
-        layout.setSummary(AdaptiveLayout.CONTROL, controlLabel());
+        // Each target's row: on or off, and what guards it or what it does
+        String on = getString(R.string.control_on), off = getString(R.string.control_off);
+        String browsers = browsersEnabled ? getString(R.string.summary_pair, on, who) : off;
+        if (browsersEnabled && controlRights != ControlSession.Rights.NONE)
+            browsers = getString(R.string.summary_pair, browsers, getString(R.string.section_control));
+        layout.setSummary(AdaptiveLayout.BROWSERS, browsers);
+        layout.setSummary(AdaptiveLayout.DIRECT, directLinksEnabled ? getString(R.string.summary_pair, on, who) : off);
+        layout.setSummary(AdaptiveLayout.RTSP, rtspEnabled ? getString(R.string.summary_pair, on, who) : off);
+        layout.setSummary(AdaptiveLayout.ONVIF, !onvifEnabled ? off : getString(R.string.summary_pair, on,
+            motionEnabled ? getString(R.string.nvr_summary_motion) : who));
+        // Light serves browsers alone: its row says who may watch
+        if (Light.ON) layout.setSummary(AdaptiveLayout.TARGETS, who);
         if (cameraPage != null) layout.setSummary(AdaptiveLayout.CAMERA, cameraPage.summary());
         refreshBrowsersOff();
         if (castPage != null) {

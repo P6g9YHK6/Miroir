@@ -1,17 +1,27 @@
-access body_access
-access btn_detail_back
-access group_auth
-access layout_root
-access layout_settings
-access page_detail
-access pane_main
-access radio_auth_basic "People with a password A username and password the browser can remember"
-access radio_auth_none "Anyone on this Wi-Fi Nothing to type, the simplest"
-access radio_auth_pin "People with the PIN Six digits, shown with the address"
-access scroll_settings
-access section_access
-access slot_detail
-access tv_detail_title "Who can watch"
+diagnostics - "Events"
+diagnostics - "Hold it: a beep each second, higher on 1, and a number in the top corner that changes with each beep. Viewers should hear each beep as its number appears."
+diagnostics - "Last minute"
+diagnostics - "Sound and picture in sync"
+diagnostics - "Watching now"
+diagnostics body_diagnostics
+diagnostics btn_detail_back
+diagnostics btn_diag_share "Share"
+diagnostics btn_sync_test "Hold"
+diagnostics layout_root
+diagnostics layout_settings
+diagnostics list_diag_events
+diagnostics page_detail
+diagnostics pane_main
+diagnostics scroll_settings
+diagnostics section_diagnostics
+diagnostics slot_detail
+diagnostics spark_data
+diagnostics spark_fps
+diagnostics tv_detail_title "Diagnostics"
+diagnostics tv_diag_data
+diagnostics tv_diag_fps
+diagnostics tv_diag_viewers
+diagnostics tv_sync_test_needs "Needs streaming with sound on"
 home - "Miroir Light"
 home - "Ready to share the screen"
 home - "What are you sharing?"
@@ -123,20 +133,23 @@ settings - "Settings"
 settings - "Sound"
 settings - "Start again by itself"
 settings - "Theme"
+settings - "Where the stream goes"
 settings - "While streaming"
-settings - "Who can watch"
 settings bar_settings
 settings btn_settings_back
+settings caption_app "This app"
+settings caption_sent "What is sent"
+settings caption_where "Where it goes"
 settings column_start
 settings group_media
 settings group_people
 settings group_system
 settings group_toggles
-settings header_access
 settings header_diagnostics
 settings header_network
 settings header_picture
 settings header_sound
+settings header_targets
 settings header_theme
 settings layout_root
 settings layout_settings
@@ -144,11 +157,11 @@ settings page_settings
 settings pane_main
 settings row_footer
 settings scroll_settings
-settings summary_access "Anyone on this Wi-Fi"
 settings summary_diagnostics "Nobody watching yet"
 settings summary_network "Port 8080"
 settings summary_picture "100%, 24 fps"
 settings summary_sound "PCM"
+settings summary_targets "Anyone on this Wi-Fi"
 settings summary_theme "Follow system"
 settings switch_auto_restart
 settings switch_keep_awake
@@ -194,8 +207,8 @@ tablet - "Start again by itself"
 tablet - "Theme"
 tablet - "Video format"
 tablet - "What are you sharing?"
+tablet - "Where the stream goes"
 tablet - "While streaming"
-tablet - "Who can watch"
 tablet bar_fps
 tablet bar_quality
 tablet bar_size
@@ -214,6 +227,9 @@ tablet btn_theme
 tablet btn_toggle "Start streaming"
 tablet btn_unit_percent "%"
 tablet btn_unit_px "px"
+tablet caption_app "This app"
+tablet caption_sent "What is sent"
+tablet caption_where "Where it goes"
 tablet column_end
 tablet column_start
 tablet grid_presets
@@ -221,10 +237,10 @@ tablet group_media
 tablet group_people
 tablet group_system
 tablet group_toggles
-tablet header_access
 tablet header_diagnostics
 tablet header_network
 tablet header_sound
+tablet header_targets
 tablet header_theme
 tablet layout_presets
 tablet layout_root
@@ -255,10 +271,10 @@ tablet row_presets_3
 tablet scroll_settings
 tablet section_picture
 tablet slot_stream
-tablet summary_access "Anyone on this Wi-Fi"
 tablet summary_diagnostics "Nobody watching yet"
 tablet summary_network "Port 8080"
 tablet summary_sound "PCM"
+tablet summary_targets "Anyone on this Wi-Fi"
 tablet summary_theme "Follow system"
 tablet switch_auto_quality
 tablet switch_auto_restart
@@ -276,3 +292,20 @@ tablet tv_video_codec_hint "Plays in any browser, and in tools that read the /st
 tablet value_fps "24 fps"
 tablet value_quality "70%"
 tablet value_size "100%"
+targets body_access
+targets btn_detail_back
+targets caption_access "Who can watch"
+targets group_auth
+targets layout_root
+targets layout_settings
+targets page_detail
+targets pane_main
+targets radio_auth_basic "People with a password A username and password the browser can remember"
+targets radio_auth_none "Anyone on this Wi-Fi Nothing to type, the simplest"
+targets radio_auth_pin "People with the PIN Six digits, shown with the address"
+targets scroll_settings
+targets section_access
+targets section_browsers
+targets slot_detail
+targets slot_who_browsers
+targets tv_detail_title "Browsers"

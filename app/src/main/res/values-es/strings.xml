@@ -650,7 +650,6 @@
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant y otras apps que abren una dirección</string>
     <string name="browsers_hint">La página para ver. Desactivado: nadie puede abrirla</string>
     <string name="targets_one_on">Uno queda activado: Navegadores, Enlaces directos, RTSP u ONVIF</string>
-    <string name="nvr_needs_onvif">El movimiento y el control del NVR necesitan ONVIF, en Adónde va la transmisión</string>
     <string name="browsers_off">Los navegadores están apagados</string>
     <string name="browsers_off_to">La transmisión va a: %1$s</string>
     <string name="browsers_turn_on">Activar</string>
@@ -682,4 +681,9 @@
     <string name="eq_music">Música</string>
     <string name="eq_bass">Graves</string>
     <string name="eq_custom">Propio</string>
+    <!-- Settings, in the map's order -->
+    <string name="settings_sent">Qué se envía</string>
+    <string name="settings_changed">Cambiado por el camino</string>
+    <string name="settings_where">Adónde va</string>
+    <string name="settings_app">Esta app</string>
 </resources>

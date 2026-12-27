@@ -649,7 +649,6 @@
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant ve bir adres açan diğer uygulamalar</string>
     <string name="browsers_hint">İzleme sayfası. Kapalı: kimse açamaz</string>
     <string name="targets_one_on">Biri açık kalır: Tarayıcılar, Doğrudan bağlantılar, RTSP veya ONVIF</string>
-    <string name="nvr_needs_onvif">Hareket ve NVR denetimi ONVIF gerektirir, Yayının gittiği yer bölümünde</string>
     <string name="browsers_off">Tarayıcılar kapalı</string>
     <string name="browsers_off_to">Yayının gittiği yer: %1$s</string>
     <string name="browsers_turn_on">Aç</string>
@@ -681,4 +680,9 @@
     <string name="eq_music">Müzik</string>
     <string name="eq_bass">Bas</string>
     <string name="eq_custom">Özel</string>
+    <!-- Settings, in the map's order -->
+    <string name="settings_sent">Ne gönderiliyor</string>
+    <string name="settings_changed">Yolda değişenler</string>
+    <string name="settings_where">Nereye gidiyor</string>
+    <string name="settings_app">Bu uygulama</string>
 </resources>

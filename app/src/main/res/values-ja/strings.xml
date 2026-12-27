@@ -647,7 +647,6 @@
     <string name="direct_links_hint">OctoPrint、VLC、Home Assistant など、アドレスを開くアプリ</string>
     <string name="browsers_hint">視聴ページ。オフ：誰も開けません</string>
     <string name="targets_one_on">どれか一つはオンのまま：ブラウザ、直接リンク、RTSP、ONVIF</string>
-    <string name="nvr_needs_onvif">動き検知と NVR 操作には ONVIF が必要です（配信先で設定）</string>
     <string name="browsers_off">ブラウザはオフです</string>
     <string name="browsers_off_to">配信先: %1$s</string>
     <string name="browsers_turn_on">オンにする</string>
@@ -679,4 +678,9 @@
     <string name="eq_music">音楽</string>
     <string name="eq_bass">低音</string>
     <string name="eq_custom">カスタム</string>
+    <!-- Settings, in the map's order -->
+    <string name="settings_sent">送るもの</string>
+    <string name="settings_changed">途中で変えるもの</string>
+    <string name="settings_where">送り先</string>
+    <string name="settings_app">このアプリ</string>
 </resources>

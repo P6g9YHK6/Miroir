@@ -647,7 +647,6 @@
     <string name="direct_links_hint">OctoPrint、VLC、Home Assistant 等打开地址的应用</string>
     <string name="browsers_hint">观看页面。关闭：任何人都无法打开</string>
     <string name="targets_one_on">至少保留一项：浏览器、直接链接、RTSP 或 ONVIF</string>
-    <string name="nvr_needs_onvif">移动侦测和 NVR 控制需要 ONVIF（在推流去向中）</string>
     <string name="browsers_off">浏览器已关闭</string>
     <string name="browsers_off_to">推流去向：%1$s</string>
     <string name="browsers_turn_on">打开</string>
@@ -679,4 +678,9 @@
     <string name="eq_music">音乐</string>
     <string name="eq_bass">低音</string>
     <string name="eq_custom">自定义</string>
+    <!-- Settings, in the map's order -->
+    <string name="settings_sent">发送的内容</string>
+    <string name="settings_changed">途中的更改</string>
+    <string name="settings_where">发送到哪里</string>
+    <string name="settings_app">本应用</string>
 </resources>

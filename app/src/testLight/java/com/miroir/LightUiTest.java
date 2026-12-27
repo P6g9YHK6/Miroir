@@ -64,8 +64,8 @@ public class LightUiTest {
         look(a, "home", seen);
         a.findViewById(R.id.btn_settings).performClick();
         look(a, "settings", seen);
-        int[] headers = {R.id.header_picture, R.id.header_sound, R.id.header_access, R.id.header_network,
-            R.id.header_control, R.id.header_camera, R.id.header_nvr};
+        int[] headers = {R.id.header_picture, R.id.header_sound, R.id.header_targets, R.id.header_network,
+            R.id.header_camera, R.id.header_mods, R.id.header_diagnostics};
         for (int h : headers) {
             View header = a.findViewById(h);
             if (!header.isShown()) continue;

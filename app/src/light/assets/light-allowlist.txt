@@ -81,7 +81,6 @@ view group_media
 view group_people
 view group_system
 view group_toggles
-view header_access
 view header_network
 view header_picture
 view header_sound
@@ -137,7 +136,6 @@ view spinner_audio_codec
 view spinner_channels
 view spinner_encoding
 view spinner_sample_rate
-view summary_access
 view summary_network
 view summary_picture
 view summary_sound
@@ -205,6 +203,14 @@ view tv_diag_data
 view tv_diag_fps
 view tv_diag_viewers
 view tv_sync_test_needs
+view caption_sent
+view caption_where
+view caption_app
+view caption_access
+view header_targets
+view summary_targets
+view section_browsers
+view slot_who_browsers
 
 route /
 route /stream

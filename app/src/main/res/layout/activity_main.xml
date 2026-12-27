@@ -443,64 +443,67 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <androidx.cardview.widget.CardView android:id="@+id/group_media" style="@style/Card">
-                            <LinearLayout style="@style/Group">
-                                <LinearLayout android:id="@+id/header_picture" style="@style/SettingRow">
-                                    <ImageView style="@style/RowIcon" android:src="@drawable/ic_picture"/>
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/RowTitle" android:text="@string/section_picture"/>
-                                        <TextView android:id="@+id/summary_picture" style="@style/RowSummary"/>
+                        <!-- What is sent, then what changes it on the way: the map's order -->
+                        <LinearLayout android:id="@+id/group_media" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                            <TextView android:id="@+id/caption_sent" style="@style/GroupCaption" android:text="@string/settings_sent"/>
+                            <androidx.cardview.widget.CardView style="@style/Card">
+                                <LinearLayout style="@style/Group">
+                                    <LinearLayout android:id="@+id/header_picture" style="@style/SettingRow">
+                                        <ImageView style="@style/RowIcon" android:src="@drawable/ic_picture"/>
+                                        <LinearLayout style="@style/RowText">
+                                            <TextView style="@style/RowTitle" android:text="@string/section_picture"/>
+                                            <TextView android:id="@+id/summary_picture" style="@style/RowSummary"/>
+                                        </LinearLayout>
+                                        <ImageView style="@style/Chevron"/>
                                     </LinearLayout>
-                                    <ImageView style="@style/Chevron"/>
-                                </LinearLayout>
-                                <LinearLayout android:id="@+id/header_sound" style="@style/SettingRow">
-                                    <ImageView style="@style/RowIcon" android:src="@drawable/ic_sound"/>
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/RowTitle" android:text="@string/section_sound"/>
-                                        <TextView android:id="@+id/summary_sound" style="@style/RowSummary"/>
+                                    <LinearLayout android:id="@+id/header_sound" style="@style/SettingRow">
+                                        <ImageView style="@style/RowIcon" android:src="@drawable/ic_sound"/>
+                                        <LinearLayout style="@style/RowText">
+                                            <TextView style="@style/RowTitle" android:text="@string/section_sound"/>
+                                            <TextView android:id="@+id/summary_sound" style="@style/RowSummary"/>
+                                        </LinearLayout>
+                                        <ImageView style="@style/Chevron"/>
                                     </LinearLayout>
-                                    <ImageView style="@style/Chevron"/>
-                                </LinearLayout>
-                                <LinearLayout android:id="@+id/header_camera" style="@style/SettingRow">
-                                    <ImageView style="@style/RowIcon" android:src="@drawable/ic_camera"/>
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/RowTitle" android:text="@string/section_camera"/>
-                                        <TextView android:id="@+id/summary_camera" style="@style/RowSummary"/>
+                                    <LinearLayout android:id="@+id/header_camera" style="@style/SettingRow">
+                                        <ImageView style="@style/RowIcon" android:src="@drawable/ic_camera"/>
+                                        <LinearLayout style="@style/RowText">
+                                            <TextView style="@style/RowTitle" android:text="@string/section_camera"/>
+                                            <TextView android:id="@+id/summary_camera" style="@style/RowSummary"/>
+                                        </LinearLayout>
+                                        <ImageView style="@style/Chevron"/>
                                     </LinearLayout>
-                                    <ImageView style="@style/Chevron"/>
                                 </LinearLayout>
-                                <!-- What changes the picture or the sound on its way out; each from its module -->
-                                <LinearLayout android:id="@+id/header_mods" style="@style/SettingRow">
-                                    <ImageView style="@style/RowIcon" android:src="@drawable/ic_mods"/>
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/RowTitle" android:text="@string/section_mods"/>
-                                        <TextView android:id="@+id/summary_mods" style="@style/RowSummary"/>
+                            </androidx.cardview.widget.CardView>
+                            <TextView android:id="@+id/caption_changed" style="@style/GroupCaption" android:text="@string/settings_changed"/>
+                            <androidx.cardview.widget.CardView android:id="@+id/card_changed" style="@style/Card">
+                                <LinearLayout style="@style/Group">
+                                    <LinearLayout android:id="@+id/header_mods" style="@style/SettingRow">
+                                        <ImageView style="@style/RowIcon" android:src="@drawable/ic_mods"/>
+                                        <LinearLayout style="@style/RowText">
+                                            <TextView style="@style/RowTitle" android:text="@string/section_mods"/>
+                                            <TextView android:id="@+id/summary_mods" style="@style/RowSummary"/>
+                                        </LinearLayout>
+                                        <ImageView style="@style/Chevron"/>
                                     </LinearLayout>
-                                    <ImageView style="@style/Chevron"/>
                                 </LinearLayout>
-                            </LinearLayout>
-                        </androidx.cardview.widget.CardView>
-                        <androidx.cardview.widget.CardView android:id="@+id/group_people" style="@style/Card">
-                            <LinearLayout style="@style/Group">
-                                <LinearLayout android:id="@+id/header_access" style="@style/SettingRow">
-                                    <ImageView style="@style/RowIcon" android:src="@drawable/ic_lock"/>
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/RowTitle" android:text="@string/section_access"/>
-                                        <TextView android:id="@+id/summary_access" style="@style/RowSummary"/>
+                            </androidx.cardview.widget.CardView>
+                        </LinearLayout>
+                        <!-- Where it goes: the targets, then who can watch on each -->
+                        <LinearLayout android:id="@+id/group_people" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                            <TextView android:id="@+id/caption_where" style="@style/GroupCaption" android:text="@string/settings_where"/>
+                            <androidx.cardview.widget.CardView style="@style/Card">
+                                <LinearLayout style="@style/Group">
+                                    <LinearLayout android:id="@+id/header_targets" style="@style/SettingRow">
+                                        <ImageView style="@style/RowIcon" android:src="@drawable/ic_cast"/>
+                                        <LinearLayout style="@style/RowText">
+                                            <TextView style="@style/RowTitle" android:text="@string/section_targets"/>
+                                            <TextView android:id="@+id/summary_targets" style="@style/RowSummary"/>
+                                        </LinearLayout>
+                                        <ImageView style="@style/Chevron"/>
                                     </LinearLayout>
-                                    <ImageView style="@style/Chevron"/>
                                 </LinearLayout>
-                                <!-- Hidden on Android 6, which can't be controlled -->
-                                <LinearLayout android:id="@+id/header_control" style="@style/SettingRow">
-                                    <ImageView style="@style/RowIcon" android:src="@drawable/ic_pointer"/>
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/RowTitle" android:text="@string/section_control"/>
-                                        <TextView android:id="@+id/summary_control" style="@style/RowSummary"/>
-                                    </LinearLayout>
-                                    <ImageView style="@style/Chevron"/>
-                                </LinearLayout>
-                            </LinearLayout>
-                        </androidx.cardview.widget.CardView>
+                            </androidx.cardview.widget.CardView>
+                        </LinearLayout>
                     </LinearLayout>
                     <LinearLayout
                         android:id="@+id/column_end"
@@ -511,50 +514,38 @@
                         android:orientation="vertical"
                         android:visibility="gone"/>
                 </LinearLayout>
-                <androidx.cardview.widget.CardView android:id="@+id/group_system" style="@style/Card">
-                    <LinearLayout style="@style/Group">
-                        <LinearLayout android:id="@+id/header_targets" style="@style/SettingRow">
-                            <ImageView style="@style/RowIcon" android:src="@drawable/ic_cast"/>
-                            <LinearLayout style="@style/RowText">
-                                <TextView style="@style/RowTitle" android:text="@string/section_targets"/>
-                                <TextView android:id="@+id/summary_targets" style="@style/RowSummary"/>
+                <!-- This app -->
+                <LinearLayout android:id="@+id/group_system" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView android:id="@+id/caption_app" style="@style/GroupCaption" android:text="@string/settings_app"/>
+                    <androidx.cardview.widget.CardView style="@style/Card">
+                        <LinearLayout style="@style/Group">
+                            <LinearLayout android:id="@+id/header_network" style="@style/SettingRow">
+                                <ImageView style="@style/RowIcon" android:src="@drawable/ic_wifi"/>
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/RowTitle" android:text="@string/section_network"/>
+                                    <TextView android:id="@+id/summary_network" style="@style/RowSummary"/>
+                                </LinearLayout>
+                                <ImageView style="@style/Chevron"/>
                             </LinearLayout>
-                            <ImageView style="@style/Chevron"/>
-                        </LinearLayout>
-                        <LinearLayout android:id="@+id/header_nvr" style="@style/SettingRow">
-                            <ImageView style="@style/RowIcon" android:src="@drawable/ic_cctv"/>
-                            <LinearLayout style="@style/RowText">
-                                <TextView style="@style/RowTitle" android:text="@string/section_nvr"/>
-                                <TextView android:id="@+id/summary_nvr" style="@style/RowSummary"/>
+                            <LinearLayout android:id="@+id/header_theme" style="@style/SettingRow">
+                                <ImageView style="@style/RowIcon" android:src="@drawable/ic_theme"/>
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/RowTitle" android:text="@string/theme"/>
+                                    <TextView android:id="@+id/summary_theme" style="@style/RowSummary"/>
+                                </LinearLayout>
+                                <ImageView style="@style/Chevron"/>
                             </LinearLayout>
-                            <ImageView style="@style/Chevron"/>
-                        </LinearLayout>
-                        <LinearLayout android:id="@+id/header_network" style="@style/SettingRow">
-                            <ImageView style="@style/RowIcon" android:src="@drawable/ic_wifi"/>
-                            <LinearLayout style="@style/RowText">
-                                <TextView style="@style/RowTitle" android:text="@string/section_network"/>
-                                <TextView android:id="@+id/summary_network" style="@style/RowSummary"/>
+                            <LinearLayout android:id="@+id/header_diagnostics" style="@style/SettingRow">
+                                <ImageView style="@style/RowIcon" android:src="@drawable/ic_pulse"/>
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/RowTitle" android:text="@string/section_diagnostics"/>
+                                    <TextView android:id="@+id/summary_diagnostics" style="@style/RowSummary"/>
+                                </LinearLayout>
+                                <ImageView style="@style/Chevron"/>
                             </LinearLayout>
-                            <ImageView style="@style/Chevron"/>
                         </LinearLayout>
-                        <LinearLayout android:id="@+id/header_theme" style="@style/SettingRow">
-                            <ImageView style="@style/RowIcon" android:src="@drawable/ic_theme"/>
-                            <LinearLayout style="@style/RowText">
-                                <TextView style="@style/RowTitle" android:text="@string/theme"/>
-                                <TextView android:id="@+id/summary_theme" style="@style/RowSummary"/>
-                            </LinearLayout>
-                            <ImageView style="@style/Chevron"/>
-                        </LinearLayout>
-                        <LinearLayout android:id="@+id/header_diagnostics" style="@style/SettingRow">
-                            <ImageView style="@style/RowIcon" android:src="@drawable/ic_pulse"/>
-                            <LinearLayout style="@style/RowText">
-                                <TextView style="@style/RowTitle" android:text="@string/section_diagnostics"/>
-                                <TextView android:id="@+id/summary_diagnostics" style="@style/RowSummary"/>
-                            </LinearLayout>
-                            <ImageView style="@style/Chevron"/>
-                        </LinearLayout>
-                    </LinearLayout>
-                </androidx.cardview.widget.CardView>
+                    </androidx.cardview.widget.CardView>
+                </LinearLayout>
                 <androidx.cardview.widget.CardView android:id="@+id/group_toggles" style="@style/Card">
                     <LinearLayout style="@style/Group">
                         <LinearLayout style="@style/SettingRow" android:background="@null">
@@ -927,6 +918,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
+                    <TextView android:id="@+id/caption_access" style="@style/GroupCaption" android:text="@string/section_access"/>
                     <androidx.cardview.widget.CardView style="@style/Card">
                         <LinearLayout android:id="@+id/body_access" style="@style/SectionBody" android:paddingTop="6dp" android:paddingBottom="6dp">
                             <RadioGroup
@@ -1007,146 +999,7 @@
                     </LinearLayout>
 
                     <!-- Remote control -->
-                    <LinearLayout
-                        android:id="@+id/section_control"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-                        <androidx.cardview.widget.CardView style="@style/Card">
-                            <LinearLayout android:id="@+id/body_control" style="@style/SectionBody" android:paddingTop="10dp" android:paddingBottom="14dp">
-                                <LinearLayout style="@style/Row">
-                                    <TextView
-                                        android:layout_width="0dp"
-                                        android:layout_height="wrap_content"
-                                        android:layout_weight="1"
-                                        android:labelFor="@+id/switch_control"
-                                        android:text="@string/control_switch"
-                                        android:textColor="?attr/appText"
-                                        android:textSize="17sp"
-                                        android:textStyle="bold"/>
-                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_control" style="@style/Toggle"/>
-                                </LinearLayout>
-                                <TextView
-                                    android:id="@+id/tv_control_either"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    android:drawablePadding="8dp"
-                                    android:gravity="center_vertical"
-                                    android:textColor="?attr/appTextMuted"
-                                    android:textSize="15sp"/>
-                            </LinearLayout>
-                        </androidx.cardview.widget.CardView>
-                        <LinearLayout
-                            android:id="@+id/control_sources"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical">
-                            <androidx.cardview.widget.CardView style="@style/Card">
-                                <RadioGroup
-                                    android:id="@+id/group_control"
-                                    style="@style/SectionBody"
-                                    android:paddingTop="4dp"
-                                    android:paddingBottom="4dp"
-                                    android:divider="@drawable/divider"
-                                    android:showDividers="middle">
-                                    <RadioButton android:id="@+id/radio_control_ask" style="@style/Choice" android:text="@string/control_ask"/>
-                                    <RadioButton android:id="@+id/radio_control_anyone" style="@style/Choice" android:text="@string/control_anyone"/>
-                                </RadioGroup>
-                            </androidx.cardview.widget.CardView>
-                            <androidx.cardview.widget.CardView android:id="@+id/card_permissions" style="@style/Card">
-                                <LinearLayout style="@style/Group" android:paddingTop="12dp">
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:accessibilityHeading="true"
-                                        android:text="@string/permissions"
-                                        android:textColor="?attr/appTextMuted"
-                                        android:textSize="15sp"
-                                        tools:targetApi="28"/>
-                                    <LinearLayout android:id="@+id/row_accessibility" style="@style/SettingRow" android:background="@null">
-                                        <LinearLayout style="@style/RowText">
-                                            <TextView style="@style/RowTitle" android:text="@string/control_accessibility"/>
-                                            <TextView android:id="@+id/tv_accessibility_status" style="@style/RowSummary" android:text="@string/perm_accessibility_hint"/>
-                                        </LinearLayout>
-                                        <ImageView
-                                            android:id="@+id/iv_accessibility_on"
-                                            android:layout_width="24dp"
-                                            android:layout_height="24dp"
-                                            android:contentDescription="@string/control_on"
-                                            android:src="@drawable/ic_check"
-                                            app:tint="?attr/appGood"/>
-                                        <com.google.android.material.button.MaterialButton
-                                            android:id="@+id/btn_accessibility"
-                                            style="@style/TintButton"
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:layout_marginStart="8dp"
-                                            android:paddingStart="14dp"
-                                            android:paddingEnd="14dp"
-                                            android:text="@string/control_turn_on"/>
-                                    </LinearLayout>
-                                    <LinearLayout
-                                        android:id="@+id/control_wireless"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:orientation="vertical">
-                                        <LinearLayout android:id="@+id/row_wireless" style="@style/SettingRow" android:background="@null">
-                                            <LinearLayout style="@style/RowText">
-                                                <TextView style="@style/RowTitle" android:text="@string/setup_title"/>
-                                                <TextView android:id="@+id/tv_wireless_status" style="@style/RowSummary" android:text="@string/perm_wireless_hint"/>
-                                            </LinearLayout>
-                                            <ImageView
-                                                android:id="@+id/iv_wireless_on"
-                                                android:layout_width="24dp"
-                                                android:layout_height="24dp"
-                                                android:contentDescription="@string/control_on"
-                                                android:src="@drawable/ic_check"
-                                                app:tint="?attr/appGood"/>
-                                            <com.google.android.material.button.MaterialButton
-                                                android:id="@+id/btn_wireless"
-                                                style="@style/TintButton"
-                                                android:layout_width="wrap_content"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginStart="8dp"
-                                                android:paddingStart="14dp"
-                                                android:paddingEnd="14dp"
-                                                android:text="@string/setup_open"/>
-                                        </LinearLayout>
-                                    </LinearLayout>
-                                </LinearLayout>
-                            </androidx.cardview.widget.CardView>
-                            <androidx.cardview.widget.CardView android:id="@+id/card_front_app" style="@style/Card">
-                                <LinearLayout style="@style/SectionBody" android:paddingTop="10dp" android:paddingBottom="10dp">
-                                    <LinearLayout style="@style/Row">
-                                        <LinearLayout style="@style/RowText">
-                                            <TextView style="@style/Label" android:labelFor="@+id/switch_front_app" android:text="@string/front_app_label"/>
-                                            <TextView style="@style/Hint" android:text="@string/front_app_hint"/>
-                                        </LinearLayout>
-                                        <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_front_app" style="@style/Toggle"/>
-                                    </LinearLayout>
-                                </LinearLayout>
-                            </androidx.cardview.widget.CardView>
-                            <androidx.cardview.widget.CardView android:id="@+id/tv_control_http" style="@style/Card">
-                                <LinearLayout style="@style/SettingRow" android:background="@null"
-                                    android:paddingStart="16dp" android:paddingEnd="16dp">
-                                    <ImageView style="@style/RowIcon" android:src="@drawable/ic_lock_open" app:tint="?attr/appBad"/>
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/RowTitle" android:text="@string/control_http_title"/>
-                                        <TextView style="@style/RowSummary" android:text="@string/control_http_note"/>
-                                    </LinearLayout>
-                                    <com.google.android.material.button.MaterialButton
-                                        android:id="@+id/btn_control_https"
-                                        style="@style/TintButton"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:paddingStart="14dp"
-                                        android:paddingEnd="14dp"
-                                        android:text="@string/control_turn_on"/>
-                                </LinearLayout>
-                            </androidx.cardview.widget.CardView>
-                        </LinearLayout>
-                    </LinearLayout>
+                    
 
                     <!-- Camera -->
                     <androidx.cardview.widget.CardView android:id="@+id/section_camera" style="@style/Card">
@@ -1343,56 +1196,7 @@
                             </LinearLayout>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>
-                    <androidx.cardview.widget.CardView android:id="@+id/section_nvr" style="@style/Card">
-                        <LinearLayout android:id="@+id/body_nvr" style="@style/SectionBody" android:paddingTop="14dp">
-                            <!-- Motion and NVR control work through ONVIF, in Where the stream goes -->
-                            <TextView android:id="@+id/tv_nvr_needs_onvif" style="@style/Hint" android:layout_width="match_parent"
-                                android:layout_marginBottom="6dp" android:text="@string/nvr_needs_onvif"/>
-                            <LinearLayout
-                                android:id="@+id/block_nvr_onvif"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="vertical">
-                                <LinearLayout style="@style/Row">
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:labelFor="@+id/switch_motion" android:text="@string/motion_label"/>
-                                        <TextView style="@style/Hint" android:text="@string/motion_hint"/>
-                                    </LinearLayout>
-                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_motion" style="@style/Toggle"/>
-                                </LinearLayout>
-                                <!-- Shown while motion detection is on -->
-                                <LinearLayout
-                                    android:id="@+id/block_motion"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:orientation="vertical"
-                                    android:visibility="gone">
-                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
-                                        <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
-                                            android:text="@string/motion_sensitivity_label"/>
-                                        <TextView android:id="@+id/value_motion_sensitivity" style="@style/ValueBox"/>
-                                    </LinearLayout>
-                                    <com.miroir.ValueBar android:id="@+id/bar_motion_sensitivity" style="@style/ValueBar"/>
-                                    <TextView android:id="@+id/tv_motion_now" style="@style/Hint" android:layout_width="match_parent"
-                                        android:layout_marginTop="2dp" android:text="@string/motion_waiting"/>
-                                    <LinearLayout style="@style/Row" android:layout_marginTop="12dp">
-                                        <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
-                                            android:text="@string/motion_hold_label"/>
-                                        <TextView android:id="@+id/value_motion_hold" style="@style/ValueBox"/>
-                                    </LinearLayout>
-                                    <com.miroir.ValueBar android:id="@+id/bar_motion_hold" style="@style/ValueBar"/>
-                                </LinearLayout>
-                                <View style="@style/Divider"/>
-                                <LinearLayout style="@style/Row">
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:labelFor="@+id/switch_nvr_control" android:text="@string/nvr_control_label"/>
-                                        <TextView style="@style/Hint" android:text="@string/nvr_control_hint"/>
-                                    </LinearLayout>
-                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_nvr_control" style="@style/Toggle"/>
-                                </LinearLayout>
-                            </LinearLayout>
-                        </LinearLayout>
-                    </androidx.cardview.widget.CardView>
+                    
                     <!-- Mods: on the picture (date stamp, camera bubble, grayscale, flip); not in Light, which has no compositor -->
                     <LinearLayout
                         android:id="@+id/section_mods"
@@ -1499,25 +1303,218 @@
                         </androidx.cardview.widget.CardView>
                     </LinearLayout>
                     <!-- Where the stream goes: browsers, Cast and DLNA TVs, RTSP and ONVIF (full Miroir only) -->
-                    <androidx.cardview.widget.CardView android:id="@+id/section_targets" style="@style/Card">
-                        <LinearLayout android:id="@+id/body_targets" style="@style/SectionBody" android:paddingTop="14dp">
-                            <LinearLayout style="@style/Row">
+                    
+
+                    <!-- Where the stream goes: the targets the phone serves open their own page; TVs are picked here -->
+                    <LinearLayout android:id="@+id/section_targets" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <androidx.cardview.widget.CardView style="@style/Card">
+                            <LinearLayout style="@style/Group">
+                                <LinearLayout android:id="@+id/row_target_browsers" style="@style/SettingRow">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/RowTitle" android:text="@string/targets_browsers"/>
+                                        <TextView android:id="@+id/summary_browsers" style="@style/RowSummary"/>
+                                    </LinearLayout>
+                                    <ImageView style="@style/Chevron"/>
+                                </LinearLayout>
+                                <LinearLayout android:id="@+id/row_target_direct" style="@style/SettingRow">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/RowTitle" android:text="@string/direct_links_label"/>
+                                        <TextView android:id="@+id/summary_direct" style="@style/RowSummary"/>
+                                    </LinearLayout>
+                                    <ImageView style="@style/Chevron"/>
+                                </LinearLayout>
+                                <LinearLayout android:id="@+id/row_target_rtsp" style="@style/SettingRow">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/RowTitle" android:text="@string/rtsp_label"/>
+                                        <TextView android:id="@+id/summary_rtsp" style="@style/RowSummary"/>
+                                    </LinearLayout>
+                                    <ImageView style="@style/Chevron"/>
+                                </LinearLayout>
+                                <LinearLayout android:id="@+id/row_target_onvif" style="@style/SettingRow">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/RowTitle" android:text="@string/onvif_label"/>
+                                        <TextView android:id="@+id/summary_onvif" style="@style/RowSummary"/>
+                                    </LinearLayout>
+                                    <ImageView style="@style/Chevron"/>
+                                </LinearLayout>
+                            </LinearLayout>
+                        </androidx.cardview.widget.CardView>
+                        <!-- One block per TV target this build has (Google Cast, DLNA...), dividers between -->
+                        <androidx.cardview.widget.CardView android:id="@+id/card_tv_targets" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="12dp">
+                                <LinearLayout android:id="@+id/list_tv_targets" android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" android:orientation="vertical"/>
+                            </LinearLayout>
+                        </androidx.cardview.widget.CardView>
+                    </LinearLayout>
+
+                    <!-- Browsers: the viewer page, who can watch it, and remote control -->
+                    <LinearLayout android:id="@+id/section_browsers" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <androidx.cardview.widget.CardView android:id="@+id/card_browsers" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp">
+                                <LinearLayout style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_browsers" android:text="@string/targets_browsers"/>
                                     <TextView style="@style/Hint" android:text="@string/browsers_hint"/>
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_browsers" style="@style/Toggle"/>
                             </LinearLayout>
-                            <View style="@style/Divider"/>
-                            <LinearLayout style="@style/Row">
+                            </LinearLayout>
+                        </androidx.cardview.widget.CardView>
+                        <!-- Who can watch is moved here while this page shows -->
+                        <LinearLayout android:id="@+id/slot_who_browsers" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+                        <!-- Remote control: hidden on Android 6, which can't be controlled -->
+                        <LinearLayout android:id="@+id/section_control" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                            <TextView android:id="@+id/caption_control" style="@style/GroupCaption" android:text="@string/section_control"/>
+                        <androidx.cardview.widget.CardView style="@style/Card">
+                            <LinearLayout android:id="@+id/body_control" style="@style/SectionBody" android:paddingTop="10dp" android:paddingBottom="14dp">
+                                <LinearLayout style="@style/Row">
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:labelFor="@+id/switch_control"
+                                        android:text="@string/control_switch"
+                                        android:textColor="?attr/appText"
+                                        android:textSize="17sp"
+                                        android:textStyle="bold"/>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_control" style="@style/Toggle"/>
+                                </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_control_either"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:drawablePadding="8dp"
+                                    android:gravity="center_vertical"
+                                    android:textColor="?attr/appTextMuted"
+                                    android:textSize="15sp"/>
+                            </LinearLayout>
+                        </androidx.cardview.widget.CardView>
+                        <LinearLayout
+                            android:id="@+id/control_sources"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <androidx.cardview.widget.CardView style="@style/Card">
+                                <RadioGroup
+                                    android:id="@+id/group_control"
+                                    style="@style/SectionBody"
+                                    android:paddingTop="4dp"
+                                    android:paddingBottom="4dp"
+                                    android:divider="@drawable/divider"
+                                    android:showDividers="middle">
+                                    <RadioButton android:id="@+id/radio_control_ask" style="@style/Choice" android:text="@string/control_ask"/>
+                                    <RadioButton android:id="@+id/radio_control_anyone" style="@style/Choice" android:text="@string/control_anyone"/>
+                                </RadioGroup>
+                            </androidx.cardview.widget.CardView>
+                            <androidx.cardview.widget.CardView android:id="@+id/card_permissions" style="@style/Card">
+                                <LinearLayout style="@style/Group" android:paddingTop="12dp">
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:accessibilityHeading="true"
+                                        android:text="@string/permissions"
+                                        android:textColor="?attr/appTextMuted"
+                                        android:textSize="15sp"
+                                        tools:targetApi="28"/>
+                                    <LinearLayout android:id="@+id/row_accessibility" style="@style/SettingRow" android:background="@null">
+                                        <LinearLayout style="@style/RowText">
+                                            <TextView style="@style/RowTitle" android:text="@string/control_accessibility"/>
+                                            <TextView android:id="@+id/tv_accessibility_status" style="@style/RowSummary" android:text="@string/perm_accessibility_hint"/>
+                                        </LinearLayout>
+                                        <ImageView
+                                            android:id="@+id/iv_accessibility_on"
+                                            android:layout_width="24dp"
+                                            android:layout_height="24dp"
+                                            android:contentDescription="@string/control_on"
+                                            android:src="@drawable/ic_check"
+                                            app:tint="?attr/appGood"/>
+                                        <com.google.android.material.button.MaterialButton
+                                            android:id="@+id/btn_accessibility"
+                                            style="@style/TintButton"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginStart="8dp"
+                                            android:paddingStart="14dp"
+                                            android:paddingEnd="14dp"
+                                            android:text="@string/control_turn_on"/>
+                                    </LinearLayout>
+                                    <LinearLayout
+                                        android:id="@+id/control_wireless"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="vertical">
+                                        <LinearLayout android:id="@+id/row_wireless" style="@style/SettingRow" android:background="@null">
+                                            <LinearLayout style="@style/RowText">
+                                                <TextView style="@style/RowTitle" android:text="@string/setup_title"/>
+                                                <TextView android:id="@+id/tv_wireless_status" style="@style/RowSummary" android:text="@string/perm_wireless_hint"/>
+                                            </LinearLayout>
+                                            <ImageView
+                                                android:id="@+id/iv_wireless_on"
+                                                android:layout_width="24dp"
+                                                android:layout_height="24dp"
+                                                android:contentDescription="@string/control_on"
+                                                android:src="@drawable/ic_check"
+                                                app:tint="?attr/appGood"/>
+                                            <com.google.android.material.button.MaterialButton
+                                                android:id="@+id/btn_wireless"
+                                                style="@style/TintButton"
+                                                android:layout_width="wrap_content"
+                                                android:layout_height="wrap_content"
+                                                android:layout_marginStart="8dp"
+                                                android:paddingStart="14dp"
+                                                android:paddingEnd="14dp"
+                                                android:text="@string/setup_open"/>
+                                        </LinearLayout>
+                                    </LinearLayout>
+                                </LinearLayout>
+                            </androidx.cardview.widget.CardView>
+                            <androidx.cardview.widget.CardView android:id="@+id/card_front_app" style="@style/Card">
+                                <LinearLayout style="@style/SectionBody" android:paddingTop="10dp" android:paddingBottom="10dp">
+                                    <LinearLayout style="@style/Row">
+                                        <LinearLayout style="@style/RowText">
+                                            <TextView style="@style/Label" android:labelFor="@+id/switch_front_app" android:text="@string/front_app_label"/>
+                                            <TextView style="@style/Hint" android:text="@string/front_app_hint"/>
+                                        </LinearLayout>
+                                        <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_front_app" style="@style/Toggle"/>
+                                    </LinearLayout>
+                                </LinearLayout>
+                            </androidx.cardview.widget.CardView>
+                            <androidx.cardview.widget.CardView android:id="@+id/tv_control_http" style="@style/Card">
+                                <LinearLayout style="@style/SettingRow" android:background="@null"
+                                    android:paddingStart="16dp" android:paddingEnd="16dp">
+                                    <ImageView style="@style/RowIcon" android:src="@drawable/ic_lock_open" app:tint="?attr/appBad"/>
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/RowTitle" android:text="@string/control_http_title"/>
+                                        <TextView style="@style/RowSummary" android:text="@string/control_http_note"/>
+                                    </LinearLayout>
+                                    <com.google.android.material.button.MaterialButton
+                                        android:id="@+id/btn_control_https"
+                                        style="@style/TintButton"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:paddingStart="14dp"
+                                        android:paddingEnd="14dp"
+                                        android:text="@string/control_turn_on"/>
+                                </LinearLayout>
+                            </androidx.cardview.widget.CardView>
+                        </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Direct links: the addresses apps open -->
+                    <LinearLayout android:id="@+id/section_direct" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <androidx.cardview.widget.CardView android:id="@+id/card_direct" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp">
+                                <LinearLayout style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_direct_links" android:text="@string/direct_links_label"/>
                                     <TextView style="@style/Hint" android:text="@string/direct_links_hint"/>
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_direct_links" style="@style/Toggle"/>
                             </LinearLayout>
-                            <!-- Shown while Direct links is on: the addresses apps open -->
-                            <TextView
+                                <TextView
                                 android:id="@+id/tv_direct_links"
                                 style="@style/Hint"
                                 android:layout_width="match_parent"
@@ -1526,35 +1523,48 @@
                                 android:textIsSelectable="true"
                                 android:visibility="gone"
                                 tools:text="http://miroir.local:8080/stream"/>
-                            <!-- One block per TV target this build has (Google Cast, DLNA...), each with its divider -->
-                            <LinearLayout android:id="@+id/list_tv_targets" android:layout_width="match_parent"
-                                android:layout_height="wrap_content" android:orientation="vertical"/>
-                            <View style="@style/Divider"/>
-                            <LinearLayout style="@style/Row">
+                            </LinearLayout>
+                        </androidx.cardview.widget.CardView>
+                        <!-- Who can watch is moved here while this page shows -->
+                        <LinearLayout android:id="@+id/slot_who_direct" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+                    </LinearLayout>
+
+                    <!-- RTSP for NVRs -->
+                    <LinearLayout android:id="@+id/section_rtsp" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <androidx.cardview.widget.CardView android:id="@+id/card_rtsp" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp">
+                                <LinearLayout style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_rtsp" android:text="@string/rtsp_label"/>
                                     <TextView style="@style/Hint" android:text="@string/rtsp_hint"/>
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_rtsp" style="@style/Toggle"/>
                             </LinearLayout>
-                            <!-- Shown while RTSP is on -->
-                            <TextView
+                                <TextView
                                 android:id="@+id/tv_rtsp_address"
                                 style="@style/Hint"
                                 android:layout_width="match_parent"
                                 android:layout_marginTop="4dp"
                                 android:visibility="gone"
                                 tools:text="For your NVR: rtsp://miroir.local:8080/live"/>
-                            <View style="@style/Divider"/>
-                            <LinearLayout style="@style/Row">
+                            </LinearLayout>
+                        </androidx.cardview.widget.CardView>
+                        <!-- Who can watch is moved here while this page shows -->
+                        <LinearLayout android:id="@+id/slot_who_rtsp" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+                    </LinearLayout>
+
+                    <!-- Found by NVRs (ONVIF), and what the NVR may do through it -->
+                    <LinearLayout android:id="@+id/section_onvif" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <androidx.cardview.widget.CardView android:id="@+id/card_onvif" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp">
+                                <LinearLayout style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_onvif" android:text="@string/onvif_label"/>
                                     <TextView style="@style/Hint" android:text="@string/onvif_hint"/>
                                 </LinearLayout>
                                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_onvif" style="@style/Toggle"/>
                             </LinearLayout>
-                            <!-- Shown while ONVIF is on: what to type into an NVR -->
-                            <LinearLayout
+                                <LinearLayout
                                 android:id="@+id/block_onvif"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -1566,8 +1576,62 @@
                                 <TextView style="@style/Hint" android:layout_width="match_parent" android:layout_marginTop="4dp"
                                     android:text="@string/nvr_add_discovery"/>
                             </LinearLayout>
+                            </LinearLayout>
+                        </androidx.cardview.widget.CardView>
+                        <!-- Who can watch is moved here while this page shows -->
+                        <LinearLayout android:id="@+id/slot_who_onvif" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+                        <!-- Shown while ONVIF is on -->
+                        <LinearLayout android:id="@+id/block_nvr" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                            <TextView android:id="@+id/caption_nvr" style="@style/GroupCaption" android:text="@string/section_nvr"/>
+                            <androidx.cardview.widget.CardView android:id="@+id/card_nvr" style="@style/Card">
+                        <LinearLayout android:id="@+id/body_nvr" style="@style/SectionBody" android:paddingTop="14dp">
+                            <LinearLayout
+                                android:id="@+id/block_nvr_onvif"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical">
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_motion" android:text="@string/motion_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/motion_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_motion" style="@style/Toggle"/>
+                                </LinearLayout>
+                                <!-- Shown while motion detection is on -->
+                                <LinearLayout
+                                    android:id="@+id/block_motion"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:visibility="gone">
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                        <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                                            android:text="@string/motion_sensitivity_label"/>
+                                        <TextView android:id="@+id/value_motion_sensitivity" style="@style/ValueBox"/>
+                                    </LinearLayout>
+                                    <com.miroir.ValueBar android:id="@+id/bar_motion_sensitivity" style="@style/ValueBar"/>
+                                    <TextView android:id="@+id/tv_motion_now" style="@style/Hint" android:layout_width="match_parent"
+                                        android:layout_marginTop="2dp" android:text="@string/motion_waiting"/>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="12dp">
+                                        <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                                            android:text="@string/motion_hold_label"/>
+                                        <TextView android:id="@+id/value_motion_hold" style="@style/ValueBox"/>
+                                    </LinearLayout>
+                                    <com.miroir.ValueBar android:id="@+id/bar_motion_hold" style="@style/ValueBar"/>
+                                </LinearLayout>
+                                <View style="@style/Divider"/>
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_nvr_control" android:text="@string/nvr_control_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/nvr_control_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_nvr_control" style="@style/Toggle"/>
+                                </LinearLayout>
+                            </LinearLayout>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <!-- Diagnostics: the sync test, the last minute, who watches and the events -->
                     <androidx.cardview.widget.CardView android:id="@+id/section_diagnostics" style="@style/Card">

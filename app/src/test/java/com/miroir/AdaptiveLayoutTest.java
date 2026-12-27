@@ -183,12 +183,44 @@ public class AdaptiveLayoutTest {
         assertEquals("Port 8080, miroir.local", text(a, R.id.summary_network));
         a.findViewById(R.id.switch_https).performClick();
         assertEquals("Port 8080, HTTPS, miroir.local", text(a, R.id.summary_network));
-        assertEquals("Anyone on this Wi-Fi", text(a, R.id.summary_access));
-        assertEquals("Off", text(a, R.id.summary_control));
+        assertEquals("On, Anyone on this Wi-Fi", text(a, R.id.summary_browsers));
+        assertEquals("Off", text(a, R.id.summary_rtsp));
         a.findViewById(R.id.switch_control).performClick();
-        assertEquals("Ask me each time", text(a, R.id.summary_control));
+        assertEquals("On, Anyone on this Wi-Fi, Remote control", text(a, R.id.summary_browsers));
         assertEquals("Ask me each time", text(a, R.id.tv_home_control));
         assertEquals(a.getString(R.string.theme_system), text(a, R.id.summary_theme));
+        controller.destroy();
+    }
+
+    /** A target's page is reached through the list, and Back goes up the same way; Who can watch follows. */
+    @Test
+    public void targetPagesGoBackToTheListAndShareWhoCanWatch() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class);
+        MainActivity a = controller.setup().get();
+        a.findViewById(R.id.btn_settings).performClick();
+        a.findViewById(R.id.header_targets).performClick();
+        assertEquals(View.VISIBLE, visibility(a, R.id.section_targets));
+        a.findViewById(R.id.row_target_rtsp).performClick();
+        assertEquals(View.VISIBLE, visibility(a, R.id.section_rtsp));
+        assertEquals("RTSP for NVRs", text(a, R.id.tv_detail_title));
+        assertSame(a.findViewById(R.id.slot_who_rtsp), parentOf(a, R.id.section_access));
+
+        // Kept across a theme change, trail included
+        Bundle saved = new Bundle();
+        controller.saveInstanceState(saved);
+        controller.destroy();
+        controller = Robolectric.buildActivity(MainActivity.class).create(saved).start().resume();
+        a = controller.get();
+        assertEquals(View.VISIBLE, visibility(a, R.id.section_rtsp));
+        back(a);
+        assertEquals(View.VISIBLE, visibility(a, R.id.section_targets));
+        a.findViewById(R.id.row_target_browsers).performClick();
+        assertSame(a.findViewById(R.id.slot_who_browsers), parentOf(a, R.id.section_access));
+        back(a);
+        back(a);
+        assertEquals(View.VISIBLE, visibility(a, R.id.page_settings));
+        back(a);
+        assertEquals(View.VISIBLE, visibility(a, R.id.page_home));
         controller.destroy();
     }
 
@@ -227,7 +259,7 @@ public class AdaptiveLayoutTest {
         org.robolectric.shadows.ShadowLooper.idleMainLooper();
         assertEquals(1, org.robolectric.shadows.ShadowDialog.getShownDialogs().size());
         assertEquals(R.id.radio_control_ask, ((RadioGroup) a.findViewById(R.id.group_control)).getCheckedRadioButtonId());
-        assertEquals("Ask me each time", text(a, R.id.summary_control));
+        assertEquals("Ask me each time", text(a, R.id.tv_home_control));
 
         // Set from code too, such as coming back to the screen
         controller.pause().resume();
@@ -238,7 +270,7 @@ public class AdaptiveLayoutTest {
         org.robolectric.shadows.ShadowLooper.idleMainLooper();
         controller.pause().resume();
         assertEquals(2, org.robolectric.shadows.ShadowDialog.getShownDialogs().size());
-        assertEquals("Anyone watching", text(a, R.id.summary_control));
+        assertEquals("Anyone watching", text(a, R.id.tv_home_control));
         controller.destroy();
     }
 

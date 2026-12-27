@@ -24,21 +24,30 @@ final class AdaptiveLayout {
 
     /** Pages besides the sections, which are numbered from 0 like {@link #SECTIONS}. */
     static final int HOME = -2, SETTINGS = -1;
-    static final int PICTURE = 0, SOUND = 1, ACCESS = 2, CONTROL = 3, NETWORK = 4, CAMERA = 5, NVR = 6, TARGETS = 7, DIAGNOSTICS = 8, MODS = 9;
+    static final int PICTURE = 0, SOUND = 1, NETWORK = 2, CAMERA = 3, TARGETS = 4, DIAGNOSTICS = 5, MODS = 6;
+    /** A target's own page, opened from Where the stream goes. */
+    static final int BROWSERS = 7, DIRECT = 8, RTSP = 9, ONVIF = 10;
 
-    private static final String STATE_PAGE = "page", STATE_FROM = "from";
+    private static final String STATE_PAGE = "page", STATE_TRAIL = "trail";
 
-    private static final int[] SECTIONS  = {R.id.section_picture, R.id.section_sound, R.id.section_access, R.id.section_control, R.id.section_network, R.id.section_camera, R.id.section_nvr, R.id.section_targets, R.id.section_diagnostics, R.id.section_mods};
-    private static final int[] HEADERS   = {R.id.header_picture,  R.id.header_sound,  R.id.header_access,  R.id.header_control,  R.id.header_network,  R.id.header_camera,  R.id.header_nvr,  R.id.header_targets,  R.id.header_diagnostics, R.id.header_mods};
-    private static final int[] SUMMARIES = {R.id.summary_picture, R.id.summary_sound, R.id.summary_access, R.id.summary_control, R.id.summary_network, R.id.summary_camera, R.id.summary_nvr, R.id.summary_targets, R.id.summary_diagnostics, R.id.summary_mods};
-    private static final int[] TITLES    = {R.string.section_picture, R.string.section_sound, R.string.section_access, R.string.section_control, R.string.section_network, R.string.section_camera, R.string.section_nvr, R.string.section_targets, R.string.section_diagnostics, R.string.section_mods};
+    private static final int[] SECTIONS  = {R.id.section_picture, R.id.section_sound, R.id.section_network, R.id.section_camera, R.id.section_targets, R.id.section_diagnostics, R.id.section_mods,
+        R.id.section_browsers, R.id.section_direct, R.id.section_rtsp, R.id.section_onvif};
+    private static final int[] HEADERS   = {R.id.header_picture,  R.id.header_sound,  R.id.header_network,  R.id.header_camera,  R.id.header_targets,  R.id.header_diagnostics, R.id.header_mods,
+        R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif};
+    private static final int[] SUMMARIES = {R.id.summary_picture, R.id.summary_sound, R.id.summary_network, R.id.summary_camera, R.id.summary_targets, R.id.summary_diagnostics, R.id.summary_mods,
+        R.id.summary_browsers, R.id.summary_direct, R.id.summary_rtsp, R.id.summary_onvif};
+    private static final int[] TITLES    = {R.string.section_picture, R.string.section_sound, R.string.section_network, R.string.section_camera, R.string.section_targets, R.string.section_diagnostics, R.string.section_mods,
+        R.string.targets_browsers, R.string.direct_links_label, R.string.rtsp_label, R.string.onvif_label};
+    /** The targets that ask who may watch: Who can watch shows on each of their pages. */
+    private static final int[] GUARDED = {BROWSERS, DIRECT, RTSP, ONVIF};
+    private static final int[] WHO_SLOTS = {R.id.slot_who_browsers, R.id.slot_who_direct, R.id.slot_who_rtsp, R.id.slot_who_onvif};
 
     private final Activity activity;
     private final float density;
     private final Runnable onPage;
     private int page;
-    /** Where the open section was opened from, which Back goes to. */
-    private int from = SETTINGS;
+    /** The pages the open one was reached through, which Back goes to, the last one first. */
+    private final java.util.ArrayList<Integer> trail = new java.util.ArrayList<>();
     private Format format;
     private boolean twoColumns;
 
@@ -48,11 +57,14 @@ final class AdaptiveLayout {
         this.onPage = onPage;
         density = activity.getResources().getDisplayMetrics().density;
         page = saved != null ? saved.getInt(STATE_PAGE, HOME) : HOME;
-        from = saved != null ? saved.getInt(STATE_FROM, SETTINGS) : SETTINGS;
+        int[] was = saved != null ? saved.getIntArray(STATE_TRAIL) : null;
+        if (was != null) for (int p : was) trail.add(p);
         for (int i = 0; i < SECTIONS.length; i++) {
             int section = i;
             find(HEADERS[i]).setOnClickListener(v -> open(section));
         }
+        // Light serves browsers alone: its Where the stream goes is the Browsers page
+        if (Light.ON) find(R.id.header_targets).setOnClickListener(v -> open(BROWSERS));
         find(R.id.btn_settings).setOnClickListener(v -> open(SETTINGS));
         find(R.id.btn_settings_back).setOnClickListener(v -> back());
         find(R.id.btn_detail_back).setOnClickListener(v -> back());
@@ -76,7 +88,9 @@ final class AdaptiveLayout {
 
     void save(Bundle out) {
         out.putInt(STATE_PAGE, page);
-        out.putInt(STATE_FROM, from);
+        int[] t = new int[trail.size()];
+        for (int i = 0; i < t.length; i++) t[i] = trail.get(i);
+        out.putIntArray(STATE_TRAIL, t);
     }
 
     void setSummary(int section, String text) { ((TextView) find(SUMMARIES[section])).setText(text); }
@@ -84,7 +98,13 @@ final class AdaptiveLayout {
     /** Opens {@code to}: {@link #HOME}, {@link #SETTINGS} or a section. */
     void open(int to) {
         if (to == page) return;
-        if (to >= 0 && page < 0) from = page;
+        if (to < 0) trail.clear();
+        else if (!trail.contains(to)) trail.add(page);
+        else while (!trail.isEmpty() && trail.remove(trail.size() - 1) != to) { /* back up to it */ }
+        go(to);
+    }
+
+    private void go(int to) {
         int left = page;
         page = to;
         show();
@@ -104,8 +124,10 @@ final class AdaptiveLayout {
     /** Goes one page up; false on the start page, where Back leaves the app as usual. */
     boolean back() {
         if (page == HOME) return false;
+        int to = trail.isEmpty() ? HOME : trail.remove(trail.size() - 1);
         // Tablets show the settings on the start page already
-        open(page >= 0 && from == SETTINGS && format != Format.TABLET ? SETTINGS : HOME);
+        if (to == SETTINGS && format == Format.TABLET || to == HOME) { trail.clear(); to = HOME; }
+        go(to);
         return true;
     }
 
@@ -210,6 +232,11 @@ final class AdaptiveLayout {
             boolean shown = i == page || (i == PICTURE && pictureHere);
             find(SECTIONS[i]).setVisibility(shown ? View.VISIBLE : View.GONE);
         }
+        // Who can watch is one setting for every target that asks: it goes to the open one's page
+        View who = find(R.id.section_access);
+        int whoSlot = R.id.slot_who_browsers;
+        for (int i = 0; i < GUARDED.length; i++) if (page == GUARDED[i]) whoSlot = WHO_SLOTS[i];
+        move(who, find(whoSlot), -1);
         if (page >= 0) {
             TextView title = find(R.id.tv_detail_title);
             title.setText(TITLES[page]);
