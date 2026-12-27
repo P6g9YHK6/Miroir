@@ -1,12 +1,7 @@
 package com.miroir;
 
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
-import android.graphics.Typeface;
 import android.opengl.EGL14;
 import android.opengl.EGLConfig;
 import android.opengl.EGLContext;
@@ -25,10 +20,6 @@ import android.view.Surface;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
-import java.text.DateFormat;
-import java.util.Date;
-import java.util.Locale;
-import java.util.TimeZone;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -67,7 +58,7 @@ final class Compositor {
         + "  vLocal = aPos;\n"
         + "}\n";
 
-    /** For the date stamp: a plain picture, already multiplied by its alpha. */
+    /** For the mods (the date stamp...): a plain picture, already multiplied by its alpha. */
     private static final String FRAGMENT_2D =
         "precision mediump float;\n"
         + "uniform sampler2D uImage;\n"
@@ -118,14 +109,13 @@ final class Compositor {
     private int program, aPos, uRect, uOut, uTex, uSize, uRadius, uFlip, uGray;
     private int program2d, aPos2d, uRect2d, uOut2d, uTex2d, uFlip2d;
 
-    // How the whole picture looks: gray, mirrored left to right, upside down. The date stamp isn't flipped
+    // How the whole picture looks: gray, mirrored left to right, upside down. The mods aren't flipped
     private volatile boolean gray, flipX, flipY;
     private final float[] flip = new float[16];
 
-    private volatile boolean stamp;
-    private int stampTex;
-    private long stampSecond = -1;
-    private int stampW, stampH;
+    // The mods this build has (the date stamp...), drawn over everything when on
+    private final java.util.List<com.miroir.core.Mod> mods = com.miroir.core.Modules.of(com.miroir.core.Mod.class);
+    private final java.util.Map<Object, Integer> modTextures = new java.util.HashMap<>();
 
     private volatile MotionDetector detector;
     private volatile MotionListener motionListener;
@@ -250,12 +240,17 @@ final class Compositor {
         handler.post(draw);
     }
 
-    /** The date and time in the bottom left corner of the picture, kept to the second. */
-    void setStamp(boolean on) {
-        if (stamp == on) return;
-        stamp = on;
-        handler.post(() -> { stampSecond = -1; draw(); });
+    /** A mod was turned on or off: drawn again now, and kept drawn while it changes by itself. */
+    void modsChanged() {
+        handler.post(this::draw);
         ticking();
+    }
+
+    /** The shortest redraw interval of the mods that are on, 0 when none needs one. */
+    private long modTick() {
+        long ms = 0;
+        for (com.miroir.core.Mod m : mods) if (m.on() && m.redrawMs() > 0) ms = ms == 0 ? m.redrawMs() : Math.min(ms, m.redrawMs());
+        return ms;
     }
 
     /** Motion detection on the picture as streamed; null stops it. */
@@ -277,19 +272,28 @@ final class Compositor {
         handler.post(() -> { haveCamera2 = false; draw(); });
     }
 
-    /** A timer while the stamp or motion need one: a still screen sends no frames to draw on. */
+    /** A timer while a mod or motion need one: a still screen sends no frames to draw on. */
     private void ticking() {
         handler.removeCallbacks(tick);
-        if (stamp || detector != null) handler.postDelayed(tick, TICK_MS);
+        long ms = tickMs();
+        if (ms > 0) handler.postDelayed(tick, ms);
+    }
+
+    private long tickMs() {
+        long mod = modTick();
+        return detector == null ? mod : mod == 0 ? TICK_MS : Math.min(mod, TICK_MS);
     }
 
     private void tick() {
         long now = System.currentTimeMillis();
-        if (stamp && now / 1000 != stampSecond) schedule();
+        for (com.miroir.core.Mod m : mods) {
+            if (m.on() && m.changed(now)) { schedule(); break; }
+        }
         MotionDetector d = detector;
         MotionListener l = motionListener;
         if (d != null && d.check(now) && l != null) l.motion(false, true, d.level(), d.threshold());
-        if (stamp || detector != null) handler.postDelayed(tick, TICK_MS);
+        long ms = tickMs();
+        if (ms > 0) handler.postDelayed(tick, ms);
     }
 
     /** Gray, and mirrored left to right ({@code flipX}) or upside down ({@code flipY}), for the whole picture. */
@@ -531,7 +535,7 @@ final class Compositor {
             look();
             if (m != INSTEAD && haveScreen) drawScreen();
             if (camera) drawCameras(m, true);
-            if (stamp) drawStamp();
+            drawMods();
             EGLExt.eglPresentationTimeANDROID(display, out, System.nanoTime());
             EGL14.eglSwapBuffers(display, out);
         } catch (RuntimeException e) {
@@ -540,7 +544,7 @@ final class Compositor {
     }
 
     /**
-     * A few times a second, the picture as it will be streamed (without the stamp, whose seconds
+     * A few times a second, the picture as it will be streamed (without the mods: a clock
      * would look like movement) goes into a small copy for motion detection.
      */
     private void sampleMotion(int m, boolean camera) {
@@ -590,93 +594,46 @@ final class Compositor {
         GLES20.glUniform1f(uGray, gray ? 1f : 0f);
     }
 
-    /** The date and time, drawn again when the second changes. */
-    private void drawStamp() {
+    /** Each mod that's on, over the picture, never flipped so words stay readable. */
+    private void drawMods() {
         long now = System.currentTimeMillis();
-        if (now / 1000 != stampSecond || stampTex == 0) {
-            stampSecond = now / 1000;
-            Bitmap b = stampPainter.paint(stampText(now, Locale.getDefault(), TimeZone.getDefault()), Math.min(outW, outH));
-            if (stampTex == 0) {
+        for (com.miroir.core.Mod m : mods) if (m.on()) m.draw(overlay, now);
+    }
+
+    private final com.miroir.core.Overlay overlay = new com.miroir.core.Overlay() {
+        @Override public int width() { return outW; }
+        @Override public int height() { return outH; }
+
+        @Override
+        public void image(Object owner, Bitmap b, boolean fresh, float x, float y) {
+            Integer tex = modTextures.get(owner);
+            if (tex == null) {
                 int[] ids = new int[1];
                 GLES20.glGenTextures(1, ids, 0);
-                stampTex = ids[0];
-                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, stampTex);
+                tex = ids[0];
+                modTextures.put(owner, tex);
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+                fresh = true;
             }
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, stampTex);
-            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
-            stampW = b.getWidth();
-            stampH = b.getHeight();
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
+            if (fresh) GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
+            GLES20.glUseProgram(program2d);
+            GLES20.glUniform2f(uOut2d, outW, outH);
+            GLES20.glUniform2f(uFlip2d, 1f, 1f);
+            GLES20.glEnableVertexAttribArray(aPos2d);
+            GLES20.glVertexAttribPointer(aPos2d, 2, GLES20.GL_FLOAT, false, 0, quad);
+            GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+            GLES20.glUniform4f(uRect2d, x, y, b.getWidth(), b.getHeight());
+            GLES20.glUniformMatrix4fv(uTex2d, 1, false, flip, 0);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         }
-        float margin = Math.min(outW, outH) * .03f;
-        GLES20.glUseProgram(program2d);
-        GLES20.glUniform2f(uOut2d, outW, outH);
-        // The stamp stays readable whatever the flip
-        GLES20.glUniform2f(uFlip2d, 1f, 1f);
-        GLES20.glEnableVertexAttribArray(aPos2d);
-        GLES20.glVertexAttribPointer(aPos2d, 2, GLES20.GL_FLOAT, false, 0, quad);
-        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, stampTex);
-        GLES20.glUniform4f(uRect2d, margin, outH - margin - stampH, stampW, stampH);
-        GLES20.glUniformMatrix4fv(uTex2d, 1, false, flip, 0);
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
-    }
-
-    private static DateFormat stampFormat;
-    private static Locale stampLocale;
-    private static TimeZone stampZone;
-
-    /** The stamp's words: the date and the time, the phone's way. */
-    static synchronized String stampText(long ms, Locale locale, TimeZone zone) {
-        // Kept while the phone's language and time zone stay: it's asked every second
-        if (stampFormat == null || !locale.equals(stampLocale) || !zone.equals(stampZone)) {
-            stampFormat = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, locale);
-            stampFormat.setTimeZone(zone);
-            stampLocale = locale;
-            stampZone = zone;
-        }
-        return stampFormat.format(new Date(ms));
-    }
-
-    private final StampPainter stampPainter = new StampPainter();
-
-    /** White words on a soft dark pill, sized to the picture's short side. Its picture is reused while the size stays. */
-    private static final class StampPainter {
-        private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG), pill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF box = new RectF();
-        private Bitmap bitmap;
-        private Canvas canvas;
-
-        StampPainter() {
-            text.setColor(Color.WHITE);
-            text.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
-            pill.setColor(Color.argb(150, 0, 0, 0));
-        }
-
-        Bitmap paint(String words, int shortSide) {
-            text.setTextSize(Math.max(14, shortSide * .035f));
-            Paint.FontMetrics fm = text.getFontMetrics();
-            float pad = text.getTextSize() * .45f;
-            int w = Math.max(1, (int) Math.ceil(text.measureText(words) + pad * 2));
-            int h = Math.max(1, (int) Math.ceil(fm.descent - fm.ascent + pad * 1.2f));
-            if (bitmap == null || bitmap.getWidth() != w || bitmap.getHeight() != h) {
-                if (bitmap != null) bitmap.recycle();
-                bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                canvas = new Canvas(bitmap);
-            } else {
-                bitmap.eraseColor(Color.TRANSPARENT);
-            }
-            box.set(0, 0, w, h);
-            canvas.drawRoundRect(box, h / 2f, h / 2f, pill);
-            canvas.drawText(words, pad, (h - (fm.descent - fm.ascent)) / 2f - fm.ascent, text);
-            return bitmap;
-        }
-    }
+    };
 
     /** The part of the screen that is kept, as big as fits in the stream. */
     private void drawScreen() {

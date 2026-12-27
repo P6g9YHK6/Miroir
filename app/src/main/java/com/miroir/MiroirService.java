@@ -278,7 +278,22 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  browsersEnabled = new AtomicBoolean(true);
     private static final AtomicBoolean  motionEnabled   = new AtomicBoolean(false);
     private static final AtomicBoolean  nvrControl      = new AtomicBoolean(true);
-    private static final AtomicBoolean  timestampOn     = new AtomicBoolean(false);
+    /** The date stamp, when this build has it. */
+    private static com.miroir.core.Mod stamp() {
+        com.miroir.core.Module m = com.miroir.core.Modules.find("stamp");
+        return m instanceof com.miroir.core.Mod ? (com.miroir.core.Mod) m : null;
+    }
+
+    private static boolean stampOn() {
+        com.miroir.core.Mod m = stamp();
+        return m != null && m.on();
+    }
+
+    /** Whether any mod draws on the picture, which needs the compositor. */
+    private static boolean modsOn() {
+        for (com.miroir.core.Mod m : com.miroir.core.Modules.of(com.miroir.core.Mod.class)) if (m.on()) return true;
+        return false;
+    }
     private static volatile int         motionSensitivity = 50, motionHoldS = 5;
     private static volatile Crop        crop = Crop.NONE;
     private static volatile boolean     grayscale;
@@ -454,7 +469,7 @@ public class MiroirService extends Service {
         @Override public boolean motionDetection() { return motionActive(); }
         @Override public OnvifEvents events() { return onvifEvents; }
         @Override public void restart() { restartAsked("over ONVIF"); }
-        @Override public boolean timestamp() { return timestampOn.get(); }
+        @Override public boolean timestamp() { return stampOn(); }
         @Override public void setTimestamp(boolean on) { timestampAsked(on, "over ONVIF"); }
         @Override public void setPaused(boolean on) { mainHandler.post(() -> pauseAsked(on, "over ONVIF")); }
         @Override public boolean cameraOn() { return camera != null; }
@@ -875,7 +890,8 @@ public class MiroirService extends Service {
         motionSensitivity = Math.max(1, Math.min(100, i.getIntExtra(EXTRA_MOTION_SENSITIVITY, 50)));
         motionHoldS = Math.max(1, Math.min(600, i.getIntExtra(EXTRA_MOTION_HOLD, 5)));
         nvrControl.set(i.getBooleanExtra(EXTRA_NVR_CONTROL, true));
-        timestampOn.set(!Light.ON && i.getBooleanExtra(EXTRA_TIMESTAMP, false));
+        com.miroir.core.Mod st = stamp();
+        if (st != null) st.set(i.getBooleanExtra(EXTRA_TIMESTAMP, false));
         // Light streams the screen straight, without the compositor a crop needs
         Crop c = Light.ON ? null : Crop.parse(i.getStringExtra(EXTRA_CROP));
         crop = c != null ? c : Crop.NONE;
@@ -1690,7 +1706,7 @@ public class MiroirService extends Service {
         // Paused for privacy: nothing is watched either
         boolean motion = motionWanted && !paused.get();
         // Sound only, there's no picture to draw anything into
-        if (soundOnly || (!camera && !timestampOn.get() && !motionWanted && crop.none() && !grayscale && FLIP_NONE.equals(flip))) {
+        if (soundOnly || (!camera && !modsOn() && !motionWanted && crop.none() && !grayscale && FLIP_NONE.equals(flip))) {
             if (compositor != null) stopCamera();
             onvifEvents.motion(false, System.currentTimeMillis());
             return;
@@ -1699,7 +1715,7 @@ public class MiroirService extends Service {
         Compositor c = compositor;
         if (c == null) return;
         c.setLayout(cameraMode, cameraCorner, cameraSize, cameraLayout);
-        c.setStamp(timestampOn.get());
+        c.modsChanged();
         c.setLook(grayscale, FLIP_H.equals(flip), FLIP_V.equals(flip));
         motionDetector.setSensitivity(motionSensitivity);
         motionDetector.setHoldMs(motionHoldS * 1000L);
@@ -1791,7 +1807,7 @@ public class MiroirService extends Service {
         if (m.has("torch")) onvifDevice.setTorch(m.optBoolean("torch"));
         if (m.has("focus")) onvifDevice.setAutoFocus(m.optBoolean("focus"));
         if (m.has("zoom")) onvifDevice.setZoom((float) m.optDouble("zoom"));
-        if (m.has("stamp") && m.optBoolean("stamp") != timestampOn.get()) timestampAsked(m.optBoolean("stamp"), "by a viewer");
+        if (m.has("stamp") && m.optBoolean("stamp") != stampOn()) timestampAsked(m.optBoolean("stamp"), "by a viewer");
         if (m.has("pause")) pauseAsked(m.optBoolean("pause"), "by a viewer");
         if (m.optBoolean("restart")) restartAsked("by a viewer");
         if (m.optBoolean("swap")) swapCameras();
@@ -1811,7 +1827,7 @@ public class MiroirService extends Service {
             + ",\"zoom\":" + String.format(Locale.ROOT, "%.4f", zoomLevel)
             + ",\"zmin\":" + String.format(Locale.ROOT, "%.2f", range[0])
             + ",\"zmax\":" + String.format(Locale.ROOT, "%.2f", range[1])
-            + ",\"stamp\":" + timestampOn.get() + "}";
+            + ",\"stamp\":" + stampOn() + "}";
     }
 
     /** Only when something changed: a zoom move calls this twenty times a second. */
@@ -1864,7 +1880,9 @@ public class MiroirService extends Service {
 
     /** An NVR's "set the clock": the date stamp on or off, kept in the settings and shown in the app. */
     private void timestampAsked(boolean on, String by) {
-        timestampOn.set(on);
+        com.miroir.core.Mod st = stamp();
+        if (st == null) return;
+        st.set(on);
         new Settings(this).putBoolean(Settings.KEY_TIMESTAMP, on);
         sendBroadcast(new Intent(ACTION_TIMESTAMP_CHANGED).setPackage(getPackageName()).putExtra(EXTRA_TIMESTAMP, on));
         ErrorReporter.get().info(ErrorReporter.Source.NETWORK, (on ? "Date stamp on, asked " : "Date stamp off, asked ") + by);

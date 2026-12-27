@@ -113,7 +113,7 @@ public class MotionDetectorTest {
     public void stampIsTheLocalDateAndTime() {
         java.util.TimeZone zurich = java.util.TimeZone.getTimeZone("Europe/Zurich");
         // 2026-12-23 13:05:09 UTC
-        String text = Compositor.stampText(1798031109000L, java.util.Locale.UK, zurich);
+        String text = com.miroir.stamp.StampMod.text(1798031109000L, java.util.Locale.UK, zurich);
         assertTrue(text, text.contains("2026"));
         assertTrue(text, text.contains("14:05:09"));
     }

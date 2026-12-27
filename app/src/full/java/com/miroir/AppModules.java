@@ -3,6 +3,7 @@ package com.miroir;
 import com.miroir.cast.CastTarget;
 import com.miroir.core.Module;
 import com.miroir.dlna.DlnaTarget;
+import com.miroir.stamp.StampMod;
 
 import java.util.Arrays;
 import java.util.List;
@@ -14,6 +15,7 @@ final class AppModules {
     static List<Module> create() {
         return Arrays.asList(
             new CastTarget(),
-            new DlnaTarget());
+            new DlnaTarget(),
+            new StampMod());
     }
 }

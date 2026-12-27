@@ -357,6 +357,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // The sources, codecs, mods and targets this build has
+        com.miroir.core.Modules.install(AppModules.create());
         settings = new Settings(this);
         prepareWindow(this, settings);
         super.onCreate(savedInstanceState);
@@ -1147,6 +1149,10 @@ public class MainActivity extends AppCompatActivity {
         switchMotion       = findViewById(R.id.switch_motion);
         switchNvrControl   = findViewById(R.id.switch_nvr_control);
         switchTimestamp    = findViewById(R.id.switch_timestamp);
+        if (com.miroir.core.Modules.find("stamp") == null) {
+            findViewById(R.id.divider_timestamp).setVisibility(View.GONE);
+            findViewById(R.id.row_timestamp).setVisibility(View.GONE);
+        }
         tvNvrDetails       = findViewById(R.id.tv_nvr_details);
         tvMotionNow        = findViewById(R.id.tv_motion_now);
         valueMotionSensitivity = findViewById(R.id.value_motion_sensitivity);
@@ -1226,7 +1232,6 @@ public class MainActivity extends AppCompatActivity {
             }
             @Override public int color(int attr) { return themeColor(attr); }
         });
-        com.miroir.core.Modules.install(AppModules.create());
         if (!Light.ON) castPage = new com.miroir.core.TvPage(this, MiroirService.ACTION_CASTS_CHANGED, new com.miroir.core.TvPage.Caster() {
             @Override public void castTo(String kind, String host, int port, String name) { MainActivity.this.castTo(kind, host, port, name); }
             @Override public void stopCast(String host) { MainActivity.this.stopCast(host); }

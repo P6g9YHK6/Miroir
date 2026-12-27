@@ -1391,8 +1391,8 @@
                                     <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_nvr_control" style="@style/Toggle"/>
                                 </LinearLayout>
                             </LinearLayout>
-                            <View style="@style/Divider"/>
-                            <LinearLayout style="@style/Row">
+                            <View android:id="@+id/divider_timestamp" style="@style/Divider"/>
+                            <LinearLayout android:id="@+id/row_timestamp" style="@style/Row">
                                 <LinearLayout style="@style/RowText">
                                     <TextView style="@style/Label" android:labelFor="@+id/switch_timestamp" android:text="@string/timestamp_label"/>
                                     <TextView style="@style/Hint" android:text="@string/timestamp_hint"/>
