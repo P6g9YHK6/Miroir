@@ -558,11 +558,14 @@ sleep 3
 AUTO="--ez EXTRA_AUTO_QUALITY true --ei EXTRA_QUALITY 40 --ei EXTRA_FPS 60 --ez EXTRA_SIZE_PX false --ei EXTRA_SIZE_PERCENT 100"
 change $AUTO
 sleep 2
-# Miroir drops a viewer that takes nothing for a while, at times before the size step: it comes
-# back. The hang-up doesn't always reach curl through the adb forward, so curl gives up once nothing
-# has come for 5 s (a fresh connection would look fast for a while, so it only ends then)
+# Miroir hangs up on a viewer whose write stalls 10 s, at times just before the size step: it comes
+# back then. The adb forward still holds data for curl after the hang-up, so the log says when
+hung_ups() { adb logcat -d -s ErrorReporter | grep -c 'Hung up on'; }
 ( end=$(( $(date +%s) + 75 )); while [ "$(date +%s)" -lt "$end" ]; do
-    curl -s -N --limit-rate 30k --speed-limit 1 --speed-time 5 -m $(( end - $(date +%s) )) "$BASE/stream" -o /dev/null; done ) &
+    n=$(hung_ups)
+    curl -s -N --limit-rate 30k -m $(( end - $(date +%s) )) "$BASE/stream" -o /dev/null & c=$!
+    while kill -0 $c 2>/dev/null && [ "$(hung_ups)" = "$n" ]; do sleep 1; done
+    kill $c 2>/dev/null; wait $c 2>/dev/null; done ) &
 SLOW=$!
 ( for _ in $(seq 1 60); do scroll_around; done ) >/dev/null 2>&1 &
 MOVING=$!
@@ -627,21 +630,26 @@ python3 -c "import sys; b, g = map(float, sys.argv[1:]); sys.exit(0 if b >= 15 a
 pass "grayscale takes the colour out ($base_colour to $grey_colour)" gray
 set_mod --ez grayscale false
 
+# The screen may have changed since: the frame to compare with comes right after
 set_mod --es flip horizontal
 check_frame frame-flipped portrait
-read -r as_is mirrored <<<"$(mods_measure flip "$base_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
+flipped_rgb=$(frame_rgb "$TMP/shape.jpg")
+set_mod --es flip none
+check_frame frame-unflipped portrait
+read -r as_is mirrored <<<"$(mods_measure flip "$(frame_rgb "$TMP/shape.jpg")" "$flipped_rgb")"
 python3 -c "import sys; a, m = map(float, sys.argv[1:]); sys.exit(0 if a >= 4 and m * 2 <= a else 1)" "$as_is" "$mirrored" \
     || fail "the horizontal flip didn't mirror the picture (off by $as_is as is, $mirrored mirrored)"
 pass "a horizontal flip mirrors the picture (off by $mirrored mirrored, $as_is as is)" flip
-set_mod --es flip none
 
 set_mod --ez timestamp true
 check_frame frame-stamp portrait
-read -r corner rest <<<"$(mods_measure stamp "$base_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
+stamped_rgb=$(frame_rgb "$TMP/shape.jpg")
+set_mod --ez timestamp false
+check_frame frame-unstamped portrait
+read -r corner rest <<<"$(mods_measure stamp "$(frame_rgb "$TMP/shape.jpg")" "$stamped_rgb")"
 python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= 4 and c >= 3 * r else 1)" "$corner" "$rest" \
     || fail "the date stamp isn't at the bottom (changed by $corner there, $rest elsewhere)"
 pass "the date stamp writes at the bottom (changed by $corner there, $rest elsewhere)" stamp
-set_mod --ez timestamp false
 
 # The camera, where the emulator has one
 if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera devices: [1-9]'; then
