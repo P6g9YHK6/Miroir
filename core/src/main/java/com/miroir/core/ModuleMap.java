@@ -232,14 +232,14 @@ public final class ModuleMap {
             if (e.b.col != USES || !byId.get(e.a.id).access) continue;
             edges.remove(i);
             if (!into.contains(e.a)) into.add(0, e.a);
-            tested.put(e.b, tested.getOrDefault(e.b, false) || !e.dotted);
+            tested.put(e.b, Boolean.TRUE.equals(tested.get(e.b)) || !e.dotted);
         }
         for (Box t : into) {
             double y = t.y + BOX_H / 2.0;
             accessEdges.add(path("", t.id, access.id, t.x + t.w, y, access.x - 2, y));
         }
         List<Box> apps = new ArrayList<>(tested.keySet());
-        apps.sort((x, y) -> Double.compare(x.y, y.y));
+        java.util.Collections.sort(apps, (x, y) -> Double.compare(x.y, y.y));
         for (Box u : apps) {
             double y2 = u.y + BOX_H / 2.0, y1 = Math.max(access.y + 14, Math.min(access.y + access.h - 14, y2));
             accessEdges.add(path(tested.get(u) ? "" : "d", access.id, u.id, access.x + access.w, y1, u.x - 2, y2));
