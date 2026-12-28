@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The apps Miroir says it works with, each playing the stream from Miroir on the emulator: VLC,
-# go2rtc, Frigate, Home Assistant, Kodi. Every app is tried even when one fails; the results also go to apps.json
+# go2rtc, Frigate, Home Assistant, OctoPrint, Kodi. Every app is tried even when one fails; the results also go to apps.json
 # (app, ok, detail) for the site's map.
 #   scripts/apps-test.sh [apk]          (APPS="vlc go2rtc" to run some only)
 # Needs adb with the emulator, ffmpeg, and for each app what its function says.
@@ -14,7 +14,7 @@ BASE=http://127.0.0.1:$LOCAL
 RTSP=rtsp://127.0.0.1:$LOCAL/live
 TMP=$(mktemp -d)
 OUT=${SMOKE_OUT:-apps-out}
-APPS=${APPS:-vlc go2rtc frigate homeassistant kodi}
+APPS=${APPS:-vlc go2rtc frigate homeassistant octoprint kodi}
 mkdir -p "$OUT"
 RESULTS="$OUT/apps.json"
 echo '[' > "$RESULTS"
@@ -23,7 +23,7 @@ FAILED=0
 
 cleanup() {
     adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
-    docker rm -f miroir-frigate miroir-ha >/dev/null 2>&1 || true
+    docker rm -f miroir-frigate miroir-ha miroir-octoprint >/dev/null 2>&1 || true
     [ -z "${GO2RTC:-}" ] || kill "$GO2RTC" 2>/dev/null || true
     adb shell am start -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null 2>&1 || true
     adb forward --remove tcp:$LOCAL >/dev/null 2>&1 || true
@@ -218,6 +218,44 @@ PY
 ) && result "Home Assistant" true "MJPEG camera set up, picture through Home Assistant (${out})" \
       || { result "Home Assistant" false "${out:-no answer}"; docker logs --tail 30 miroir-ha 2>&1; }
     docker rm -f miroir-ha >/dev/null 2>&1 || true
+}
+
+# ---- OctoPrint: its webcam snapshot test fetches Miroir's picture, as its timelapses do ----
+OCTOPRINT_IMAGE=octoprint/octoprint:latest
+test_octoprint() {
+    command -v docker >/dev/null || { result OctoPrint false "Docker isn't installed"; return; }
+    mode mjpeg
+    docker run -d --name miroir-octoprint --network host "$OCTOPRINT_IMAGE" >/dev/null 2>"$TMP/op.err" \
+        || { result OctoPrint false "couldn't start OctoPrint: $(tail -n 1 "$TMP/op.err")"; return; }
+    local op=
+    for _ in $(seq 1 60); do
+        for u in http://127.0.0.1:5000 http://127.0.0.1:80; do
+            curl -s -m 2 "$u/api/version" -o /dev/null -w '%{http_code}' | grep -qE '^(200|401|403)$' && { op=$u; break 2; }
+        done
+        sleep 2
+    done
+    [ -n "$op" ] || { result OctoPrint false "OctoPrint didn't answer"; docker logs --tail 30 miroir-octoprint 2>&1; docker rm -f miroir-octoprint >/dev/null; return; }
+    docker exec miroir-octoprint octoprint --basedir /octoprint/octoprint user add ci --password ci-password --admin >/dev/null 2>&1 \
+        || docker exec miroir-octoprint octoprint user add ci --password ci-password --admin >/dev/null 2>&1
+    local out
+    out=$(python3 - "$op" "$BASE" <<'PY'
+import http.cookiejar, json, sys, urllib.error, urllib.request
+op, base = sys.argv[1:3]
+jar = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+def post(path, data, extra=None):
+    h = {"Content-Type": "application/json"}; h.update(extra or {})
+    try: return json.loads(jar.open(urllib.request.Request(op + path, json.dumps(data).encode(), h), timeout=30).read() or b"null")
+    except urllib.error.HTTPError as e: print("%s answered %d: %s" % (path, e.code, e.read()[:200])); sys.exit(1)
+me = post("/api/login", {"user": "ci", "pass": "ci-password", "remember": False})
+r = post("/api/util/test", {"command": "url", "url": base + "/snapshot.jpg", "method": "GET", "response": "bytes"},
+    {"X-Api-Key": me.get("session", "")} if me.get("session") else None)
+ct = r.get("response", {}).get("content_type", "") if isinstance(r.get("response"), dict) else ""
+print("status %s, %s" % (r.get("status"), ct or r.get("result")))
+sys.exit(0 if r.get("result") and r.get("status") == 200 else 1)
+PY
+) && result OctoPrint true "its snapshot test fetches Miroir's picture ($out)" \
+      || { result OctoPrint false "${out:-no answer}"; docker logs --tail 20 miroir-octoprint 2>&1; }
+    docker rm -f miroir-octoprint >/dev/null 2>&1 || true
 }
 
 # ---- Kodi: Miroir casts to it as a DLNA player (smart TVs take the same), and Kodi plays ----
