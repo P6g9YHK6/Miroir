@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The apps Miroir says it works with, each playing the stream from Miroir on the emulator: VLC,
-# go2rtc, Frigate, Home Assistant, OctoPrint, Kodi. Every app is tried even when one fails; the results also go to apps.json
+# go2rtc, Frigate, Home Assistant, OctoPrint, Agent DVR, Kodi. Every app is tried even when one fails; the results also go to apps.json
 # (app, ok, detail) for the site's map.
 #   scripts/apps-test.sh [apk]          (APPS="vlc go2rtc" to run some only)
 # Needs adb with the emulator, ffmpeg, and for each app what its function says.
@@ -14,7 +14,7 @@ BASE=http://127.0.0.1:$LOCAL
 RTSP=rtsp://127.0.0.1:$LOCAL/live
 TMP=$(mktemp -d)
 OUT=${SMOKE_OUT:-apps-out}
-APPS=${APPS:-vlc go2rtc frigate homeassistant octoprint kodi}
+APPS=${APPS:-vlc go2rtc frigate homeassistant octoprint agentdvr kodi}
 mkdir -p "$OUT"
 RESULTS="$OUT/apps.json"
 echo '[' > "$RESULTS"
@@ -23,7 +23,7 @@ FAILED=0
 
 cleanup() {
     adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
-    docker rm -f miroir-frigate miroir-ha miroir-octoprint >/dev/null 2>&1 || true
+    docker rm -f miroir-frigate miroir-ha miroir-octoprint miroir-agent >/dev/null 2>&1 || true
     [ -z "${GO2RTC:-}" ] || kill "$GO2RTC" 2>/dev/null || true
     adb shell am start -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null 2>&1 || true
     adb forward --remove tcp:$LOCAL >/dev/null 2>&1 || true
@@ -46,6 +46,7 @@ result() {
         "Home Assistant (ONVIF)") keys="use-home-assistant onvif" ;;
         "Home Assistant"*) keys="use-home-assistant" ;;
         OctoPrint) keys="use-octoprint links mjpeg" ;;
+        "Agent DVR") keys="use-blue-iris-agent-dvr rtsp rtp" ;;
         Kodi) keys="use-smart-tvs-kodi dlna mp4" ;;
         *) keys="" ;;
     esac
@@ -315,6 +316,38 @@ PY
 ) && result OctoPrint true "its snapshot test fetches Miroir's picture ($out)" \
       || { result OctoPrint false "${out:-no answer}"; docker logs --tail 20 miroir-octoprint 2>&1; }
     docker rm -f miroir-octoprint >/dev/null 2>&1 || true
+}
+
+# ---- Agent DVR: adds Miroir by its RTSP address through its API, connects, and hands a frame ----
+AGENT_IMAGE=ispysoftware/agentdvr:latest
+test_agentdvr() {
+    command -v docker >/dev/null || { result "Agent DVR" false "Docker isn't installed"; return; }
+    mode h264
+    docker run -d --name miroir-agent --network host -e AGENTDVR_WEBUI_PORT=8090 -e TZ=UTC "$AGENT_IMAGE" >/dev/null 2>"$TMP/agent.err" \
+        || { result "Agent DVR" false "couldn't start Agent DVR: $(tail -n 1 "$TMP/agent.err")"; return; }
+    local ag=http://127.0.0.1:8090 oid= status= w=0
+    for _ in $(seq 1 90); do curl -s -m 2 "$ag/command/ping" | grep -q ok && break; sleep 2; done
+    # Errors come back as 200 with {"error": ...}: the body says
+    oid=$(curl -s -G "$ag/command/addCamera" --data-urlencode name=Miroir --data-urlencode "mainstream=$RTSP" \
+        --data-urlencode "substream=$RTSP" --data-urlencode alerts=0 --data-urlencode record=0 \
+        | python3 -c 'import json,sys; print(json.load(sys.stdin).get("oid", ""))' 2>/dev/null)
+    if [ -n "$oid" ]; then
+        for _ in $(seq 1 45); do
+            status=$(curl -s -m 3 "$ag/q/getobjectstatus?ot=2&oid=$oid")
+            w=$(echo "$status" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("width", 0) if d.get("connected") else 0)' 2>/dev/null)
+            [ "${w:-0}" -gt 0 ] && break
+            sleep 2
+        done
+    fi
+    curl -s -m 10 "$ag/grab.jpg?oid=$oid&size=640x360" -o "$TMP/agent.jpg" || true
+    if [ "${w:-0}" -gt 0 ] && [ "$(head -c 2 "$TMP/agent.jpg" | od -An -tx1 | tr -d ' ')" = ffd8 ]; then
+        cp "$TMP/agent.jpg" "$OUT/agentdvr.jpg"
+        result "Agent DVR" true "camera added by RTSP, connected at ${w} wide, with a frame"
+    else
+        result "Agent DVR" false "camera ${oid:-not added}, status: ${status:0:200}"
+        docker logs --tail 30 miroir-agent 2>&1 | tail -n 15
+    fi
+    docker rm -f miroir-agent >/dev/null 2>&1 || true
 }
 
 # ---- Kodi: Miroir casts to it as a DLNA player (smart TVs take the same), and Kodi plays ----
