@@ -63,9 +63,14 @@ final class Compositor {
     private static final String FRAGMENT_2D =
         "precision mediump float;\n"
         + "uniform sampler2D uImage;\n"
+        + "uniform float uGray;\n"
         + "varying vec2 vUv;\n"
         + "varying vec2 vLocal;\n"
-        + "void main() { gl_FragColor = texture2D(uImage, vUv); }\n";
+        + "void main() {\n"
+        + "  vec4 c = texture2D(uImage, vUv);\n"
+        + "  c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114))), uGray);\n"
+        + "  gl_FragColor = c;\n"
+        + "}\n";
 
     /** The size of the grey copies motion detection looks at. */
     static final int SAMPLE_W = 64, SAMPLE_H = 48;
@@ -108,15 +113,18 @@ final class Compositor {
     private int outW, outH;
 
     private int program, aPos, uRect, uOut, uTex, uSize, uRadius, uFlip, uGray;
-    private int program2d, aPos2d, uRect2d, uOut2d, uTex2d, uFlip2d;
+    private int program2d, aPos2d, uRect2d, uOut2d, uTex2d, uFlip2d, uGray2d;
 
-    // How the whole picture looks: gray, mirrored left to right, upside down. The mods aren't flipped
-    private volatile boolean gray, flipX, flipY;
-    private final float[] flip = new float[16];
+    // How the picture looks as it's drawn: the looks of the steps before the first one that draws
+    private boolean gray, flipX, flipY;
+    private final float[] flip = new float[16], identity = new float[16];
 
-    // The mods this build has (the date stamp...), drawn over everything when on
-    private final java.util.List<com.miroir.core.Mod> mods = com.miroir.core.Modules.of(com.miroir.core.Mod.class);
+    // The video composer's chain, run top to bottom over the picture
+    private volatile com.miroir.core.Composer<com.miroir.core.VideoStep> mods;
     private final java.util.Map<Object, Integer> modTextures = new java.util.HashMap<>();
+    // Two pictures the chain draws into when a step changes the look of what's drawn before it
+    private final int[] passFbo = new int[2], passTex = new int[2];
+    private int passW, passH, target;
 
     private volatile MotionDetector detector;
     private volatile MotionListener motionListener;
@@ -241,6 +249,16 @@ final class Compositor {
         handler.post(draw);
     }
 
+    /** The chain to run, kept as it changes. */
+    void setMods(com.miroir.core.Composer<com.miroir.core.VideoStep> mods) {
+        this.mods = mods;
+    }
+
+    private java.util.List<com.miroir.core.VideoStep> steps() {
+        com.miroir.core.Composer<com.miroir.core.VideoStep> m = mods;
+        return m != null ? m.on() : java.util.Collections.emptyList();
+    }
+
     /** A mod was turned on or off: drawn again now, and kept drawn while it changes by itself. */
     void modsChanged() {
         handler.post(this::draw);
@@ -250,7 +268,7 @@ final class Compositor {
     /** The shortest redraw interval of the mods that are on, 0 when none needs one. */
     private long modTick() {
         long ms = 0;
-        for (com.miroir.core.Mod m : mods) if (m.on() && m.redrawMs() > 0) ms = ms == 0 ? m.redrawMs() : Math.min(ms, m.redrawMs());
+        for (com.miroir.core.VideoStep m : steps()) if (m.redrawMs() > 0) ms = ms == 0 ? m.redrawMs() : Math.min(ms, m.redrawMs());
         return ms;
     }
 
@@ -287,23 +305,14 @@ final class Compositor {
 
     private void tick() {
         long now = System.currentTimeMillis();
-        for (com.miroir.core.Mod m : mods) {
-            if (m.on() && m.changed(now)) { schedule(); break; }
+        for (com.miroir.core.VideoStep m : steps()) {
+            if (m.changed(now)) { schedule(); break; }
         }
         MotionDetector d = detector;
         MotionListener l = motionListener;
         if (d != null && d.check(now) && l != null) l.motion(false, true, d.level(), d.threshold());
         long ms = tickMs();
         if (ms > 0) handler.postDelayed(tick, ms);
-    }
-
-    /** Gray, and mirrored left to right ({@code flipX}) or upside down ({@code flipY}), for the whole picture. */
-    void setLook(boolean gray, boolean flipX, boolean flipY) {
-        if (this.gray == gray && this.flipX == flipX && this.flipY == flipY) return;
-        this.gray = gray;
-        this.flipX = flipX;
-        this.flipY = flipY;
-        handler.post(draw);
     }
 
     void setLayout(int mode, int corner, int size) {
@@ -413,6 +422,8 @@ final class Compositor {
         uOut2d = GLES20.glGetUniformLocation(program2d, "uOut");
         uTex2d = GLES20.glGetUniformLocation(program2d, "uTex");
         uFlip2d = GLES20.glGetUniformLocation(program2d, "uFlip");
+        uGray2d = GLES20.glGetUniformLocation(program2d, "uGray");
+        Matrix.setIdentityM(identity, 0);
         // A bitmap's first row is its top: undo the flip the vertex shader makes for camera pictures
         Matrix.setIdentityM(flip, 0);
         Matrix.translateM(flip, 0, 0, 1, 0);
@@ -516,6 +527,10 @@ final class Compositor {
                 haveCamera2 = true;
             }
             lastDraw = SystemClock.uptimeMillis();
+            java.util.List<com.miroir.core.VideoStep> steps = steps();
+            int[] plan = plan(steps);
+            target = plan[1] >= 0 ? passes(0) : 0;
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, target);
             GLES20.glViewport(0, 0, outW, outH);
             GLES20.glClearColor(0, 0, 0, 1);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
@@ -536,7 +551,7 @@ final class Compositor {
             look();
             if (m != INSTEAD && haveScreen) drawScreen();
             if (camera) drawCameras(m, true);
-            drawMods();
+            drawMods(steps, plan[0], plan[1]);
             EGLExt.eglPresentationTimeANDROID(display, out, System.nanoTime());
             EGL14.eglSwapBuffers(display, out);
         } catch (RuntimeException e) {
@@ -578,7 +593,7 @@ final class Compositor {
         if (camera) drawCameras(m, false);
         sampleBuf.position(0);
         GLES20.glReadPixels(0, 0, SAMPLE_W, SAMPLE_H, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, sampleBuf);
-        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, target);
         GLES20.glViewport(0, 0, outW, outH);
         for (int i = 0, n = SAMPLE_W * SAMPLE_H; i < n; i++) {
             int r = sampleBuf.get(i * 4) & 0xff, g = sampleBuf.get(i * 4 + 1) & 0xff, b = sampleBuf.get(i * 4 + 2) & 0xff;
@@ -595,10 +610,126 @@ final class Compositor {
         GLES20.glUniform1f(uGray, gray ? 1f : 0f);
     }
 
-    /** Each mod that's on, over the picture, never flipped so words stay readable. */
-    private void drawMods() {
+    /**
+     * Where the chain's work goes. The looks before the first step that draws are the picture's
+     * own (into {@link #gray}, {@link #flipX}, {@link #flipY}), which costs nothing. Returns that
+     * step's place, and the place of the last step after it that changes the look of what's
+     * drawn before it (-1 for none: then everything goes straight into the stream).
+     */
+    private int[] plan(java.util.List<com.miroir.core.VideoStep> steps) {
+        boolean g = false, x = false, y = false;
+        int first = 0;
+        for (; first < steps.size(); first++) {
+            com.miroir.core.VideoStep s = steps.get(first);
+            g |= s.gray();
+            x ^= s.flipX();
+            y ^= s.flipY();
+            if (s.draws()) break;
+        }
+        gray = g;
+        flipX = x;
+        flipY = y;
+        int lastLook = -1;
+        for (int i = first + 1; i < steps.size(); i++) if (looks(steps.get(i))) lastLook = i;
+        return new int[]{first, lastLook};
+    }
+
+    private static boolean looks(com.miroir.core.VideoStep s) {
+        return s.gray() || s.flipX() || s.flipY();
+    }
+
+    /**
+     * The steps from {@code first} on, in order, over the picture already drawn. A look after
+     * something drawn takes what's there so far into the other picture, changed; the last one
+     * goes into the stream itself, and what's drawn after it too.
+     */
+    private void drawMods(java.util.List<com.miroir.core.VideoStep> steps, int first, int lastLook) {
         long now = System.currentTimeMillis();
-        for (com.miroir.core.Mod m : mods) if (m.on()) m.draw(overlay, now);
+        int cur = 0;
+        boolean g = false, x = false, y = false;
+        int drawing = 0;
+        for (int i = first; i < steps.size(); i++) {
+            com.miroir.core.VideoStep s = steps.get(i);
+            // The first one's look is already in the picture
+            if (i > first) {
+                g |= s.gray();
+                x ^= s.flipX();
+                y ^= s.flipY();
+            }
+            if (i == lastLook) {
+                pass(passTex[cur], 0, g, x, y);
+                g = x = y = false;
+            }
+            if (!s.draws()) continue;
+            if (target != 0 && (g || x || y)) {
+                pass(passTex[cur], passFbo[1 - cur], g, x, y);
+                cur = 1 - cur;
+                g = x = y = false;
+            }
+            s.draw(overlay, now);
+            drawing++;
+        }
+        // Pictures of steps no longer in the chain
+        if (modTextures.size() > drawing) {
+            java.util.Iterator<java.util.Map.Entry<Object, Integer>> it = modTextures.entrySet().iterator();
+            while (it.hasNext()) {
+                java.util.Map.Entry<Object, Integer> e = it.next();
+                if (!steps.contains(e.getKey())) {
+                    GLES20.glDeleteTextures(1, new int[]{e.getValue()}, 0);
+                    it.remove();
+                }
+            }
+        }
+    }
+
+    /** The two pictures the chain draws into, at the stream's size; returns the first one's framebuffer. */
+    private int passes(int which) {
+        if (passFbo[0] == 0 || passW != outW || passH != outH) {
+            freePasses();
+            GLES20.glGenTextures(2, passTex, 0);
+            GLES20.glGenFramebuffers(2, passFbo, 0);
+            for (int i = 0; i < 2; i++) {
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, passTex[i]);
+                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, outW, outH, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, passFbo[i]);
+                GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, passTex[i], 0);
+            }
+            passW = outW;
+            passH = outH;
+        }
+        return passFbo[which];
+    }
+
+    private void freePasses() {
+        if (passFbo[0] == 0) return;
+        GLES20.glDeleteFramebuffers(2, passFbo, 0);
+        GLES20.glDeleteTextures(2, passTex, 0);
+        passFbo[0] = passFbo[1] = 0;
+    }
+
+    /** All of {@code tex} into {@code fbo} (0: the stream), gray and flipped as asked. */
+    private void pass(int tex, int fbo, boolean g, boolean x, boolean y) {
+        target = fbo;
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo);
+        GLES20.glViewport(0, 0, outW, outH);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glUseProgram(program2d);
+        GLES20.glUniform2f(uOut2d, outW, outH);
+        GLES20.glUniform2f(uFlip2d, x ? -1f : 1f, y ? -1f : 1f);
+        GLES20.glUniform1f(uGray2d, g ? 1f : 0f);
+        GLES20.glEnableVertexAttribArray(aPos2d);
+        GLES20.glVertexAttribPointer(aPos2d, 2, GLES20.GL_FLOAT, false, 0, quad);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
+        GLES20.glUniform4f(uRect2d, 0, 0, outW, outH);
+        GLES20.glUniformMatrix4fv(uTex2d, 1, false, identity, 0);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
     private final com.miroir.core.Overlay overlay = new com.miroir.core.Overlay() {
@@ -626,6 +757,7 @@ final class Compositor {
             GLES20.glUseProgram(program2d);
             GLES20.glUniform2f(uOut2d, outW, outH);
             GLES20.glUniform2f(uFlip2d, 1f, 1f);
+            GLES20.glUniform1f(uGray2d, 0f);
             GLES20.glEnableVertexAttribArray(aPos2d);
             GLES20.glVertexAttribPointer(aPos2d, 2, GLES20.GL_FLOAT, false, 0, quad);
             GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);

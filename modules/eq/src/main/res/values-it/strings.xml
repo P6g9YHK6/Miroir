@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_name">Equalizzatore</string>
+    <string name="eq_hint">Modella il suono per ogni spettatore, TV e NVR</string>
+    <string name="eq_voice">Voce</string>
+    <string name="eq_music">Musica</string>
+    <string name="eq_bass">Bassi</string>
+    <string name="eq_custom">Su misura</string>
+</resources>

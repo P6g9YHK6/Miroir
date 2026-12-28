@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gray_name">Tons de cinza</string>
+    <string name="gray_hint">O que uma tela cinza como e-ink mostra, e menos dados</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gray_name">Skala szarości</string>
+    <string name="gray_hint">To, co pokazuje szary ekran, np. e-ink, i mniej danych</string>
+</resources>

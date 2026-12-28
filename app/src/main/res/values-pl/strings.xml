@@ -529,7 +529,6 @@
     <string name="viewer_cam_torch">Latarka</string>
     <string name="viewer_cam_no_torch">Ten obiektyw nie ma lampy</string>
     <string name="viewer_cam_focus">Autofokus</string>
-    <string name="viewer_cam_stamp">Data i godzina</string>
     <string name="viewer_cam_pause">Pauza prywatności</string>
     <string name="viewer_cam_swap">Zamień</string>
     <string name="viewer_cam_zoom">Zoom</string>
@@ -573,8 +572,6 @@
     <string name="motion_waiting">Podczas transmisji pasek pokazuje ruch; znacznik to czułość, która by go wykryła.</string>
     <string name="nvr_control_label">Pozwól NVR sterować kamerą</string>
     <string name="nvr_control_hint">Światło, zoom, ostrość, znacznik daty, pauza i restart z rejestratora NVR. Po zmianie odśwież tam kamerę.</string>
-    <string name="timestamp_label">Data i godzina na obrazie</string>
-    <string name="timestamp_hint">Przycisk \"Ustaw datę i godzinę\" w NVR też ją włącza i wyłącza</string>
     <string name="crop_label">Przytnij krawędzie</string>
     <string name="crop_hint">Pomija krawędzie, np. pasek stanu, w procentach według obecnego obrotu telefonu. Dotknięcia nadal trafiają we właściwe miejsce.</string>
     <string name="crop_left">Lewo %</string>
@@ -583,13 +580,6 @@
     <string name="crop_bottom">Dół %</string>
     <string name="crop_invalid" formatted="false">Krawędzie podaje się w procentach, a w poziomie i w pionie musi zostać co najmniej 10% ekranu</string>
     <string name="video_codec_hint_rtsp">H.264, dopóki RTSP jest włączone, to jedyny format, który wysyła. /stream jest wyłączony</string>
-    <string name="grayscale_label">Skala szarości</string>
-    <string name="grayscale_hint">To, co pokazuje szary ekran, np. e-ink, i mniej danych</string>
-    <string name="flip_label">Odbicie</string>
-    <string name="flip_none">Wył.</string>
-    <string name="flip_h">Lustro</string>
-    <string name="flip_v">Do góry nogami</string>
-    <string name="flip_hint">Do wyświetlacza HUD odbitego w przedniej szybie. Zdalne sterowanie się dostosowuje</string>
     <string name="gray_summary">szarość</string>
     <string name="preset_eink">Czytnik e-ink</string>
     <string name="preset_eink_hint">Szarość, klatka co 2 s</string>
@@ -657,12 +647,9 @@
     <string name="browsers_off_to">Transmisja idzie do: %1$s</string>
     <string name="browsers_turn_on">Włącz</string>
     <!-- Mods -->
-    <string name="section_mods">Mody</string>
-    <string name="mods_picture">Na obrazie</string>
     <string name="camera_bubble_label">Dymek z kamery</string>
     <string name="camera_bubble_on">Wł. Ustawiane w Aparat</string>
     <string name="camera_bubble_off">Wył. Ustawiane w Aparat</string>
-    <string name="stamp_short">Znacznik daty</string>
     <string name="mods_none">Żaden nie jest włączony</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Skąd pochodzi dźwięk</string>
@@ -677,16 +664,21 @@
     <string name="sound_from_mic">mikrofon</string>
     <string name="sound_from_both">aplikacje i mikrofon</string>
     <!-- Equalizer -->
-    <string name="mods_sound">W dźwięku</string>
-    <string name="eq_label">Korektor</string>
-    <string name="eq_hint">Kształtuje dźwięk dla każdego widza, telewizora i NVR</string>
-    <string name="eq_voice">Głos</string>
-    <string name="eq_music">Muzyka</string>
-    <string name="eq_bass">Bas</string>
-    <string name="eq_custom">Własny</string>
     <!-- Settings, in the map's order -->
     <string name="settings_sent">Co jest wysyłane</string>
     <string name="settings_changed">Zmieniane po drodze</string>
     <string name="settings_where">Dokąd trafia</string>
     <string name="settings_app">Ta aplikacja</string>
+    <!-- Composers: the mods, in a chain -->
+    <string name="video_composer">Kompozytor wideo</string>
+    <string name="audio_composer">Kompozytor audio</string>
+    <string name="composer_video_hint">Od góry do dołu, w kolejności, w jakiej przechodzi obraz</string>
+    <string name="composer_audio_hint">Od góry do dołu, przed każdym kodekiem</string>
+    <string name="composer_add">Dodaj moda</string>
+    <string name="composer_up">W górę</string>
+    <string name="composer_down">W dół</string>
+    <string name="composer_duplicate">Duplikuj</string>
+    <string name="composer_words">Tekst</string>
+    <string name="composer_more">Więcej: %1$s</string>
+    <string name="composer_drag">Przeciągnij, aby przesunąć %1$s</string>
 </resources>

@@ -53,10 +53,26 @@ public class EqualizerTest {
         assertArrayEquals(new int[]{12, 0, -12, 3, 1}, Equalizer.parse("custom 20, 0,-30,3,1"));
     }
 
-    @Test public void offLeavesTheSoundAlone() {
+    @Test public void keepsItsSettingAsOneLine() {
         Equalizer eq = new Equalizer();
-        eq.set("off");
-        assertFalse(eq.on());
+        assertEquals("voice", eq.value());
+        eq.set("custom 20, 0,-30,3,1");
+        assertEquals("custom 12,0,-12,3,1", eq.value());
+        assertEquals(3, eq.picked());
+        assertArrayEquals(new int[]{12, 0, -12, 3, 1}, eq.levels());
+        // A preset hides the bands, custom again brings them back
+        eq.pick(2);
+        assertEquals("bass", eq.value());
+        assertNull(eq.levels());
+        eq.pick(3);
+        assertEquals("custom 12,0,-12,3,1", eq.value());
+        eq.set("loud");
+        assertEquals("voice", eq.value());
+    }
+
+    @Test public void flatLeavesTheSoundAlone() {
+        Equalizer eq = new Equalizer();
+        eq.set("custom 0,0,0,0,0");
         byte[] pcm = tone(1000, 48000, 0.5, 1), copy = pcm.clone();
         eq.process(pcm, pcm.length, AudioFormat.ENCODING_PCM_16BIT, 48000, 2);
         assertArrayEquals(copy, pcm);

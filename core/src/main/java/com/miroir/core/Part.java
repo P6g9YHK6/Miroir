@@ -30,6 +30,8 @@ public final class Part {
     public final boolean module;
     /** Targets: viewers go through Access; may control the phone. Formats: report their viewers' pace. */
     public boolean access, controls, pace;
+    /** Mods: a kind its media's composer adds, drawn inside the composer's box */
+    public boolean composer;
     /** Controllers: the source acted on. Access and controllers: the second line of the box. */
     public String drives, note = "";
 
@@ -57,6 +59,13 @@ public final class Part {
 
     public static Part mod(String id, String label) {
         return new Part(Kind.MOD, id, label, PICTURE, NONE, NONE, Collections.emptyList(), false);
+    }
+
+    /** A kind of mod a composer adds, for {@code media}'s composer. */
+    public static Part composed(String id, String label, String media) {
+        Part p = new Part(Kind.MOD, id, label, media, NONE, NONE, Collections.emptyList(), true);
+        p.composer = true;
+        return p;
     }
 
     public static Part codec(String id, String label, String media) {
@@ -92,8 +101,12 @@ public final class Part {
         if (m instanceof AppFeature) return simple(Kind.APP, m);
         if (m instanceof Camera || m instanceof Screen) return new Part(Kind.SOURCE, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
         if (m instanceof SoundSource) return new Part(Kind.SOURCE, m.id(), m.label(), SOUND, NONE, NONE, Collections.emptyList(), true);
-        if (m instanceof Mod || m instanceof Look || m instanceof CameraLayout) return new Part(Kind.MOD, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
-        if (m instanceof SoundMod) return new Part(Kind.MOD, m.id(), m.label(), SOUND, NONE, NONE, Collections.emptyList(), true);
+        if (m instanceof CameraLayout) return new Part(Kind.MOD, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
+        if (m instanceof ModKind) {
+            Part p = new Part(Kind.MOD, m.id(), m.label(), m instanceof AudioMod ? SOUND : PICTURE, NONE, NONE, Collections.emptyList(), true);
+            p.composer = true;
+            return p;
+        }
         if (m instanceof AudioCodec) return new Part(Kind.CODEC, m.id(), m.label(), SOUND, NONE, NONE, Collections.emptyList(), true);
         if (m instanceof VideoCodec || m instanceof ImageCodec) return new Part(Kind.CODEC, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
         if (m instanceof Format) {

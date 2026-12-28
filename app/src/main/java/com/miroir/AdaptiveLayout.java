@@ -27,17 +27,19 @@ final class AdaptiveLayout {
     static final int PICTURE = 0, SOUND = 1, NETWORK = 2, CAMERA = 3, TARGETS = 4, DIAGNOSTICS = 5, MODS = 6;
     /** A target's own page, opened from Where the stream goes. */
     static final int BROWSERS = 7, DIRECT = 8, RTSP = 9, ONVIF = 10;
+    /** The audio composer, beside the video one (MODS). */
+    static final int AUDIO_MODS = 11;
 
     private static final String STATE_PAGE = "page", STATE_TRAIL = "trail";
 
     private static final int[] SECTIONS  = {R.id.section_picture, R.id.section_sound, R.id.section_network, R.id.section_camera, R.id.section_targets, R.id.section_diagnostics, R.id.section_mods,
-        R.id.section_browsers, R.id.section_direct, R.id.section_rtsp, R.id.section_onvif};
+        R.id.section_browsers, R.id.section_direct, R.id.section_rtsp, R.id.section_onvif, R.id.section_audio_mods};
     private static final int[] HEADERS   = {R.id.header_picture,  R.id.header_sound,  R.id.header_network,  R.id.header_camera,  R.id.header_targets,  R.id.header_diagnostics, R.id.header_mods,
-        R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif};
+        R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif, R.id.header_audio_mods};
     private static final int[] SUMMARIES = {R.id.summary_picture, R.id.summary_sound, R.id.summary_network, R.id.summary_camera, R.id.summary_targets, R.id.summary_diagnostics, R.id.summary_mods,
-        R.id.summary_browsers, R.id.summary_direct, R.id.summary_rtsp, R.id.summary_onvif};
-    private static final int[] TITLES    = {R.string.section_picture, R.string.section_sound, R.string.section_network, R.string.section_camera, R.string.section_targets, R.string.section_diagnostics, R.string.section_mods,
-        R.string.targets_browsers, R.string.direct_links_label, R.string.rtsp_label, R.string.onvif_label};
+        R.id.summary_browsers, R.id.summary_direct, R.id.summary_rtsp, R.id.summary_onvif, R.id.summary_audio_mods};
+    private static final int[] TITLES    = {R.string.section_picture, R.string.section_sound, R.string.section_network, R.string.section_camera, R.string.section_targets, R.string.section_diagnostics, R.string.video_composer,
+        R.string.targets_browsers, R.string.direct_links_label, R.string.rtsp_label, R.string.onvif_label, R.string.audio_composer};
     /** The targets that ask who may watch: Who can watch shows on each of their pages. */
     private static final int[] GUARDED = {BROWSERS, DIRECT, RTSP, ONVIF};
     private static final int[] WHO_SLOTS = {R.id.slot_who_browsers, R.id.slot_who_direct, R.id.slot_who_rtsp, R.id.slot_who_onvif};
@@ -163,10 +165,8 @@ final class AdaptiveLayout {
         // Big text puts Share and Copy one above the other anyway
         stack(find(R.id.row_url_actions), wideCard || activity.getResources().getConfiguration().fontScale >= 1.3f);
         // Three across split their words with big text
-        stack(find(R.id.row_flip), activity.getResources().getConfiguration().fontScale >= 1.3f);
         stack(find(R.id.row_av), activity.getResources().getConfiguration().fontScale >= 1.3f);
         stack(find(R.id.row_sound_source), activity.getResources().getConfiguration().fontScale >= 1.3f);
-        stack(find(R.id.row_eq_presets), activity.getResources().getConfiguration().fontScale >= 1.3f);
         LinearLayout.LayoutParams qrParams = new LinearLayout.LayoutParams(qr, qr);
         if (wideCard) qrParams.setMarginEnd(px(18)); else qrParams.bottomMargin = px(14);
         find(R.id.iv_qr_inline).setLayoutParams(qrParams);

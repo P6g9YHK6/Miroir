@@ -116,7 +116,8 @@ public class MiroirService extends Service {
     static final String EXTRA_MOTION_LEVEL          = "EXTRA_MOTION_LEVEL";
     static final String EXTRA_MOTION_THRESHOLD      = "EXTRA_MOTION_THRESHOLD";
     /** An NVR turned the date stamp on or off: the app's switch follows. */
-    static final String ACTION_TIMESTAMP_CHANGED    = "com.miroir.ACTION_TIMESTAMP_CHANGED";
+    /** The video chain changed from outside the app (an NVR's clock, a viewer): it reads it again. */
+    static final String ACTION_MODS_CHANGED         = "com.miroir.ACTION_MODS_CHANGED";
     /** A viewer swapped the cameras, or the second one failed ({@link #EXTRA_SECOND_FAILED}): the camera page refreshes. */
     static final String ACTION_CAMERA_SWAPPED       = "com.miroir.ACTION_CAMERA_SWAPPED";
     static final String EXTRA_SECOND_FAILED         = "EXTRA_SECOND_FAILED";
@@ -155,10 +156,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_AUDIO_ENC   = "EXTRA_AUDIO_ENC";
     /** Where the sound comes from: {@link #SOURCE_APPS}, {@link #SOURCE_MIC} or {@link #SOURCE_BOTH}. */
     public static final String EXTRA_SOUND_SOURCE = "EXTRA_SOUND_SOURCE";
-    /** The equalizer: "off", a preset, or "custom 2,0,-1,3,1". */
-    public static final String EXTRA_EQ = "EXTRA_EQ";
-    // The equalizer's setting as last handed to it, to say so when it changes
-    private static volatile String eqSetting;
+    /** The audio composer's chain, as {@link com.miroir.core.Composer} keeps it. */
+    public static final String EXTRA_AUDIO_MODS = "EXTRA_AUDIO_MODS";
     static final String SOURCE_APPS = "apps", SOURCE_MIC = "mic", SOURCE_BOTH = "both";
     public static final String EXTRA_AUTH_MODE   = "EXTRA_AUTH_MODE";
     public static final String EXTRA_PIN         = "EXTRA_PIN";
@@ -186,19 +185,16 @@ public class MiroirService extends Service {
     public static final String EXTRA_MOTION_HOLD = "EXTRA_MOTION_HOLD";
     /** NVRs may use the flashlight, zoom, focus, the date stamp and restart the stream. */
     public static final String EXTRA_NVR_CONTROL = "EXTRA_NVR_CONTROL";
-    /** The date and time in the picture. */
-    public static final String EXTRA_TIMESTAMP   = "EXTRA_TIMESTAMP";
+    /** The video composer's chain, as {@link com.miroir.core.Composer} keeps it. */
+    public static final String EXTRA_VIDEO_MODS  = "EXTRA_VIDEO_MODS";
     /** What is cut off the screen's edges, as {@link Crop#parse} takes it. */
     public static final String EXTRA_CROP        = "EXTRA_CROP";
-    // The whole picture in gray, and FLIP_NONE, FLIP_H (mirrored left to right) or FLIP_V (upside down)
-    public static final String EXTRA_GRAYSCALE   = "EXTRA_GRAYSCALE";
     // The phone's sound alone: no picture is drawn or encoded (Android 10+, which can record it)
     public static final String EXTRA_SOUND_ONLY  = "EXTRA_SOUND_ONLY";
     /** How the viewer page plays picture and sound together: {@link #AV_SYNC} or {@link #AV_LOW_DELAY}. */
     public static final String EXTRA_AV_MODE     = "EXTRA_AV_MODE";
     /** One MP4 with both, in step (/live.mp4); or the fastest player, with the sound apart. */
     public static final String AV_SYNC = "sync", AV_LOW_DELAY = "low_delay";
-    public static final String EXTRA_FLIP        = "EXTRA_FLIP";
     public static final String FLIP_NONE = "none", FLIP_H = "horizontal", FLIP_V = "vertical";
     public static final String EXTRA_VIDEO_CODEC = "EXTRA_VIDEO_CODEC";
     public static final String EXTRA_AUDIO_CODEC = "EXTRA_AUDIO_CODEC";
@@ -293,37 +289,12 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  browsersEnabled = new AtomicBoolean(true);
     private static final AtomicBoolean  directLinks     = new AtomicBoolean(true);
     private static final AtomicBoolean  motionEnabled   = new AtomicBoolean(false);
-    /** The date stamp, when this build has it. */
-    private static com.miroir.core.Mod stamp() {
-        com.miroir.core.Module m = com.miroir.core.Modules.find("stamp");
-        return m instanceof com.miroir.core.Mod ? (com.miroir.core.Mod) m : null;
-    }
+    /** The composers' chains, as the app last sent them. */
+    static final com.miroir.core.Composer<com.miroir.core.VideoStep> videoMods = com.miroir.core.Composer.video();
+    static final com.miroir.core.Composer<com.miroir.core.AudioStep> audioMods = com.miroir.core.Composer.audio();
+    private static volatile String audioModsSent;
 
-    private static boolean stampOn() {
-        com.miroir.core.Mod m = stamp();
-        return m != null && m.on();
-    }
 
-    private static final int LOOK_GRAY = 0, LOOK_FLIP_X = 1, LOOK_FLIP_Y = 2;
-
-    /** Whether a look module of this build has the picture gray, or flipped. */
-    private static boolean look(int which) {
-        for (com.miroir.core.Look l : com.miroir.core.Modules.of(com.miroir.core.Look.class)) {
-            if (which == LOOK_GRAY ? l.gray() : which == LOOK_FLIP_X ? l.flipX() : l.flipY()) return true;
-        }
-        return false;
-    }
-
-    private static boolean looksOn() {
-        for (com.miroir.core.Look l : com.miroir.core.Modules.of(com.miroir.core.Look.class)) if (l.on()) return true;
-        return false;
-    }
-
-    /** Whether any mod draws on the picture, which needs the compositor. */
-    private static boolean modsOn() {
-        for (com.miroir.core.Mod m : com.miroir.core.Modules.of(com.miroir.core.Mod.class)) if (m.on()) return true;
-        return false;
-    }
     private static volatile int         motionSensitivity = 50, motionHoldS = 5;
     private static volatile Crop        crop = Crop.NONE;
     private static volatile boolean     soundOnly;
@@ -517,8 +488,17 @@ public class MiroirService extends Service {
         @Override public boolean nvrControl() { return com.miroir.core.Control.allowed("onvif"); }
         @Override public boolean motionDetection() { return motionActive(); }
         @Override public void restart() { restartAsked("over ONVIF"); }
-        @Override public boolean timestamp() { return stampOn(); }
-        @Override public void setTimestamp(boolean on) { timestampAsked(on, "over ONVIF"); }
+        @Override public void clockSynced() {
+            // In Diagnostics: which NVRs keep the phone in sync, once an hour each so daily syncs don't crowd it
+            String from = onvifClient.get();
+            long now = android.os.SystemClock.elapsedRealtime();
+            Long last = clockSyncs.put(from, now);
+            if (last == null || now - last >= 3_600_000) {
+                ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Clock synced by an NVR at " + from);
+            } else {
+                clockSyncs.put(from, last);
+            }
+        }
         @Override public void setPaused(boolean on) { mainHandler.post(() -> pauseAsked(on, "over ONVIF")); }
         @Override public boolean cameraOn() { return camera != null; }
         // An NVR's camera commands go through Control, which lets them only while the phone allows it
@@ -1029,18 +1009,14 @@ public class MiroirService extends Service {
         motionSensitivity = Math.max(1, Math.min(100, i.getIntExtra(EXTRA_MOTION_SENSITIVITY, 50)));
         motionHoldS = Math.max(1, Math.min(600, i.getIntExtra(EXTRA_MOTION_HOLD, 5)));
         com.miroir.core.Control.allow("onvif", i.getBooleanExtra(EXTRA_NVR_CONTROL, true));
-        com.miroir.core.Mod st = stamp();
-        if (st != null) st.set(i.getBooleanExtra(EXTRA_TIMESTAMP, false));
         // Light streams the screen straight, without the compositor a crop needs
         Crop c = Light.ON ? null : Crop.parse(i.getStringExtra(EXTRA_CROP));
         crop = c != null ? c : Crop.NONE;
-        // Light has no compositor to draw them with
-        for (com.miroir.core.Look l : com.miroir.core.Modules.of(com.miroir.core.Look.class)) {
-            l.set(Settings.KEY_GRAYSCALE.equals(l.key()) ? String.valueOf(i.getBooleanExtra(EXTRA_GRAYSCALE, false))
-                : Settings.KEY_FLIP.equals(l.key()) ? i.getStringExtra(EXTRA_FLIP) : null);
-        }
+        // Light has no compositor, and no kinds to draw with
+        videoMods.load(i.getStringExtra(EXTRA_VIDEO_MODS));
         RemoteControl remote = remoteControl();
-        if (remote != null) remote.setFlip(look(LOOK_FLIP_X), look(LOOK_FLIP_Y));
+        boolean[] flips = com.miroir.core.Composer.flips(videoMods.on());
+        if (remote != null) remote.setFlip(flips[0], flips[1]);
         rtspEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTSP, false));
         userH264 = CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC));
         // RTSP and Cast TVs only take H.264, so it takes the whole stream there
@@ -1054,12 +1030,12 @@ public class MiroirService extends Service {
         audioChannels.set(i.getIntExtra(EXTRA_AUDIO_CH, 2));
         audioEncoding.set(i.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
         // Changed in place, the recording goes on
-        com.miroir.core.Module eq = com.miroir.core.Modules.find("eq");
-        String eqNow = i.getStringExtra(EXTRA_EQ);
-        if (eq instanceof com.miroir.core.SoundMod && !java.util.Objects.equals(eqNow, eqSetting)) {
-            ((com.miroir.core.SoundMod) eq).set(eqNow);
-            eqSetting = eqNow;
-            ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "Equalizer: " + (eqNow != null ? eqNow : "off"));
+        // Changed in place, the recording goes on
+        String chain = i.getStringExtra(EXTRA_AUDIO_MODS);
+        if (!java.util.Objects.equals(chain, audioModsSent)) {
+            audioMods.load(chain);
+            audioModsSent = chain;
+            ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "Audio mods: " + audioMods.describe());
         }
         String src = i.getStringExtra(EXTRA_SOUND_SOURCE);
         soundSource = SOURCE_MIC.equals(src) || SOURCE_BOTH.equals(src) ? src : SOURCE_APPS;
@@ -1787,7 +1763,7 @@ public class MiroirService extends Service {
         // Paused for privacy: nothing is watched either
         boolean motion = motionWanted && !paused.get();
         // Sound only, there's no picture to draw anything into
-        if (soundOnly || (!camera && !modsOn() && !motionWanted && crop.none() && !looksOn())) {
+        if (soundOnly || (!camera && !videoMods.anyOn() && !motionWanted && crop.none())) {
             if (compositor != null) stopCamera();
             onvifMotion(false);
             return;
@@ -1796,8 +1772,8 @@ public class MiroirService extends Service {
         Compositor c = compositor;
         if (c == null) return;
         c.setLayout(cameraMode, cameraCorner, cameraSize, cameraLayout);
+        c.setMods(videoMods);
         c.modsChanged();
-        c.setLook(look(LOOK_GRAY), look(LOOK_FLIP_X), look(LOOK_FLIP_Y));
         motionDetector.setSensitivity(motionSensitivity);
         motionDetector.setHoldMs(motionHoldS * 1000L);
         c.setMotion(motion ? motionDetector : null, motionListener);
@@ -1882,7 +1858,6 @@ public class MiroirService extends Service {
         if (c != null && m.has("torch")) c.setTorch(m.optBoolean("torch"));
         if (c != null && m.has("focus")) c.setAutoFocus(m.optBoolean("focus"));
         if (c != null && m.has("zoom")) c.setZoom((float) m.optDouble("zoom"));
-        if (m.has("stamp") && m.optBoolean("stamp") != stampOn()) timestampAsked(m.optBoolean("stamp"), "by a viewer");
         if (m.has("pause")) pauseAsked(m.optBoolean("pause"), "by a viewer");
         if (m.optBoolean("restart")) restartAsked("by a viewer");
         if (m.optBoolean("swap")) swapCameras();
@@ -1901,8 +1876,7 @@ public class MiroirService extends Service {
             + ",\"torch\":" + onvifDevice.torch() + ",\"light\":" + cameraLight + ",\"focus\":" + onvifDevice.autoFocus()
             + ",\"zoom\":" + String.format(Locale.ROOT, "%.4f", onvifDevice.zoom())
             + ",\"zmin\":" + String.format(Locale.ROOT, "%.2f", range[0])
-            + ",\"zmax\":" + String.format(Locale.ROOT, "%.2f", range[1])
-            + ",\"stamp\":" + stampOn() + "}";
+            + ",\"zmax\":" + String.format(Locale.ROOT, "%.2f", range[1]) + "}";
     }
 
     /** Only when something changed: a zoom move calls this twenty times a second. */
@@ -1938,19 +1912,6 @@ public class MiroirService extends Service {
             safeRebuild(m.widthPixels, m.heightPixels, true);
             if (rtsp != null) rtsp.closeClients();
         });
-    }
-
-    /** An NVR's "set the clock": the date stamp on or off, kept in the settings and shown in the app. */
-    private void timestampAsked(boolean on, String by) {
-        com.miroir.core.Mod st = stamp();
-        if (st == null) return;
-        st.set(on);
-        new Settings(this).putBoolean(Settings.KEY_TIMESTAMP, on);
-        sendBroadcast(new Intent(ACTION_TIMESTAMP_CHANGED).setPackage(getPackageName()).putExtra(EXTRA_TIMESTAMP, on));
-        ErrorReporter.get().info(ErrorReporter.Source.NETWORK, (on ? "Date stamp on, asked " : "Date stamp off, asked ") + by);
-        pushCameraState();
-        ExecutorService rebuilds = rebuildExecutor;
-        if (rebuilds != null && !rebuilds.isShutdown()) rebuilds.execute(this::syncCompositor);
     }
 
     /** Opens the chosen lens, and the second one when asked, closing the ones before. */
@@ -2867,7 +2828,6 @@ public class MiroirService extends Service {
             // Own reference: other threads null the field on stop
             final AudioRecord rec = audioRecord;
             final AudioRecord mixIn = micRec;
-            final java.util.List<com.miroir.core.SoundMod> soundMods = com.miroir.core.Modules.of(com.miroir.core.SoundMod.class);
             audioThread = new Thread(() -> {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
                 byte[] buf = new byte[finalReadUnit];
@@ -2922,7 +2882,8 @@ public class MiroirService extends Service {
                         while (got < read && (r = mixIn.read(micBuf, got, read - got)) > 0) got += r;
                         if (got > 0) SoundMix.add(buf, micBuf, got, finalEnc);
                     }
-                    if (read > 0) for (com.miroir.core.SoundMod m : soundMods) if (m.on()) m.process(buf, read, finalEnc, finalSr, finalCh);
+                    if (read > 0) for (com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> m : audioMods.chain())
+                        if (m.on) m.step.process(buf, read, finalEnc, finalSr, finalCh);
                     long ptsUs = read > 0 ? clock.start(AudioClock.nowUs(), read / (bitsPerSample / 8 * finalCh)) : 0;
                     if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read, ptsUs);
                     com.miroir.core.AudioCodec.Encoder a = aac;
@@ -3070,7 +3031,9 @@ public class MiroirService extends Service {
     }
 
     /** The scheme of the connection an ONVIF request came on, for the addresses in its answer. */
-    private static final ThreadLocal<String> onvifScheme = new ThreadLocal<>();
+    private static final ThreadLocal<String> onvifScheme = new ThreadLocal<>(), onvifClient = new ThreadLocal<>();
+    /** When each NVR's clock sync was last noted */
+    private final Map<String, Long> clockSyncs = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Where to send a plain HTTP request: its own host and path, with https. Only safe characters of the host are kept. */
     static String httpsLocation(String host, String localIp, int port, String target) {
@@ -4056,12 +4019,14 @@ public class MiroirService extends Service {
         // An event pull waits up to a minute for news before it answers
         socket.setSoTimeout((int) camera.pullWaitMs() + 15_000);
         onvifScheme.set(socket instanceof javax.net.ssl.SSLSocket ? "https" : "http");
+        onvifClient.set(socket.getInetAddress() != null ? socket.getInetAddress().getHostAddress() : "?");
         com.miroir.core.OnvifCamera.Response r;
         try {
             r = camera.handle(path, new String(body.toByteArray(), StandardCharsets.UTF_8), headers, headers.get("host"),
                 AuthLimiter.keyFor(socket.getInetAddress()), onvifDevice);
         } finally {
             onvifScheme.remove();
+            onvifClient.remove();
         }
         byte[] out = r.body.getBytes(StandardCharsets.UTF_8);
         String status = r.status == 200 ? "200 OK" : r.status == 400 ? "400 Bad Request" : "500 Internal Server Error";

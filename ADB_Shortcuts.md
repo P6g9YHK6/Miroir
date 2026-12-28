@@ -48,7 +48,8 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `encoding` | `16bit`, `8bit`, `float` |
 | `sound_only` | bool |
 | `sound_source` | `apps`, `mic`, `both` (full Miroir; before Android 10, the microphone only) |
-| `eq` | `off`, `voice`, `music`, `bass`, `custom` (full Miroir) |
+| `audio_mods` | the audio composer's whole chain, JSON: `[{"kind":"eq","on":true,"set":"voice"}]` (full Miroir) |
+| `eq` | `off`, `voice`, `music`, `bass`, `custom`: the first equalizer of the chain, added if there's none; `off` turns them all off |
 | `eq_bands` | five dB from -12 to 12 for `custom`, 60 Hz to 14 kHz: `2,0,-1,3,1` |
 | `av_mode` | `sync`, `low_delay` |
 | `camera` | `off`, `instead`, `over` |
@@ -60,8 +61,9 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `camera_layout` | `bubble`, `side`, `stack` |
 | `camera_swap` | `true` |
 | `crop` | `off`, or `LEFT,TOP,RIGHT,BOTTOM` in percent |
-| `grayscale` | bool |
-| `flip` | `none`, `horizontal`, `vertical` |
+| `video_mods` | the video composer's whole chain, top to bottom, JSON: `[{"kind":"flip","set":"horizontal"},{"kind":"stamp","set":"tl Front door"}]`. Kinds: `stamp` (`bl`, `br`, `tl`, `tr`, then words), `gray`, `flip` (`horizontal`, `vertical`) |
+| `grayscale` | bool: the first gray step, as `eq` |
+| `flip` | `none`, `horizontal`, `vertical`: the first flip step, as `eq` |
 | `port` | `1` to `65535` |
 | `mdns` | bool |
 | `boot` | bool |
@@ -73,7 +75,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `motion_sensitivity` | `1` to `100` |
 | `motion_hold` | `1` to `600` seconds |
 | `nvr_control` | bool |
-| `timestamp` | bool |
+| `timestamp` | bool: the first date stamp, as `eq` |
 | `keep_awake` | bool |
 | `auto_restart` | bool |
 | `theme` | `system`, `light`, `dark`, `black`, `contrast`, `you` |

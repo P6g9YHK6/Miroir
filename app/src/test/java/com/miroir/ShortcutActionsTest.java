@@ -52,6 +52,20 @@ public class ShortcutActionsTest {
 
     private static Settings settings() { return new Settings(RuntimeEnvironment.getApplication()); }
 
+    /** "flip horizontal, stamp bl": a composer's steps that are on, as kept. */
+    static String chain(String key) throws org.json.JSONException {
+        org.json.JSONArray a = new org.json.JSONArray(settings().getString(key, "[]"));
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < a.length(); i++) {
+            org.json.JSONObject o = a.getJSONObject(i);
+            if (!o.optBoolean("on", true)) continue;
+            if (b.length() > 0) b.append(", ");
+            b.append(o.getString("kind"));
+            if (!o.optString("set").isEmpty()) b.append(' ').append(o.getString("set"));
+        }
+        return b.toString();
+    }
+
     @Test
     public void everyShortcutStartsSomething() throws Exception {
         List<String> found = new ArrayList<>();
@@ -122,19 +136,19 @@ public class ShortcutActionsTest {
     }
 
     @Test
-    public void theEInkPresetIsGraySlowAndMjpeg() {
+    public void theEInkPresetIsGraySlowAndMjpeg() throws Exception {
         settings().putString(Settings.KEY_VIDEO_CODEC, MiroirService.CODEC_H264);
         ActivityController<MainActivity> c = launch("PRESET_EINK");
         Settings s = settings();
         assertEquals(2000, s.getInt(Settings.KEY_FRAME_MS, 0));
-        assertTrue(s.getBoolean(Settings.KEY_GRAYSCALE, false));
+        assertEquals("gray", chain(Settings.KEY_VIDEO_MODS));
         assertEquals(MiroirService.CODEC_MJPEG, s.getString(Settings.KEY_VIDEO_CODEC, ""));
         assertEquals(75, s.getInt(Settings.KEY_SIZE_PERCENT, 0));
         assertEquals(c.get().getString(R.string.preset_eink), ((TextView) c.get().findViewById(R.id.tv_live_preset)).getText().toString());
         c.destroy();
         // Another preset brings the colors and whole frame rates back
         c = launch("PRESET_DASHBOARD");
-        assertFalse(s.getBoolean(Settings.KEY_GRAYSCALE, true));
+        assertEquals("", chain(Settings.KEY_VIDEO_MODS));
         assertEquals(0, s.getInt(Settings.KEY_FRAME_MS, -1));
         c.destroy();
     }
@@ -168,12 +182,32 @@ public class ShortcutActionsTest {
     }
 
     @Test
-    public void flipTakesItsThreeWays() {
+    public void flipTakesItsThreeWays() throws Exception {
         ActivityController<MainActivity> c = launch(set().putExtra("flip", "Horizontal"));
-        assertEquals(MiroirService.FLIP_H, settings().getString(Settings.KEY_FLIP, ""));
+        assertEquals("flip horizontal", chain(Settings.KEY_VIDEO_MODS));
         c.destroy();
         c = launch(set().putExtra("flip", "diagonal"));
-        assertEquals(MiroirService.FLIP_H, settings().getString(Settings.KEY_FLIP, ""));
+        assertEquals("flip horizontal", chain(Settings.KEY_VIDEO_MODS));
+        c.destroy();
+        c = launch(set().putExtra("flip", "vertical").putExtra("timestamp", "true"));
+        assertEquals("flip vertical, stamp bl", chain(Settings.KEY_VIDEO_MODS));
+        c.destroy();
+        c = launch(set().putExtra("flip", "none"));
+        assertEquals("stamp bl", chain(Settings.KEY_VIDEO_MODS));
+        c.destroy();
+    }
+
+    /** A whole chain over adb: any kind, any number of times, in its order. */
+    @Test
+    public void takesAWholeChain() throws Exception {
+        String chain = "[{\"kind\":\"stamp\",\"set\":\"tl Door\"},{\"kind\":\"flip\"},{\"kind\":\"stamp\",\"set\":\"br\"}]";
+        ActivityController<MainActivity> c = launch(set().putExtra("video_mods", chain));
+        assertEquals("stamp tl Door, flip horizontal, stamp br", chain(Settings.KEY_VIDEO_MODS));
+        android.widget.LinearLayout list = c.get().findViewById(R.id.list_video_mods);
+        assertEquals(3, list.getChildCount());
+        c.destroy();
+        c = launch(set().putExtra("video_mods", "not a chain"));
+        assertEquals("stamp tl Door, flip horizontal, stamp br", chain(Settings.KEY_VIDEO_MODS));
         c.destroy();
     }
 
@@ -191,22 +225,23 @@ public class ShortcutActionsTest {
     }
 
     @Test
-    public void eqTakesPresetsAndBands() {
+    public void eqTakesPresetsAndBands() throws Exception {
         ActivityController<MainActivity> c = launch(set().putExtra("eq", "voice").putExtra("eq_bands", "2,0,-1,3,1"));
-        assertEquals("voice", settings().getString(Settings.KEY_EQ, ""));
-        assertEquals("2,0,-1,3,1", settings().getString(Settings.KEY_EQ_BANDS, ""));
+        assertEquals("eq voice", chain(Settings.KEY_AUDIO_MODS));
         c.destroy();
         // Past ±12, or not five bands: refused
         c = launch(set().putExtra("eq", "loud").putExtra("eq_bands", "20,0,0,0,0"));
-        assertEquals("voice", settings().getString(Settings.KEY_EQ, ""));
-        assertEquals("2,0,-1,3,1", settings().getString(Settings.KEY_EQ_BANDS, ""));
+        assertEquals("eq voice", chain(Settings.KEY_AUDIO_MODS));
         c.destroy();
         c = launch(set().putExtra("eq", "off"));
-        assertEquals("off", settings().getString(Settings.KEY_EQ, ""));
+        assertEquals("", chain(Settings.KEY_AUDIO_MODS));
         c.destroy();
-        // From off, custom stays custom: the switch turning on doesn't pick a preset instead
-        c = launch(set().putExtra("eq", "custom").putExtra("eq_bands", "0,0,0,0,0"));
-        assertEquals("custom", settings().getString(Settings.KEY_EQ, ""));
+        c = launch(set().putExtra("eq", "custom").putExtra("eq_bands", "-12,-12,-12,-12,-12"));
+        assertEquals("eq custom -12,-12,-12,-12,-12", chain(Settings.KEY_AUDIO_MODS));
+        c.destroy();
+        // Bands alone: custom with them
+        c = launch(set().putExtra("eq_bands", "1,2,3,4,5"));
+        assertEquals("eq custom 1,2,3,4,5", chain(Settings.KEY_AUDIO_MODS));
         c.destroy();
     }
 

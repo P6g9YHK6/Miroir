@@ -526,7 +526,6 @@
     <string name="viewer_cam_torch">손전등</string>
     <string name="viewer_cam_no_torch">이 렌즈에는 조명이 없습니다</string>
     <string name="viewer_cam_focus">자동 초점</string>
-    <string name="viewer_cam_stamp">날짜 스탬프</string>
     <string name="viewer_cam_pause">개인정보 보호 일시정지</string>
     <string name="viewer_cam_swap">바꾸기</string>
     <string name="viewer_cam_zoom">확대/축소</string>
@@ -570,8 +569,6 @@
     <string name="motion_waiting">스트리밍 중 막대에 움직임 양이 표시되고, 표시가 그것을 잡을 감도입니다.</string>
     <string name="nvr_control_label">NVR이 카메라를 제어하도록 허용</string>
     <string name="nvr_control_hint">NVR에서 조명, 줌, 초점, 날짜 표시, 일시정지, 재시작을 조작합니다. 바꾼 뒤에는 그쪽에서 카메라를 다시 불러오세요.</string>
-    <string name="timestamp_label">화면에 날짜와 시간 표시</string>
-    <string name="timestamp_hint">NVR의 \"날짜 및 시간 설정\" 버튼으로도 켜고 끕니다</string>
     <string name="crop_label">가장자리 자르기</string>
     <string name="crop_hint">상태 표시줄 같은 가장자리를 지금 휴대폰 방향 기준으로 비율만큼 뺍니다. 터치 위치는 그대로 맞습니다.</string>
     <string name="crop_left">왼쪽 %</string>
@@ -580,13 +577,6 @@
     <string name="crop_bottom">아래 %</string>
     <string name="crop_invalid">가장자리는 퍼센트이며, 가로와 세로 모두 화면의 10% 이상이 남아야 합니다</string>
     <string name="video_codec_hint_rtsp">RTSP가 켜져 있는 동안 H.264, RTSP가 보내는 유일한 형식입니다. /stream은 꺼집니다</string>
-    <string name="grayscale_label">흑백</string>
-    <string name="grayscale_hint">전자잉크처럼 회색 화면에 보이는 그대로, 데이터도 적게</string>
-    <string name="flip_label">뒤집기</string>
-    <string name="flip_none">끔</string>
-    <string name="flip_h">좌우 반전</string>
-    <string name="flip_v">상하 반전</string>
-    <string name="flip_hint">앞유리에 비치는 헤드업 디스플레이용. 원격 제어도 따라갑니다</string>
     <string name="gray_summary">흑백</string>
     <string name="preset_eink">전자잉크 리더</string>
     <string name="preset_eink_hint">흑백, 2초에 한 장</string>
@@ -651,12 +641,9 @@
     <string name="browsers_off_to">스트림 전송 대상: %1$s</string>
     <string name="browsers_turn_on">켜기</string>
     <!-- Mods -->
-    <string name="section_mods">모드</string>
-    <string name="mods_picture">화면에</string>
     <string name="camera_bubble_label">카메라 말풍선</string>
     <string name="camera_bubble_on">켜짐. 카메라에서 설정</string>
     <string name="camera_bubble_off">꺼짐. 카메라에서 설정</string>
-    <string name="stamp_short">날짜 스탬프</string>
     <string name="mods_none">켜진 것 없음</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">소리를 가져올 곳</string>
@@ -671,16 +658,21 @@
     <string name="sound_from_mic">마이크</string>
     <string name="sound_from_both">앱과 마이크</string>
     <!-- Equalizer -->
-    <string name="mods_sound">소리에</string>
-    <string name="eq_label">이퀄라이저</string>
-    <string name="eq_hint">모든 시청자, TV, NVR에 가는 소리를 다듬습니다</string>
-    <string name="eq_voice">음성</string>
-    <string name="eq_music">음악</string>
-    <string name="eq_bass">저음</string>
-    <string name="eq_custom">사용자</string>
     <!-- Settings, in the map's order -->
     <string name="settings_sent">보내는 것</string>
     <string name="settings_changed">가는 길에 바뀌는 것</string>
     <string name="settings_where">보내는 곳</string>
     <string name="settings_app">이 앱</string>
+    <!-- Composers: the mods, in a chain -->
+    <string name="video_composer">비디오 컴포저</string>
+    <string name="audio_composer">오디오 컴포저</string>
+    <string name="composer_video_hint">위에서 아래로, 화면이 지나가는 순서</string>
+    <string name="composer_audio_hint">위에서 아래로, 코덱 전에</string>
+    <string name="composer_add">모드 추가</string>
+    <string name="composer_up">위로</string>
+    <string name="composer_down">아래로</string>
+    <string name="composer_duplicate">복제</string>
+    <string name="composer_words">텍스트</string>
+    <string name="composer_more">%1$s 더 보기</string>
+    <string name="composer_drag">끌어서 %1$s 이동</string>
 </resources>

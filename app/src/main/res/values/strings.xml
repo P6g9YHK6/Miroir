@@ -563,7 +563,6 @@
     <string name="viewer_cam_torch">Torch</string>
     <string name="viewer_cam_no_torch">No light on this lens</string>
     <string name="viewer_cam_focus">Autofocus</string>
-    <string name="viewer_cam_stamp">Date stamp</string>
     <string name="viewer_cam_pause">Privacy pause</string>
     <string name="viewer_cam_swap">Swap</string>
     <string name="viewer_cam_zoom">Zoom</string>
@@ -607,8 +606,6 @@
     <string name="motion_waiting">While streaming, the bar shows how much moves; its mark is the sensitivity that would catch it.</string>
     <string name="nvr_control_label">Let the NVR control the camera</string>
     <string name="nvr_control_hint">Light, zoom, focus, date stamp, pause and restart from an NVR. Reload the camera there after a change.</string>
-    <string name="timestamp_label">Date and time in the picture</string>
-    <string name="timestamp_hint">An NVR\'s \"Set date and time\" button turns it on and off too</string>
     <string name="crop_label">Crop the edges</string>
     <string name="crop_hint">Leave out edges such as the status bar, in percent as the phone is turned now. Touches still land right.</string>
     <string name="crop_left">Left %</string>
@@ -618,13 +615,6 @@
     <string name="crop_zero" translatable="false">0</string>
     <string name="crop_invalid">Edges are in percent, and at least 10% of the screen must be left across and down</string>
     <string name="video_codec_hint_rtsp">H.264 while RTSP is on, the one format it sends. /stream is off</string>
-    <string name="grayscale_label">Grayscale</string>
-    <string name="grayscale_hint">What a gray screen such as e-ink shows, and less data</string>
-    <string name="flip_label">Flip</string>
-    <string name="flip_none">Off</string>
-    <string name="flip_h">Mirror</string>
-    <string name="flip_v">Upside down</string>
-    <string name="flip_hint">For a head-up display reflected in a windshield. Remote control follows it</string>
     <string name="gray_summary">gray</string>
     <string name="preset_eink">E-ink reader</string>
     <string name="preset_eink_hint">Gray, a frame every 2 s</string>
@@ -690,12 +680,9 @@
     <string name="browsers_off_to">The stream goes to: %1$s</string>
     <string name="browsers_turn_on">Turn on</string>
     <!-- Mods -->
-    <string name="section_mods">Mods</string>
-    <string name="mods_picture">On the picture</string>
     <string name="camera_bubble_label">Camera bubble</string>
     <string name="camera_bubble_on">On. Set in Camera</string>
     <string name="camera_bubble_off">Off. Set in Camera</string>
-    <string name="stamp_short">Date stamp</string>
     <string name="mods_none">None on</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Where the sound comes from</string>
@@ -710,16 +697,21 @@
     <string name="sound_from_mic">microphone</string>
     <string name="sound_from_both">apps and microphone</string>
     <!-- Equalizer -->
-    <string name="mods_sound">On the sound</string>
-    <string name="eq_label">Equalizer</string>
-    <string name="eq_hint">Shapes the sound for every viewer, TV and NVR</string>
-    <string name="eq_voice">Voice</string>
-    <string name="eq_music">Music</string>
-    <string name="eq_bass">Bass</string>
-    <string name="eq_custom">Custom</string>
     <!-- Settings, in the map's order -->
     <string name="settings_sent">What is sent</string>
     <string name="settings_changed">Changed on the way</string>
     <string name="settings_where">Where it goes</string>
     <string name="settings_app">This app</string>
+    <!-- Composers: the mods, in a chain -->
+    <string name="video_composer">Video composer</string>
+    <string name="audio_composer">Audio composer</string>
+    <string name="composer_video_hint">Top to bottom, as the picture goes through them</string>
+    <string name="composer_audio_hint">Top to bottom, before any codec</string>
+    <string name="composer_add">Add a mod</string>
+    <string name="composer_up">Move up</string>
+    <string name="composer_down">Move down</string>
+    <string name="composer_duplicate">Duplicate</string>
+    <string name="composer_words">Words</string>
+    <string name="composer_more">More for %1$s</string>
+    <string name="composer_drag">Drag to move %1$s</string>
 </resources>

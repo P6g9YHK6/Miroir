@@ -60,7 +60,12 @@
     if (!data || !data.runs.length) return;
     if (legend) legend.hidden = false;
     for (const n of svg.querySelectorAll('.n[data-k]')) {
-      const runs = data.marks[n.dataset.k] || [];
+      // A composer's box holds its kinds of mod: their results are its own, a failure first
+      const keys = [n.dataset.k, ...(n.dataset.has || '').split(' ').filter(Boolean)];
+      const runs = data.runs.map((_, i) => {
+        const got = keys.map(k => (data.marks[k] || [])[i]).filter(Boolean);
+        return got.find(m => !m.ok) || got[0] || null;
+      });
       const last = runs.find(Boolean);
       const r = n.querySelector('rect');
       const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');

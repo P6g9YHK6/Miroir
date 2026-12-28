@@ -1,29 +1,35 @@
 package com.miroir.eq;
 
+import android.content.Context;
 import android.media.AudioFormat;
 
-import com.miroir.core.SoundMod;
+import com.miroir.core.AudioStep;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Five bands, 60 Hz to 14 kHz, ±12 dB, on the recorded sound. Android's own equalizer only works
  * on sound being played, so these are the app's own filters: one peaking filter per band and
  * channel (the Audio EQ Cookbook's), a few multiplications a sample.
  */
-public final class Equalizer implements SoundMod {
+public final class Equalizer implements AudioStep {
     /** The bands' centres, as Android's equalizer has them. */
     public static final int[] HZ = {60, 230, 910, 3600, 14000};
     static final int MAX_DB = 12;
     // Two octaves between centres: each band reaches halfway to the next
     private static final double Q = 0.9;
 
-    /** Presets, in dB per band. Voice: less rumble, clearer consonants. */
+    /** Presets, in dB per band, then custom. Voice: less rumble, clearer consonants. */
     static final String[] PRESETS = {"voice", "music", "bass"};
     static final int[][] PRESET_DB = {{-6, -2, 1, 4, 1}, {3, 1, -1, 1, 3}, {6, 3, 0, 0, 0}};
+    static final String CUSTOM = "custom";
 
-    private volatile int[] db;  // null: off
+    private volatile String preset = "voice";
+    private volatile int[] custom = new int[HZ.length];
+    private volatile int[] db = PRESET_DB[0];  // null: nothing to change
     private int rate, channels;
     private int[] built;
     // Per band, its five coefficients; per band and channel, the last two inputs and outputs
@@ -31,15 +37,72 @@ public final class Equalizer implements SoundMod {
     private double[][] state;
     private double preamp;
 
-    @Override public String id() { return "eq"; }
-    @Override public String label() { return "Equalizer"; }
-    @Override public boolean on() { return db != null; }
-
-    /** "off", a preset's name, or "custom 2,0,-1,3,1". */
+    /** A preset's name, or "custom 2,0,-1,3,1"; anything else is the voice preset. */
     @Override
     public void set(String value) {
-        db = parse(value);
+        String v = value == null ? "" : value.trim();
+        int[] c = v.startsWith(CUSTOM) ? bands(v.substring(CUSTOM.length()).trim()) : null;
+        if (c != null) {
+            custom = c;
+            preset = CUSTOM;
+        } else {
+            preset = java.util.Arrays.asList(PRESETS).contains(v) ? v : PRESETS[0];
+        }
+        db = parse(value());
     }
+
+    @Override
+    public String value() {
+        if (!CUSTOM.equals(preset)) return preset;
+        StringBuilder b = new StringBuilder(CUSTOM).append(' ');
+        for (int i = 0; i < custom.length; i++) b.append(i > 0 ? "," : "").append(custom[i]);
+        return b.toString();
+    }
+
+    @Override public String summary(Context c) { return picks(c).get(picked()); }
+
+    @Override
+    public List<String> picks(Context c) {
+        return Arrays.asList(c.getString(R.string.eq_voice), c.getString(R.string.eq_music),
+            c.getString(R.string.eq_bass), c.getString(R.string.eq_custom));
+    }
+
+    @Override
+    public int picked() {
+        int i = Arrays.asList(PRESETS).indexOf(preset);
+        return i >= 0 ? i : PRESETS.length;
+    }
+
+    @Override
+    public void pick(int i) {
+        preset = i >= 0 && i < PRESETS.length ? PRESETS[i] : CUSTOM;
+        db = parse(value());
+    }
+
+    /** The five bands, while custom. */
+    @Override public int[] levels() { return CUSTOM.equals(preset) ? custom.clone() : null; }
+
+    @Override
+    public void levels(int[] l) {
+        if (l == null || l.length != HZ.length) return;
+        int[] c = new int[HZ.length];
+        for (int i = 0; i < c.length; i++) c[i] = Math.max(-MAX_DB, Math.min(MAX_DB, l[i]));
+        custom = c;
+        preset = CUSTOM;
+        db = parse(value());
+    }
+
+    @Override
+    public String[] levelNames(Context c) {
+        java.text.NumberFormat khz = java.text.NumberFormat.getInstance();
+        khz.setMaximumFractionDigits(1);
+        String[] out = new String[HZ.length];
+        for (int i = 0; i < HZ.length; i++) out[i] = HZ[i] < 1000 ? HZ[i] + " Hz" : khz.format(HZ[i] / 1000.0) + " kHz";
+        return out;
+    }
+
+    @Override public int levelMin() { return -MAX_DB; }
+    @Override public int levelMax() { return MAX_DB; }
 
     /** The dB per band for a setting, or null for off (and anything it can't read). */
     static int[] parse(String value) {

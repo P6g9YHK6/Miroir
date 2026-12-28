@@ -527,7 +527,6 @@
     <string name="viewer_cam_torch">Zaklamp</string>
     <string name="viewer_cam_no_torch">Deze lens heeft geen lamp</string>
     <string name="viewer_cam_focus">Autofocus</string>
-    <string name="viewer_cam_stamp">Datumstempel</string>
     <string name="viewer_cam_pause">Privacypauze</string>
     <string name="viewer_cam_swap">Wisselen</string>
     <string name="viewer_cam_zoom">Zoom</string>
@@ -571,8 +570,6 @@
     <string name="motion_waiting">Tijdens het streamen toont de balk hoeveel er beweegt; de markering is de gevoeligheid die het zou opvangen.</string>
     <string name="nvr_control_label">Laat de NVR de camera bedienen</string>
     <string name="nvr_control_hint">Licht, zoom, focus, datumstempel, pauze en herstart vanaf een NVR. Laad de camera daar opnieuw na een wijziging.</string>
-    <string name="timestamp_label">Datum en tijd in het beeld</string>
-    <string name="timestamp_hint">De knop \"Datum en tijd instellen\" van een NVR zet het ook aan en uit</string>
     <string name="crop_label">Randen bijsnijden</string>
     <string name="crop_hint">Laat randen zoals de statusbalk weg, in procenten zoals de telefoon nu gedraaid is. Aanrakingen komen nog op de juiste plek.</string>
     <string name="crop_left">Links %</string>
@@ -581,13 +578,6 @@
     <string name="crop_bottom">Onder %</string>
     <string name="crop_invalid">Randen zijn in procent, en er moet minstens 10% van het scherm overblijven in breedte en hoogte</string>
     <string name="video_codec_hint_rtsp">H.264 zolang RTSP aan staat, het enige formaat dat het verstuurt. /stream staat uit</string>
-    <string name="grayscale_label">Grijstinten</string>
-    <string name="grayscale_hint">Wat een grijs scherm zoals e-ink toont, en minder data</string>
-    <string name="flip_label">Spiegelen</string>
-    <string name="flip_none">Uit</string>
-    <string name="flip_h">Gespiegeld</string>
-    <string name="flip_v">Omgekeerd</string>
-    <string name="flip_hint">Voor een head-up display dat in de voorruit weerspiegelt. Bediening op afstand volgt</string>
     <string name="gray_summary">grijs</string>
     <string name="preset_eink">E-ink-lezer</string>
     <string name="preset_eink_hint">Grijs, een beeld per 2 s</string>
@@ -653,12 +643,9 @@
     <string name="browsers_off_to">De stream gaat naar: %1$s</string>
     <string name="browsers_turn_on">Aanzetten</string>
     <!-- Mods -->
-    <string name="section_mods">Mods</string>
-    <string name="mods_picture">Op het beeld</string>
     <string name="camera_bubble_label">Camerabel</string>
     <string name="camera_bubble_on">Aan. In te stellen bij Camera</string>
     <string name="camera_bubble_off">Uit. In te stellen bij Camera</string>
-    <string name="stamp_short">Datumstempel</string>
     <string name="mods_none">Geen aan</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Waar het geluid vandaan komt</string>
@@ -673,16 +660,21 @@
     <string name="sound_from_mic">microfoon</string>
     <string name="sound_from_both">apps en microfoon</string>
     <!-- Equalizer -->
-    <string name="mods_sound">Op het geluid</string>
-    <string name="eq_label">Equalizer</string>
-    <string name="eq_hint">Vormt het geluid voor elke kijker, tv en NVR</string>
-    <string name="eq_voice">Stem</string>
-    <string name="eq_music">Muziek</string>
-    <string name="eq_bass">Bas</string>
-    <string name="eq_custom">Eigen</string>
     <!-- Settings, in the map's order -->
     <string name="settings_sent">Wat er verstuurd wordt</string>
     <string name="settings_changed">Onderweg veranderd</string>
     <string name="settings_where">Waar het heen gaat</string>
     <string name="settings_app">Deze app</string>
+    <!-- Composers: the mods, in a chain -->
+    <string name="video_composer">Videocomposer</string>
+    <string name="audio_composer">Audiocomposer</string>
+    <string name="composer_video_hint">Van boven naar beneden, zoals het beeld erdoor gaat</string>
+    <string name="composer_audio_hint">Van boven naar beneden, vóór elke codec</string>
+    <string name="composer_add">Mod toevoegen</string>
+    <string name="composer_up">Omhoog</string>
+    <string name="composer_down">Omlaag</string>
+    <string name="composer_duplicate">Dupliceren</string>
+    <string name="composer_words">Tekst</string>
+    <string name="composer_more">Meer voor %1$s</string>
+    <string name="composer_drag">Sleep om %1$s te verplaatsen</string>
 </resources>

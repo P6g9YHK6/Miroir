@@ -528,7 +528,6 @@
     <string name="viewer_cam_torch">Lanterna</string>
     <string name="viewer_cam_no_torch">Esta lente não tem luz</string>
     <string name="viewer_cam_focus">Foco automático</string>
-    <string name="viewer_cam_stamp">Data e hora</string>
     <string name="viewer_cam_pause">Pausa de privacidade</string>
     <string name="viewer_cam_swap">Trocar</string>
     <string name="viewer_cam_zoom">Zoom</string>
@@ -572,8 +571,6 @@
     <string name="motion_waiting">Durante a transmissão, a barra mostra quanto se move; a marca é a sensibilidade que detectaria.</string>
     <string name="nvr_control_label">Deixar o NVR controlar a câmera</string>
     <string name="nvr_control_hint">Luz, zoom, foco, data, pausa e reinício a partir de um NVR. Recarregue a câmera lá após uma mudança.</string>
-    <string name="timestamp_label">Data e hora na imagem</string>
-    <string name="timestamp_hint">O botão \"Definir data e hora\" de um NVR também liga e desliga</string>
     <string name="crop_label">Cortar as bordas</string>
     <string name="crop_hint">Deixa de fora bordas como a barra de status, em porcentagem conforme o celular está virado agora. Os toques continuam no lugar certo.</string>
     <string name="crop_left">Esquerda %</string>
@@ -582,13 +579,6 @@
     <string name="crop_bottom">Base %</string>
     <string name="crop_invalid">As bordas são em porcentagem, e pelo menos 10% da tela precisa sobrar na largura e na altura</string>
     <string name="video_codec_hint_rtsp">H.264 enquanto o RTSP estiver ligado, o único formato que ele envia. /stream fica desligado</string>
-    <string name="grayscale_label">Tons de cinza</string>
-    <string name="grayscale_hint">O que uma tela cinza como e-ink mostra, e menos dados</string>
-    <string name="flip_label">Espelhar</string>
-    <string name="flip_none">Não</string>
-    <string name="flip_h">Espelho</string>
-    <string name="flip_v">De cabeça para baixo</string>
-    <string name="flip_hint">Para um head-up display refletido no para-brisa. O controle remoto acompanha</string>
     <string name="gray_summary">cinza</string>
     <string name="preset_eink">Leitor e-ink</string>
     <string name="preset_eink_hint">Cinza, uma imagem a cada 2 s</string>
@@ -654,12 +644,9 @@
     <string name="browsers_off_to">A transmissão vai para: %1$s</string>
     <string name="browsers_turn_on">Ligar</string>
     <!-- Mods -->
-    <string name="section_mods">Mods</string>
-    <string name="mods_picture">Na imagem</string>
     <string name="camera_bubble_label">Bolha da câmera</string>
     <string name="camera_bubble_on">Ligada. Ajuste em Câmera</string>
     <string name="camera_bubble_off">Desligada. Ajuste em Câmera</string>
-    <string name="stamp_short">Data e hora</string>
     <string name="mods_none">Nenhum ligado</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">De onde vem o som</string>
@@ -674,16 +661,21 @@
     <string name="sound_from_mic">microfone</string>
     <string name="sound_from_both">apps e microfone</string>
     <!-- Equalizer -->
-    <string name="mods_sound">No som</string>
-    <string name="eq_label">Equalizador</string>
-    <string name="eq_hint">Molda o som para cada espectador, TV e NVR</string>
-    <string name="eq_voice">Voz</string>
-    <string name="eq_music">Música</string>
-    <string name="eq_bass">Graves</string>
-    <string name="eq_custom">Próprio</string>
     <!-- Settings, in the map's order -->
     <string name="settings_sent">O que é enviado</string>
     <string name="settings_changed">Mudado no caminho</string>
     <string name="settings_where">Para onde vai</string>
     <string name="settings_app">Este app</string>
+    <!-- Composers: the mods, in a chain -->
+    <string name="video_composer">Compositor de vídeo</string>
+    <string name="audio_composer">Compositor de áudio</string>
+    <string name="composer_video_hint">De cima para baixo, na ordem em que a imagem passa</string>
+    <string name="composer_audio_hint">De cima para baixo, antes de qualquer codec</string>
+    <string name="composer_add">Adicionar um mod</string>
+    <string name="composer_up">Mover para cima</string>
+    <string name="composer_down">Mover para baixo</string>
+    <string name="composer_duplicate">Duplicar</string>
+    <string name="composer_words">Texto</string>
+    <string name="composer_more">Mais de %1$s</string>
+    <string name="composer_drag">Arraste para mover %1$s</string>
 </resources>

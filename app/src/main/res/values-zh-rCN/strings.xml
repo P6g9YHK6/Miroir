@@ -526,7 +526,6 @@
     <string name="viewer_cam_torch">手电筒</string>
     <string name="viewer_cam_no_torch">此镜头没有闪光灯</string>
     <string name="viewer_cam_focus">自动对焦</string>
-    <string name="viewer_cam_stamp">日期时间</string>
     <string name="viewer_cam_pause">隐私暂停</string>
     <string name="viewer_cam_swap">互换</string>
     <string name="viewer_cam_zoom">缩放</string>
@@ -570,8 +569,6 @@
     <string name="motion_waiting">推流时，条形显示动静大小；标记处即能捕捉到它的灵敏度。</string>
     <string name="nvr_control_label">允许 NVR 控制摄像头</string>
     <string name="nvr_control_hint">从 NVR 控制灯光、变焦、对焦、日期水印、暂停和重启。更改后请在那边重新加载摄像头。</string>
-    <string name="timestamp_label">画面中显示日期和时间</string>
-    <string name="timestamp_hint">NVR 的“设置日期和时间”按钮也能开关它</string>
     <string name="crop_label">裁剪边缘</string>
     <string name="crop_hint">按手机当前方向以百分比裁掉状态栏等边缘。触控位置仍然准确。</string>
     <string name="crop_left">左 %</string>
@@ -580,13 +577,6 @@
     <string name="crop_bottom">下 %</string>
     <string name="crop_invalid">边缘以百分比表示，横向和纵向都至少要保留屏幕的 10%</string>
     <string name="video_codec_hint_rtsp">RTSP 开启时使用 H.264，这是它唯一发送的格式。/stream 已关闭</string>
-    <string name="grayscale_label">灰度</string>
-    <string name="grayscale_hint">像电子墨水这样的灰色屏幕所显示的样子，数据也更少</string>
-    <string name="flip_label">翻转</string>
-    <string name="flip_none">关</string>
-    <string name="flip_h">镜像</string>
-    <string name="flip_v">上下颠倒</string>
-    <string name="flip_hint">用于映在挡风玻璃上的抬头显示。远程控制会随之调整</string>
     <string name="gray_summary">灰度</string>
     <string name="preset_eink">电子墨水阅读器</string>
     <string name="preset_eink_hint">灰度，每 2 秒一帧</string>
@@ -651,12 +641,9 @@
     <string name="browsers_off_to">推流去向：%1$s</string>
     <string name="browsers_turn_on">打开</string>
     <!-- Mods -->
-    <string name="section_mods">修改</string>
-    <string name="mods_picture">画面上</string>
     <string name="camera_bubble_label">相机气泡</string>
     <string name="camera_bubble_on">开。在相机中设置</string>
     <string name="camera_bubble_off">关。在相机中设置</string>
-    <string name="stamp_short">日期时间戳</string>
     <string name="mods_none">均未开启</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">声音来源</string>
@@ -671,16 +658,21 @@
     <string name="sound_from_mic">麦克风</string>
     <string name="sound_from_both">应用和麦克风</string>
     <!-- Equalizer -->
-    <string name="mods_sound">声音上</string>
-    <string name="eq_label">均衡器</string>
-    <string name="eq_hint">为每位观看者、电视和 NVR 调整声音</string>
-    <string name="eq_voice">人声</string>
-    <string name="eq_music">音乐</string>
-    <string name="eq_bass">低音</string>
-    <string name="eq_custom">自定义</string>
     <!-- Settings, in the map's order -->
     <string name="settings_sent">发送的内容</string>
     <string name="settings_changed">途中的更改</string>
     <string name="settings_where">发送到哪里</string>
     <string name="settings_app">本应用</string>
+    <!-- Composers: the mods, in a chain -->
+    <string name="video_composer">视频合成器</string>
+    <string name="audio_composer">音频合成器</string>
+    <string name="composer_video_hint">从上到下，即画面经过的顺序</string>
+    <string name="composer_audio_hint">从上到下，在编码之前</string>
+    <string name="composer_add">添加模组</string>
+    <string name="composer_up">上移</string>
+    <string name="composer_down">下移</string>
+    <string name="composer_duplicate">复制</string>
+    <string name="composer_words">文字</string>
+    <string name="composer_more">%1$s 的更多选项</string>
+    <string name="composer_drag">拖动以移动%1$s</string>
 </resources>

@@ -526,7 +526,6 @@
     <string name="viewer_cam_torch">ライト</string>
     <string name="viewer_cam_no_torch">このレンズにはライトがありません</string>
     <string name="viewer_cam_focus">オートフォーカス</string>
-    <string name="viewer_cam_stamp">日付スタンプ</string>
     <string name="viewer_cam_pause">プライバシー一時停止</string>
     <string name="viewer_cam_swap">入れ替え</string>
     <string name="viewer_cam_zoom">ズーム</string>
@@ -570,8 +569,6 @@
     <string name="motion_waiting">配信中はバーに動きの量が表示され、その印が検知できる感度です。</string>
     <string name="nvr_control_label">NVR からのカメラ操作を許可</string>
     <string name="nvr_control_hint">ライト、ズーム、フォーカス、日時表示、一時停止、再起動を NVR から操作。変更後は NVR でカメラを再読み込みしてください。</string>
-    <string name="timestamp_label">映像に日時を表示</string>
-    <string name="timestamp_hint">NVR の「日時を設定」ボタンでもオン・オフできます</string>
     <string name="crop_label">端を切り取る</string>
     <string name="crop_hint">ステータスバーなどの端を、今の端末の向きを基準に割合で除きます。タッチの位置はずれません。</string>
     <string name="crop_left">左 %</string>
@@ -580,13 +577,6 @@
     <string name="crop_bottom">下 %</string>
     <string name="crop_invalid">各辺は割合（%）で指定し、横と縦それぞれ画面の 10% 以上を残してください</string>
     <string name="video_codec_hint_rtsp">RTSP がオンの間は H.264（RTSP が送る唯一の形式）。/stream はオフです</string>
-    <string name="grayscale_label">グレースケール</string>
-    <string name="grayscale_hint">電子ペーパーのような灰色の画面に見えるとおりに、データも少なく</string>
-    <string name="flip_label">反転</string>
-    <string name="flip_none">なし</string>
-    <string name="flip_h">左右反転</string>
-    <string name="flip_v">上下反転</string>
-    <string name="flip_hint">フロントガラスに映すヘッドアップディスプレイ用。リモート操作も合わせて反転</string>
     <string name="gray_summary">グレー</string>
     <string name="preset_eink">電子ペーパー</string>
     <string name="preset_eink_hint">グレー、2 秒に 1 枚</string>
@@ -651,12 +641,9 @@
     <string name="browsers_off_to">配信先: %1$s</string>
     <string name="browsers_turn_on">オンにする</string>
     <!-- Mods -->
-    <string name="section_mods">Mod</string>
-    <string name="mods_picture">映像に</string>
     <string name="camera_bubble_label">カメラの吹き出し</string>
     <string name="camera_bubble_on">オン。カメラで設定</string>
     <string name="camera_bubble_off">オフ。カメラで設定</string>
-    <string name="stamp_short">日時スタンプ</string>
     <string name="mods_none">なし</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">音の出どころ</string>
@@ -671,16 +658,21 @@
     <string name="sound_from_mic">マイク</string>
     <string name="sound_from_both">アプリとマイク</string>
     <!-- Equalizer -->
-    <string name="mods_sound">音に</string>
-    <string name="eq_label">イコライザー</string>
-    <string name="eq_hint">すべての視聴者、テレビ、NVR に届く音を整えます</string>
-    <string name="eq_voice">声</string>
-    <string name="eq_music">音楽</string>
-    <string name="eq_bass">低音</string>
-    <string name="eq_custom">カスタム</string>
     <!-- Settings, in the map's order -->
     <string name="settings_sent">送るもの</string>
     <string name="settings_changed">途中で変えるもの</string>
     <string name="settings_where">送り先</string>
     <string name="settings_app">このアプリ</string>
+    <!-- Composers: the mods, in a chain -->
+    <string name="video_composer">ビデオコンポーザー</string>
+    <string name="audio_composer">オーディオコンポーザー</string>
+    <string name="composer_video_hint">上から順に、映像が通る順番です</string>
+    <string name="composer_audio_hint">上から順に、コーデックの前に</string>
+    <string name="composer_add">Modを追加</string>
+    <string name="composer_up">上へ</string>
+    <string name="composer_down">下へ</string>
+    <string name="composer_duplicate">複製</string>
+    <string name="composer_words">テキスト</string>
+    <string name="composer_more">%1$sのその他</string>
+    <string name="composer_drag">ドラッグして%1$sを移動</string>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flip_name">Віддзеркалення</string>
+    <string name="flip_h">Дзеркально</string>
+    <string name="flip_v">Догори дриґом</string>
+    <string name="flip_hint">Для проєкції на лобове скло. Віддалене керування це враховує</string>
+</resources>

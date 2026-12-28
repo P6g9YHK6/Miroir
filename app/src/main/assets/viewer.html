@@ -133,7 +133,7 @@ button{cursor:pointer;border:0;background:none}
 #tv .r .k{height:58px;gap:2px;font:11px var(--ui)}
 #more{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);display:none;flex-direction:column;gap:2px;padding:6px;border-radius:12px;min-width:200px}
 #more.open{display:flex}
-/* Camera menu: torch, focus, stamp and pause, zoom, restart */
+/* Camera menu: torch, focus and pause, zoom, restart */
 #cam-wrap[hidden]{display:none}
 #cam,#tv{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));padding:14px;border-radius:14px;display:none;flex-direction:column;gap:12px;background:var(--glass-hi)}
 #cam.open,#tv.open{display:flex}
@@ -262,7 +262,6 @@ button{cursor:pointer;border:0;background:none}
           <div class="tiles">
             <button class="tile" id="cam-torch" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1.5 6v11.5h-5V9z"/><path d="M12 13v2"/></svg><span><b></b><small></small></span></button>
             <button class="tile" id="cam-focus" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><circle cx="12" cy="12" r="3"/></svg><span><b></b><small></small></span></button>
-            <button class="tile" id="cam-stamp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span><b></b><small></small></span></button>
             <button class="tile" id="cam-pause" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg><span><b></b><small></small></span></button>
             <button class="tile" id="cam-swap" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg><span><b></b><small></small></span></button>
           </div>
@@ -1423,14 +1422,14 @@ window.addEventListener("resize",fitDock);
 if(window.ResizeObserver)new ResizeObserver(fitDock).observe(dock);
 
 /* ---------- Camera ---------- */
-// Torch, focus, the date stamp, the privacy pause, zoom and restart, as an NVR has them, for whoever
+// Torch, focus, the privacy pause, zoom and restart, as an NVR has them, for whoever
 // took control while a camera is in the stream
-var cam={on:false,torch:false,light:false,focus:true,zoom:0,zmin:1,zmax:1,stamp:false};
+var cam={on:false,torch:false,light:false,focus:true,zoom:0,zmin:1,zmax:1};
 var camWrap=$("cam-wrap"),btnCam=$("btn-cam"),camMenu=$("cam"),camZoom=$("cam-zoom"),camRestart=$("cam-restart");
 var camAsked=0,camDragging=false,camRaf=0;
 label(btnCam,t("camera"));short(btnCam,t("camera"));
 label($("cam-out"),t("cam_zoom_out"));label($("cam-in"),t("cam_zoom_in"));camZoom.setAttribute("aria-label",t("cam_zoom"));
-[["torch","cam_torch"],["focus","cam_focus"],["stamp","cam_stamp"],["pause","cam_pause"],["swap","cam_swap"]].forEach(function(p){$("cam-"+p[0]).querySelector("b").textContent=t(p[1]);});
+[["torch","cam_torch"],["focus","cam_focus"],["pause","cam_pause"],["swap","cam_swap"]].forEach(function(p){$("cam-"+p[0]).querySelector("b").textContent=t(p[1]);});
 function camOpen(open){camMenu.classList.toggle("open",open);btnCam.setAttribute("aria-expanded",String(open));if(!open)camAsk(false);}
 function camShow(){
   if(!camWrap)return; // Control settles before this part of the page has run
@@ -1446,7 +1445,7 @@ function camTile(id,on,disabled,note){
 function camTiles(){
   if(!camWrap)return;
   camTile("torch",cam.torch,!cam.light,cam.light?"":t("cam_no_torch"));
-  camTile("focus",cam.focus);camTile("stamp",cam.stamp);camTile("pause",paused);
+  camTile("focus",cam.focus);camTile("pause",paused);
   // Two cameras: the second becomes the main one
   $("cam-swap").hidden=!cam.two;$("cam-swap").querySelector("small").textContent="";
   if(!camDragging)camZoom.value=Math.round(cam.zoom*1000);
@@ -1459,7 +1458,6 @@ function camState(d){cam=d;camTiles();camShow();}
 function camSend(m){m.t="camera";ctlSend(m);}
 $("cam-torch").onclick=function(){camSend({torch:!cam.torch});};
 $("cam-focus").onclick=function(){camSend({focus:!cam.focus});};
-$("cam-stamp").onclick=function(){camSend({stamp:!cam.stamp});};
 $("cam-pause").onclick=function(){camSend({pause:!paused});};
 $("cam-swap").onclick=function(){camSend({swap:true});};
 // Each step multiplies the zoom by the same amount, at the wide end as at the long one

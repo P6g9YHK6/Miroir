@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_name">Еквалайзер</string>
+    <string name="eq_hint">Змінює звук для всіх глядачів, телевізорів і NVR</string>
+    <string name="eq_voice">Голос</string>
+    <string name="eq_music">Музика</string>
+    <string name="eq_bass">Бас</string>
+    <string name="eq_custom">Свій</string>
+</resources>

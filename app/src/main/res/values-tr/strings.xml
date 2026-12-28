@@ -527,7 +527,6 @@
     <string name="viewer_cam_torch">El feneri</string>
     <string name="viewer_cam_no_torch">Bu lenste ışık yok</string>
     <string name="viewer_cam_focus">Otomatik odak</string>
-    <string name="viewer_cam_stamp">Tarih damgası</string>
     <string name="viewer_cam_pause">Gizlilik duraklatması</string>
     <string name="viewer_cam_swap">Değiştir</string>
     <string name="viewer_cam_zoom">Yakınlaştırma</string>
@@ -571,8 +570,6 @@
     <string name="motion_waiting">Yayın sırasında çubuk ne kadar hareket olduğunu gösterir; işareti onu yakalayacak hassasiyettir.</string>
     <string name="nvr_control_label">NVR kamerayı kontrol edebilsin</string>
     <string name="nvr_control_hint">Bir NVR\'den ışık, yakınlaştırma, odak, tarih damgası, duraklatma ve yeniden başlatma. Değişiklikten sonra kamerayı orada yenileyin.</string>
-    <string name="timestamp_label">Görüntüde tarih ve saat</string>
-    <string name="timestamp_hint">Bir NVR\'ın \"Tarih ve saati ayarla\" düğmesi de açıp kapatır</string>
     <string name="crop_label">Kenarları kırp</string>
     <string name="crop_hint">Durum çubuğu gibi kenarları, telefonun şu anki dönüşüne göre yüzde olarak dışarıda bırakır. Dokunmalar yine doğru yere düşer.</string>
     <string name="crop_left">Sol %</string>
@@ -581,13 +578,6 @@
     <string name="crop_bottom">Alt %</string>
     <string name="crop_invalid">Kenarlar yüzde olarak verilir ve ekranın enine ve boyuna en az %10\'u kalmalıdır</string>
     <string name="video_codec_hint_rtsp">RTSP açıkken H.264, gönderdiği tek biçim. /stream kapalı</string>
-    <string name="grayscale_label">Gri tonlama</string>
-    <string name="grayscale_hint">E-ink gibi gri bir ekranın gösterdiği, daha az veriyle</string>
-    <string name="flip_label">Çevir</string>
-    <string name="flip_none">Kapalı</string>
-    <string name="flip_h">Ayna</string>
-    <string name="flip_v">Ters</string>
-    <string name="flip_hint">Ön camda yansıyan bir head-up ekran için. Uzaktan kontrol de uyar</string>
     <string name="gray_summary">gri</string>
     <string name="preset_eink">E-ink okuyucu</string>
     <string name="preset_eink_hint">Gri, 2 sn\'de bir kare</string>
@@ -653,12 +643,9 @@
     <string name="browsers_off_to">Yayının gittiği yer: %1$s</string>
     <string name="browsers_turn_on">Aç</string>
     <!-- Mods -->
-    <string name="section_mods">Modlar</string>
-    <string name="mods_picture">Görüntüde</string>
     <string name="camera_bubble_label">Kamera balonu</string>
     <string name="camera_bubble_on">Açık. Kamera\'dan ayarlanır</string>
     <string name="camera_bubble_off">Kapalı. Kamera\'dan ayarlanır</string>
-    <string name="stamp_short">Tarih damgası</string>
     <string name="mods_none">Hiçbiri açık değil</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Ses nereden gelir</string>
@@ -673,16 +660,21 @@
     <string name="sound_from_mic">mikrofon</string>
     <string name="sound_from_both">uygulamalar ve mikrofon</string>
     <!-- Equalizer -->
-    <string name="mods_sound">Seste</string>
-    <string name="eq_label">Ekolayzer</string>
-    <string name="eq_hint">Sesi her izleyici, TV ve NVR için şekillendirir</string>
-    <string name="eq_voice">Ses</string>
-    <string name="eq_music">Müzik</string>
-    <string name="eq_bass">Bas</string>
-    <string name="eq_custom">Özel</string>
     <!-- Settings, in the map's order -->
     <string name="settings_sent">Ne gönderiliyor</string>
     <string name="settings_changed">Yolda değişenler</string>
     <string name="settings_where">Nereye gidiyor</string>
     <string name="settings_app">Bu uygulama</string>
+    <!-- Composers: the mods, in a chain -->
+    <string name="video_composer">Video oluşturucu</string>
+    <string name="audio_composer">Ses oluşturucu</string>
+    <string name="composer_video_hint">Yukarıdan aşağıya, görüntünün geçtiği sırayla</string>
+    <string name="composer_audio_hint">Yukarıdan aşağıya, her kodekten önce</string>
+    <string name="composer_add">Mod ekle</string>
+    <string name="composer_up">Yukarı taşı</string>
+    <string name="composer_down">Aşağı taşı</string>
+    <string name="composer_duplicate">Çoğalt</string>
+    <string name="composer_words">Metin</string>
+    <string name="composer_more">%1$s için daha fazla</string>
+    <string name="composer_drag">%1$s öğesini taşımak için sürükleyin</string>
 </resources>

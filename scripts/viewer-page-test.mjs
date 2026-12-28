@@ -358,7 +358,7 @@ try {
 
   // The camera instead of the screen: control is the camera menu, and nothing else
   features = ['camera'];
-  const camera = {type: 'camera', on: true, torch: false, light: true, focus: true, zoom: 0, zmin: 1, zmax: 8, stamp: false};
+  const camera = {type: 'camera', on: true, torch: false, light: true, focus: true, zoom: 0, zmin: 1, zmax: 8};
   push(camera);
   await until('cam.on');
   same('the camera menu waits for control', await js('camWrap.offsetParent===null'), true);
@@ -370,9 +370,8 @@ try {
   await accessible('with the camera menu open');
   got = [];
   await click(...await middle('#cam-torch'));
-  await click(...await middle('#cam-stamp'));
   await click(...await middle('#cam-in'));
-  same('the menu asks the phone', got.map(m => JSON.stringify(m)), ['{"torch":true,"t":"camera"}', '{"stamp":true,"t":"camera"}', '{"zoom":0.1,"t":"camera"}']);
+  same('the menu asks the phone', got.map(m => JSON.stringify(m)), ['{"torch":true,"t":"camera"}', '{"zoom":0.1,"t":"camera"}']);
   same('and shows what the phone says, not what it asked', await js('$("cam-torch").getAttribute("aria-pressed")'), 'false');
   push({...camera, torch: true, zoom: 0.5});
   check('the phone\'s answer shows', await until('$("cam-torch").getAttribute("aria-pressed")==="true"'));

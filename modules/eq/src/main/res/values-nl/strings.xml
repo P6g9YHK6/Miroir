@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_name">Equalizer</string>
+    <string name="eq_hint">Vormt het geluid voor elke kijker, tv en NVR</string>
+    <string name="eq_voice">Stem</string>
+    <string name="eq_music">Muziek</string>
+    <string name="eq_bass">Bas</string>
+    <string name="eq_custom">Eigen</string>
+</resources>

@@ -33,6 +33,8 @@ public final class ModuleMap {
         final boolean module, path;
         /** Sound codecs sit below the picture ones, so sound's lines pass under the mods */
         boolean sound;
+        /** A composer: the kinds of mod it adds, whose test results are its own */
+        String has = "";
         double x, y, w, h = BOX_H;
 
         Box(String id, String label, String note, int col, boolean module, boolean path) {
@@ -113,6 +115,8 @@ public final class ModuleMap {
         }
 
         Map<String, Box> boxes = new HashMap<>();
+        // The kinds each composer adds: one box for all of them, any number, any order
+        Map<String, List<Part>> composed = new LinkedHashMap<>();
         for (Part p : parts) {
             Box b = null;
             switch (p.kind) {
@@ -120,7 +124,13 @@ public final class ModuleMap {
                     if (Part.PICTURE.equals(p.media) ? picture : sound) b = new Box(p.id, p.label, "", 0, p.module, false);
                     break;
                 case MOD:
-                    if (Part.PICTURE.equals(p.media) ? picture : sound) b = new Box(p.id, p.label, "", 1, p.module, false);
+                    if (!(Part.PICTURE.equals(p.media) ? picture : sound)) break;
+                    if (p.composer) {
+                        if (!composed.containsKey(p.media)) composed.put(p.media, new ArrayList<>());
+                        composed.get(p.media).add(p);
+                    } else {
+                        b = new Box(p.id, p.label, "", 1, p.module, false);
+                    }
                     break;
                 case CODEC:
                     if (codecs.contains(p.id)) {
@@ -149,6 +159,22 @@ public final class ModuleMap {
             if (b == null) continue;
             boxes.put(b.id, b);
             cols.get(b.col).add(b);
+        }
+
+        for (Map.Entry<String, List<Part>> e : composed.entrySet()) {
+            boolean video = Part.PICTURE.equals(e.getKey());
+            List<String> labels = new ArrayList<>(), ids = new ArrayList<>();
+            for (Part p : e.getValue()) {
+                labels.add(p.label);
+                ids.add(p.id);
+            }
+            Box b = new Box(video ? "video-composer" : "audio-composer", video ? "Video composer" : "Audio composer",
+                String.join(", ", labels), 1, true, false);
+            b.has = String.join(" ", ids);
+            boxes.put(b.id, b);
+            // The picture's first, the sound's last, as their sources are
+            if (video) cols.get(1).add(0, b); else cols.get(1).add(b);
+            byId.put(b.id, Part.composed(b.id, b.label, e.getKey()));
         }
 
         // Edges, in the order they flow
@@ -477,7 +503,8 @@ public final class ModuleMap {
         for (List<Box> col : cols) {
             for (Box b : col) {
                 String cls = b.col == USES ? "u" : b.module ? "m" : "";
-                s.append(card(("n " + cls).trim(), b.id, b.x, b.y, b.w, b.h, b.label, b.note, b.path));
+                String c = card(("n " + cls).trim(), b.id, b.x, b.y, b.w, b.h, b.label, b.note, b.path);
+                s.append(b.has.isEmpty() ? c : c.replaceFirst(" data-k=\"([^\"]*)\"", " data-k=\"$1\" data-has=\"" + esc(b.has) + "\""));
             }
         }
         for (String a : accessInside) s.append(a);

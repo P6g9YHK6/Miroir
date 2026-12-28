@@ -130,7 +130,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean frontApp;
     private TextView tvBootHint;
     private TextView tvNetworksSummary;
-    private SwitchCompat switchBrowsers, switchDirectLinks, switchRtsp, switchOnvif, switchMotion, switchNvrControl, switchTimestamp;
+    private SwitchCompat switchBrowsers, switchDirectLinks, switchRtsp, switchOnvif, switchMotion, switchNvrControl;
     private TextView tvRtspAddress, tvDirectLinks, tvNvrDetails, tvMotionNow, valueMotionSensitivity, valueMotionHold;
     private View blockOnvif, blockMotion, blockNvrOnvif;
     private ValueBar barMotionSensitivity, barMotionHold;
@@ -148,15 +148,12 @@ public class MainActivity extends AppCompatActivity {
     private EditText editPort, editBasicUser, editBasicPass;
     private EditText[] editCrop;
     private Crop cropPref = Crop.NONE;
-    // The whole picture in gray, and flipped: MiroirService.FLIP_NONE, FLIP_H or FLIP_V
-    private boolean grayscale;
     // Sound without the picture
     private boolean soundOnly;
     private SwitchCompat switchSoundOnly;
-    private String flip = MiroirService.FLIP_NONE;
-    private SwitchCompat switchGrayscale;
-    private Button[] btnFlips;
-    private static final String[] FLIPS = {MiroirService.FLIP_NONE, MiroirService.FLIP_H, MiroirService.FLIP_V};
+    // The composers: the picture's and the sound's mods, each a chain
+    private ComposerPage<com.miroir.core.VideoStep> videoPage;
+    private ComposerPage<com.miroir.core.AudioStep> audioPage;
     private View     layoutPinRow, layoutBasicRow, rowUrlActions;
     private ImageView ivQrInline;
     private AdaptiveLayout layout;
@@ -204,7 +201,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean mdnsEnabled        = true;
     private Set<NetworkGate.Kind> networks = EnumSet.copyOf(NetworkGate.DEFAULT);
     private boolean internetViewers;
-    private boolean browsersEnabled = true, directLinksEnabled = true, rtspEnabled, onvifEnabled, motionEnabled, nvrControlEnabled = true, timestampEnabled;
+    private boolean browsersEnabled = true, directLinksEnabled = true, rtspEnabled, onvifEnabled, motionEnabled, nvrControlEnabled = true;
     private int motionSensitivity = 50, motionHold = 5;
     private boolean shareDiagnostics   = false;
     private String  videoCodec         = MiroirService.CODEC_MJPEG;
@@ -260,11 +257,10 @@ public class MainActivity extends AppCompatActivity {
                     Toast.makeText(MainActivity.this, R.string.camera_second_failed, Toast.LENGTH_LONG).show();
                 return;
             }
-            if (MiroirService.ACTION_TIMESTAMP_CHANGED.equals(intent.getAction())) {
-                // An NVR's button: the service already has it
-                showingServiceChange = true;
-                switchTimestamp.setChecked(intent.getBooleanExtra(MiroirService.EXTRA_TIMESTAMP, false));
-                showingServiceChange = false;
+            if (MiroirService.ACTION_MODS_CHANGED.equals(intent.getAction())) {
+                // An NVR's clock button or a viewer: the service has it, and kept it in the settings
+                if (videoPage != null) videoPage.reload();
+                refreshSummaries();
                 return;
             }
             if (MiroirService.ACTION_CONTROL_CHANGED.equals(intent.getAction())) {
@@ -344,6 +340,7 @@ public class MainActivity extends AppCompatActivity {
         // The sources, codecs, mods and targets this build has
         com.miroir.core.Modules.install(AppModules.create());
         settings = new Settings(this);
+        settings.moveModsIntoChains();
         prepareWindow(this, settings);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
@@ -361,8 +358,7 @@ public class MainActivity extends AppCompatActivity {
         if (MiroirService.cameraModule() == null
                 || !getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
             findViewById(R.id.header_camera).setVisibility(View.GONE);
-            findViewById(R.id.row_camera_bubble).setVisibility(View.GONE);
-            findViewById(R.id.divider_camera_bubble).setVisibility(View.GONE);
+            findViewById(R.id.card_camera_bubble).setVisibility(View.GONE);
         }
         findViewById(R.id.row_camera_bubble).setOnClickListener(v -> layout.open(AdaptiveLayout.CAMERA));
         if (com.miroir.core.Modules.of(com.miroir.core.SoundSource.class).isEmpty()) findViewById(R.id.header_sound).setVisibility(View.GONE);
@@ -388,7 +384,7 @@ public class MainActivity extends AppCompatActivity {
         serviceEvents.addAction(MiroirService.ACTION_CERT_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_CONTROL_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_MOTION);
-        serviceEvents.addAction(MiroirService.ACTION_TIMESTAMP_CHANGED);
+        serviceEvents.addAction(MiroirService.ACTION_MODS_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_CAMERA_SWAPPED);
         ContextCompat.registerReceiver(this, stoppedReceiver, serviceEvents, ContextCompat.RECEIVER_NOT_EXPORTED);
 
@@ -516,7 +512,7 @@ public class MainActivity extends AppCompatActivity {
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
         "browsers", "direct_links", "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
-        "crop", "grayscale", "flip", "sound_only", "sound_source", "eq", "eq_bands", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
+        "crop", "grayscale", "flip", "sound_only", "sound_source", "eq", "eq_bands", "video_mods", "audio_mods", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
         "camera_second", "camera_layout", "camera_swap"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
@@ -678,23 +674,57 @@ public class MainActivity extends AppCompatActivity {
                     if (ok) { editPort.setText(String.valueOf(n)); validateAndApplyPort(); }
                     break;
                 }
-                case "browsers": case "direct_links": case "rtsp": case "onvif": case "motion": case "nvr_control": case "timestamp": {
+                case "browsers": case "direct_links": case "rtsp": case "onvif": case "motion": case "nvr_control": {
                     Boolean b = parseBool(v);
                     ok = b != null;
                     if (ok) (key.equals("browsers") ? switchBrowsers : key.equals("direct_links") ? switchDirectLinks : key.equals("rtsp") ? switchRtsp : key.equals("onvif") ? switchOnvif : key.equals("motion") ? switchMotion
-                        : key.equals("nvr_control") ? switchNvrControl : switchTimestamp).setChecked(b);
+                        : switchNvrControl).setChecked(b);
+                    break;
+                }
+                // One mod as one switch over its composer's chain, as before the composers
+                case "timestamp": case "grayscale": {
+                    Boolean b = parseBool(v);
+                    ok = b != null && turnMod(videoPage, key.equals("timestamp") ? "stamp" : "gray", b, null);
+                    break;
+                }
+                case "flip": {
+                    String f = MiroirService.parseFlip(v);
+                    ok = f != null && turnMod(videoPage, "flip", !MiroirService.FLIP_NONE.equals(f), MiroirService.FLIP_NONE.equals(f) ? null : f);
+                    break;
+                }
+                case "eq": {
+                    String bands = extras.getString("eq_bands");
+                    int[] d = parseEqBands("custom".equals(v) && bands == null ? "0,0,0,0,0" : bands);
+                    ok = "off".equals(v) || java.util.Arrays.asList(EQ_PRESETS).contains(v) && (!"custom".equals(v) || d != null);
+                    ok = ok && turnMod(audioPage, "eq", !"off".equals(v), "off".equals(v) ? null : "custom".equals(v) ? "custom " + joinBands(d) : v);
+                    break;
+                }
+                case "eq_bands": {
+                    int[] d = parseEqBands(v);
+                    // With "eq", that key has them already
+                    ok = d != null && (extras.containsKey("eq") || turnMod(audioPage, "eq", true, "custom " + joinBands(d)));
+                    break;
+                }
+                case "video_mods": case "audio_mods": {
+                    ComposerPage<?> page = key.equals("video_mods") ? videoPage : audioPage;
+                    try {
+                        new org.json.JSONArray(String.valueOf(raw));
+                        ok = page != null && page.has();
+                    } catch (org.json.JSONException e) {
+                        ok = false;
+                    }
+                    if (ok) {
+                        // As sent: a stamp's words keep their capitals
+                        settings.putString(key.equals("video_mods") ? Settings.KEY_VIDEO_MODS : Settings.KEY_AUDIO_MODS, String.valueOf(raw));
+                        page.reload();
+                        page.changedOutside();
+                    }
                     break;
                 }
                 case "crop": {
                     Crop c = Crop.parse(v);
                     ok = c != null;
                     if (ok) setCrop(c);
-                    break;
-                }
-                case "grayscale": {
-                    Boolean b = parseBool(v);
-                    ok = b != null;
-                    if (ok) setGrayscale(b);
                     break;
                 }
                 case "av_mode": {
@@ -712,23 +742,6 @@ public class MainActivity extends AppCompatActivity {
                 case "sound_source": {
                     ok = java.util.Arrays.asList(SOURCES).contains(v) && MiroirService.hasMic();
                     if (ok) setSoundSource(v);
-                    break;
-                }
-                case "eq": {
-                    ok = com.miroir.core.Modules.find("eq") != null && ("off".equals(v) || java.util.Arrays.asList(EQ_PRESETS).contains(v));
-                    if (ok) setEq(v);
-                    break;
-                }
-                case "eq_bands": {
-                    int[] d = parseEqBands(v);
-                    ok = com.miroir.core.Modules.find("eq") != null && d != null;
-                    if (ok) setEqBands(d);
-                    break;
-                }
-                case "flip": {
-                    String f = MiroirService.parseFlip(v);
-                    ok = f != null;
-                    if (ok) setFlip(f);
                     break;
                 }
                 case "motion_sensitivity": {
@@ -917,7 +930,7 @@ public class MainActivity extends AppCompatActivity {
         if (preset.frameMs > 0) setFrameRate(FrameRate.centi(preset.frameMs)); else setFps(preset.fps);
         setQuality(preset.quality);
         // Not in Light, which has no compositor to draw gray with
-        if (!Light.ON) setGrayscale(preset.gray);
+        if (!Light.ON) turnMod(videoPage, "gray", preset.gray, null);
         if (preset.frameMs > 0 && !MiroirService.CODEC_MJPEG.equals(videoCodec)) btnCodecMjpeg.performClick();
         switchAudio.setChecked(preset.audio);
         switchKeepAwake.setChecked(preset.keepAwake);
@@ -953,7 +966,7 @@ public class MainActivity extends AppCompatActivity {
             }
             boolean rate = p.frameMs > 0 ? frameMs == p.frameMs && MiroirService.CODEC_MJPEG.equals(videoCodec)
                 : frameMs == 0 && p.fps == selectedFps;
-            if (rate && p.quality == selectedQuality && p.audio == audioEnabled && p.gray == grayscale
+            if (rate && p.quality == selectedQuality && p.audio == audioEnabled && p.gray == grayOn()
                 && !sizePx && p.percent == sizePercent) return p;
         }
         return null;
@@ -1049,17 +1062,27 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tv_home_control)).setText(controlLabel());
     }
 
-    /** The Mods row: the mods that are on, by name, and the camera bubble's line on the Mods page. */
+    /** The composers' rows: the mods that are on, by name; and the camera bubble's line on the video page. */
     private void refreshMods() {
-        java.util.List<String> on = new java.util.ArrayList<>();
-        if (timestampEnabled) on.add(getString(R.string.stamp_short));
         boolean bubble = cameraPage != null && cameraPage.mode() == Compositor.OVER;
-        if (bubble) on.add(getString(R.string.camera_bubble_label));
-        if (grayscale) on.add(getString(R.string.grayscale_label));
-        if (!MiroirService.FLIP_NONE.equals(flip)) on.add(getString(MiroirService.FLIP_H.equals(flip) ? R.string.flip_h : R.string.flip_v));
-        if (!"off".equals(eq)) on.add(getString(R.string.eq_label));
-        layout.setSummary(AdaptiveLayout.MODS, on.isEmpty() ? getString(R.string.mods_none) : android.text.TextUtils.join(", ", on));
+        String video = videoPage.summary();
+        if (bubble) video = getString(R.string.camera_bubble_label) + (videoPage.composer().anyOn() ? ", " + video : "");
+        layout.setSummary(AdaptiveLayout.MODS, video);
+        layout.setSummary(AdaptiveLayout.AUDIO_MODS, audioPage.summary());
         ((TextView) findViewById(R.id.tv_camera_bubble)).setText(bubble ? R.string.camera_bubble_on : R.string.camera_bubble_off);
+    }
+
+    /** Whether a gray step is on, as a preset has it. */
+    private boolean grayOn() { return videoPage != null && videoPage.composer().on("gray"); }
+
+    /**
+     * One kind of mod as one switch, for adb's keys and the presets: on turns its first step on
+     * (added when there's none), off turns them all off. False when the build doesn't have it.
+     */
+    private boolean turnMod(ComposerPage<?> page, String kind, boolean on, String value) {
+        if (page == null || page.composer().kind(kind) == null) return false;
+        if (page.composer().turn(kind, on, value)) page.changedOutside();
+        return true;
     }
 
     private String controlLabel() {
@@ -1175,25 +1198,11 @@ public class MainActivity extends AppCompatActivity {
         tvRtspAddress      = findViewById(R.id.tv_rtsp_address);
         switchMotion       = findViewById(R.id.switch_motion);
         switchNvrControl   = findViewById(R.id.switch_nvr_control);
-        switchTimestamp    = findViewById(R.id.switch_timestamp);
-        if (com.miroir.core.Modules.find("gray") == null) {
-            // The divider under it goes, the one above keeps the next row apart
-            findViewById(R.id.row_grayscale).setVisibility(View.GONE);
-            findViewById(R.id.divider_flip).setVisibility(View.GONE);
-        }
-        if (com.miroir.core.Modules.find("flip") == null) {
-            findViewById(R.id.divider_flip).setVisibility(View.GONE);
-            findViewById(R.id.block_flip).setVisibility(View.GONE);
-        }
         // Where the stream goes: only the targets this build has
         String[] targetIds = {"browsers", "links", "rtsp", "onvif"};
         int[] targetRows = {R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif};
         for (int t = 0; t < targetIds.length; t++) {
             if (com.miroir.core.Modules.find(targetIds[t]) == null) findViewById(targetRows[t]).setVisibility(View.GONE);
-        }
-        if (com.miroir.core.Modules.find("stamp") == null) {
-            findViewById(R.id.divider_timestamp).setVisibility(View.GONE);
-            findViewById(R.id.row_timestamp).setVisibility(View.GONE);
         }
         tvNvrDetails       = findViewById(R.id.tv_nvr_details);
         tvMotionNow        = findViewById(R.id.tv_motion_now);
@@ -1212,8 +1221,6 @@ public class MainActivity extends AppCompatActivity {
         btnPresetEink      = findViewById(R.id.btn_preset_eink);
         btnPresetMusic     = findViewById(R.id.btn_preset_music);
         switchSoundOnly    = findViewById(R.id.switch_sound_only);
-        switchGrayscale    = findViewById(R.id.switch_grayscale);
-        btnFlips           = new Button[]{findViewById(R.id.btn_flip_none), findViewById(R.id.btn_flip_h), findViewById(R.id.btn_flip_v)};
         spinnerAudioCodec  = findViewById(R.id.spinner_audio_codec);
         tvQualityLabel     = findViewById(R.id.tv_quality_label);
         tvVideoCodecHint   = findViewById(R.id.tv_video_codec_hint);
@@ -1243,6 +1250,8 @@ public class MainActivity extends AppCompatActivity {
 
         // Before the picture controls: RTSP holds the stream in H.264
         rtspEnabled = settings.getBoolean(Settings.KEY_RTSP, false);
+        // First: the summaries the others refresh name the mods
+        setupComposers();
         setupQuality();
         setupFps();
         setupAudio();
@@ -1251,7 +1260,6 @@ public class MainActivity extends AppCompatActivity {
         setupCodecs();
         setupPort();
         setupCrop();
-        setupLook();
         setupAutoRestart();
         setupAuth();
         setupHttps();
@@ -1827,7 +1835,6 @@ public class MainActivity extends AppCompatActivity {
         motionSensitivity = Math.max(1, Math.min(100, settings.getInt(Settings.KEY_MOTION_SENSITIVITY, 50)));
         motionHold = Math.max(1, Math.min(600, settings.getInt(Settings.KEY_MOTION_HOLD, 5)));
         nvrControlEnabled = settings.getBoolean(Settings.KEY_NVR_CONTROL, true);
-        timestampEnabled = settings.getBoolean(Settings.KEY_TIMESTAMP, false);
         switchBrowsers.setChecked(browsersEnabled);
         switchDirectLinks.setChecked(directLinksEnabled);
         tvDirectLinks.setVisibility(directLinksEnabled ? View.VISIBLE : View.GONE);
@@ -1835,7 +1842,6 @@ public class MainActivity extends AppCompatActivity {
         switchOnvif.setChecked(onvifEnabled);
         switchMotion.setChecked(motionEnabled);
         switchNvrControl.setChecked(nvrControlEnabled);
-        switchTimestamp.setChecked(timestampEnabled);
         tvRtspAddress.setVisibility(rtspEnabled ? View.VISIBLE : View.GONE);
         refreshNvrBlocks();
         switchBrowsers.setOnCheckedChangeListener((btn, checked) -> {
@@ -1884,12 +1890,6 @@ public class MainActivity extends AppCompatActivity {
             nvrControlEnabled = checked;
             settings.putBoolean(Settings.KEY_NVR_CONTROL, checked);
             applyToStream();
-        });
-        switchTimestamp.setOnCheckedChangeListener((btn, checked) -> {
-            timestampEnabled = checked;
-            settings.putBoolean(Settings.KEY_TIMESTAMP, checked);
-            refreshSummaries();
-            if (!showingServiceChange) applyToStream();
         });
 
         String[] sensitivityLabels = new String[MOTION_SENSITIVITY_STOPS.length];
@@ -2950,33 +2950,36 @@ public class MainActivity extends AppCompatActivity {
         setCrop(c);
     }
 
-    private void setupLook() {
-        grayscale = settings.getBoolean(Settings.KEY_GRAYSCALE, false);
-        String f = MiroirService.parseFlip(settings.getString(Settings.KEY_FLIP, MiroirService.FLIP_NONE));
-        flip = f != null ? f : MiroirService.FLIP_NONE;
-        switchGrayscale.setChecked(grayscale);
-        switchGrayscale.setOnCheckedChangeListener((btn, checked) -> setGrayscale(checked));
-        for (int i = 0; i < FLIPS.length; i++) {
-            String which = FLIPS[i];
-            btnFlips[i].setOnClickListener(v -> setFlip(which));
-        }
-        refreshLookViews();
-        setupEq();
+    /** The two composers' pages; each shows only when the build has a kind of mod for it. */
+    private void setupComposers() {
+        ComposerPage.Host changed = () -> {
+            applyToStream();
+            refreshSummaries();
+        };
+        videoPage = new ComposerPage<>(this, settings, Settings.KEY_VIDEO_MODS, com.miroir.core.Composer.video(),
+            R.id.list_video_mods, R.id.btn_add_video_mod, changed);
+        audioPage = new ComposerPage<>(this, settings, Settings.KEY_AUDIO_MODS, com.miroir.core.Composer.audio(),
+            R.id.list_audio_mods, R.id.btn_add_audio_mod, changed);
+        // Two Add buttons: each says which composer it adds to
+        findViewById(R.id.btn_add_video_mod).setContentDescription(getString(R.string.composer_add) + ", " + getString(R.string.video_composer));
+        findViewById(R.id.btn_add_audio_mod).setContentDescription(getString(R.string.composer_add) + ", " + getString(R.string.audio_composer));
+        boolean video = videoPage.has() || com.miroir.core.Modules.find("bubble") != null, audio = audioPage.has();
+        findViewById(R.id.header_mods).setVisibility(video ? View.VISIBLE : View.GONE);
+        findViewById(R.id.card_video_mods).setVisibility(videoPage.has() ? View.VISIBLE : View.GONE);
+        findViewById(R.id.tv_video_mods_hint).setVisibility(videoPage.has() ? View.VISIBLE : View.GONE);
+        findViewById(R.id.header_audio_mods).setVisibility(audio ? View.VISIBLE : View.GONE);
+        findViewById(R.id.caption_changed).setVisibility(video || audio ? View.VISIBLE : View.GONE);
+        findViewById(R.id.card_changed).setVisibility(video || audio ? View.VISIBLE : View.GONE);
     }
 
-    // ---- The equalizer, a sound mod (the eq module, full Miroir only) ----
+    // ---- What adb's eq keys take, as before the composers ----
 
     static final String[] EQ_PRESETS = {"voice", "music", "bass", "custom"};
-    static final int[] EQ_HZ = {60, 230, 910, 3600, 14000};
-    private static final int[] EQ_STOPS = new int[25];
-    static { for (int i = 0; i < EQ_STOPS.length; i++) EQ_STOPS[i] = i - 12; }
-    private String eq = "off";
-    private int[] eqBands = new int[5];
 
     /** "2,0,-1,3,1": five whole dB from -12 to 12, or null. */
     static int[] parseEqBands(String v) {
         String[] parts = v == null ? new String[0] : v.split(",");
-        if (parts.length != EQ_HZ.length) return null;
+        if (parts.length != 5) return null;
         int[] d = new int[parts.length];
         for (int i = 0; i < d.length; i++) {
             try { d[i] = Integer.parseInt(parts[i].trim()); } catch (NumberFormatException e) { return null; }
@@ -2989,115 +2992,6 @@ public class MainActivity extends AppCompatActivity {
         StringBuilder b = new StringBuilder();
         for (int v : d) b.append(b.length() > 0 ? "," : "").append(v);
         return b.toString();
-    }
-
-    /** What the service gets: off, a preset, or custom with its bands. */
-    private String eqValue() { return "custom".equals(eq) ? "custom " + joinBands(eqBands) : eq; }
-
-    private void setupEq() {
-        if (com.miroir.core.Modules.find("eq") == null) {
-            findViewById(R.id.caption_mods_sound).setVisibility(View.GONE);
-            findViewById(R.id.card_eq).setVisibility(View.GONE);
-            return;
-        }
-        String e = settings.getString(Settings.KEY_EQ, "off");
-        eq = java.util.Arrays.asList(EQ_PRESETS).contains(e) ? e : "off";
-        int[] b = parseEqBands(settings.getString(Settings.KEY_EQ_BANDS, "0,0,0,0,0"));
-        eqBands = b != null ? b : new int[EQ_HZ.length];
-        SwitchCompat sw = findViewById(R.id.switch_eq);
-        sw.setChecked(!"off".equals(eq));
-        // On again: the bands if they were set, else the voice preset
-        sw.setOnCheckedChangeListener((btn, on) -> {
-            // Set from code to match a choice already made (a preset, adb): nothing more to do
-            if (on == !"off".equals(eq)) return;
-            setEq(on ? (joinBands(eqBands).equals("0,0,0,0,0") ? "voice" : "custom") : "off");
-        });
-        int[] ids = {R.id.btn_eq_voice, R.id.btn_eq_music, R.id.btn_eq_bass, R.id.btn_eq_custom};
-        for (int i = 0; i < ids.length; i++) {
-            String which = EQ_PRESETS[i];
-            findViewById(ids[i]).setOnClickListener(v -> setEq(which));
-        }
-        java.text.NumberFormat khz = java.text.NumberFormat.getInstance();
-        khz.setMaximumFractionDigits(1);
-        String[] ends = new String[EQ_STOPS.length];
-        java.util.Arrays.fill(ends, "");
-        ends[0] = "−12";
-        ends[12] = "0";
-        ends[ends.length - 1] = "+12";
-        for (int i = 0; i < EQ_HZ.length; i++) {
-            int band = i;
-            ((TextView) findViewById(eqLabel(i))).setText(EQ_HZ[i] < 1000 ? EQ_HZ[i] + " Hz" : khz.format(EQ_HZ[i] / 1000.0) + " kHz");
-            ValueBar bar = findViewById(eqBar(i));
-            bar.setStops(EQ_STOPS, ends);
-            bar.setListener(v -> setEqBand(band, v));
-        }
-        refreshEqViews();
-    }
-
-    private static int eqLabel(int i) { return new int[]{R.id.label_eq_0, R.id.label_eq_1, R.id.label_eq_2, R.id.label_eq_3, R.id.label_eq_4}[i]; }
-    private static int eqBar(int i) { return new int[]{R.id.bar_eq_0, R.id.bar_eq_1, R.id.bar_eq_2, R.id.bar_eq_3, R.id.bar_eq_4}[i]; }
-    private static int eqValueBox(int i) { return new int[]{R.id.value_eq_0, R.id.value_eq_1, R.id.value_eq_2, R.id.value_eq_3, R.id.value_eq_4}[i]; }
-
-    private void setEq(String e) {
-        if (e.equals(eq)) return;
-        eq = e;
-        settings.putString(Settings.KEY_EQ, e);
-        SwitchCompat sw = findViewById(R.id.switch_eq);
-        if (sw.isChecked() == "off".equals(e)) sw.setChecked(!"off".equals(e));
-        refreshEqViews();
-        applyToStream();
-        refreshSummaries();
-    }
-
-    private void setEqBands(int[] d) {
-        eqBands = d;
-        settings.putString(Settings.KEY_EQ_BANDS, joinBands(d));
-        refreshEqViews();
-        if ("custom".equals(eq)) applyToStream();
-    }
-
-    private void setEqBand(int band, int db) {
-        int[] d = eqBands.clone();
-        d[band] = db;
-        setEqBands(d);
-    }
-
-    private void refreshEqViews() {
-        boolean on = !"off".equals(eq);
-        findViewById(R.id.block_eq).setVisibility(on ? View.VISIBLE : View.GONE);
-        findViewById(R.id.block_eq_bands).setVisibility("custom".equals(eq) ? View.VISIBLE : View.GONE);
-        int[] ids = {R.id.btn_eq_voice, R.id.btn_eq_music, R.id.btn_eq_bass, R.id.btn_eq_custom};
-        for (int i = 0; i < ids.length; i++) highlight(findViewById(ids[i]), EQ_PRESETS[i].equals(eq));
-        for (int i = 0; i < EQ_HZ.length; i++) {
-            ((ValueBar) findViewById(eqBar(i))).setValue(eqBands[i]);
-            int v = eqBands[i];
-            TextView box = findViewById(eqValueBox(i));
-            box.setText((v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + " dB");
-            // Five boxes would all read "0 dB": each says its band too
-            box.setContentDescription(((TextView) findViewById(eqLabel(i))).getText() + ", " + box.getText());
-        }
-    }
-
-    private void setGrayscale(boolean on) {
-        if (switchGrayscale.isChecked() != on) switchGrayscale.setChecked(on);
-        if (grayscale == on) return;
-        grayscale = on;
-        settings.putBoolean(Settings.KEY_GRAYSCALE, on);
-        applyToStream();
-        refreshSummaries();
-    }
-
-    private void setFlip(String f) {
-        if (flip.equals(f)) return;
-        flip = f;
-        settings.putString(Settings.KEY_FLIP, f);
-        refreshLookViews();
-        applyToStream();
-        refreshSummaries();
-    }
-
-    private void refreshLookViews() {
-        for (int i = 0; i < FLIPS.length; i++) highlight(btnFlips[i], FLIPS[i].equals(flip));
     }
 
     private void setCrop(Crop c) {
@@ -3691,12 +3585,10 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_MOTION_SENSITIVITY, motionSensitivity);
         svc.putExtra(MiroirService.EXTRA_MOTION_HOLD, motionHold);
         svc.putExtra(MiroirService.EXTRA_NVR_CONTROL, nvrControlEnabled);
-        svc.putExtra(MiroirService.EXTRA_TIMESTAMP, timestampEnabled);
+        svc.putExtra(MiroirService.EXTRA_VIDEO_MODS, settings.getString(Settings.KEY_VIDEO_MODS, "[]"));
         svc.putExtra(MiroirService.EXTRA_CROP, cropPref.toString());
-        svc.putExtra(MiroirService.EXTRA_GRAYSCALE, grayscale);
         svc.putExtra(MiroirService.EXTRA_SOUND_ONLY, soundOnly);
         svc.putExtra(MiroirService.EXTRA_AV_MODE, avMode);
-        svc.putExtra(MiroirService.EXTRA_FLIP, flip);
         svc.putExtra(MiroirService.EXTRA_SHARE_DIAGNOSTICS, shareDiagnostics);
         svc.putExtra(MiroirService.EXTRA_FRONT_APP, frontApp);
         svc.putExtra(MiroirService.EXTRA_VIDEO_CODEC, videoCodec);
@@ -3705,7 +3597,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_AUDIO_CH, selectedChannels);
         svc.putExtra(MiroirService.EXTRA_AUDIO_ENC, selectedEncoding);
         svc.putExtra(MiroirService.EXTRA_SOUND_SOURCE, soundSource);
-        svc.putExtra(MiroirService.EXTRA_EQ, eqValue());
+        svc.putExtra(MiroirService.EXTRA_AUDIO_MODS, settings.getString(Settings.KEY_AUDIO_MODS, "[]"));
         svc.putExtra(MiroirService.EXTRA_MAX_WIDTH, maxWidthPref);
         svc.putExtra(MiroirService.EXTRA_MAX_HEIGHT, maxHeightPref);
         svc.putExtra(MiroirService.EXTRA_EXACT_SIZE, exactSize);

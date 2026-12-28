@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One step of a composer: drag it by its dots, tap it for its settings -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/row_mod_step"
+    style="@style/SettingRow"
+    android:minHeight="56dp">
+    <ImageView android:id="@+id/handle_mod_step" android:layout_width="40dp" android:layout_height="48dp"
+        android:scaleType="center" android:src="@drawable/ic_drag" app:tint="?attr/appTextMuted"
+        android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tv_mod_step_number" android:layout_width="24dp" android:layout_height="wrap_content"
+        android:gravity="center" android:textColor="?attr/appTextMuted" android:textSize="13sp"
+        android:importantForAccessibility="no"/>
+    <LinearLayout style="@style/RowText" android:layout_marginStart="6dp">
+        <TextView android:id="@+id/tv_mod_step_name" style="@style/Label"/>
+        <TextView android:id="@+id/tv_mod_step_summary" style="@style/Hint"/>
+    </LinearLayout>
+    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_mod_step" style="@style/Toggle"/>
+    <ImageButton android:id="@+id/btn_mod_step_more" android:layout_width="48dp" android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_dots"
+        app:tint="?attr/appTextMuted" tools:ignore="ContentDescription"/>
+</LinearLayout>

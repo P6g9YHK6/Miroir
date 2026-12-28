@@ -74,8 +74,8 @@ public interface OnvifCamera extends Target {
         default boolean motionDetection() { return false; }
         /** Starts the stream again, as the camera's "reboot". */
         default void restart() {}
-        default boolean timestamp() { return false; }
-        default void setTimestamp(boolean on) {}
+        /** An NVR set the clock: the phone keeps its own, and notes who is syncing it. */
+        default void clockSynced() {}
         /** Home Assistant's Wiper switch: a privacy pause of the stream and of motion detection. */
         default void setPaused(boolean on) {}
         /** A camera is in the stream, so torch, focus and zoom mean something. */

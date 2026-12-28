@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stamp_name">日時スタンプ</string>
+    <string name="stamp_hint">NVR の「日時を設定」ボタンでもオン・オフできます</string>
+    <string name="stamp_bl">左下</string>
+    <string name="stamp_br">右下</string>
+    <string name="stamp_tl">左上</string>
+    <string name="stamp_tr">右上</string>
+</resources>

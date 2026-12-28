@@ -55,20 +55,18 @@ public class Settings {
     // NVRs may use the flashlight, zoom, focus, the date stamp, and restart the stream
     public static final String KEY_NVR_CONTROL          = "nvr_control";
     public static final String KEY_FRONT_APP            = "front_app";
-    // The date and time in the picture
-    public static final String KEY_TIMESTAMP            = "timestamp";
+    /** The video and audio composers' chains, as {@link com.miroir.core.Composer} keeps them */
+    public static final String KEY_VIDEO_MODS           = "video_mods";
+    public static final String KEY_AUDIO_MODS           = "audio_mods";
+    // Before the composers: each mod had a switch of its own, moved into the chains once
+    private static final String OLD_TIMESTAMP = "timestamp", OLD_GRAYSCALE = "grayscale", OLD_FLIP = "flip",
+        OLD_EQ = "eq", OLD_EQ_BANDS = "eq_bands";
     // What is cut off the screen's edges, in percent: "off" or "left,top,right,bottom"
     public static final String KEY_CROP                 = "crop";
-    public static final String KEY_GRAYSCALE            = "grayscale";
-    public static final String KEY_FLIP                 = "flip";
     public static final String KEY_SOUND_ONLY           = "sound_only";
     public static final String KEY_AV_MODE              = "av_mode";
     /** apps, mic or both: what the phone plays, its microphone, or the two mixed */
     public static final String KEY_SOUND_SOURCE         = "sound_source";
-    /** off, voice, music, bass or custom: the equalizer on the sound */
-    public static final String KEY_EQ                   = "eq";
-    /** Its five bands for custom, in dB: "2,0,-1,3,1" */
-    public static final String KEY_EQ_BANDS             = "eq_bands";
     // Made once: how NVRs know the phone again after a restart or a new address
     static final String KEY_DEVICE_ID                   = "device_id";
     public static final String KEY_VIDEO_CODEC          = "video_codec";
@@ -86,6 +84,34 @@ public class Settings {
     public static final String KEY_SIZE_PERCENT         = "size_percent";
 
     private final SharedPreferences prefs;
+
+    /**
+     * The mods' old switches as chains, in the order they were drawn: flip and gray on the
+     * picture, the date stamp over it; the equalizer on the sound. Once: the old keys go.
+     */
+    void moveModsIntoChains() {
+        if (prefs.contains(KEY_VIDEO_MODS) && prefs.contains(KEY_AUDIO_MODS)) return;
+        try {
+            org.json.JSONArray video = new org.json.JSONArray(), audio = new org.json.JSONArray();
+            String flip = prefs.getString(OLD_FLIP, "none");
+            if ("horizontal".equals(flip) || "vertical".equals(flip)) video.put(step("flip", flip));
+            if (prefs.getBoolean(OLD_GRAYSCALE, false)) video.put(step("gray", ""));
+            if (prefs.getBoolean(OLD_TIMESTAMP, false)) video.put(step("stamp", "bl"));
+            String eq = prefs.getString(OLD_EQ, "off");
+            if ("custom".equals(eq)) audio.put(step("eq", "custom " + prefs.getString(OLD_EQ_BANDS, "0,0,0,0,0")));
+            else if (!"off".equals(eq)) audio.put(step("eq", eq));
+            android.content.SharedPreferences.Editor e = prefs.edit();
+            if (!prefs.contains(KEY_VIDEO_MODS)) e.putString(KEY_VIDEO_MODS, video.toString());
+            if (!prefs.contains(KEY_AUDIO_MODS)) e.putString(KEY_AUDIO_MODS, audio.toString());
+            e.remove(OLD_FLIP).remove(OLD_GRAYSCALE).remove(OLD_TIMESTAMP).remove(OLD_EQ).remove(OLD_EQ_BANDS).apply();
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static org.json.JSONObject step(String kind, String value) throws org.json.JSONException {
+        return new org.json.JSONObject().put("kind", kind).put("on", true).put("set", value);
+    }
 
     public Settings(Context ctx) {
         this.prefs = ctx.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);

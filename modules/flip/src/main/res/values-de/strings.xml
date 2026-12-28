@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flip_name">Spiegeln</string>
+    <string name="flip_h">Gespiegelt</string>
+    <string name="flip_v">Kopfüber</string>
+    <string name="flip_hint">Für ein Head-up-Display, das sich in der Windschutzscheibe spiegelt. Die Fernsteuerung folgt</string>
+</resources>

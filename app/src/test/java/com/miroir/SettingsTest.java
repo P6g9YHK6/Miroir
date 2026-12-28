@@ -44,4 +44,25 @@ public class SettingsTest {
         assertEquals("fallback", settings.getString("never_written_str", "fallback"));
     }
 
+
+    /** The mods' old switches become chains once, drawn as before: the stamp over the flip and gray. */
+    @Test
+    public void oldModSwitchesMoveIntoChains() {
+        Settings s = new Settings(RuntimeEnvironment.getApplication());
+        s.putBoolean("timestamp", true);
+        s.putBoolean("grayscale", true);
+        s.putString("flip", "vertical");
+        s.putString("eq", "custom");
+        s.putString("eq_bands", "1,2,3,4,5");
+        s.moveModsIntoChains();
+        assertEquals("[{\"kind\":\"flip\",\"on\":true,\"set\":\"vertical\"},{\"kind\":\"gray\",\"on\":true,\"set\":\"\"},"
+            + "{\"kind\":\"stamp\",\"on\":true,\"set\":\"bl\"}]", s.getString(Settings.KEY_VIDEO_MODS, null));
+        assertEquals("[{\"kind\":\"eq\",\"on\":true,\"set\":\"custom 1,2,3,4,5\"}]", s.getString(Settings.KEY_AUDIO_MODS, null));
+        assertFalse(s.getBoolean("timestamp", false));
+        // Once: a chain changed since stays as it is
+        s.putString(Settings.KEY_VIDEO_MODS, "[]");
+        s.putBoolean("grayscale", true);
+        s.moveModsIntoChains();
+        assertEquals("[]", s.getString(Settings.KEY_VIDEO_MODS, null));
+    }
 }

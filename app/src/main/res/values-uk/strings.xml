@@ -529,7 +529,6 @@
     <string name="viewer_cam_torch">Ліхтарик</string>
     <string name="viewer_cam_no_torch">У цього об\'єктива немає спалаху</string>
     <string name="viewer_cam_focus">Автофокус</string>
-    <string name="viewer_cam_stamp">Дата й час</string>
     <string name="viewer_cam_pause">Пауза для приватності</string>
     <string name="viewer_cam_swap">Поміняти</string>
     <string name="viewer_cam_zoom">Масштаб</string>
@@ -573,8 +572,6 @@
     <string name="motion_waiting">Під час трансляції смуга показує рух; позначка — чутливість, що його вловить.</string>
     <string name="nvr_control_label">Дозволити NVR керувати камерою</string>
     <string name="nvr_control_hint">Світло, зум, фокус, позначка дати, пауза й перезапуск із NVR. Після зміни перезавантажте там камеру.</string>
-    <string name="timestamp_label">Дата й час на зображенні</string>
-    <string name="timestamp_hint">Кнопка «Встановити дату й час» у NVR теж вмикає й вимикає це</string>
     <string name="crop_label">Обрізати краї</string>
     <string name="crop_hint">Прибирає краї, як-от рядок стану, у відсотках за поточного повороту телефона. Дотики й далі влучають куди треба.</string>
     <string name="crop_left">Ліворуч %</string>
@@ -583,13 +580,6 @@
     <string name="crop_bottom">Знизу %</string>
     <string name="crop_invalid">Краї задаються у відсотках, і за шириною та висотою має лишитися щонайменше 10% екрана</string>
     <string name="video_codec_hint_rtsp">H.264, поки ввімкнено RTSP: це єдиний формат, який він передає. /stream вимкнено</string>
-    <string name="grayscale_label">Відтінки сірого</string>
-    <string name="grayscale_hint">Як на сірому екрані, наприклад e-ink, і менше даних</string>
-    <string name="flip_label">Віддзеркалення</string>
-    <string name="flip_none">Ні</string>
-    <string name="flip_h">Дзеркально</string>
-    <string name="flip_v">Догори дриґом</string>
-    <string name="flip_hint">Для проєкції на лобове скло. Віддалене керування це враховує</string>
     <string name="gray_summary">сіре</string>
     <string name="preset_eink">Електронна книга</string>
     <string name="preset_eink_hint">Сіре, кадр раз на 2 с</string>
@@ -657,12 +647,9 @@
     <string name="browsers_off_to">Трансляція йде: %1$s</string>
     <string name="browsers_turn_on">Увімкнути</string>
     <!-- Mods -->
-    <string name="section_mods">Моди</string>
-    <string name="mods_picture">На зображенні</string>
     <string name="camera_bubble_label">Бульбашка камери</string>
     <string name="camera_bubble_on">Увімк. Налаштовується в розділі Камера</string>
     <string name="camera_bubble_off">Вимк. Налаштовується в розділі Камера</string>
-    <string name="stamp_short">Дата й час</string>
     <string name="mods_none">Жоден не ввімкнено</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Звідки звук</string>
@@ -677,16 +664,21 @@
     <string name="sound_from_mic">мікрофон</string>
     <string name="sound_from_both">застосунки й мікрофон</string>
     <!-- Equalizer -->
-    <string name="mods_sound">У звуці</string>
-    <string name="eq_label">Еквалайзер</string>
-    <string name="eq_hint">Змінює звук для всіх глядачів, телевізорів і NVR</string>
-    <string name="eq_voice">Голос</string>
-    <string name="eq_music">Музика</string>
-    <string name="eq_bass">Бас</string>
-    <string name="eq_custom">Свій</string>
     <!-- Settings, in the map's order -->
     <string name="settings_sent">Що надсилається</string>
     <string name="settings_changed">Змінюється дорогою</string>
     <string name="settings_where">Куди йде</string>
     <string name="settings_app">Цей застосунок</string>
+    <!-- Composers: the mods, in a chain -->
+    <string name="video_composer">Відеокомпозитор</string>
+    <string name="audio_composer">Аудіокомпозитор</string>
+    <string name="composer_video_hint">Згори донизу, у порядку, в якому через них проходить зображення</string>
+    <string name="composer_audio_hint">Згори донизу, до будь-якого кодека</string>
+    <string name="composer_add">Додати мод</string>
+    <string name="composer_up">Вище</string>
+    <string name="composer_down">Нижче</string>
+    <string name="composer_duplicate">Дублювати</string>
+    <string name="composer_words">Текст</string>
+    <string name="composer_more">Ще: %1$s</string>
+    <string name="composer_drag">Перетягніть, щоб перемістити %1$s</string>
 </resources>

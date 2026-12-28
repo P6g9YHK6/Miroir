@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_name">均衡器</string>
+    <string name="eq_hint">为每位观看者、电视和 NVR 调整声音</string>
+    <string name="eq_voice">人声</string>
+    <string name="eq_music">音乐</string>
+    <string name="eq_bass">低音</string>
+    <string name="eq_custom">自定义</string>
+</resources>

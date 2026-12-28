@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flip_name">Spiegelen</string>
+    <string name="flip_h">Gespiegeld</string>
+    <string name="flip_v">Omgekeerd</string>
+    <string name="flip_hint">Voor een head-up display dat in de voorruit weerspiegelt. Bediening op afstand volgt</string>
+</resources>

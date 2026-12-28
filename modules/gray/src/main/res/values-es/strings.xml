@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gray_name">Escala de grises</string>
+    <string name="gray_hint">Lo que muestra una pantalla gris como la de tinta electrónica, y menos datos</string>
+</resources>

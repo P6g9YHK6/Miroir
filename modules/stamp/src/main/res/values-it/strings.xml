@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stamp_name">Data e ora</string>
+    <string name="stamp_hint">Anche il pulsante \"Imposta data e ora\" di un NVR la attiva e disattiva</string>
+    <string name="stamp_bl">In basso a sinistra</string>
+    <string name="stamp_br">In basso a destra</string>
+    <string name="stamp_tl">In alto a sinistra</string>
+    <string name="stamp_tr">In alto a destra</string>
+</resources>

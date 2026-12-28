@@ -10,7 +10,7 @@ import com.miroir.browsers.BrowsersTarget;
 import com.miroir.core.Module;
 import com.miroir.core.Part;
 import com.miroir.dlna.DlnaTarget;
-import com.miroir.eq.Equalizer;
+import com.miroir.eq.EqMod;
 import com.miroir.mic.MicSound;
 import com.miroir.h264.H264Codec;
 import com.miroir.jpeg.JpegCodec;
@@ -71,7 +71,7 @@ final class AppModules {
             new BubbleLayout(),
             new PlaybackSound(),
             new MicSound(),
-            new Equalizer(),
+            new EqMod(),
             new Mp4Format(),
             new WavFormat(),
             new WebmFormat(),

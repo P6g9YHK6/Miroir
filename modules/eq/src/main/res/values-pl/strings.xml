@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_name">Korektor</string>
+    <string name="eq_hint">Kształtuje dźwięk dla każdego widza, telewizora i NVR</string>
+    <string name="eq_voice">Głos</string>
+    <string name="eq_music">Muzyka</string>
+    <string name="eq_bass">Bas</string>
+    <string name="eq_custom">Własny</string>
+</resources>

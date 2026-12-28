@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flip_name">Espelhar</string>
+    <string name="flip_h">Espelho</string>
+    <string name="flip_v">De cabeça para baixo</string>
+    <string name="flip_hint">Para um head-up display refletido no para-brisa. O controle remoto acompanha</string>
+</resources>

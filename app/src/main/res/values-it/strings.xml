@@ -528,7 +528,6 @@
     <string name="viewer_cam_torch">Torcia</string>
     <string name="viewer_cam_no_torch">Questo obiettivo non ha luce</string>
     <string name="viewer_cam_focus">Autofocus</string>
-    <string name="viewer_cam_stamp">Data e ora</string>
     <string name="viewer_cam_pause">Pausa privacy</string>
     <string name="viewer_cam_swap">Scambia</string>
     <string name="viewer_cam_zoom">Zoom</string>
@@ -572,8 +571,6 @@
     <string name="motion_waiting">Durante lo stream la barra mostra quanto si muove; il segno è la sensibilità che lo rileverebbe.</string>
     <string name="nvr_control_label">Lascia che l\'NVR controlli la videocamera</string>
     <string name="nvr_control_hint">Luce, zoom, messa a fuoco, data, pausa e riavvio da un NVR. Ricarica lì la telecamera dopo una modifica.</string>
-    <string name="timestamp_label">Data e ora nell\'immagine</string>
-    <string name="timestamp_hint">Anche il pulsante \"Imposta data e ora\" di un NVR la attiva e disattiva</string>
     <string name="crop_label">Ritaglia i bordi</string>
     <string name="crop_hint">Escludi bordi come la barra di stato, in percentuale secondo come è ruotato ora il telefono. I tocchi arrivano sempre al punto giusto.</string>
     <string name="crop_left">Sinistra %</string>
@@ -582,13 +579,6 @@
     <string name="crop_bottom">Basso %</string>
     <string name="crop_invalid">I bordi sono in percentuale, e deve restare almeno il 10% dello schermo in larghezza e in altezza</string>
     <string name="video_codec_hint_rtsp">H.264 finché RTSP è attivo, l\'unico formato che invia. /stream è spento</string>
-    <string name="grayscale_label">Scala di grigi</string>
-    <string name="grayscale_hint">Ciò che mostra uno schermo grigio come l\'e-ink, e meno dati</string>
-    <string name="flip_label">Capovolgi</string>
-    <string name="flip_none">No</string>
-    <string name="flip_h">Specchio</string>
-    <string name="flip_v">Sottosopra</string>
-    <string name="flip_hint">Per un head-up display riflesso nel parabrezza. Il controllo remoto lo segue</string>
     <string name="gray_summary">grigio</string>
     <string name="preset_eink">Lettore e-ink</string>
     <string name="preset_eink_hint">Grigio, un\'immagine ogni 2 s</string>
@@ -654,12 +644,9 @@
     <string name="browsers_off_to">Lo stream va a: %1$s</string>
     <string name="browsers_turn_on">Attiva</string>
     <!-- Mods -->
-    <string name="section_mods">Mod</string>
-    <string name="mods_picture">Sull\'immagine</string>
     <string name="camera_bubble_label">Bolla della fotocamera</string>
     <string name="camera_bubble_on">Attiva. Si imposta in Fotocamera</string>
     <string name="camera_bubble_off">Disattiva. Si imposta in Fotocamera</string>
-    <string name="stamp_short">Data e ora</string>
     <string name="mods_none">Nessuna attiva</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Da dove viene il suono</string>
@@ -674,16 +661,21 @@
     <string name="sound_from_mic">microfono</string>
     <string name="sound_from_both">app e microfono</string>
     <!-- Equalizer -->
-    <string name="mods_sound">Sul suono</string>
-    <string name="eq_label">Equalizzatore</string>
-    <string name="eq_hint">Modella il suono per ogni spettatore, TV e NVR</string>
-    <string name="eq_voice">Voce</string>
-    <string name="eq_music">Musica</string>
-    <string name="eq_bass">Bassi</string>
-    <string name="eq_custom">Su misura</string>
     <!-- Settings, in the map's order -->
     <string name="settings_sent">Cosa viene inviato</string>
     <string name="settings_changed">Cambiato lungo la strada</string>
     <string name="settings_where">Dove va</string>
     <string name="settings_app">Questa app</string>
+    <!-- Composers: the mods, in a chain -->
+    <string name="video_composer">Compositore video</string>
+    <string name="audio_composer">Compositore audio</string>
+    <string name="composer_video_hint">Dall\'alto in basso, nell\'ordine in cui l\'immagine li attraversa</string>
+    <string name="composer_audio_hint">Dall\'alto in basso, prima di ogni codec</string>
+    <string name="composer_add">Aggiungi un mod</string>
+    <string name="composer_up">Sposta su</string>
+    <string name="composer_down">Sposta giù</string>
+    <string name="composer_duplicate">Duplica</string>
+    <string name="composer_words">Testo</string>
+    <string name="composer_more">Altro per %1$s</string>
+    <string name="composer_drag">Trascina per spostare %1$s</string>
 </resources>

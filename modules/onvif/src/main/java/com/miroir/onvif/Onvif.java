@@ -235,9 +235,8 @@ final class Onvif {
                 d.restart();
                 return "<tds:SystemRebootResponse><tds:Message>Restarting the stream</tds:Message></tds:SystemRebootResponse>";
             case "SetSystemDateAndTime":
-                // The phone keeps its own time: the button puts the date and time in the picture, or takes it away
-                if (!d.nvrControl()) return null;
-                d.setTimestamp(!d.timestamp());
+                // The phone keeps its own time, from the network: an NVR syncing its cameras is told it's done
+                d.clockSynced();
                 return "<tds:SetSystemDateAndTimeResponse/>";
             case "GetSystemDateAndTime": {
                 Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.ROOT);

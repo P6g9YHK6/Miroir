@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stamp_name">Дата й час</string>
+    <string name="stamp_hint">Кнопка «Встановити дату й час» у NVR теж вмикає й вимикає це</string>
+    <string name="stamp_bl">Зліва внизу</string>
+    <string name="stamp_br">Справа внизу</string>
+    <string name="stamp_tl">Зліва вгорі</string>
+    <string name="stamp_tr">Справа вгорі</string>
+</resources>

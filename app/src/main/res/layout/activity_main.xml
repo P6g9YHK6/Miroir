@@ -480,8 +480,16 @@
                                     <LinearLayout android:id="@+id/header_mods" style="@style/SettingRow">
                                         <ImageView style="@style/RowIcon" android:src="@drawable/ic_mods"/>
                                         <LinearLayout style="@style/RowText">
-                                            <TextView style="@style/RowTitle" android:text="@string/section_mods"/>
+                                            <TextView style="@style/RowTitle" android:text="@string/video_composer"/>
                                             <TextView android:id="@+id/summary_mods" style="@style/RowSummary"/>
+                                        </LinearLayout>
+                                        <ImageView style="@style/Chevron"/>
+                                    </LinearLayout>
+                                    <LinearLayout android:id="@+id/header_audio_mods" style="@style/SettingRow">
+                                        <ImageView style="@style/RowIcon" android:src="@drawable/ic_sound"/>
+                                        <LinearLayout style="@style/RowText">
+                                            <TextView style="@style/RowTitle" android:text="@string/audio_composer"/>
+                                            <TextView android:id="@+id/summary_audio_mods" style="@style/RowSummary"/>
                                         </LinearLayout>
                                         <ImageView style="@style/Chevron"/>
                                     </LinearLayout>
@@ -1197,25 +1205,25 @@
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>
                     
-                    <!-- Mods: on the picture (date stamp, camera bubble, grayscale, flip); not in Light, which has no compositor -->
+                    <!-- Video composer: the picture's mods, top to bottom, any kind any number of times -->
                     <LinearLayout
                         android:id="@+id/section_mods"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
-                        <TextView android:id="@+id/caption_mods_picture" style="@style/GroupCaption" android:text="@string/mods_picture"/>
-                        <androidx.cardview.widget.CardView android:id="@+id/card_look" style="@style/Card">
-                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
-                                                        <LinearLayout android:id="@+id/row_timestamp" style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/switch_timestamp" android:text="@string/timestamp_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/timestamp_hint"/>
-                                </LinearLayout>
-                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_timestamp" style="@style/Toggle"/>
+                        <TextView android:id="@+id/tv_video_mods_hint" style="@style/GroupCaption" android:text="@string/composer_video_hint"/>
+                        <androidx.cardview.widget.CardView android:id="@+id/card_video_mods" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="6dp" android:paddingBottom="12dp">
+                                <LinearLayout android:id="@+id/list_video_mods" android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" android:orientation="vertical"/>
+                                <Button android:id="@+id/btn_add_video_mod" style="@style/FlatButton.Small" android:layout_marginTop="6dp"
+                                    android:text="@string/composer_add"/>
                             </LinearLayout>
-                                <View android:id="@+id/divider_timestamp" style="@style/Divider"/>
-                                <!-- The camera over the screen: set in Camera, shown here with the other mods -->
-                                <LinearLayout android:id="@+id/row_camera_bubble" style="@style/SettingRow" android:background="?attr/selectableItemBackground"
+                        </androidx.cardview.widget.CardView>
+                        <!-- The camera over the screen: set in Camera, not a step of the chain -->
+                        <androidx.cardview.widget.CardView android:id="@+id/card_camera_bubble" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="6dp" android:paddingBottom="6dp">
+                                <LinearLayout android:id="@+id/row_camera_bubble" style="@style/SettingRow"
                                     android:paddingStart="0dp" android:paddingEnd="0dp">
                                     <LinearLayout style="@style/RowText">
                                         <TextView style="@style/Label" android:text="@string/camera_bubble_label"/>
@@ -1223,85 +1231,22 @@
                                     </LinearLayout>
                                     <ImageView style="@style/Chevron"/>
                                 </LinearLayout>
-                                <View android:id="@+id/divider_camera_bubble" style="@style/Divider"/>
-                                <LinearLayout android:id="@+id/row_grayscale" style="@style/Row">
-                                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                                        android:layout_weight="1" android:orientation="vertical">
-                                        <TextView style="@style/Label" android:labelFor="@+id/switch_grayscale" android:text="@string/grayscale_label"/>
-                                        <TextView style="@style/Hint" android:text="@string/grayscale_hint"/>
-                                    </LinearLayout>
-                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_grayscale" style="@style/Toggle"/>
-                                </LinearLayout>
-                                <View android:id="@+id/divider_flip" style="@style/Divider"/>
-                                <LinearLayout android:id="@+id/block_flip" android:layout_width="match_parent"
-                                    android:layout_height="wrap_content" android:orientation="vertical">
-                                <TextView style="@style/Label" android:text="@string/flip_label"/>
-                                <LinearLayout android:id="@+id/row_flip" style="@style/Row" android:layout_marginTop="8dp">
-                                    <Button android:id="@+id/btn_flip_none" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/flip_none"/>
-                                    <Button android:id="@+id/btn_flip_h" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/flip_h"/>
-                                    <Button android:id="@+id/btn_flip_v" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                        android:minHeight="48dp" android:text="@string/flip_v"/>
-                                </LinearLayout>
-                                <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/flip_hint"/>
-                                </LinearLayout>
-                                                        </LinearLayout>
+                            </LinearLayout>
                         </androidx.cardview.widget.CardView>
-                        <!-- On the sound: before any codec, so every listener hears the same -->
-                        <TextView android:id="@+id/caption_mods_sound" style="@style/GroupCaption" android:layout_marginTop="8dp" android:text="@string/mods_sound"/>
-                        <androidx.cardview.widget.CardView android:id="@+id/card_eq" style="@style/Card">
-                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
-                                <LinearLayout style="@style/Row">
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:labelFor="@+id/switch_eq" android:text="@string/eq_label"/>
-                                        <TextView style="@style/Hint" android:text="@string/eq_hint"/>
-                                    </LinearLayout>
-                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_eq" style="@style/Toggle"/>
-                                </LinearLayout>
-                                <!-- Shown while it's on -->
-                                <LinearLayout android:id="@+id/block_eq" android:layout_width="match_parent"
-                                    android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-                                    <LinearLayout android:id="@+id/row_eq_presets" style="@style/Row" android:layout_marginTop="10dp">
-                                        <Button android:id="@+id/btn_eq_voice" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/eq_voice"/>
-                                        <Button android:id="@+id/btn_eq_music" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/eq_music"/>
-                                        <Button android:id="@+id/btn_eq_bass" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/eq_bass"/>
-                                        <Button android:id="@+id/btn_eq_custom" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                            android:minHeight="48dp" android:text="@string/eq_custom"/>
-                                    </LinearLayout>
-                                    <!-- Custom: five bands, ±12 dB -->
-                                    <LinearLayout android:id="@+id/block_eq_bands" android:layout_width="match_parent"
-                                        android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" android:visibility="gone">
-                                    <LinearLayout style="@style/Row" android:layout_marginTop="4dp">
-                                        <TextView android:id="@+id/label_eq_0" style="@style/Label" android:labelFor="@+id/bar_eq_0" android:layout_width="0dp" android:layout_weight="1"/>
-                                        <TextView android:id="@+id/value_eq_0" style="@style/ValueBox"/>
-                                    </LinearLayout>
-                                    <com.miroir.ValueBar android:id="@+id/bar_eq_0" style="@style/ValueBar"/>
-                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
-                                        <TextView android:id="@+id/label_eq_1" style="@style/Label" android:labelFor="@+id/bar_eq_1" android:layout_width="0dp" android:layout_weight="1"/>
-                                        <TextView android:id="@+id/value_eq_1" style="@style/ValueBox"/>
-                                    </LinearLayout>
-                                    <com.miroir.ValueBar android:id="@+id/bar_eq_1" style="@style/ValueBar"/>
-                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
-                                        <TextView android:id="@+id/label_eq_2" style="@style/Label" android:labelFor="@+id/bar_eq_2" android:layout_width="0dp" android:layout_weight="1"/>
-                                        <TextView android:id="@+id/value_eq_2" style="@style/ValueBox"/>
-                                    </LinearLayout>
-                                    <com.miroir.ValueBar android:id="@+id/bar_eq_2" style="@style/ValueBar"/>
-                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
-                                        <TextView android:id="@+id/label_eq_3" style="@style/Label" android:labelFor="@+id/bar_eq_3" android:layout_width="0dp" android:layout_weight="1"/>
-                                        <TextView android:id="@+id/value_eq_3" style="@style/ValueBox"/>
-                                    </LinearLayout>
-                                    <com.miroir.ValueBar android:id="@+id/bar_eq_3" style="@style/ValueBar"/>
-                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
-                                        <TextView android:id="@+id/label_eq_4" style="@style/Label" android:labelFor="@+id/bar_eq_4" android:layout_width="0dp" android:layout_weight="1"/>
-                                        <TextView android:id="@+id/value_eq_4" style="@style/ValueBox"/>
-                                    </LinearLayout>
-                                    <com.miroir.ValueBar android:id="@+id/bar_eq_4" style="@style/ValueBar"/>
-                                    </LinearLayout>
-                                </LinearLayout>
+                    </LinearLayout>
+                    <!-- Audio composer: the sound's mods, before any codec, so every listener hears the same -->
+                    <LinearLayout
+                        android:id="@+id/section_audio_mods"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <TextView android:id="@+id/tv_audio_mods_hint" style="@style/GroupCaption" android:text="@string/composer_audio_hint"/>
+                        <androidx.cardview.widget.CardView android:id="@+id/card_audio_mods" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="6dp" android:paddingBottom="12dp">
+                                <LinearLayout android:id="@+id/list_audio_mods" android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" android:orientation="vertical"/>
+                                <Button android:id="@+id/btn_add_audio_mod" style="@style/FlatButton.Small" android:layout_marginTop="6dp"
+                                    android:text="@string/composer_add"/>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
                     </LinearLayout>

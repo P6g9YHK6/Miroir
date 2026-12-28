@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gray_name">グレースケール</string>
+    <string name="gray_hint">電子ペーパーのような灰色の画面に見えるとおりに、データも少なく</string>
+</resources>

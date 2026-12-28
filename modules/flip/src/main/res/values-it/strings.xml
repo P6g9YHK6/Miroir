@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flip_name">Capovolgi</string>
+    <string name="flip_h">Specchio</string>
+    <string name="flip_v">Sottosopra</string>
+    <string name="flip_hint">Per un head-up display riflesso nel parabrezza. Il controllo remoto lo segue</string>
+</resources>

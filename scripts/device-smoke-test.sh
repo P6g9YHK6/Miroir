@@ -616,6 +616,11 @@ elif what == 'flip':
     base, flipped = grey(rgb[0]), grey(rgb[1])
     print(dist(base, flipped), dist(mirror(base), flipped))
 elif what == 'stamp': print(dist(band(grey(rgb[0])), band(grey(rgb[1]))), dist(grey(rgb[0])[:24 * 30], grey(rgb[1])[:24 * 30]))
+elif what == 'sides':
+    # How much the bottom band changed in its left half, then its right half
+    a, b = band(grey(rgb[0])), band(grey(rgb[1]))
+    half = lambda v, right: [x for i, x in enumerate(v) if (i % 24 >= 12) == right]
+    print(dist(half(a, False), half(b, False)), dist(half(a, True), half(b, True)))
 EOF
 }
 set_mod --ez grayscale false --es flip none --ez timestamp false
@@ -652,6 +657,40 @@ read -r corner rest <<<"$(mods_measure stamp "$(frame_rgb "$TMP/shape.jpg")" "$s
 python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= 4 and c >= 3 * r else 1)" "$corner" "$rest" \
     || fail "the date stamp isn't at the bottom (changed by $corner there, $rest elsewhere)"
 pass "the date stamp writes at the bottom (changed by $corner there, $rest elsewhere)" stamp
+
+# The video composer runs its chain in order: a stamp before a flip is mirrored with the picture,
+# into the bottom right; after it, it stays in the bottom left. Both against the flip alone
+chain() { set_mod --es video_mods "'$1'"; }
+chain '[{"kind":"flip","set":"horizontal"}]'
+check_frame frame-flip-alone portrait
+flip_rgb=$(frame_rgb "$TMP/shape.jpg")
+chain '[{"kind":"stamp","set":"bl"},{"kind":"flip","set":"horizontal"}]'
+check_frame frame-stamp-then-flip portrait
+read -r before_left before_right <<<"$(mods_measure sides "$flip_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
+chain '[{"kind":"flip","set":"horizontal"},{"kind":"stamp","set":"bl"}]'
+check_frame frame-flip-then-stamp portrait
+read -r after_left after_right <<<"$(mods_measure sides "$flip_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
+chain '[]'
+python3 -c "import sys; bl, br, al, ar = map(float, sys.argv[1:]); sys.exit(0 if br >= 3 and br >= 2 * bl and al >= 3 and al >= 2 * ar else 1)" \
+    "$before_left" "$before_right" "$after_left" "$after_right" \
+    || fail "the chain's order didn't move the stamp (before the flip: $before_left left, $before_right right; after: $after_left left, $after_right right)"
+pass "the chain runs in order: flipped after the stamp, the stamp moves to the right ($before_right right, $after_left left after)" stamp
+
+# An NVR setting the clock is only noted: the phone keeps its own time, and the mods are the app's alone
+chain '[{"kind":"stamp","set":"tl"}]'
+set_mod --ez onvif true --ez nvr_control true
+before=$(adb shell run-as "$PKG" cat shared_prefs/miroir_settings.xml | grep -o 'video_mods">[^<]*')
+curl -s -m 5 -H 'Content-Type: application/soap+xml' "$BASE/onvif/device_service" -o "$TMP/clock.xml" \
+    --data '<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body><SetSystemDateAndTime xmlns="http://www.onvif.org/ver10/device/wsdl"><DateTimeType>Manual</DateTimeType><DaylightSavings>false</DaylightSavings></SetSystemDateAndTime></s:Body></s:Envelope>'
+sleep 1
+after=$(adb shell run-as "$PKG" cat shared_prefs/miroir_settings.xml | grep -o 'video_mods">[^<]*')
+set_mod --ez nvr_control false --ez onvif false
+chain '[]'
+grep -q SetSystemDateAndTimeResponse "$TMP/clock.xml" || fail "ONVIF's SetSystemDateAndTime wasn't answered: $(head -c 300 "$TMP/clock.xml")"
+adb logcat -d | grep -q 'Clock synced by an NVR at' || fail "an NVR's clock sync isn't noted in Diagnostics"
+[ "$before" = "$after" ] || fail "an NVR's clock sync changed the video chain ($before, then $after)"
+pass "an NVR's clock sync is noted in Diagnostics and leaves the mods alone" onvif
+
 
 # The camera, where the emulator has one
 if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera devices: [1-9]'; then

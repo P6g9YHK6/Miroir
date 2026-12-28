@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One level of a step, such as an equalizer band -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:orientation="vertical">
+    <LinearLayout style="@style/Row">
+        <TextView android:id="@+id/label_mod_level" style="@style/Label" android:labelFor="@+id/bar_mod_level"
+            android:layout_width="0dp" android:layout_weight="1"/>
+        <TextView android:id="@+id/value_mod_level" style="@style/ValueBox"/>
+    </LinearLayout>
+    <com.miroir.ValueBar android:id="@+id/bar_mod_level" style="@style/ValueBar"/>
+</LinearLayout>

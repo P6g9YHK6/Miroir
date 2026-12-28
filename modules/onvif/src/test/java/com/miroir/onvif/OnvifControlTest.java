@@ -17,7 +17,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-/** What an NVR can do with the phone over ONVIF: flashlight, focus, zoom, restart, date stamp, motion. */
+/** What an NVR can do with the phone over ONVIF: flashlight, focus, zoom, restart, motion. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class OnvifControlTest {
@@ -25,7 +25,8 @@ public class OnvifControlTest {
     private com.miroir.core.Login login;
     private final AuthLimiter limiter = new AuthLimiter(System::currentTimeMillis);
     private final OnvifEvents events = new OnvifEvents();
-    private boolean control = true, motion = true, camera = true, torch, autoFocus = true, stamp;
+    private boolean control = true, motion = true, camera = true, torch, autoFocus = true;
+    private int syncs;
     private float zoom, zoomSpeed;
     private long zoomFor;
     private int restarts, stops;
@@ -50,9 +51,8 @@ public class OnvifControlTest {
         @Override public boolean nvrControl() { return control; }
         @Override public boolean motionDetection() { return motion; }
         @Override public void restart() { restarts++; }
+        @Override public void clockSynced() { syncs++; }
         @Override public void setPaused(boolean on) { paused = on; }
-        @Override public boolean timestamp() { return stamp; }
-        @Override public void setTimestamp(boolean on) { stamp = on; }
         @Override public boolean cameraOn() { return camera; }
         @Override public boolean torch() { return torch; }
         @Override public boolean setTorch(boolean on) { torch = on; return true; }
@@ -190,14 +190,16 @@ public class OnvifControlTest {
     }
 
     @Test
-    public void rebootRestartsTheStreamAndSettingTheClockTogglesTheStamp() {
+    public void rebootRestartsTheStreamAndSettingTheClockIsOnlyNoted() {
         assertEquals(200, ask("/onvif/device_service", "<SystemReboot xmlns=\"" + DEV + "\"/>").status);
         assertEquals(1, restarts);
         String set = "<SetSystemDateAndTime xmlns=\"" + DEV + "\"><DateTimeType>Manual</DateTimeType><DaylightSavings>false</DaylightSavings></SetSystemDateAndTime>";
+        // The clock stays the phone's: an NVR syncing it hears it's done, even without control
         assertEquals(200, ask("/onvif/device_service", set).status);
-        assertTrue(stamp);
-        ask("/onvif/device_service", set);
-        assertFalse(stamp);
+        control = false;
+        assertEquals(200, ask("/onvif/device_service", set).status);
+        assertEquals(1, restarts);
+        assertEquals(2, syncs);
         // The clock stays the phone's own, synced by the network
         assertTrue(ask("/onvif/device_service", "<GetSystemDateAndTime xmlns=\"" + DEV + "\"/>").body.contains("<tt:DateTimeType>NTP"));
     }

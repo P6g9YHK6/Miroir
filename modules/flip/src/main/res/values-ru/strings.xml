@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flip_name">Отражение</string>
+    <string name="flip_h">Зеркально</string>
+    <string name="flip_v">Вверх ногами</string>
+    <string name="flip_hint">Для проекции на лобовое стекло. Удалённое управление учитывает это</string>
+</resources>
