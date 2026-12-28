@@ -1,6 +1,12 @@
 package com.miroir;
 
+import com.miroir.core.Modules;
+import com.miroir.links.LinksTarget;
+
+import org.junit.Before;
 import org.junit.Test;
+
+import java.util.Collections;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -9,6 +15,10 @@ import static org.junit.Assert.assertNull;
 public class DirectLinksTest {
     private static final String NO_BROWSERS = "Browsers are turned off on this device";
     private static final String NO_LINKS = "Direct links are turned off on this device";
+
+    /** Once per process: a no-op when another test installed the app's list, which has it too. */
+    @Before
+    public void withLinks() { Modules.install(Collections.singletonList(new LinksTarget(0))); }
 
     @Test
     public void appsGoByDirectLinks() {

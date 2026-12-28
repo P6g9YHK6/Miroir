@@ -7,6 +7,7 @@ import com.miroir.core.Module;
 import com.miroir.core.Part;
 import com.miroir.h264.H264Codec;
 import com.miroir.jpeg.JpegCodec;
+import com.miroir.links.LinksTarget;
 import com.miroir.mjpeg.MjpegFormat;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.opus.OpusCodec;
@@ -27,6 +28,7 @@ final class AppModules {
             new BrowsersTarget(R.string.targets_browsers, Part.Use.list(
                 new Part.Use("Chrome, Edge, Firefox", "", true),
                 new Part.Use("Safari", "", true))),
+            new LinksTarget(R.string.direct_links_label),
             new PlaybackSound(),
             new OpusCodec(),
             new AacCodec(),

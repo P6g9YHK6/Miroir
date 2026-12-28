@@ -25,12 +25,6 @@ final class AppParts {
 
         p.add(Part.format("rtp", "RTP", "rtsp://…/live", "h264,opus,pcm"));
 
-        // MiroirService.LINKS: the addresses apps open themselves
-        p.add(Part.target("links", c.getString(R.string.direct_links_label), Use.list(
-                new Use("OctoPrint, Mainsail, Fluidd", "MJPEG", false),
-                new Use("VLC", "", false),
-                new Use("Home Assistant", "MJPEG or MP4", false)),
-            "mjpeg", "jpeg", "mp4", "h264,opus,aac", "wav", "pcm"));
         return p;
     }
 

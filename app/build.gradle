@@ -167,6 +167,7 @@ dependencies {
     // The modules each build is made of (AppModules lists them for the service)
     implementation project(':core')
     implementation project(':modules:browsers')
+    implementation project(':modules:links')
     implementation project(':modules:sound')
     fullImplementation project(':modules:mic')
     fullImplementation project(':modules:eq')

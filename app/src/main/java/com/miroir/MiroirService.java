@@ -3593,19 +3593,25 @@ public class MiroirService extends Service {
         return false;
     }
 
-    /** The addresses apps open themselves (Direct links); the viewer page uses them too. */
-    static final java.util.Set<String> LINKS = new java.util.HashSet<>(java.util.Arrays.asList(
+    /** The addresses apps open themselves (the links module's); the viewer page uses them too. */
+    static java.util.Set<String> links() {
+        com.miroir.core.Module m = com.miroir.core.Modules.find("links");
+        return m instanceof com.miroir.core.DirectLinks ? ((com.miroir.core.DirectLinks) m).links() : java.util.Collections.emptySet();
+    }
+
+    /** What an app may ask for directly in any build: turned away when links are left out. */
+    private static final java.util.Set<String> APP_PATHS = new java.util.HashSet<>(java.util.Arrays.asList(
         "/stream", "/snapshot.jpg", "/video.mp4", "/live.mp4", "/audio"));
 
     /**
      * Why a request is turned away, or null. The viewer page marks its own requests (from=page)
-     * and goes by Browsers; an app opening one of {@link #LINKS} goes by Direct links. TVs and
+     * and goes by Browsers; an app opening one of {@link #links} goes by Direct links. TVs and
      * NVRs get theirs either way.
      */
     static String refusal(String path, String query, boolean browsers, boolean links) {
         if (forTargets(path, query)) return null;
-        if (LINKS.contains(path) && !"page".equals(extractQueryParam(query, "from"))) {
-            return links ? null : "Direct links are turned off on this device";
+        if ((APP_PATHS.contains(path) || links().contains(path)) && !"page".equals(extractQueryParam(query, "from"))) {
+            return links && links().contains(path) ? null : "Direct links are turned off on this device";
         }
         return browsers ? null : "Browsers are turned off on this device";
     }

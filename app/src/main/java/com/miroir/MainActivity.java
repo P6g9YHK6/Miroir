@@ -1208,6 +1208,12 @@ public class MainActivity extends AppCompatActivity {
             findViewById(R.id.divider_flip).setVisibility(View.GONE);
             findViewById(R.id.block_flip).setVisibility(View.GONE);
         }
+        // Where the stream goes: only the targets this build has
+        String[] targetIds = {"browsers", "links", "rtsp", "onvif"};
+        int[] targetRows = {R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif};
+        for (int t = 0; t < targetIds.length; t++) {
+            if (com.miroir.core.Modules.find(targetIds[t]) == null) findViewById(targetRows[t]).setVisibility(View.GONE);
+        }
         if (com.miroir.core.Modules.find("stamp") == null) {
             findViewById(R.id.divider_timestamp).setVisibility(View.GONE);
             findViewById(R.id.row_timestamp).setVisibility(View.GONE);

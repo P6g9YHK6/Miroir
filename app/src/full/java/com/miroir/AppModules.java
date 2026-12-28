@@ -12,6 +12,7 @@ import com.miroir.eq.Equalizer;
 import com.miroir.mic.MicSound;
 import com.miroir.h264.H264Codec;
 import com.miroir.jpeg.JpegCodec;
+import com.miroir.links.LinksTarget;
 import com.miroir.mjpeg.MjpegFormat;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.onvif.OnvifTarget;
@@ -47,6 +48,7 @@ final class AppModules {
             new FlipLook(),
             new OpusCodec(),
             new AacCodec(),
+            new LinksTarget(R.string.direct_links_label),
             new PlaybackSound(),
             new MicSound(),
             new Equalizer(),
