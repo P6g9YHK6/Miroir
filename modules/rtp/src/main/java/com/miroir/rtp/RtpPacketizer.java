@@ -1,4 +1,4 @@
-package com.miroir.rtsp;
+package com.miroir.rtp;
 
 import java.io.IOException;
 
@@ -7,9 +7,7 @@ import java.io.IOException;
  * split into FU-A fragments, and audio as it comes, one chunk per packet. Also writes the
  * Sender Reports that let a player line the tracks up.
  */
-final class RtpPacketizer {
-
-    interface Out { void packet(byte[] data, int length) throws IOException; }
+public final class RtpPacketizer implements com.miroir.core.Rtp.Track {
 
     /** Payload bytes per packet: under a 1500-byte Ethernet frame with the IP, UDP and RTP headers. */
     static final int MAX_PAYLOAD = 1400;
@@ -24,17 +22,17 @@ final class RtpPacketizer {
     private long lastSentMs;
     private int packets, octets;
 
-    RtpPacketizer(int payloadType, int clockRate, int ssrc, int firstSeq) {
+    public RtpPacketizer(int payloadType, int clockRate, int ssrc, int firstSeq) {
         this.payloadType = payloadType;
         this.clockRate = clockRate;
         this.ssrc = ssrc;
         this.seq = firstSeq & 0xffff;
     }
 
-    int ssrc() { return ssrc; }
+    @Override public int ssrc() { return ssrc; }
 
     /** An encoded frame, Annex B, as packets with the marker on the last one. */
-    synchronized void h264(byte[] annexB, int offset, int length, long timestamp, Out out) throws IOException {
+    @Override public synchronized void h264(byte[] annexB, int offset, int length, long timestamp, com.miroir.core.Rtp.Out out) throws IOException {
         // Straight from the encoder's bytes into the packet: no copy of each unit or piece first
         int count = nals.scan(annexB, offset, length);
         for (int n = 0; n < count; n++) {
@@ -65,7 +63,7 @@ final class RtpPacketizer {
     private final com.miroir.core.Nals nals = new com.miroir.core.Nals();
 
     /** Audio: one packet per chunk, split if it's too big, each part with its own timestamp. */
-    synchronized void audio(byte[] data, int offset, int length, long timestamp, int bytesPerSample, Out out) throws IOException {
+    @Override public synchronized void audio(byte[] data, int offset, int length, long timestamp, int bytesPerSample, com.miroir.core.Rtp.Out out) throws IOException {
         if (bytesPerSample <= 0 || length <= MAX_PAYLOAD) {
             send(data, offset, length, timestamp, true, out);
             return;
@@ -77,7 +75,7 @@ final class RtpPacketizer {
         }
     }
 
-    private void send(byte[] payload, int offset, int length, long timestamp, boolean marker, Out out) throws IOException {
+    private void send(byte[] payload, int offset, int length, long timestamp, boolean marker, com.miroir.core.Rtp.Out out) throws IOException {
         head(timestamp, marker);
         System.arraycopy(payload, offset, buf, HEADER, length);
         sent(timestamp, length, out);
@@ -92,7 +90,7 @@ final class RtpPacketizer {
         putInt(buf, 8, ssrc);
     }
 
-    private void sent(long timestamp, int length, Out out) throws IOException {
+    private void sent(long timestamp, int length, com.miroir.core.Rtp.Out out) throws IOException {
         seq = (seq + 1) & 0xffff;
         lastTs = timestamp & 0xffffffffL;
         lastSentMs = System.currentTimeMillis();
@@ -111,7 +109,7 @@ final class RtpPacketizer {
      * A Sender Report saying the stream's time {@code ts} is {@code nowMs}, or null before the
      * first packet. With every track's time taken from the one clock, players line them up exactly.
      */
-    synchronized byte[] senderReport(long nowMs, long ts) {
+    @Override public synchronized byte[] senderReport(long nowMs, long ts) {
         if (lastTs < 0) return null;
         long seconds = nowMs / 1000 + NTP_OFFSET_S;
         long fraction = ((nowMs % 1000) << 32) / 1000;

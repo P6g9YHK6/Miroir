@@ -25,15 +25,18 @@ public final class RtspTarget implements Rtsp {
         return Collections.singletonMap("rtp", Arrays.asList("h264", "opus", "pcm"));
     }
 
-    /** RTP comes with it (RtpPacketizer): nothing else to have. */
-    @Override public List<String> needs() { return Collections.emptyList(); }
+    /** It sends what the rtp module cuts into packets. */
+    @Override public List<String> needs() { return Collections.singletonList("rtp"); }
 
     @Override public List<Part.Use> worksWith() {
         return Part.Use.list(new Part.Use("VLC", "", false), new Part.Use("Frigate, go2rtc, Scrypted", "", false));
     }
 
     @Override public synchronized void start(Feed feed) {
-        if (server == null) server = new RtspServer(feed);
+        if (server == null) {
+            com.miroir.core.Module rtp = com.miroir.core.Modules.find("rtp");
+            if (rtp instanceof com.miroir.core.Rtp) server = new RtspServer(feed, (com.miroir.core.Rtp) rtp);
+        }
     }
 
     @Override public synchronized void stop() {

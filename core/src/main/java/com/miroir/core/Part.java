@@ -85,6 +85,10 @@ public final class Part {
             for (String p : f.paths()) paths.put(p, f.carries(p));
             return new Part(Kind.FORMAT, m.id(), m.label(), null, paths, NONE, Collections.emptyList(), true);
         }
+        if (m instanceof Rtp) {
+            Rtp r = (Rtp) m;
+            return new Part(Kind.FORMAT, m.id(), m.label(), null, Collections.singletonMap(r.route(), r.carries()), NONE, Collections.emptyList(), true);
+        }
         if (m instanceof Target) {
             Target t = (Target) m;
             return new Part(Kind.TARGET, m.id(), targetLabel, null, NONE, t.plays(), t.worksWith(), true);

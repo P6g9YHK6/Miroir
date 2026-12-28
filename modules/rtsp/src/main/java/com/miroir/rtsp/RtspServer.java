@@ -55,7 +55,11 @@ final class RtspServer {
     private final CopyOnWriteArrayList<Socket> clients = new CopyOnWriteArrayList<>();
     private volatile boolean stopped;
 
-    RtspServer(Rtsp.Feed host) {
+    /** Cuts each track into RTP packets: the rtp module. */
+    private final com.miroir.core.Rtp packets;
+
+    RtspServer(Rtsp.Feed host, com.miroir.core.Rtp packets) {
+        this.packets = packets;
         this.host = host;
         byte[] n = new byte[16];
         random.nextBytes(n);
@@ -77,7 +81,7 @@ final class RtspServer {
 
     private static final class Track {
         final int index;
-        RtpPacketizer rtp;
+        com.miroir.core.Rtp.Track rtp;
         boolean tcp;
         int rtpChannel, rtcpChannel;
         DatagramSocket rtpSocket, rtcpSocket;
@@ -397,7 +401,7 @@ final class RtspServer {
         }
         Track t = new Track(index);
         int clock = index == 0 ? 90_000 : "opus".equals(c.audioCodec) ? 48_000 : c.audioRate;
-        t.rtp = new RtpPacketizer(index == 0 ? VIDEO_PT : AUDIO_PT, clock, random.nextInt(), random.nextInt());
+        t.rtp = packets.track(index == 0 ? VIDEO_PT : AUDIO_PT, clock, random.nextInt(), random.nextInt());
         t.tsOffset = random.nextInt() & 0xffffffffL;
         t.tcp = tp.tcp;
         String answer;

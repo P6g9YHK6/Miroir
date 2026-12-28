@@ -21,8 +21,6 @@ final class AppParts {
         // The camera's place in the picture: the compositor's, with the camera module
         if (com.miroir.core.Modules.find("camera") != null) p.add(Part.mod("bubble", "Camera bubble"));
 
-        p.add(Part.format("rtp", "RTP", "rtsp://…/live", "h264,opus,pcm"));
-
         return p;
     }
 

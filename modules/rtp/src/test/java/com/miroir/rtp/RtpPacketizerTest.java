@@ -1,4 +1,4 @@
-package com.miroir.rtsp;
+package com.miroir.rtp;
 
 import org.junit.Test;
 
@@ -13,7 +13,7 @@ import static org.junit.Assert.assertTrue;
 public class RtpPacketizerTest {
 
     private final List<byte[]> sent = new ArrayList<>();
-    private final RtpPacketizer.Out out = (data, length) -> sent.add(Arrays.copyOf(data, length));
+    private final com.miroir.core.Rtp.Out out = (data, length) -> sent.add(Arrays.copyOf(data, length));
 
     private static byte[] annexB(byte[]... nals) { return com.miroir.core.RawRecord.withStartCodes(nals); }
 

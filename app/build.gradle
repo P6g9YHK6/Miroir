@@ -187,6 +187,7 @@ dependencies {
     fullImplementation project(':modules:flip')
     fullImplementation project(':modules:cast')
     fullImplementation project(':modules:dlna')
+    fullImplementation project(':modules:rtp')
     fullImplementation project(':modules:rtsp')
     fullImplementation project(':modules:onvif')
 

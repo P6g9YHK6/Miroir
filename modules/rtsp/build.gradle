@@ -10,4 +10,6 @@ apply from: rootProject.file('gradle/module.gradle')
 
 dependencies {
     implementation project(':core')
+    // The real packets in the server's tests
+    testImplementation project(':modules:rtp')
 }

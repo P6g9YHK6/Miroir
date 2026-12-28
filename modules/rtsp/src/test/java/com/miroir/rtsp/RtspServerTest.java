@@ -66,7 +66,7 @@ public class RtspServerTest {
             @Override public int viewerIn(String address, Map<String, String> headers) { return 1; }
             @Override public void viewerOut(int id) {}
             @Override public boolean soundOnly() { return soundOnly; }
-        });
+        }, new com.miroir.rtp.RtpFormat());
         // Stands in for the web port, which hands RTSP connections over
         listener = new java.net.ServerSocket(0);
         java.net.ServerSocket l = listener;
