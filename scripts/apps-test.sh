@@ -235,8 +235,13 @@ test_octoprint() {
         sleep 2
     done
     [ -n "$op" ] || { result OctoPrint false "OctoPrint didn't answer"; docker logs --tail 30 miroir-octoprint 2>&1; docker rm -f miroir-octoprint >/dev/null; return; }
-    docker exec miroir-octoprint octoprint --basedir /octoprint/octoprint user add ci --password ci-password --admin >/dev/null 2>&1 \
-        || docker exec miroir-octoprint octoprint user add ci --password ci-password --admin >/dev/null 2>&1
+    # A user from its command line; OctoPrint reads its users when it starts
+    docker exec miroir-octoprint octoprint --basedir /octoprint/octoprint user add ci --password ci-password --admin 2>&1 | tail -n 2
+    docker restart miroir-octoprint >/dev/null
+    for _ in $(seq 1 60); do
+        curl -s -m 2 "$op/api/version" -o /dev/null -w '%{http_code}' | grep -qE '^(200|401|403)$' && break
+        sleep 2
+    done
     local out
     out=$(python3 - "$op" "$BASE" <<'PY'
 import http.cookiejar, json, sys, urllib.error, urllib.request
