@@ -4,6 +4,7 @@ import android.content.Context;
 
 import org.robolectric.RuntimeEnvironment;
 
+import com.miroir.core.Format;
 import com.miroir.core.Module;
 import com.miroir.core.ModuleMap;
 import com.miroir.core.Part;
@@ -20,6 +21,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 
 /**
@@ -51,5 +53,15 @@ public class ModuleMapTest {
         }
         fail(file + " no longer matches what " + name + " is built from. Run "
             + "UPDATE_MODULE_MAP=1 ./gradlew testFullDebugUnitTest testLightDebugUnitTest");
+    }
+
+    /** Auto quality follows the formats that declare it: exactly those that measure their viewers. */
+    @Test
+    public void aFormatReportsPaceExactlyWhenItMeasuresIt() throws Exception {
+        for (Module m : AppModules.create()) {
+            if (!(m instanceof Format)) continue;
+            boolean measures = m.getClass().getMethod("worstDelivered").getDeclaringClass() != Format.class;
+            assertEquals(m.id(), measures, ((Format) m).reportsPace());
+        }
     }
 }

@@ -31,6 +31,7 @@ public final class MjpegFormat implements Format {
 
     @Override public String id() { return "mjpeg"; }
     @Override public String label() { return "MJPEG"; }
+    @Override public boolean reportsPace() { return true; }
     @Override public List<String> carries() { return Collections.singletonList("jpeg"); }
     @Override public List<String> paths() { return Arrays.asList("/stream", "/snapshot.jpg"); }
     @Override public void attach(Hub hub) { this.hub = hub; }

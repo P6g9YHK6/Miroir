@@ -8,6 +8,9 @@ public interface Module {
     /** Its name on the map of the build (README and site) */
     default String label() { return id(); }
 
+    /** Drawn on the map of the build; a hidden one isn't, not even its name. */
+    default boolean onMap() { return true; }
+
     /** The ids of the modules it can't work without, such as the formats a target plays. */
     default java.util.List<String> needs() { return java.util.Collections.emptyList(); }
 

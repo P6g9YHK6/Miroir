@@ -57,6 +57,8 @@ public final class BrowsersTarget implements Browsers {
     @Override public String label() { return "Browsers"; }
     @Override public int title() { return title; }
     @Override public List<Part.Use> worksWith() { return uses; }
+    /** The page's remote: touch, keys and the camera's buttons. */
+    @Override public boolean controls() { return true; }
     @Override public void attach(Hub hub) { this.hub = hub; }
 
     /** The page plays whichever of these the build has. */

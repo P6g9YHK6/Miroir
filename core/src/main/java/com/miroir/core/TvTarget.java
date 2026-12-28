@@ -12,6 +12,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * TVs playing. They load the live MP4 by a one-time link and need H.264 while any plays.
  */
 public abstract class TvTarget implements Target {
+    /** The TV comes in with a one-time link ({@link Hub#liveUrl}), never the PIN. */
+    @Override public final boolean throughAccess() { return false; }
+
     /** TVs play the live MP4, picture in H.264 and sound in AAC. */
     @Override
     public java.util.Map<String, java.util.List<String>> plays() {

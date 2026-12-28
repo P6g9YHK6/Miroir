@@ -15,6 +15,12 @@ public interface Target extends Module {
     /** The apps and devices it works with, for the map of the build. */
     default List<Part.Use> worksWith() { return new ArrayList<>(); }
 
+    /** Its viewers go through {@link Access} (PIN, login); a target with its own way in doesn't. */
+    default boolean throughAccess() { return true; }
+
+    /** Its viewers may control the phone, through {@link Control}. */
+    default boolean controls() { return false; }
+
     /** It can't work without the formats it plays. */
     @Override default List<String> needs() { return new ArrayList<>(plays().keySet()); }
 }

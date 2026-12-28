@@ -22,6 +22,8 @@ public final class OnvifTarget implements OnvifCamera {
 
     @Override public String id() { return "onvif"; }
     @Override public String label() { return "ONVIF"; }
+    /** NVRs move the zoom and switch the light, focus, date stamp and pause. */
+    @Override public boolean controls() { return true; }
     @Override public int title() { return title; }
 
     /** RTSP when it's on, otherwise the HTTP stream (Onvif.streamUri). */

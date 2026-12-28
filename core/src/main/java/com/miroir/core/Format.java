@@ -25,6 +25,9 @@ public interface Format extends Module {
     /** Whether any of them needs sound, which keeps the recording going. */
     default boolean wantsSound() { return false; }
 
+    /** It tells how its slowest viewer keeps up ({@link #worstDelivered}): auto quality follows it. */
+    default boolean reportsPace() { return false; }
+
     /** The worst share of frames delivered since the last look, -1 without viewers: see FanOut. */
     default float worstDelivered() { return -1; }
 

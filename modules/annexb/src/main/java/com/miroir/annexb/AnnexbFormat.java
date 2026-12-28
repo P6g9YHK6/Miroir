@@ -28,6 +28,7 @@ public final class AnnexbFormat implements Format, VideoListener {
 
     @Override public String id() { return "annexb"; }
     @Override public String label() { return "Raw H.264"; }
+    @Override public boolean reportsPace() { return true; }
     @Override public List<String> carries() { return Collections.singletonList("h264"); }
     @Override public List<String> paths() { return Collections.singletonList("/video.h264"); }
     @Override public void attach(Hub hub) { this.hub = hub; }

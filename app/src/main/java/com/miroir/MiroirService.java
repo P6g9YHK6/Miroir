@@ -1580,6 +1580,7 @@ public class MiroirService extends Service {
         // In MJPEG, a frame made with nobody behind is delivered
         delivered = !sessionH264 && framesEncoded.get() > framesSeen ? 1 : -1;
         for (com.miroir.core.Format f : formats) {
+            if (!f.reportsPace()) continue;
             float d = f.worstDelivered();
             if (d >= 0) delivered = delivered < 0 ? d : Math.min(delivered, d);
         }

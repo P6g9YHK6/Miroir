@@ -215,7 +215,11 @@ dependencies {
 
 // Light's tests are its own: the shared ones are about features it leaves out
 tasks.withType(Test).matching { it.name.startsWith('testLight') }.configureEach {
-    filter { includeTestsMatching 'com.miroir.Light*' }
+    filter {
+        includeTestsMatching 'com.miroir.Light*'
+        // Its own map, from its own modules
+        includeTestsMatching 'com.miroir.ModuleMapTest'
+    }
 }
 
 // Robolectric brings its own Conscrypt for the computer, which the phone's would hide

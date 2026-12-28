@@ -37,6 +37,7 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
 
     @Override public String id() { return "mp4"; }
     @Override public String label() { return "MP4"; }
+    @Override public boolean reportsPace() { return true; }
     @Override public List<String> carries() { return Arrays.asList("h264", "opus", "aac"); }
     /** /video.mp4 is the picture alone */
     @Override public List<String> carries(String path) {

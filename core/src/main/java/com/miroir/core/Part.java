@@ -12,7 +12,7 @@ import java.util.Map;
  * declared with the same facts until it becomes a module.
  */
 public final class Part {
-    public enum Kind { SOURCE, MOD, CODEC, FORMAT, TARGET }
+    public enum Kind { SOURCE, MOD, CODEC, FORMAT, TARGET, ACCESS, CONTROLLER, APP }
 
     public static final String PICTURE = "picture", SOUND = "sound";
 
@@ -28,6 +28,10 @@ public final class Part {
     public final List<Use> uses;
     /** Inside a module, or still in the app */
     public final boolean module;
+    /** Targets: viewers go through Access; may control the phone. Formats: report their viewers' pace. */
+    public boolean access, controls, pace;
+    /** Controllers: the source acted on. Access and controllers: the second line of the box. */
+    public String drives, note = "";
 
     private Part(Kind kind, String id, String label, String media, Map<String, List<String>> paths,
                  Map<String, List<String>> plays, List<Use> uses, boolean module) {
@@ -39,6 +43,10 @@ public final class Part {
         this.plays = plays;
         this.uses = uses;
         this.module = module;
+    }
+
+    private static Part simple(Kind kind, Module m) {
+        return new Part(kind, m.id(), m.label(), null, NONE, NONE, Collections.emptyList(), true);
     }
 
     private static final Map<String, List<String>> NONE = Collections.emptyMap();
@@ -71,8 +79,17 @@ public final class Part {
         return m;
     }
 
-    /** The same facts, as a module declares them. */
+    /** The same facts, as a module declares them; null for a hidden one. */
     public static Part of(Module m, String targetLabel) {
+        if (!m.onMap()) return null;
+        if (m instanceof Access) { Part p = simple(Kind.ACCESS, m); p.note = ((Access) m).note(); return p; }
+        if (m instanceof Controller) {
+            Part p = simple(Kind.CONTROLLER, m);
+            p.drives = ((Controller) m).drives();
+            p.note = ((Controller) m).note();
+            return p;
+        }
+        if (m instanceof AppFeature) return simple(Kind.APP, m);
         if (m instanceof Camera || m instanceof Screen) return new Part(Kind.SOURCE, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
         if (m instanceof SoundSource) return new Part(Kind.SOURCE, m.id(), m.label(), SOUND, NONE, NONE, Collections.emptyList(), true);
         if (m instanceof Mod || m instanceof Look || m instanceof CameraLayout) return new Part(Kind.MOD, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
@@ -83,7 +100,9 @@ public final class Part {
             Format f = (Format) m;
             Map<String, List<String>> paths = new LinkedHashMap<>();
             for (String p : f.paths()) paths.put(p, f.carries(p));
-            return new Part(Kind.FORMAT, m.id(), m.label(), null, paths, NONE, Collections.emptyList(), true);
+            Part p = new Part(Kind.FORMAT, m.id(), m.label(), null, paths, NONE, Collections.emptyList(), true);
+            p.pace = f.reportsPace();
+            return p;
         }
         if (m instanceof Rtp) {
             Rtp r = (Rtp) m;
@@ -91,7 +110,10 @@ public final class Part {
         }
         if (m instanceof Target) {
             Target t = (Target) m;
-            return new Part(Kind.TARGET, m.id(), targetLabel, null, NONE, t.plays(), t.worksWith(), true);
+            Part p = new Part(Kind.TARGET, m.id(), targetLabel, null, NONE, t.plays(), t.worksWith(), true);
+            p.access = t.throughAccess();
+            p.controls = t.controls();
+            return p;
         }
         return null;
     }

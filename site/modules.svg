@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1217 778" role="img" aria-labelledby="map-title" class="module-map">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1217 898" role="img" aria-labelledby="map-title" class="module-map">
 <title id="map-title">What Miroir is built from</title>
 <style>
-.module-map{--ink:#082f4a;--soft:#2b546d;--line:#6d8797;--mod:#0c6aba;--card:#ffffff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
-@media (prefers-color-scheme:dark){.module-map{--ink:#e6f1f6;--soft:#a9c3d3;--line:#7f9aab;--mod:#5aa9e6;--card:#0d2a40}}
+.module-map{--ink:#082f4a;--soft:#2b546d;--line:#6d8797;--mod:#0c6aba;--card:#ffffff;--ctl:#b8420b;--aq:#7a3fb0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+@media (prefers-color-scheme:dark){.module-map{--ink:#e6f1f6;--soft:#a9c3d3;--line:#7f9aab;--mod:#5aa9e6;--card:#0d2a40;--ctl:#f59a5c;--aq:#c79bf2}}
 .module-map text{fill:var(--ink);font-size:13px}
 .module-map .h{font-weight:700;font-size:14px}
 .module-map .s{font-size:11px;fill:var(--soft)}
@@ -13,111 +13,125 @@
 .module-map path{fill:none;stroke:var(--line);stroke-opacity:.75;stroke-width:1.2}
 .module-map path.d{stroke-dasharray:2 4}
 .module-map .a{fill:var(--line)}
+.module-map .q rect{stroke:var(--aq);stroke-opacity:1}
+.module-map path.q{stroke:var(--aq);stroke-opacity:1;stroke-dasharray:6 4;stroke-width:1.5}
+.module-map .qa{fill:var(--aq)}
+.module-map text.qt{fill:var(--aq)}
 </style>
-<defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="a" d="M0 0L10 5L0 10z" style="stroke:none"/></marker></defs>
+<defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="a" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-aq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="qa" d="M0 0L10 5L0 10z" style="stroke:none"/></marker></defs>
 <text class="h" x="70.0" y="26" text-anchor="middle">Sources</text>
 <text class="h" x="245.5" y="26" text-anchor="middle">Mods</text>
 <text class="h" x="402.5" y="26" text-anchor="middle">Codecs</text>
 <text class="h" x="581.5" y="26" text-anchor="middle">Formats</text>
 <text class="h" x="840.0" y="26" text-anchor="middle">Targets</text>
 <text class="h" x="1106.0" y="26" text-anchor="middle">Works with</text>
-<path data-a="camera" data-b="stamp" d="M120.0 304.0C151.0 304.0 151.0 275.0 182.0 275.0" marker-end="url(#map-arrow)"/>
-<path data-a="camera" data-b="gray" d="M120.0 304.0C151.0 304.0 151.0 333.0 182.0 333.0" marker-end="url(#map-arrow)"/>
-<path data-a="camera" data-b="flip" d="M120.0 304.0C151.0 304.0 151.0 391.0 182.0 391.0" marker-end="url(#map-arrow)"/>
-<path data-a="camera" data-b="bubble" d="M120.0 304.0C151.0 304.0 151.0 449.0 182.0 449.0" marker-end="url(#map-arrow)"/>
-<path data-a="screen" data-b="stamp" d="M120.0 362.0C151.0 362.0 151.0 275.0 182.0 275.0" marker-end="url(#map-arrow)"/>
-<path data-a="screen" data-b="gray" d="M120.0 362.0C151.0 362.0 151.0 333.0 182.0 333.0" marker-end="url(#map-arrow)"/>
-<path data-a="screen" data-b="flip" d="M120.0 362.0C151.0 362.0 151.0 391.0 182.0 391.0" marker-end="url(#map-arrow)"/>
-<path data-a="screen" data-b="bubble" d="M120.0 362.0C151.0 362.0 151.0 449.0 182.0 449.0" marker-end="url(#map-arrow)"/>
-<path data-a="sound" data-b="eq" d="M120.0 420.0C151.0 420.0 151.0 507.0 182.0 507.0" marker-end="url(#map-arrow)"/>
-<path data-a="mic" data-b="eq" d="M120.0 478.0C151.0 478.0 151.0 507.0 182.0 507.0" marker-end="url(#map-arrow)"/>
-<path data-a="stamp" data-b="h264" d="M307.0 275.0C338.0 275.0 338.0 275.0 369.0 275.0" marker-end="url(#map-arrow)"/>
-<path data-a="stamp" data-b="jpeg" d="M307.0 275.0C338.0 275.0 338.0 333.0 369.0 333.0" marker-end="url(#map-arrow)"/>
-<path data-a="gray" data-b="h264" d="M307.0 333.0C338.0 333.0 338.0 275.0 369.0 275.0" marker-end="url(#map-arrow)"/>
-<path data-a="gray" data-b="jpeg" d="M307.0 333.0C338.0 333.0 338.0 333.0 369.0 333.0" marker-end="url(#map-arrow)"/>
-<path data-a="flip" data-b="h264" d="M307.0 391.0C338.0 391.0 338.0 275.0 369.0 275.0" marker-end="url(#map-arrow)"/>
-<path data-a="flip" data-b="jpeg" d="M307.0 391.0C338.0 391.0 338.0 333.0 369.0 333.0" marker-end="url(#map-arrow)"/>
-<path data-a="bubble" data-b="h264" d="M307.0 449.0C338.0 449.0 338.0 275.0 369.0 275.0" marker-end="url(#map-arrow)"/>
-<path data-a="bubble" data-b="jpeg" d="M307.0 449.0C338.0 449.0 338.0 333.0 369.0 333.0" marker-end="url(#map-arrow)"/>
-<path data-a="eq" data-b="opus" d="M307.0 507.0C338.0 507.0 338.0 449.0 369.0 449.0" marker-end="url(#map-arrow)"/>
-<path data-a="eq" data-b="aac" d="M307.0 507.0C338.0 507.0 338.0 391.0 369.0 391.0" marker-end="url(#map-arrow)"/>
-<path data-a="eq" data-b="pcm" d="M307.0 507.0C338.0 507.0 338.0 507.0 369.0 507.0" marker-end="url(#map-arrow)"/>
-<path data-a="opus" data-b="rtp" d="M434.0 449.0C465.0 449.0 465.0 478.0 496.0 478.0" marker-end="url(#map-arrow)"/>
-<path data-a="opus" data-b="mp4" d="M434.0 449.0C465.0 449.0 465.0 246.0 496.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="opus" data-b="webm" d="M434.0 449.0C465.0 449.0 465.0 420.0 496.0 420.0" marker-end="url(#map-arrow)"/>
-<path data-a="aac" data-b="mp4" d="M434.0 391.0C465.0 391.0 465.0 246.0 496.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="pcm" data-b="rtp" d="M434.0 507.0C465.0 507.0 465.0 478.0 496.0 478.0" marker-end="url(#map-arrow)"/>
-<path data-a="pcm" data-b="wav" d="M434.0 507.0C465.0 507.0 465.0 536.0 496.0 536.0" marker-end="url(#map-arrow)"/>
-<path data-a="h264" data-b="rtp" d="M434.0 275.0C465.0 275.0 465.0 478.0 496.0 478.0" marker-end="url(#map-arrow)"/>
-<path data-a="h264" data-b="mp4" d="M434.0 275.0C465.0 275.0 465.0 246.0 496.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="h264" data-b="annexb" d="M434.0 275.0C465.0 275.0 465.0 304.0 496.0 304.0" marker-end="url(#map-arrow)"/>
-<path data-a="jpeg" data-b="mjpeg" d="M434.0 333.0C465.0 333.0 465.0 362.0 496.0 362.0" marker-end="url(#map-arrow)"/>
-<path data-a="rtp" data-b="rtsp" d="M665.0 478.0C696.0 478.0 696.0 536.0 727.0 536.0" marker-end="url(#map-arrow)"/>
-<path data-a="rtp" data-b="onvif" d="M665.0 478.0C696.0 478.0 696.0 362.0 727.0 362.0" marker-end="url(#map-arrow)"/>
-<path data-a="mp4" data-b="browsers" d="M665.0 246.0C696.0 246.0 696.0 420.0 727.0 420.0" marker-end="url(#map-arrow)"/>
-<path data-a="mp4" data-b="cast" d="M665.0 246.0C696.0 246.0 696.0 246.0 727.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="mp4" data-b="dlna" d="M665.0 246.0C696.0 246.0 696.0 304.0 727.0 304.0" marker-end="url(#map-arrow)"/>
-<path data-a="mp4" data-b="onvif" d="M665.0 246.0C696.0 246.0 696.0 362.0 727.0 362.0" marker-end="url(#map-arrow)"/>
-<path data-a="mp4" data-b="links" d="M665.0 246.0C696.0 246.0 696.0 478.0 727.0 478.0" marker-end="url(#map-arrow)"/>
-<path data-a="wav" data-b="browsers" d="M665.0 536.0C696.0 536.0 696.0 420.0 727.0 420.0" marker-end="url(#map-arrow)"/>
-<path data-a="wav" data-b="links" d="M665.0 536.0C696.0 536.0 696.0 478.0 727.0 478.0" marker-end="url(#map-arrow)"/>
-<path data-a="webm" data-b="browsers" d="M665.0 420.0C696.0 420.0 696.0 420.0 727.0 420.0" marker-end="url(#map-arrow)"/>
-<path data-a="annexb" data-b="browsers" d="M665.0 304.0C696.0 304.0 696.0 420.0 727.0 420.0" marker-end="url(#map-arrow)"/>
-<path data-a="mjpeg" data-b="browsers" d="M665.0 362.0C696.0 362.0 696.0 420.0 727.0 420.0" marker-end="url(#map-arrow)"/>
-<path data-a="mjpeg" data-b="onvif" d="M665.0 362.0C696.0 362.0 696.0 362.0 727.0 362.0" marker-end="url(#map-arrow)"/>
-<path data-a="mjpeg" data-b="links" d="M665.0 362.0C696.0 362.0 696.0 478.0 727.0 478.0" marker-end="url(#map-arrow)"/>
-<path data-a="browsers" data-b="use-chrome-edge-firefox" d="M951.0 420.0C982.0 420.0 982.0 304.0 1013.0 304.0" marker-end="url(#map-arrow)"/>
-<path data-a="browsers" data-b="use-safari" d="M951.0 420.0C982.0 420.0 982.0 362.0 1013.0 362.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="cast" data-b="use-chromecast-google-tv" d="M951.0 246.0C982.0 246.0 982.0 72.0 1013.0 72.0" marker-end="url(#map-arrow)"/>
-<path data-a="dlna" data-b="use-smart-tvs-kodi" d="M951.0 304.0C982.0 304.0 982.0 130.0 1013.0 130.0" marker-end="url(#map-arrow)"/>
-<path data-a="rtsp" data-b="use-vlc" d="M951.0 536.0C982.0 536.0 982.0 594.0 1013.0 594.0" marker-end="url(#map-arrow)"/>
-<path data-a="rtsp" data-b="use-frigate-go2rtc" d="M951.0 536.0C982.0 536.0 982.0 652.0 1013.0 652.0" marker-end="url(#map-arrow)"/>
-<path data-a="rtsp" data-b="use-scrypted" d="M951.0 536.0C982.0 536.0 982.0 710.0 1013.0 710.0" marker-end="url(#map-arrow)"/>
-<path data-a="onvif" data-b="use-agent-dvr" d="M951.0 362.0C982.0 362.0 982.0 188.0 1013.0 188.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="onvif" data-b="use-blue-iris" d="M951.0 362.0C982.0 362.0 982.0 246.0 1013.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="onvif" data-b="use-home-assistant" d="M951.0 362.0C982.0 362.0 982.0 420.0 1013.0 420.0" marker-end="url(#map-arrow)"/>
-<path data-a="links" data-b="use-octoprint" d="M951.0 478.0C982.0 478.0 982.0 478.0 1013.0 478.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="links" data-b="use-mainsail-fluidd" d="M951.0 478.0C982.0 478.0 982.0 536.0 1013.0 536.0" marker-end="url(#map-arrow)"/>
-<path data-a="links" data-b="use-vlc" d="M951.0 478.0C982.0 478.0 982.0 594.0 1013.0 594.0" marker-end="url(#map-arrow)"/>
-<path data-a="links" data-b="use-home-assistant" d="M951.0 478.0C982.0 478.0 982.0 420.0 1013.0 420.0" marker-end="url(#map-arrow)"/>
-<g class="n m" data-k="camera"><rect x="20.0" y="282.0" width="100.0" height="44" rx="9"/><text x="70.0" y="308.5" text-anchor="middle">Camera</text></g>
-<g class="n m" data-k="screen"><rect x="20.0" y="340.0" width="100.0" height="44" rx="9"/><text x="70.0" y="366.5" text-anchor="middle">Screen</text></g>
-<g class="n m" data-k="sound"><rect x="20.0" y="398.0" width="100.0" height="44" rx="9"/><text x="70.0" y="424.5" text-anchor="middle">Sound</text></g>
-<g class="n m" data-k="mic"><rect x="20.0" y="456.0" width="100.0" height="44" rx="9"/><text x="70.0" y="482.5" text-anchor="middle">Microphone</text></g>
-<g class="n m" data-k="stamp"><rect x="184.0" y="253.0" width="123.0" height="44" rx="9"/><text x="245.5" y="279.5" text-anchor="middle">Date stamp</text></g>
-<g class="n m" data-k="gray"><rect x="184.0" y="311.0" width="123.0" height="44" rx="9"/><text x="245.5" y="337.5" text-anchor="middle">Grayscale</text></g>
-<g class="n m" data-k="flip"><rect x="184.0" y="369.0" width="123.0" height="44" rx="9"/><text x="245.5" y="395.5" text-anchor="middle">Flip</text></g>
-<g class="n m" data-k="bubble"><rect x="184.0" y="427.0" width="123.0" height="44" rx="9"/><text x="245.5" y="453.5" text-anchor="middle">Camera bubble</text></g>
-<g class="n m" data-k="eq"><rect x="184.0" y="485.0" width="123.0" height="44" rx="9"/><text x="245.5" y="511.5" text-anchor="middle">Equalizer</text></g>
-<g class="n m" data-k="h264"><rect x="371.0" y="253.0" width="63.0" height="44" rx="9"/><text x="402.5" y="279.5" text-anchor="middle">H.264</text></g>
-<g class="n m" data-k="jpeg"><rect x="371.0" y="311.0" width="63.0" height="44" rx="9"/><text x="402.5" y="337.5" text-anchor="middle">JPEG</text></g>
-<g class="n m" data-k="aac"><rect x="371.0" y="369.0" width="63.0" height="44" rx="9"/><text x="402.5" y="395.5" text-anchor="middle">AAC</text></g>
-<g class="n m" data-k="opus"><rect x="371.0" y="427.0" width="63.0" height="44" rx="9"/><text x="402.5" y="453.5" text-anchor="middle">Opus</text></g>
-<g class="n m" data-k="pcm"><rect x="371.0" y="485.0" width="63.0" height="44" rx="9"/><text x="402.5" y="511.5" text-anchor="middle">PCM</text></g>
-<g class="n m" data-k="mp4"><rect x="498.0" y="224.0" width="167.0" height="44" rx="9"/><text x="581.5" y="242.0" text-anchor="middle">MP4</text><text class="s p" x="581.5" y="258.0" text-anchor="middle">/video.mp4 /live.mp4</text></g>
-<g class="n m" data-k="annexb"><rect x="498.0" y="282.0" width="167.0" height="44" rx="9"/><text x="581.5" y="300.0" text-anchor="middle">Raw H.264</text><text class="s p" x="581.5" y="316.0" text-anchor="middle">/video.h264</text></g>
-<g class="n m" data-k="mjpeg"><rect x="498.0" y="340.0" width="167.0" height="44" rx="9"/><text x="581.5" y="358.0" text-anchor="middle">MJPEG</text><text class="s p" x="581.5" y="374.0" text-anchor="middle">/stream /snapshot.jpg</text></g>
-<g class="n m" data-k="webm"><rect x="498.0" y="398.0" width="167.0" height="44" rx="9"/><text x="581.5" y="416.0" text-anchor="middle">WebM</text><text class="s p" x="581.5" y="432.0" text-anchor="middle">/audio.webm</text></g>
-<g class="n m" data-k="rtp"><rect x="498.0" y="456.0" width="167.0" height="44" rx="9"/><text x="581.5" y="474.0" text-anchor="middle">RTP</text><text class="s p" x="581.5" y="490.0" text-anchor="middle">rtsp://…/live</text></g>
-<g class="n m" data-k="wav"><rect x="498.0" y="514.0" width="167.0" height="44" rx="9"/><text x="581.5" y="532.0" text-anchor="middle">WAV</text><text class="s p" x="581.5" y="548.0" text-anchor="middle">/audio</text></g>
-<g class="n m" data-k="cast"><rect x="729.0" y="224.0" width="222.0" height="44" rx="9"/><text x="840.0" y="242.0" text-anchor="middle">Google Cast</text><text class="s" x="840.0" y="258.0" text-anchor="middle">MP4: H.264 + AAC</text></g>
-<g class="n m" data-k="dlna"><rect x="729.0" y="282.0" width="222.0" height="44" rx="9"/><text x="840.0" y="300.0" text-anchor="middle">DLNA</text><text class="s" x="840.0" y="316.0" text-anchor="middle">MP4: H.264 + AAC</text></g>
-<g class="n m" data-k="onvif"><rect x="729.0" y="340.0" width="222.0" height="44" rx="9"/><text x="840.0" y="358.0" text-anchor="middle">Found by NVRs (ONVIF)</text><text class="s" x="840.0" y="374.0" text-anchor="middle">RTP, MP4, MJPEG</text></g>
-<g class="n m" data-k="browsers"><rect x="729.0" y="398.0" width="222.0" height="44" rx="9"/><text x="840.0" y="416.0" text-anchor="middle">Browsers</text><text class="s" x="840.0" y="432.0" text-anchor="middle">MP4, Raw H.264, WebM, WAV, MJPEG</text></g>
-<g class="n m" data-k="links"><rect x="729.0" y="456.0" width="222.0" height="44" rx="9"/><text x="840.0" y="474.0" text-anchor="middle">Direct links</text><text class="s" x="840.0" y="490.0" text-anchor="middle">MJPEG, MP4, WAV</text></g>
-<g class="n m" data-k="rtsp"><rect x="729.0" y="514.0" width="222.0" height="44" rx="9"/><text x="840.0" y="532.0" text-anchor="middle">RTSP for NVRs</text><text class="s" x="840.0" y="548.0" text-anchor="middle">RTP: H.264 + Opus or PCM</text></g>
-<g class="n u" data-k="use-chromecast-google-tv"><rect x="1015.0" y="50.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="76.5" text-anchor="middle">Chromecast, Google TV</text></g>
-<g class="n u" data-k="use-smart-tvs-kodi"><rect x="1015.0" y="108.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="134.5" text-anchor="middle">Smart TVs, Kodi</text></g>
-<g class="n u" data-k="use-agent-dvr"><rect x="1015.0" y="166.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="192.5" text-anchor="middle">Agent DVR</text></g>
-<g class="n u" data-k="use-blue-iris"><rect x="1015.0" y="224.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="250.5" text-anchor="middle">Blue Iris</text></g>
-<g class="n u" data-k="use-chrome-edge-firefox"><rect x="1015.0" y="282.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="300.0" text-anchor="middle">Chrome, Edge, Firefox</text><text class="s" x="1106.0" y="316.0" text-anchor="middle">Opus or AAC in MP4</text></g>
-<g class="n u" data-k="use-safari"><rect x="1015.0" y="340.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="358.0" text-anchor="middle">Safari</text><text class="s" x="1106.0" y="374.0" text-anchor="middle">AAC only in MP4</text></g>
-<g class="n u" data-k="use-home-assistant"><rect x="1015.0" y="398.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="416.0" text-anchor="middle">Home Assistant</text><text class="s" x="1106.0" y="432.0" text-anchor="middle">MJPEG or MP4</text></g>
-<g class="n u" data-k="use-octoprint"><rect x="1015.0" y="456.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="474.0" text-anchor="middle">OctoPrint</text><text class="s" x="1106.0" y="490.0" text-anchor="middle">MJPEG</text></g>
-<g class="n u" data-k="use-mainsail-fluidd"><rect x="1015.0" y="514.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="532.0" text-anchor="middle">Mainsail, Fluidd</text><text class="s" x="1106.0" y="548.0" text-anchor="middle">MJPEG</text></g>
-<g class="n u" data-k="use-vlc"><rect x="1015.0" y="572.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="598.5" text-anchor="middle">VLC</text></g>
-<g class="n u" data-k="use-frigate-go2rtc"><rect x="1015.0" y="630.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="656.5" text-anchor="middle">Frigate, go2rtc</text></g>
-<g class="n u" data-k="use-scrypted"><rect x="1015.0" y="688.0" width="182.0" height="44" rx="9"/><text x="1106.0" y="714.5" text-anchor="middle">Scrypted</text></g>
-<g class="n m"><rect x="20" y="749.0" width="26" height="14" rx="4"/></g><text class="s" x="54" y="760.0">a module</text>
-<path class="d" d="M140 756.0H166"/><text class="s" x="174" y="760.0">no automated test plays it yet</text>
+<path data-a="camera" data-b="stamp" d="M120.0 424.0C151.0 424.0 151.0 395.0 182.0 395.0" marker-end="url(#map-arrow)"/>
+<path data-a="camera" data-b="gray" d="M120.0 424.0C151.0 424.0 151.0 453.0 182.0 453.0" marker-end="url(#map-arrow)"/>
+<path data-a="camera" data-b="flip" d="M120.0 424.0C151.0 424.0 151.0 511.0 182.0 511.0" marker-end="url(#map-arrow)"/>
+<path data-a="camera" data-b="bubble" d="M120.0 424.0C151.0 424.0 151.0 569.0 182.0 569.0" marker-end="url(#map-arrow)"/>
+<path data-a="screen" data-b="stamp" d="M120.0 482.0C151.0 482.0 151.0 395.0 182.0 395.0" marker-end="url(#map-arrow)"/>
+<path data-a="screen" data-b="gray" d="M120.0 482.0C151.0 482.0 151.0 453.0 182.0 453.0" marker-end="url(#map-arrow)"/>
+<path data-a="screen" data-b="flip" d="M120.0 482.0C151.0 482.0 151.0 511.0 182.0 511.0" marker-end="url(#map-arrow)"/>
+<path data-a="screen" data-b="bubble" d="M120.0 482.0C151.0 482.0 151.0 569.0 182.0 569.0" marker-end="url(#map-arrow)"/>
+<path data-a="sound" data-b="eq" d="M120.0 540.0C151.0 540.0 151.0 627.0 182.0 627.0" marker-end="url(#map-arrow)"/>
+<path data-a="mic" data-b="eq" d="M120.0 598.0C151.0 598.0 151.0 627.0 182.0 627.0" marker-end="url(#map-arrow)"/>
+<path data-a="stamp" data-b="h264" d="M307.0 395.0C338.0 395.0 338.0 395.0 369.0 395.0" marker-end="url(#map-arrow)"/>
+<path data-a="stamp" data-b="jpeg" d="M307.0 395.0C338.0 395.0 338.0 453.0 369.0 453.0" marker-end="url(#map-arrow)"/>
+<path data-a="gray" data-b="h264" d="M307.0 453.0C338.0 453.0 338.0 395.0 369.0 395.0" marker-end="url(#map-arrow)"/>
+<path data-a="gray" data-b="jpeg" d="M307.0 453.0C338.0 453.0 338.0 453.0 369.0 453.0" marker-end="url(#map-arrow)"/>
+<path data-a="flip" data-b="h264" d="M307.0 511.0C338.0 511.0 338.0 395.0 369.0 395.0" marker-end="url(#map-arrow)"/>
+<path data-a="flip" data-b="jpeg" d="M307.0 511.0C338.0 511.0 338.0 453.0 369.0 453.0" marker-end="url(#map-arrow)"/>
+<path data-a="bubble" data-b="h264" d="M307.0 569.0C338.0 569.0 338.0 395.0 369.0 395.0" marker-end="url(#map-arrow)"/>
+<path data-a="bubble" data-b="jpeg" d="M307.0 569.0C338.0 569.0 338.0 453.0 369.0 453.0" marker-end="url(#map-arrow)"/>
+<path data-a="eq" data-b="opus" d="M307.0 627.0C338.0 627.0 338.0 569.0 369.0 569.0" marker-end="url(#map-arrow)"/>
+<path data-a="eq" data-b="aac" d="M307.0 627.0C338.0 627.0 338.0 511.0 369.0 511.0" marker-end="url(#map-arrow)"/>
+<path data-a="eq" data-b="pcm" d="M307.0 627.0C338.0 627.0 338.0 627.0 369.0 627.0" marker-end="url(#map-arrow)"/>
+<path data-a="opus" data-b="rtp" d="M434.0 569.0C465.0 569.0 465.0 598.0 496.0 598.0" marker-end="url(#map-arrow)"/>
+<path data-a="opus" data-b="mp4" d="M434.0 569.0C465.0 569.0 465.0 366.0 496.0 366.0" marker-end="url(#map-arrow)"/>
+<path data-a="opus" data-b="webm" d="M434.0 569.0C465.0 569.0 465.0 540.0 496.0 540.0" marker-end="url(#map-arrow)"/>
+<path data-a="aac" data-b="mp4" d="M434.0 511.0C465.0 511.0 465.0 366.0 496.0 366.0" marker-end="url(#map-arrow)"/>
+<path data-a="pcm" data-b="rtp" d="M434.0 627.0C465.0 627.0 465.0 598.0 496.0 598.0" marker-end="url(#map-arrow)"/>
+<path data-a="pcm" data-b="wav" d="M434.0 627.0C465.0 627.0 465.0 656.0 496.0 656.0" marker-end="url(#map-arrow)"/>
+<path data-a="h264" data-b="rtp" d="M434.0 395.0C465.0 395.0 465.0 598.0 496.0 598.0" marker-end="url(#map-arrow)"/>
+<path data-a="h264" data-b="mp4" d="M434.0 395.0C465.0 395.0 465.0 366.0 496.0 366.0" marker-end="url(#map-arrow)"/>
+<path data-a="h264" data-b="annexb" d="M434.0 395.0C465.0 395.0 465.0 424.0 496.0 424.0" marker-end="url(#map-arrow)"/>
+<path data-a="jpeg" data-b="mjpeg" d="M434.0 453.0C465.0 453.0 465.0 482.0 496.0 482.0" marker-end="url(#map-arrow)"/>
+<path data-a="rtp" data-b="rtsp" d="M665.0 598.0C696.0 598.0 696.0 656.0 727.0 656.0" marker-end="url(#map-arrow)"/>
+<path data-a="rtp" data-b="onvif" d="M665.0 598.0C696.0 598.0 696.0 482.0 727.0 482.0" marker-end="url(#map-arrow)"/>
+<path data-a="mp4" data-b="browsers" d="M665.0 366.0C696.0 366.0 696.0 540.0 727.0 540.0" marker-end="url(#map-arrow)"/>
+<path data-a="mp4" data-b="cast" d="M665.0 366.0C696.0 366.0 696.0 366.0 727.0 366.0" marker-end="url(#map-arrow)"/>
+<path data-a="mp4" data-b="dlna" d="M665.0 366.0C696.0 366.0 696.0 424.0 727.0 424.0" marker-end="url(#map-arrow)"/>
+<path data-a="mp4" data-b="onvif" d="M665.0 366.0C696.0 366.0 696.0 482.0 727.0 482.0" marker-end="url(#map-arrow)"/>
+<path data-a="mp4" data-b="links" d="M665.0 366.0C696.0 366.0 696.0 598.0 727.0 598.0" marker-end="url(#map-arrow)"/>
+<path data-a="wav" data-b="browsers" d="M665.0 656.0C696.0 656.0 696.0 540.0 727.0 540.0" marker-end="url(#map-arrow)"/>
+<path data-a="wav" data-b="links" d="M665.0 656.0C696.0 656.0 696.0 598.0 727.0 598.0" marker-end="url(#map-arrow)"/>
+<path data-a="webm" data-b="browsers" d="M665.0 540.0C696.0 540.0 696.0 540.0 727.0 540.0" marker-end="url(#map-arrow)"/>
+<path data-a="annexb" data-b="browsers" d="M665.0 424.0C696.0 424.0 696.0 540.0 727.0 540.0" marker-end="url(#map-arrow)"/>
+<path data-a="mjpeg" data-b="browsers" d="M665.0 482.0C696.0 482.0 696.0 540.0 727.0 540.0" marker-end="url(#map-arrow)"/>
+<path data-a="mjpeg" data-b="onvif" d="M665.0 482.0C696.0 482.0 696.0 482.0 727.0 482.0" marker-end="url(#map-arrow)"/>
+<path data-a="mjpeg" data-b="links" d="M665.0 482.0C696.0 482.0 696.0 598.0 727.0 598.0" marker-end="url(#map-arrow)"/>
+<path data-a="browsers" data-b="use-chrome-edge-firefox" d="M951.0 540.0C982.0 540.0 982.0 424.0 1013.0 424.0" marker-end="url(#map-arrow)"/>
+<path data-a="browsers" data-b="use-safari" d="M951.0 540.0C982.0 540.0 982.0 482.0 1013.0 482.0" marker-end="url(#map-arrow)"/>
+<path class="d" data-a="cast" data-b="use-chromecast-google-tv" d="M951.0 366.0C982.0 366.0 982.0 192.0 1013.0 192.0" marker-end="url(#map-arrow)"/>
+<path data-a="dlna" data-b="use-smart-tvs-kodi" d="M951.0 424.0C982.0 424.0 982.0 250.0 1013.0 250.0" marker-end="url(#map-arrow)"/>
+<path data-a="rtsp" data-b="use-vlc" d="M951.0 656.0C982.0 656.0 982.0 714.0 1013.0 714.0" marker-end="url(#map-arrow)"/>
+<path data-a="rtsp" data-b="use-frigate-go2rtc" d="M951.0 656.0C982.0 656.0 982.0 772.0 1013.0 772.0" marker-end="url(#map-arrow)"/>
+<path data-a="rtsp" data-b="use-scrypted" d="M951.0 656.0C982.0 656.0 982.0 830.0 1013.0 830.0" marker-end="url(#map-arrow)"/>
+<path data-a="onvif" data-b="use-agent-dvr" d="M951.0 482.0C982.0 482.0 982.0 308.0 1013.0 308.0" marker-end="url(#map-arrow)"/>
+<path class="d" data-a="onvif" data-b="use-blue-iris" d="M951.0 482.0C982.0 482.0 982.0 366.0 1013.0 366.0" marker-end="url(#map-arrow)"/>
+<path data-a="onvif" data-b="use-home-assistant" d="M951.0 482.0C982.0 482.0 982.0 540.0 1013.0 540.0" marker-end="url(#map-arrow)"/>
+<path data-a="links" data-b="use-octoprint" d="M951.0 598.0C982.0 598.0 982.0 598.0 1013.0 598.0" marker-end="url(#map-arrow)"/>
+<path class="d" data-a="links" data-b="use-mainsail-fluidd" d="M951.0 598.0C982.0 598.0 982.0 656.0 1013.0 656.0" marker-end="url(#map-arrow)"/>
+<path data-a="links" data-b="use-vlc" d="M951.0 598.0C982.0 598.0 982.0 714.0 1013.0 714.0" marker-end="url(#map-arrow)"/>
+<path data-a="links" data-b="use-home-assistant" d="M951.0 598.0C982.0 598.0 982.0 540.0 1013.0 540.0" marker-end="url(#map-arrow)"/>
+<path class="q" d="M506.0 344.0C488.0 344.0 488.0 324.0 488.0 200.0C488.0 175.0 415.0 180.0 415.0 157.0" marker-end="url(#map-aq)"/>
+<path class="q" d="M506.0 402.0C480.0 402.0 480.0 382.0 480.0 200.0C480.0 175.0 403.0 180.0 403.0 157.0" marker-end="url(#map-aq)"/>
+<path class="q" d="M506.0 460.0C472.0 460.0 472.0 440.0 472.0 200.0C472.0 175.0 391.0 180.0 391.0 157.0" marker-end="url(#map-aq)"/>
+<path class="q" d="M379.2 157.0C379.2 190.0 386.0 190.0 386.0 371.0" marker-end="url(#map-aq)"/>
+<text class="s qt" x="375.2" y="359.0" text-anchor="end">quality</text>
+<path class="q" d="M269.0 126.0C149.0 126.0 80.0 321.0 80.0 400.0" marker-end="url(#map-aq)"/>
+<path class="q" d="M289.0 157.0C289.0 230.0 142.0 410.0 139.0 458.0C136.0 464.0 133.0 466.0 122.0 466.0" marker-end="url(#map-aq)"/>
+<text class="s qt" x="172.3" y="279.1" text-anchor="middle">size, frame rate</text>
+<g class="n q" data-k="auto-quality"><rect x="269.0" y="112.0" width="167.0" height="44.0" rx="9"/><text x="352.5" y="130.0" text-anchor="middle">Auto quality</text><text class="s" x="352.5" y="146.0" text-anchor="middle">in core</text></g>
+<g class="n m" data-k="camera"><rect x="20.0" y="402.0" width="100.0" height="44.0" rx="9"/><text x="70.0" y="428.5" text-anchor="middle">Camera</text></g>
+<g class="n m" data-k="screen"><rect x="20.0" y="460.0" width="100.0" height="44.0" rx="9"/><text x="70.0" y="486.5" text-anchor="middle">Screen</text></g>
+<g class="n m" data-k="sound"><rect x="20.0" y="518.0" width="100.0" height="44.0" rx="9"/><text x="70.0" y="544.5" text-anchor="middle">Sound</text></g>
+<g class="n m" data-k="mic"><rect x="20.0" y="576.0" width="100.0" height="44.0" rx="9"/><text x="70.0" y="602.5" text-anchor="middle">Microphone</text></g>
+<g class="n m" data-k="stamp"><rect x="184.0" y="373.0" width="123.0" height="44.0" rx="9"/><text x="245.5" y="399.5" text-anchor="middle">Date stamp</text></g>
+<g class="n m" data-k="gray"><rect x="184.0" y="431.0" width="123.0" height="44.0" rx="9"/><text x="245.5" y="457.5" text-anchor="middle">Grayscale</text></g>
+<g class="n m" data-k="flip"><rect x="184.0" y="489.0" width="123.0" height="44.0" rx="9"/><text x="245.5" y="515.5" text-anchor="middle">Flip</text></g>
+<g class="n m" data-k="bubble"><rect x="184.0" y="547.0" width="123.0" height="44.0" rx="9"/><text x="245.5" y="573.5" text-anchor="middle">Camera bubble</text></g>
+<g class="n m" data-k="eq"><rect x="184.0" y="605.0" width="123.0" height="44.0" rx="9"/><text x="245.5" y="631.5" text-anchor="middle">Equalizer</text></g>
+<g class="n m" data-k="h264"><rect x="371.0" y="373.0" width="63.0" height="44.0" rx="9"/><text x="402.5" y="399.5" text-anchor="middle">H.264</text></g>
+<g class="n m" data-k="jpeg"><rect x="371.0" y="431.0" width="63.0" height="44.0" rx="9"/><text x="402.5" y="457.5" text-anchor="middle">JPEG</text></g>
+<g class="n m" data-k="aac"><rect x="371.0" y="489.0" width="63.0" height="44.0" rx="9"/><text x="402.5" y="515.5" text-anchor="middle">AAC</text></g>
+<g class="n m" data-k="opus"><rect x="371.0" y="547.0" width="63.0" height="44.0" rx="9"/><text x="402.5" y="573.5" text-anchor="middle">Opus</text></g>
+<g class="n m" data-k="pcm"><rect x="371.0" y="605.0" width="63.0" height="44.0" rx="9"/><text x="402.5" y="631.5" text-anchor="middle">PCM</text></g>
+<g class="n m" data-k="mp4"><rect x="498.0" y="344.0" width="167.0" height="44.0" rx="9"/><text x="581.5" y="362.0" text-anchor="middle">MP4</text><text class="s p" x="581.5" y="378.0" text-anchor="middle">/video.mp4 /live.mp4</text></g>
+<g class="n m" data-k="annexb"><rect x="498.0" y="402.0" width="167.0" height="44.0" rx="9"/><text x="581.5" y="420.0" text-anchor="middle">Raw H.264</text><text class="s p" x="581.5" y="436.0" text-anchor="middle">/video.h264</text></g>
+<g class="n m" data-k="mjpeg"><rect x="498.0" y="460.0" width="167.0" height="44.0" rx="9"/><text x="581.5" y="478.0" text-anchor="middle">MJPEG</text><text class="s p" x="581.5" y="494.0" text-anchor="middle">/stream /snapshot.jpg</text></g>
+<g class="n m" data-k="webm"><rect x="498.0" y="518.0" width="167.0" height="44.0" rx="9"/><text x="581.5" y="536.0" text-anchor="middle">WebM</text><text class="s p" x="581.5" y="552.0" text-anchor="middle">/audio.webm</text></g>
+<g class="n m" data-k="rtp"><rect x="498.0" y="576.0" width="167.0" height="44.0" rx="9"/><text x="581.5" y="594.0" text-anchor="middle">RTP</text><text class="s p" x="581.5" y="610.0" text-anchor="middle">rtsp://…/live</text></g>
+<g class="n m" data-k="wav"><rect x="498.0" y="634.0" width="167.0" height="44.0" rx="9"/><text x="581.5" y="652.0" text-anchor="middle">WAV</text><text class="s p" x="581.5" y="668.0" text-anchor="middle">/audio</text></g>
+<g class="n m" data-k="cast"><rect x="729.0" y="344.0" width="222.0" height="44.0" rx="9"/><text x="840.0" y="362.0" text-anchor="middle">Google Cast</text><text class="s" x="840.0" y="378.0" text-anchor="middle">MP4: H.264 + AAC</text></g>
+<g class="n m" data-k="dlna"><rect x="729.0" y="402.0" width="222.0" height="44.0" rx="9"/><text x="840.0" y="420.0" text-anchor="middle">DLNA</text><text class="s" x="840.0" y="436.0" text-anchor="middle">MP4: H.264 + AAC</text></g>
+<g class="n m" data-k="onvif"><rect x="729.0" y="460.0" width="222.0" height="44.0" rx="9"/><text x="840.0" y="478.0" text-anchor="middle">Found by NVRs (ONVIF)</text><text class="s" x="840.0" y="494.0" text-anchor="middle">RTP, MP4, MJPEG</text></g>
+<g class="n m" data-k="browsers"><rect x="729.0" y="518.0" width="222.0" height="44.0" rx="9"/><text x="840.0" y="536.0" text-anchor="middle">Browsers</text><text class="s" x="840.0" y="552.0" text-anchor="middle">MP4, Raw H.264, WebM, WAV, MJPEG</text></g>
+<g class="n m" data-k="links"><rect x="729.0" y="576.0" width="222.0" height="44.0" rx="9"/><text x="840.0" y="594.0" text-anchor="middle">Direct links</text><text class="s" x="840.0" y="610.0" text-anchor="middle">MJPEG, MP4, WAV</text></g>
+<g class="n m" data-k="rtsp"><rect x="729.0" y="634.0" width="222.0" height="44.0" rx="9"/><text x="840.0" y="652.0" text-anchor="middle">RTSP for NVRs</text><text class="s" x="840.0" y="668.0" text-anchor="middle">RTP: H.264 + Opus or PCM</text></g>
+<g class="n u" data-k="use-chromecast-google-tv"><rect x="1015.0" y="170.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="196.5" text-anchor="middle">Chromecast, Google TV</text></g>
+<g class="n u" data-k="use-smart-tvs-kodi"><rect x="1015.0" y="228.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="254.5" text-anchor="middle">Smart TVs, Kodi</text></g>
+<g class="n u" data-k="use-agent-dvr"><rect x="1015.0" y="286.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="312.5" text-anchor="middle">Agent DVR</text></g>
+<g class="n u" data-k="use-blue-iris"><rect x="1015.0" y="344.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="370.5" text-anchor="middle">Blue Iris</text></g>
+<g class="n u" data-k="use-chrome-edge-firefox"><rect x="1015.0" y="402.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="420.0" text-anchor="middle">Chrome, Edge, Firefox</text><text class="s" x="1106.0" y="436.0" text-anchor="middle">Opus or AAC in MP4</text></g>
+<g class="n u" data-k="use-safari"><rect x="1015.0" y="460.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="478.0" text-anchor="middle">Safari</text><text class="s" x="1106.0" y="494.0" text-anchor="middle">AAC only in MP4</text></g>
+<g class="n u" data-k="use-home-assistant"><rect x="1015.0" y="518.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="536.0" text-anchor="middle">Home Assistant</text><text class="s" x="1106.0" y="552.0" text-anchor="middle">MJPEG or MP4</text></g>
+<g class="n u" data-k="use-octoprint"><rect x="1015.0" y="576.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="594.0" text-anchor="middle">OctoPrint</text><text class="s" x="1106.0" y="610.0" text-anchor="middle">MJPEG</text></g>
+<g class="n u" data-k="use-mainsail-fluidd"><rect x="1015.0" y="634.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="652.0" text-anchor="middle">Mainsail, Fluidd</text><text class="s" x="1106.0" y="668.0" text-anchor="middle">MJPEG</text></g>
+<g class="n u" data-k="use-vlc"><rect x="1015.0" y="692.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="718.5" text-anchor="middle">VLC</text></g>
+<g class="n u" data-k="use-frigate-go2rtc"><rect x="1015.0" y="750.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="776.5" text-anchor="middle">Frigate, go2rtc</text></g>
+<g class="n u" data-k="use-scrypted"><rect x="1015.0" y="808.0" width="182.0" height="44.0" rx="9"/><text x="1106.0" y="834.5" text-anchor="middle">Scrypted</text></g>
+<g class="n m"><rect x="20" y="869.0" width="26" height="14" rx="4"/></g><text class="s" x="54" y="880.0">a module</text>
+<path class="d" d="M140 876.0H166"/><text class="s" x="174" y="880.0">no automated test plays it yet</text>
+<path class="q" d="M380 876.0H406"/><text class="s" x="414" y="880.0">auto quality, back to the capture and encoder</text>
 </svg>
