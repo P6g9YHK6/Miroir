@@ -168,8 +168,13 @@ async function scenario(b, server, name, audio) {
   // The page as a media player: what the media keys' Pause and Play do
   check(`${label}: the page is a media player`, z.player && z.shows === 'Miroir', z);
   await b.js('holdHere(true)');
-  await sleep(1000);
-  const p = await b.js(STATE);
+  // Safari can take a moment to report the new state, more so on its second page in a row
+  let p;
+  for (let i = 0; i < 10; i++) {
+    await sleep(500);
+    p = await b.js(STATE);
+    if (p.held && p.playing === 'paused') break;
+  }
   check(`${label}: Pause holds this viewer`, p.held && p.playing === 'paused', p);
   await b.js('holdHere(false)');
   await sleep(2500);
