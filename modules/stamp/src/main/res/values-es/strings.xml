@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stamp_name">Fecha y hora</string>
-    <string name="stamp_hint">El botón \"Ajustar fecha y hora\" de un NVR también la activa y desactiva</string>
+    <string name="stamp_hint">La fecha y la hora en una esquina, con palabras propias si se quiere</string>
     <string name="stamp_bl">Abajo a la izquierda</string>
     <string name="stamp_br">Abajo a la derecha</string>
     <string name="stamp_tl">Arriba a la izquierda</string>

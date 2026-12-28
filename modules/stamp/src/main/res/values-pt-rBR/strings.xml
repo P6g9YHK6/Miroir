@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stamp_name">Data e hora</string>
-    <string name="stamp_hint">O botão \"Definir data e hora\" de um NVR também liga e desliga</string>
+    <string name="stamp_hint">A data e a hora num canto, com palavras próprias se quiser</string>
     <string name="stamp_bl">Inferior esquerdo</string>
     <string name="stamp_br">Inferior direito</string>
     <string name="stamp_tl">Superior esquerdo</string>

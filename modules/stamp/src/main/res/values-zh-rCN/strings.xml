@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stamp_name">日期时间戳</string>
-    <string name="stamp_hint">NVR 的“设置日期和时间”按钮也能开关它</string>
+    <string name="stamp_hint">在角落显示日期和时间，可附加文字</string>
     <string name="stamp_bl">左下</string>
     <string name="stamp_br">右下</string>
     <string name="stamp_tl">左上</string>

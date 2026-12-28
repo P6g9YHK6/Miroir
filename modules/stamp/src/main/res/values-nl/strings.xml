@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stamp_name">Datumstempel</string>
-    <string name="stamp_hint">De knop \"Datum en tijd instellen\" van een NVR zet het ook aan en uit</string>
+    <string name="stamp_hint">Datum en tijd in een hoek, desgewenst met eigen woorden</string>
     <string name="stamp_bl">Linksonder</string>
     <string name="stamp_br">Rechtsonder</string>
     <string name="stamp_tl">Linksboven</string>

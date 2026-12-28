@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stamp_name">날짜 스탬프</string>
-    <string name="stamp_hint">NVR의 \"날짜 및 시간 설정\" 버튼으로도 켜고 끕니다</string>
+    <string name="stamp_hint">모서리에 날짜와 시간, 원하면 문구도 함께</string>
     <string name="stamp_bl">왼쪽 아래</string>
     <string name="stamp_br">오른쪽 아래</string>
     <string name="stamp_tl">왼쪽 위</string>

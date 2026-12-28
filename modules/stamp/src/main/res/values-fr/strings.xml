@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stamp_name">Horodatage</string>
-    <string name="stamp_hint">Le bouton \"Régler la date et l\'heure\" d\'un NVR l\'active et la désactive aussi</string>
+    <string name="stamp_hint">La date et l\'heure dans un coin, avec des mots en plus si besoin</string>
     <string name="stamp_bl">En bas à gauche</string>
     <string name="stamp_br">En bas à droite</string>
     <string name="stamp_tl">En haut à gauche</string>

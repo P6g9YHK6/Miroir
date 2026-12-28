@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stamp_name">Tarih damgası</string>
-    <string name="stamp_hint">Bir NVR\'ın \"Tarih ve saati ayarla\" düğmesi de açıp kapatır</string>
+    <string name="stamp_hint">Bir köşede tarih ve saat, istenirse ek sözcüklerle</string>
     <string name="stamp_bl">Sol alt</string>
     <string name="stamp_br">Sağ alt</string>
     <string name="stamp_tl">Sol üst</string>
