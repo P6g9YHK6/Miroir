@@ -90,7 +90,7 @@ Same APK on Android TV and Google TV, worked with the remote. Viewers in control
 
 ## Camera and NVRs
 
-Stream a camera instead of the screen or in a corner of it, one or both sides. For other tools, use `http://miroir.local:8080/stream` (add `?pin=`) or `/snapshot.jpg`; turn on RTSP or ONVIF for NVRs and Home Assistant. The map below shows each address and what plays it.
+Stream a camera instead of the screen or in a corner of it, one or both sides. For other tools, use `http://miroir.local:8080/stream` (add `?pin=`) or `/snapshot.jpg`; turn on RTSP or ONVIF for NVRs and Home Assistant (its ONVIF setup needs H.264). The map below shows each address and what plays it.
 
 With a PIN, the user name is anything and the PIN is the password. **Start when the phone starts** brings the camera back after a power cut.
 

@@ -74,7 +74,7 @@
 <path data-a="rtsp" data-b="use-frigate-go2rtc" d="M951.0 507.0C982.0 507.0 982.0 594.0 1013.0 594.0" marker-end="url(#map-arrow)"/>
 <path class="d" data-a="rtsp" data-b="use-scrypted" d="M951.0 507.0C982.0 507.0 982.0 652.0 1013.0 652.0" marker-end="url(#map-arrow)"/>
 <path class="d" data-a="onvif" data-b="use-blue-iris-agent-dvr" d="M951.0 333.0C982.0 333.0 982.0 188.0 1013.0 188.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="onvif" data-b="use-home-assistant" d="M951.0 333.0C982.0 333.0 982.0 362.0 1013.0 362.0" marker-end="url(#map-arrow)"/>
+<path data-a="onvif" data-b="use-home-assistant" d="M951.0 333.0C982.0 333.0 982.0 362.0 1013.0 362.0" marker-end="url(#map-arrow)"/>
 <path data-a="links" data-b="use-octoprint" d="M951.0 449.0C982.0 449.0 982.0 420.0 1013.0 420.0" marker-end="url(#map-arrow)"/>
 <path class="d" data-a="links" data-b="use-mainsail-fluidd" d="M951.0 449.0C982.0 449.0 982.0 478.0 1013.0 478.0" marker-end="url(#map-arrow)"/>
 <path data-a="links" data-b="use-vlc" d="M951.0 449.0C982.0 449.0 982.0 536.0 1013.0 536.0" marker-end="url(#map-arrow)"/>
