@@ -266,8 +266,6 @@ public final class ModuleMap {
             w = Math.ceil(w);
             double block = col.size() * BOX_H + (col.size() - 1) * GAP;
             double top = TOP + (rows * BOX_H + (rows - 1) * GAP - block) / 2;
-            // Mods go on top, out of the way of the sound's lines below
-            if (!col.isEmpty() && col.get(0).col == 1) top = TOP;
             for (int i = 0; i < col.size(); i++) {
                 Box b = col.get(i);
                 b.x = x;

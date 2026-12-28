@@ -21,27 +21,27 @@
 <text class="h" x="581.5" y="26" text-anchor="middle">Formats</text>
 <text class="h" x="840.0" y="26" text-anchor="middle">Targets</text>
 <text class="h" x="1128.0" y="26" text-anchor="middle">Works with</text>
-<path data-a="screen" data-b="bubble" d="M120.0 217.0C151.0 217.0 151.0 72.0 182.0 72.0" marker-end="url(#map-arrow)"/>
-<path data-a="screen" data-b="stamp" d="M120.0 217.0C151.0 217.0 151.0 130.0 182.0 130.0" marker-end="url(#map-arrow)"/>
-<path data-a="screen" data-b="gray" d="M120.0 217.0C151.0 217.0 151.0 188.0 182.0 188.0" marker-end="url(#map-arrow)"/>
-<path data-a="screen" data-b="flip" d="M120.0 217.0C151.0 217.0 151.0 246.0 182.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="camera" data-b="bubble" d="M120.0 275.0C151.0 275.0 151.0 72.0 182.0 72.0" marker-end="url(#map-arrow)"/>
-<path data-a="camera" data-b="stamp" d="M120.0 275.0C151.0 275.0 151.0 130.0 182.0 130.0" marker-end="url(#map-arrow)"/>
-<path data-a="camera" data-b="gray" d="M120.0 275.0C151.0 275.0 151.0 188.0 182.0 188.0" marker-end="url(#map-arrow)"/>
-<path data-a="camera" data-b="flip" d="M120.0 275.0C151.0 275.0 151.0 246.0 182.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="sound" data-b="eq" d="M120.0 333.0C151.0 333.0 151.0 304.0 182.0 304.0" marker-end="url(#map-arrow)"/>
-<path data-a="mic" data-b="eq" d="M120.0 391.0C151.0 391.0 151.0 304.0 182.0 304.0" marker-end="url(#map-arrow)"/>
-<path data-a="bubble" data-b="h264" d="M307.0 72.0C338.0 72.0 338.0 188.0 369.0 188.0" marker-end="url(#map-arrow)"/>
-<path data-a="bubble" data-b="jpeg" d="M307.0 72.0C338.0 72.0 338.0 246.0 369.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="stamp" data-b="h264" d="M307.0 130.0C338.0 130.0 338.0 188.0 369.0 188.0" marker-end="url(#map-arrow)"/>
-<path data-a="stamp" data-b="jpeg" d="M307.0 130.0C338.0 130.0 338.0 246.0 369.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="gray" data-b="h264" d="M307.0 188.0C338.0 188.0 338.0 188.0 369.0 188.0" marker-end="url(#map-arrow)"/>
-<path data-a="gray" data-b="jpeg" d="M307.0 188.0C338.0 188.0 338.0 246.0 369.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="flip" data-b="h264" d="M307.0 246.0C338.0 246.0 338.0 188.0 369.0 188.0" marker-end="url(#map-arrow)"/>
-<path data-a="flip" data-b="jpeg" d="M307.0 246.0C338.0 246.0 338.0 246.0 369.0 246.0" marker-end="url(#map-arrow)"/>
-<path data-a="eq" data-b="pcm" d="M307.0 304.0C338.0 304.0 338.0 304.0 369.0 304.0" marker-end="url(#map-arrow)"/>
-<path data-a="eq" data-b="opus" d="M307.0 304.0C338.0 304.0 338.0 362.0 369.0 362.0" marker-end="url(#map-arrow)"/>
-<path data-a="eq" data-b="aac" d="M307.0 304.0C338.0 304.0 338.0 420.0 369.0 420.0" marker-end="url(#map-arrow)"/>
+<path data-a="screen" data-b="bubble" d="M120.0 217.0C151.0 217.0 151.0 188.0 182.0 188.0" marker-end="url(#map-arrow)"/>
+<path data-a="screen" data-b="stamp" d="M120.0 217.0C151.0 217.0 151.0 246.0 182.0 246.0" marker-end="url(#map-arrow)"/>
+<path data-a="screen" data-b="gray" d="M120.0 217.0C151.0 217.0 151.0 304.0 182.0 304.0" marker-end="url(#map-arrow)"/>
+<path data-a="screen" data-b="flip" d="M120.0 217.0C151.0 217.0 151.0 362.0 182.0 362.0" marker-end="url(#map-arrow)"/>
+<path data-a="camera" data-b="bubble" d="M120.0 275.0C151.0 275.0 151.0 188.0 182.0 188.0" marker-end="url(#map-arrow)"/>
+<path data-a="camera" data-b="stamp" d="M120.0 275.0C151.0 275.0 151.0 246.0 182.0 246.0" marker-end="url(#map-arrow)"/>
+<path data-a="camera" data-b="gray" d="M120.0 275.0C151.0 275.0 151.0 304.0 182.0 304.0" marker-end="url(#map-arrow)"/>
+<path data-a="camera" data-b="flip" d="M120.0 275.0C151.0 275.0 151.0 362.0 182.0 362.0" marker-end="url(#map-arrow)"/>
+<path data-a="sound" data-b="eq" d="M120.0 333.0C151.0 333.0 151.0 420.0 182.0 420.0" marker-end="url(#map-arrow)"/>
+<path data-a="mic" data-b="eq" d="M120.0 391.0C151.0 391.0 151.0 420.0 182.0 420.0" marker-end="url(#map-arrow)"/>
+<path data-a="bubble" data-b="h264" d="M307.0 188.0C338.0 188.0 338.0 188.0 369.0 188.0" marker-end="url(#map-arrow)"/>
+<path data-a="bubble" data-b="jpeg" d="M307.0 188.0C338.0 188.0 338.0 246.0 369.0 246.0" marker-end="url(#map-arrow)"/>
+<path data-a="stamp" data-b="h264" d="M307.0 246.0C338.0 246.0 338.0 188.0 369.0 188.0" marker-end="url(#map-arrow)"/>
+<path data-a="stamp" data-b="jpeg" d="M307.0 246.0C338.0 246.0 338.0 246.0 369.0 246.0" marker-end="url(#map-arrow)"/>
+<path data-a="gray" data-b="h264" d="M307.0 304.0C338.0 304.0 338.0 188.0 369.0 188.0" marker-end="url(#map-arrow)"/>
+<path data-a="gray" data-b="jpeg" d="M307.0 304.0C338.0 304.0 338.0 246.0 369.0 246.0" marker-end="url(#map-arrow)"/>
+<path data-a="flip" data-b="h264" d="M307.0 362.0C338.0 362.0 338.0 188.0 369.0 188.0" marker-end="url(#map-arrow)"/>
+<path data-a="flip" data-b="jpeg" d="M307.0 362.0C338.0 362.0 338.0 246.0 369.0 246.0" marker-end="url(#map-arrow)"/>
+<path data-a="eq" data-b="pcm" d="M307.0 420.0C338.0 420.0 338.0 304.0 369.0 304.0" marker-end="url(#map-arrow)"/>
+<path data-a="eq" data-b="opus" d="M307.0 420.0C338.0 420.0 338.0 362.0 369.0 362.0" marker-end="url(#map-arrow)"/>
+<path data-a="eq" data-b="aac" d="M307.0 420.0C338.0 420.0 338.0 420.0 369.0 420.0" marker-end="url(#map-arrow)"/>
 <path data-a="pcm" data-b="rtp" d="M434.0 304.0C465.0 304.0 465.0 159.0 496.0 159.0" marker-end="url(#map-arrow)"/>
 <path data-a="pcm" data-b="wav" d="M434.0 304.0C465.0 304.0 465.0 391.0 496.0 391.0" marker-end="url(#map-arrow)"/>
 <path data-a="opus" data-b="rtp" d="M434.0 362.0C465.0 362.0 465.0 159.0 496.0 159.0" marker-end="url(#map-arrow)"/>
@@ -81,11 +81,11 @@
 <g class="n m" data-k="camera"><rect x="20.0" y="253.0" width="100.0" height="44" rx="9"/><text x="70.0" y="279.5" text-anchor="middle">Camera</text></g>
 <g class="n m" data-k="sound"><rect x="20.0" y="311.0" width="100.0" height="44" rx="9"/><text x="70.0" y="337.5" text-anchor="middle">Sound</text></g>
 <g class="n m" data-k="mic"><rect x="20.0" y="369.0" width="100.0" height="44" rx="9"/><text x="70.0" y="395.5" text-anchor="middle">Microphone</text></g>
-<g class="n" data-k="bubble"><rect x="184.0" y="50.0" width="123.0" height="44" rx="9"/><text x="245.5" y="76.5" text-anchor="middle">Camera bubble</text></g>
-<g class="n m" data-k="stamp"><rect x="184.0" y="108.0" width="123.0" height="44" rx="9"/><text x="245.5" y="134.5" text-anchor="middle">Date stamp</text></g>
-<g class="n m" data-k="gray"><rect x="184.0" y="166.0" width="123.0" height="44" rx="9"/><text x="245.5" y="192.5" text-anchor="middle">Grayscale</text></g>
-<g class="n m" data-k="flip"><rect x="184.0" y="224.0" width="123.0" height="44" rx="9"/><text x="245.5" y="250.5" text-anchor="middle">Flip</text></g>
-<g class="n m" data-k="eq"><rect x="184.0" y="282.0" width="123.0" height="44" rx="9"/><text x="245.5" y="308.5" text-anchor="middle">Equalizer</text></g>
+<g class="n" data-k="bubble"><rect x="184.0" y="166.0" width="123.0" height="44" rx="9"/><text x="245.5" y="192.5" text-anchor="middle">Camera bubble</text></g>
+<g class="n m" data-k="stamp"><rect x="184.0" y="224.0" width="123.0" height="44" rx="9"/><text x="245.5" y="250.5" text-anchor="middle">Date stamp</text></g>
+<g class="n m" data-k="gray"><rect x="184.0" y="282.0" width="123.0" height="44" rx="9"/><text x="245.5" y="308.5" text-anchor="middle">Grayscale</text></g>
+<g class="n m" data-k="flip"><rect x="184.0" y="340.0" width="123.0" height="44" rx="9"/><text x="245.5" y="366.5" text-anchor="middle">Flip</text></g>
+<g class="n m" data-k="eq"><rect x="184.0" y="398.0" width="123.0" height="44" rx="9"/><text x="245.5" y="424.5" text-anchor="middle">Equalizer</text></g>
 <g class="n m" data-k="h264"><rect x="371.0" y="166.0" width="63.0" height="44" rx="9"/><text x="402.5" y="192.5" text-anchor="middle">H.264</text></g>
 <g class="n m" data-k="jpeg"><rect x="371.0" y="224.0" width="63.0" height="44" rx="9"/><text x="402.5" y="250.5" text-anchor="middle">JPEG</text></g>
 <g class="n" data-k="pcm"><rect x="371.0" y="282.0" width="63.0" height="44" rx="9"/><text x="402.5" y="308.5" text-anchor="middle">PCM</text></g>

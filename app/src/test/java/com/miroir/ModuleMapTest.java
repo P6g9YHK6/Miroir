@@ -34,6 +34,8 @@ public class ModuleMapTest {
     public void siteShowsTheBuild() throws Exception {
         Context c = RuntimeEnvironment.getApplication();
         boolean light = BuildConfig.LIGHT;
+        // AppParts asks which modules are there (the camera's bubble): not only when another test installed them
+        com.miroir.core.Modules.install(AppModules.create());
         List<Part> parts = new ArrayList<>(AppParts.all(c, light));
         for (Module m : AppModules.create()) {
             Part p = Part.of(m, m instanceof Target ? c.getString(((Target) m).title()) : null);
