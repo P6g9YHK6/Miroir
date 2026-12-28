@@ -60,7 +60,7 @@ trap 'kill $MOVING 2>/dev/null; cleanup' EXIT
 vlc_reads() {
     local url=$1 name=$2
     rm -f "$TMP/$name.mkv"
-    timeout 30 cvlc -q -I dummy --no-video-title-show "$url" --run-time 10 --play-and-exit \
+    timeout 30 cvlc -vv -I dummy --no-video-title-show "$url" --run-time 10 --play-and-exit \
         --sout "#std{access=file,mux=mkv,dst=$TMP/$name.mkv}" vlc://quit >"$TMP/vlc-$name.log" 2>&1 || true
     frames "$TMP/$name.mkv"
 }
@@ -74,7 +74,8 @@ test_vlc() {
         result VLC true "RTSP ${r} frames, MP4 ${m}, MJPEG ${j} in 10 s"
     else
         result VLC false "RTSP ${r:-0} frames, MP4 ${m:-0}, MJPEG ${j:-0} in 10 s"
-        tail -5 "$TMP"/vlc-*.log
+        for f in "$TMP"/vlc-*.log; do echo "--- $f"; tail -n 15 "$f"; done
+        cp "$TMP"/vlc-*.log "$OUT/" 2>/dev/null || true
     fi
 }
 
@@ -92,7 +93,7 @@ test_go2rtc() {
     local n; n=$(frames "$TMP/go2rtc.mp4")
     kill "$GO2RTC" 2>/dev/null; GO2RTC=
     if [ "${n:-0}" -ge 10 ]; then result go2rtc true "$n frames of RTSP handed on as MP4 in 12 s"
-    else result go2rtc false "${n:-0} frames from go2rtc's MP4"; tail -10 "$TMP/go2rtc.log"; fi
+    else result go2rtc false "${n:-0} frames from go2rtc's MP4"; tail -n 10 "$TMP/go2rtc.log"; fi
 }
 
 # ---- Frigate: watches the RTSP stream as a camera ----
@@ -117,7 +118,7 @@ cameras:
 EOF
     docker run -d --name miroir-frigate --network host --shm-size 256m \
         -v "$TMP/frigate:/config" "$FRIGATE_IMAGE" >/dev/null 2>"$TMP/frigate.err" \
-        || { result Frigate false "couldn't start $FRIGATE_IMAGE: $(tail -1 "$TMP/frigate.err")"; return; }
+        || { result Frigate false "couldn't start $FRIGATE_IMAGE: $(tail -n 1 "$TMP/frigate.err")"; return; }
     local fps= got=
     for _ in $(seq 1 90); do
         fps=$(curl -s -m 2 http://127.0.0.1:5000/api/stats | python3 -c 'import json,sys
@@ -131,7 +132,7 @@ except Exception: print(0)' 2>/dev/null)
         sleep 2
     done
     if [ -n "$got" ]; then result Frigate true "the camera runs at $fps fps, with a picture"
-    else result Frigate false "camera at ${fps:-0} fps, no picture"; docker logs --tail 20 miroir-frigate 2>&1; fi
+    else result Frigate false "camera at ${fps:-0} fps, no picture"; docker logs --tail 30 miroir-frigate 2>&1; fi
     docker rm -f miroir-frigate >/dev/null 2>&1 || true
 }
 
@@ -141,12 +142,12 @@ test_homeassistant() {
     command -v docker >/dev/null || { result "Home Assistant" false "Docker isn't installed"; return; }
     mkdir -p "$TMP/ha"
     docker run -d --name miroir-ha --network host -v "$TMP/ha:/config" "$HA_IMAGE" >/dev/null 2>"$TMP/ha.err" \
-        || { result "Home Assistant" false "couldn't start Home Assistant: $(tail -1 "$TMP/ha.err")"; return; }
+        || { result "Home Assistant" false "couldn't start Home Assistant: $(tail -n 1 "$TMP/ha.err")"; return; }
     local ha=http://127.0.0.1:8123 cid=http://127.0.0.1:8123/
     for _ in $(seq 1 90); do curl -s -m 2 -o /dev/null "$ha/api/onboarding" && break; sleep 2; done
     local out
     out=$(python3 - "$ha" "$cid" "$BASE" <<'PY'
-import json, sys, time, urllib.parse, urllib.request
+import json, sys, time, urllib.error, urllib.parse, urllib.request
 ha, cid, base = sys.argv[1:4]
 def call(path, data=None, token=None, form=False):
     h = {}
@@ -155,9 +156,19 @@ def call(path, data=None, token=None, form=False):
     if data is not None:
         if form: body = urllib.parse.urlencode(data).encode(); h["Content-Type"] = "application/x-www-form-urlencoded"
         else: body = json.dumps(data).encode(); h["Content-Type"] = "application/json"
-    r = urllib.request.urlopen(urllib.request.Request(ha + path, body, h), timeout=30)
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(ha + path, body, h), timeout=30)
+    except urllib.error.HTTPError as e:
+        print("%s answered %d: %s" % (path, e.code, e.read().decode(errors="replace")[:300])); sys.exit(1)
     raw = r.read()
     return raw if path.startswith("/api/camera_proxy") else json.loads(raw or b"null")
+# Home Assistant answers before it's ready for onboarding: wait for the user step
+for _ in range(60):
+    try:
+        steps = json.loads(urllib.request.urlopen(ha + "/api/onboarding", timeout=5).read())
+        if any(st.get("step") == "user" for st in steps): break
+    except Exception: pass
+    time.sleep(2)
 code = call("/api/onboarding/users", {"client_id": cid, "name": "CI", "username": "ci", "password": "ci-password", "language": "en"})["auth_code"]
 token = call("/auth/token", {"grant_type": "authorization_code", "code": code, "client_id": cid}, form=True)["access_token"]
 flow = call("/api/config/config_entries/flow", {"handler": "mjpeg", "show_advanced_options": False}, token)
@@ -174,7 +185,7 @@ jpeg = call("/api/camera_proxy/" + cams[0], token=token)
 print("%s %d" % (cams[0], len(jpeg)) if jpeg[:2] == b"\xff\xd8" else "not a JPEG"); sys.exit(0 if jpeg[:2] == b"\xff\xd8" else 1)
 PY
 ) && result "Home Assistant" true "MJPEG camera set up, picture through Home Assistant (${out})" \
-      || { result "Home Assistant" false "${out:-no answer}"; docker logs --tail 20 miroir-ha 2>&1; }
+      || { result "Home Assistant" false "${out:-no answer}"; docker logs --tail 30 miroir-ha 2>&1; }
     docker rm -f miroir-ha >/dev/null 2>&1 || true
 }
 
