@@ -29,7 +29,8 @@ public final class RtspTarget implements Rtsp {
     @Override public List<String> needs() { return Collections.singletonList("rtp"); }
 
     @Override public List<Part.Use> worksWith() {
-        return Part.Use.list(new Part.Use("VLC", "", false), new Part.Use("Frigate, go2rtc, Scrypted", "", false));
+        return Part.Use.list(new Part.Use("VLC", "", true), new Part.Use("Frigate, go2rtc", "", true),
+            new Part.Use("Scrypted", "", false));
     }
 
     @Override public synchronized void start(Feed feed) {

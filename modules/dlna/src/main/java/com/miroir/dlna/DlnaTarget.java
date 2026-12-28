@@ -15,7 +15,7 @@ public final class DlnaTarget extends TvTarget {
     @Override public int hint() { return R.string.dlna_hint; }
 
     @Override public java.util.List<com.miroir.core.Part.Use> worksWith() {
-        return com.miroir.core.Part.Use.list(new com.miroir.core.Part.Use("Smart TVs, Kodi", "", false));
+        return com.miroir.core.Part.Use.list(new com.miroir.core.Part.Use("Smart TVs, Kodi", "", true));
     }
 
     @Override public TvFinder finder(Context context, TvFinder.Listener listener) { return new DlnaFinder(context, listener); }

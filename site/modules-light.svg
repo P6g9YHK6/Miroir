@@ -40,8 +40,8 @@
 <path data-a="browsers" data-b="use-chrome-edge-firefox" d="M735.0 217.0C766.0 217.0 766.0 246.0 797.0 246.0" marker-end="url(#map-arrow)"/>
 <path data-a="browsers" data-b="use-safari" d="M735.0 217.0C766.0 217.0 766.0 304.0 797.0 304.0" marker-end="url(#map-arrow)"/>
 <path class="d" data-a="links" data-b="use-octoprint-mainsail-fluidd" d="M735.0 159.0C766.0 159.0 766.0 72.0 797.0 72.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="links" data-b="use-vlc" d="M735.0 159.0C766.0 159.0 766.0 130.0 797.0 130.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="links" data-b="use-home-assistant" d="M735.0 159.0C766.0 159.0 766.0 188.0 797.0 188.0" marker-end="url(#map-arrow)"/>
+<path data-a="links" data-b="use-vlc" d="M735.0 159.0C766.0 159.0 766.0 130.0 797.0 130.0" marker-end="url(#map-arrow)"/>
+<path data-a="links" data-b="use-home-assistant" d="M735.0 159.0C766.0 159.0 766.0 188.0 797.0 188.0" marker-end="url(#map-arrow)"/>
 <g class="n m" data-k="screen"><rect x="20.0" y="137.0" width="71.0" height="44" rx="9"/><text x="55.5" y="163.5" text-anchor="middle">Screen</text></g>
 <g class="n m" data-k="sound"><rect x="20.0" y="195.0" width="71.0" height="44" rx="9"/><text x="55.5" y="221.5" text-anchor="middle">Sound</text></g>
 <g class="n m" data-k="jpeg"><rect x="155.0" y="79.0" width="63.0" height="44" rx="9"/><text x="186.5" y="105.5" text-anchor="middle">JPEG</text></g>
