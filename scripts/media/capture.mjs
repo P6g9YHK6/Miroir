@@ -169,23 +169,33 @@ try {
     await tap('btn_settings');
     await waitFor('header_picture');
     shot('app-settings');
-    for (const [row, name] of [['header_picture', 'app-picture'], ['header_access', 'app-access'], ['header_control', 'app-control']]) {
-      await tap(row);
-      await waitFor('btn_detail_back');
-      // Looking for views turns accessibility services off for a moment, and the control page says so
-      if (row === 'header_control') {
-        // A slow emulator may not bring it back by itself, so turn it on again now and then
-        let tries = 0;
-        await until('the accessibility service', () => {
-          if (/Bound services:\{Service\[label=Miroir/.test(shell('dumpsys accessibility'))) return true;
-          if (++tries % 10 === 0) { shell('settings put secure enabled_accessibility_services null'); accessibility(); }
-          return false;
-        }, 90000);
-        await sleep(2000);
-      } else await sleep(600);
-      shot(name);
-      await tap('btn_detail_back');
+    await tap('header_picture');
+    await waitFor('btn_detail_back');
+    await sleep(600);
+    shot('app-picture');
+    await tap('btn_detail_back');
+    // Who can watch and remote control: on the Browsers page, under where the stream goes
+    await tap('header_targets');
+    await tap('row_target_browsers');
+    await waitFor('caption_access');
+    await sleep(600);
+    shot('app-access');
+    for (let i = 0; i < 6; i++) {
+      const b = find('caption_control');
+      if (b && b[1] < 700) break;
+      shell('input swipe 540 1800 540 900 300');
+      await sleep(800);
     }
+    // Looking for views turns accessibility services off for a moment, and the control part says so.
+    // A slow emulator may not bring it back by itself, so turn it on again now and then
+    let tries = 0;
+    await until('the accessibility service', () => {
+      if (/Bound services:\{Service\[label=Miroir/.test(shell('dumpsys accessibility'))) return true;
+      if (++tries % 10 === 0) { shell('settings put secure enabled_accessibility_services null'); accessibility(); }
+      return false;
+    }, 90000);
+    await sleep(2000);
+    shot('app-control');
     await watching.close();
   }
 
