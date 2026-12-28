@@ -86,7 +86,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: live-mp4
-          path: app/build/live-mp4
+          path: modules/mp4/build/live-mp4
+          if-no-files-found: error
           retention-days: 7
 
   # Every APK the other jobs use, built once. Release ones unsigned, as F-Droid builds them
