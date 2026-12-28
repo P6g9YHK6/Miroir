@@ -24,7 +24,7 @@ public final class ModuleMap {
     private static final int ACCESS = 5, USES = 6;
     private static final int BOX_H = 44, GAP = 14, TOP = 50, PAD = 20, COL_GAP = 64;
     /** Room above the boxes for auto quality, left of them for the control lane's curves, above all for the App label */
-    private static final int AQ_BAND = 120, LANE = 30, APP_TOP = 24;
+    private static final int AQ_BAND = 70, LANE = 30, APP_TOP = 24;
 
     /** A box once laid out; uses (column 5) are boxes too, merged by name. */
     private static final class Box {
@@ -449,7 +449,14 @@ public final class ModuleMap {
         if (dx != 0 || dy != 0) s.append(f("<g transform=\"translate(%d %d)\">\n", dx, dy));
         for (List<Box> col : cols) {
             Box b = col.get(0);
-            s.append(f("<text class=\"h\" x=\"%.1f\" y=\"26\" text-anchor=\"middle\">%s</text>\n", b.x + b.w / 2, COLUMNS[b.col]));
+            // Just over its own first box, so a short column's name isn't left high above it;
+            // left of an auto quality arrow that lands on that box
+            double arrow = paced.isEmpty() ? Double.NaN : aqArrowInto(b), half = COLUMNS[b.col].length() * 4.6;
+            if (!Double.isNaN(arrow) && b.x + b.w / 2 + half > arrow - 8) {
+                s.append(f("<text class=\"h\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\">%s</text>\n", arrow - 8, b.y - 12, COLUMNS[b.col]));
+            } else {
+                s.append(f("<text class=\"h\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\">%s</text>\n", b.x + b.w / 2, b.y - 12, COLUMNS[b.col]));
+            }
         }
         for (Edge e : edges) {
             s.append(path(e.dotted ? "d" : "", e.a.id, e.b.id, e.a.x + e.a.w, e.a.y + BOX_H / 2.0, e.b.x - 2, e.b.y + BOX_H / 2.0));
@@ -507,6 +514,18 @@ public final class ModuleMap {
      * pace climb into it on their left; out of it, quality to the first picture codec, size and
      * frame rate to the picture sources (the first on its top, the others on their right).
      */
+    /** Where an auto quality arrow lands on the top of {@code b}, or NaN if none does. */
+    private double aqArrowInto(Box b) {
+        Box codec = null, source = null;
+        for (List<Box> c : cols) for (Box x : c) {
+            if (x.col == 2 && !x.sound && codec == null) codec = x;
+            if (x.col == 0 && Part.PICTURE.equals(byId.get(x.id).media) && source == null) source = x;
+        }
+        if (b == codec) return b.x + b.w - 10;
+        if (b == source) return b.x + b.w - 14;
+        return Double.NaN;
+    }
+
     private void autoQuality(StringBuilder s) {
         Box codec = null, mods = col(1);
         for (List<Box> c : cols) for (Box b : c) if (b.col == 2 && !b.sound && codec == null) codec = b;
@@ -518,37 +537,42 @@ public final class ModuleMap {
         // Clear of the sources, so the line to the first comes down on its top
         Box src0 = col(0);
         if (src0 != null) x = Math.max(x, src0.x + src0.w + 50);
-        double y = TOP + 62, yb = y + bh;
+        // Clear of the lines climbing beside the formats, which come in on its right
+        double lanes = Double.MAX_VALUE;
+        for (int i = 0; i < paced.size(); i++) lanes = Math.min(lanes, paced.get(i).x - 10 - i * 8);
+        if (!paced.isEmpty()) x = Math.min(x, lanes - 30 - bw);
+        double y = TOP + 6, yb = y + bh;
+        // In on the right: what the formats measure
         for (int i = 0; i < paced.size(); i++) {
             Box f = paced.get(i);
-            double lane = f.x - 10 - i * 8, entry = x + bw - 21 - i * 12;
-            // A format just under the box: the line bends where it is, never climbing past and back
-            double bend = Math.min(yb + 44, f.y - 20);
-            s.append(line("q", "map-aq", f("M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f",
-                f.x + 8, f.y, lane, f.y, lane, f.y - 20, lane, bend, lane, Math.min(yb + 19, bend), entry, yb + 24, entry, yb + 1)));
+            double lane = f.x - 10 - i * 8, ey = y + 12 + i * 10;
+            s.append(line("q", "map-aq", f("M%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
+                f.x + 8, f.y, lane, f.y, lane, f.y - 14, lane, ey + 14, lane, ey, lane - 14, ey, x + bw + 2, ey)));
         }
+        // Out on the left: the quality to the encoder, the size and frame rate to the capture
         if (codec != null) {
-            double sx = x + bw * 0.66, ex = codec.x + 15;
-            s.append(line("q", "map-aq", f("M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f", sx, yb + 1, sx, yb + 34, ex, yb + 34, ex, codec.y - 2)));
-            s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\">quality</text>\n", sx - 4, codec.y - 14));
+            double qy = y + bh - 8, ex = codec.x + codec.w - 10, ry = yb + 24, ox = x - 24;
+            s.append(line("q", "map-aq", f("M%.1f %.1fQ%.1f %.1f %.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
+                x, qy, ox, qy, ox, qy + 14, ox, ry, ox + 24, ry, ex - 14, ry, ex, ry, ex, ry + 14, ex, codec.y - 2)));
+            s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\">quality</text>\n", ex - 20, ry - 6));
         }
         double[] mid = new double[4];
         for (int i = 0; i < sources.size(); i++) {
             Box src = sources.get(i);
+            double sy = y + 12 + i * 10;
             if (i == 0) {
-                double ex = src.x + src.w * 0.6;
-                s.append(line("q", "map-aq", f("M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f", x, y + 14, x - 120, y + 14, ex, src.y - 81, ex, src.y - 2)));
-                mid[0] = (x + 3 * (x - 120) + 3 * ex + ex) / 8;
-                mid[1] = (y + 14 + 3 * (y + 14) + 3 * (src.y - 81) + src.y - 2) / 8;
+                double ex = src.x + src.w - 14, c1 = Math.max(x - 140, 8);
+                s.append(line("q", "map-aq", f("M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f", x, sy, c1, sy, ex, src.y - 81, ex, src.y - 2)));
+                mid[0] = (x + 3 * c1 + 3 * ex + ex) / 8;
+                mid[1] = (sy + 3 * sy + 3 * (src.y - 81) + src.y - 2) / 8;
                 mid[2] = mid[0];
                 mid[3] = mid[1];
             } else {
-                double ex = src.x + src.w + 2, sx = x + 20 + (i - 1) * 10;
-                s.append(line("q", "map-aq", f("M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f",
-                    sx, yb + 1, sx, yb + 74, ex + 20, src.y - 50, ex + 17, src.y - 2, ex + 14, src.y + 4, ex + 11, src.y + 6, ex, src.y + 6)));
+                double ex = src.x + src.w + 2, ty = src.y + BOX_H / 2.0, c1 = x - 60, c2 = ex + 60;
+                s.append(line("q", "map-aq", f("M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f", x, sy, c1, sy, c2, ty, ex, ty)));
                 if (i == 1) {
-                    mid[2] = (sx + 3 * sx + 3 * (ex + 20) + ex + 17) / 8;
-                    mid[3] = (yb + 1 + 3 * (yb + 74) + 3 * (src.y - 50) + src.y - 2) / 8;
+                    mid[2] = (x + 3 * c1 + 3 * c2 + ex) / 8;
+                    mid[3] = (sy + 3 * sy + 3 * ty + ty) / 8;
                 }
             }
         }
@@ -557,8 +581,8 @@ public final class ModuleMap {
             if (sources.size() > 1) {
                 s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\">size, frame rate</text>\n", (mid[0] + mid[2]) / 2, (mid[1] + mid[3]) / 2 + 4));
             } else {
-                // One line: the words on its right
-                s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\">size, frame rate</text>\n", mid[0] + 12, mid[1] + 4));
+                // One line: the words on its right, under the line to the encoder
+                s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\">size, frame rate</text>\n", mid[0] + 10, Math.max(mid[1] + 4, yb + 42)));
             }
         }
         s.append(card("n q", "auto-quality", x, y, bw, bh, "Auto quality", "in core"));
