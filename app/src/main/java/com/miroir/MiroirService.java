@@ -380,6 +380,8 @@ public class MiroirService extends Service {
     private volatile boolean      sessionH264;
     private volatile com.miroir.core.VideoCodec.Encoder h264;
     private volatile com.miroir.core.AudioCodec.Encoder opus;
+    /** RTSP's sound without Opus, while recording; null without the PCM module. */
+    private volatile com.miroir.core.AudioCodec.Encoder pcm;
     // The viewer page, null in a build without it; set in onCreate
     private volatile com.miroir.core.Browsers browsers;
     // The formats this build has (MP4...), each serving its own paths; set in onCreate
@@ -583,7 +585,7 @@ public class MiroirService extends Service {
             com.miroir.core.VideoCodec.Encoder s = h264;
             return s != null ? s.fps() : MiroirService.fps();
         }
-        @Override public String audioCodec() { return audioRecord == null ? null : opus != null ? "opus" : "L16"; }
+        @Override public String audioCodec() { return audioRecord == null ? null : opus != null ? "opus" : pcm != null ? "L16" : null; }
         @Override public int audioRate() { return currentAudioRate; }
         @Override public int audioChannels() { return audioChannels.get(); }
         @Override public FanOut videoFeed() { return rtspVideo; }
@@ -2866,6 +2868,14 @@ public class MiroirService extends Service {
             }
             opus = opusLocal;
             final com.miroir.core.AudioCodec.Encoder finalOpus = opusLocal;
+            // Without Opus, RTSP gets the recording as it is, from the PCM module
+            com.miroir.core.AudioCodec.Encoder pcmLocal = null;
+            com.miroir.core.Module pcmCodec = com.miroir.core.Modules.find(CODEC_PCM);
+            if (opusLocal == null && pcmCodec instanceof com.miroir.core.AudioCodec) {
+                pcmLocal = ((com.miroir.core.AudioCodec) pcmCodec).open(sr, ch, bitsPerSample, new com.miroir.core.AudioCodec.Outputs(rtspAudio, null));
+            }
+            pcm = pcmLocal;
+            final com.miroir.core.AudioCodec.Encoder finalPcm = pcmLocal;
 
             // Own reference: other threads null the field on stop
             final AudioRecord rec = audioRecord;
@@ -2930,10 +2940,7 @@ public class MiroirService extends Service {
                     if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read, ptsUs);
                     com.miroir.core.AudioCodec.Encoder a = aac;
                     if (read > 0 && a != null && bitsPerSample == 16 && !paused.get()) a.feed(buf, read, ptsUs);
-                    if (read > 0 && finalOpus == null && rtspAudio.size() > 0 && !paused.get()) {
-                        byte[] samples = l16(buf, read, bitsPerSample);
-                        rtspAudio.publish(com.miroir.core.AudioCodec.timed(ptsUs, samples, 0, samples.length), true);
-                    }
+                    if (read > 0 && finalPcm != null && !paused.get()) finalPcm.feed(buf, read, ptsUs);
                     if (read > 0) perfAudioReads.incrementAndGet();
                     // Each listener writes on its own thread: a slow one can't hold up the recording
                     if (read > 0 && !paused.get()) {
@@ -2994,6 +3001,7 @@ public class MiroirService extends Service {
     private void stopOpus() {
         com.miroir.core.AudioCodec.Encoder o = opus;
         opus = null;
+        pcm = null;
         if (o != null) o.stop();
         soundEnded("opus");
     }
@@ -4245,33 +4253,6 @@ public class MiroirService extends Service {
             case BASIC: return new com.miroir.core.Login(basicUser.get(), basicPass.get(), false);
             default:    return null;
         }
-    }
-
-    /** Captured samples as RTP's L16: 16-bit, big-endian. They come little-endian, as 8-bit, 16-bit or float. */
-    static byte[] l16(byte[] pcm, int length, int bits) {
-        if (bits == 8) {
-            byte[] out = new byte[length * 2];
-            for (int i = 0; i < length; i++) out[2 * i] = (byte) ((pcm[i] & 0xff) - 128);
-            return out;
-        }
-        if (bits == 32) {
-            int n = length / 4;
-            byte[] out = new byte[n * 2];
-            ByteBuffer in = ByteBuffer.wrap(pcm, 0, n * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN);
-            for (int i = 0; i < n; i++) {
-                int v = Math.round(Math.max(-1f, Math.min(1f, in.getFloat())) * 32767);
-                out[2 * i] = (byte) (v >> 8);
-                out[2 * i + 1] = (byte) v;
-            }
-            return out;
-        }
-        int n = length / 2;
-        byte[] out = new byte[n * 2];
-        for (int i = 0; i < n; i++) {
-            out[2 * i] = pcm[2 * i + 1];
-            out[2 * i + 1] = pcm[2 * i];
-        }
-        return out;
     }
 
     /** The newest JPEG, or a new one made for this request: with nobody watching, none is kept. */

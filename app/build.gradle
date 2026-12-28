@@ -168,6 +168,7 @@ dependencies {
     implementation project(':core')
     implementation project(':modules:browsers')
     implementation project(':modules:links')
+    implementation project(':modules:pcm')
     implementation project(':modules:sound')
     fullImplementation project(':modules:mic')
     fullImplementation project(':modules:eq')

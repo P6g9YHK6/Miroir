@@ -439,6 +439,32 @@ code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' -H 'X-Miroir-Probe: 1' "$BASE
 [ "$code" = 204 ] || fail "the password is still asked for after turning it off ($code)"
 pass "settings change during the stream"
 
+# RTSP, as an NVR or VLC reads it: H.264, and the sound of what plays as PCM (the pcm module)
+command -v ffmpeg >/dev/null || fail "ffmpeg is needed to read RTSP"
+change --ez EXTRA_RTSP true
+wait_event '"video":"h264"' || fail "turning RTSP on didn't switch the stream to H.264"
+sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+( sleep 3; adb shell am broadcast -n "$PKG/com.miroir.TestTone" --ei seconds 5 >/dev/null ) &
+TONE=$!
+timeout 40 ffmpeg -hide_banner -nostats -rtsp_transport tcp -i "rtsp://127.0.0.1:$LOCAL/live" -t 9 \
+    -af volumedetect -f null - > "$TMP/rtsp.txt" 2>&1 || true
+wait $TONE 2>/dev/null || true
+keep "$TMP/rtsp.txt" rtsp.txt
+grep -q 'Video: h264' "$TMP/rtsp.txt" || fail "RTSP sent no H.264 picture"
+grep -q 'Audio: pcm_s16be' "$TMP/rtsp.txt" || fail "RTSP sent no PCM sound"
+frames=$(grep -o 'frame= *[0-9]*' "$TMP/rtsp.txt" | tail -1 | grep -o '[0-9]*$')
+[ "${frames:-0}" -ge 10 ] || fail "RTSP decoded only ${frames:-0} frames in 9 s"
+peak=$(sed -n 's/.*max_volume: \(-*[0-9.]*\) dB.*/\1/p' "$TMP/rtsp.txt" | tail -1)
+if [ "$sdk" -ge 29 ]; then
+    python3 -c "import sys; sys.exit(0 if float('${peak:--99}') > -30 else 1)" \
+        || fail "the tone didn't come through RTSP's PCM (peak ${peak:-none} dB)"
+    pass "RTSP plays: $frames H.264 frames, and the tone as PCM (peak $peak dB)"
+else
+    pass "RTSP plays: $frames H.264 frames, with PCM sound (API $sdk can't record what plays)"
+fi
+change
+wait_event '"video":"mjpeg"' || fail "the stream didn't go back to MJPEG with RTSP off"
+
 # A size of its own: exactly that many pixels, whatever the phone's shape
 change --ez EXTRA_SIZE_PX true --ez EXTRA_EXACT_SIZE true --ei EXTRA_MAX_WIDTH 640 --ei EXTRA_MAX_HEIGHT 360
 wait_event '"w":640,"h":360,"sw":[0-9]*,"sh":[0-9]' || fail "an exact size isn't used"

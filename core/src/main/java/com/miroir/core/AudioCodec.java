@@ -14,6 +14,9 @@ public interface AudioCodec extends Module {
     /** The same at {@code rate}, for a codec that takes the recording's own rate. */
     default Encoder open(int rate, int channels, Outputs out) throws Exception { return open(channels, out); }
 
+    /** The same with the recording's sample size (8, 16, or 32 for float), for a codec that takes it as it is. */
+    default Encoder open(int rate, int channels, int bits, Outputs out) throws Exception { return open(rate, channels, out); }
+
     /**
      * Encoded only while a viewer asks for it (see Hub's sound and soundWanted), rather than with
      * every recording.

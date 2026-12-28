@@ -46,7 +46,7 @@
 <g class="n m" data-k="sound"><rect x="20.0" y="195.0" width="71.0" height="44" rx="9"/><text x="55.5" y="221.5" text-anchor="middle">Sound</text></g>
 <g class="n m" data-k="jpeg"><rect x="155.0" y="79.0" width="63.0" height="44" rx="9"/><text x="186.5" y="105.5" text-anchor="middle">JPEG</text></g>
 <g class="n m" data-k="h264"><rect x="155.0" y="137.0" width="63.0" height="44" rx="9"/><text x="186.5" y="163.5" text-anchor="middle">H.264</text></g>
-<g class="n" data-k="pcm"><rect x="155.0" y="195.0" width="63.0" height="44" rx="9"/><text x="186.5" y="221.5" text-anchor="middle">PCM</text></g>
+<g class="n m" data-k="pcm"><rect x="155.0" y="195.0" width="63.0" height="44" rx="9"/><text x="186.5" y="221.5" text-anchor="middle">PCM</text></g>
 <g class="n m" data-k="opus"><rect x="155.0" y="253.0" width="63.0" height="44" rx="9"/><text x="186.5" y="279.5" text-anchor="middle">Opus</text></g>
 <g class="n m" data-k="mjpeg"><rect x="282.0" y="50.0" width="167.0" height="44" rx="9"/><text x="365.5" y="68.0" text-anchor="middle">MJPEG</text><text class="s p" x="365.5" y="84.0" text-anchor="middle">/stream /snapshot.jpg</text></g>
 <g class="n m" data-k="mp4"><rect x="282.0" y="108.0" width="167.0" height="44" rx="9"/><text x="365.5" y="126.0" text-anchor="middle">MP4</text><text class="s p" x="365.5" y="142.0" text-anchor="middle">/video.mp4</text></g>

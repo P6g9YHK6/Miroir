@@ -211,6 +211,10 @@ jobs:
           name: apks
           path: app/build/outputs
 
+      # Reads RTSP as an NVR would
+      - name: Install ffmpeg
+        run: sudo apt-get install -y -qq ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+
       - name: Install a DLNA player
         if: matrix.dlna
         run: |
