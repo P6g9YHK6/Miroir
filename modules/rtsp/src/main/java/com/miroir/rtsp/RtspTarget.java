@@ -30,7 +30,7 @@ public final class RtspTarget implements Rtsp {
 
     @Override public List<Part.Use> worksWith() {
         return Part.Use.list(new Part.Use("VLC", "", true), new Part.Use("Frigate, go2rtc", "", true),
-            new Part.Use("Scrypted", "", false));
+            new Part.Use("Scrypted", "", true));
     }
 
     @Override public synchronized void start(Feed feed) {
