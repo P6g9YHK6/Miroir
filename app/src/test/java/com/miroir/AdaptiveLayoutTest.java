@@ -280,7 +280,7 @@ public class AdaptiveLayoutTest {
         android.content.Context app = org.robolectric.RuntimeEnvironment.getApplication();
         android.provider.Settings.Secure.putString(app.getContentResolver(),
             android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-            "com.example/.Other:" + new android.content.ComponentName(app, AccessibilityInput.class).flattenToString());
+            "com.example/.Other:" + app.getPackageName() + "/com.miroir.AccessibilityInput");
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class);
         MainActivity a = controller.setup().get();
         org.robolectric.shadows.ShadowDialog.reset();

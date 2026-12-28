@@ -28,8 +28,6 @@ public class CropTest {
     public void restore() throws Exception {
         field("sizePx").set(null, oldSizePx);
         field("sizePercent").set(null, oldPercent);
-        ControlSession.setPicture(Crop.NONE, 1, 1, 1, 1);
-        ControlSession.setFlip(false, false);
     }
 
     private static Field field(String name) throws Exception {
@@ -87,47 +85,39 @@ public class CropTest {
         assertEquals(2160, r[3], .01);
     }
 
-    @Test
-    public void touchesLandOnThePartShown() {
-        ControlSession.setPicture(Crop.parse("10,5,20,15"), 700, 1600, 1000, 2000);
-        assertEquals(.10f, ControlSession.screenX(0), 1e-4);
-        assertEquals(.80f, ControlSession.screenX(1), 1e-4);
-        assertEquals(.45f, ControlSession.screenX(.5f), 1e-4);
-        assertEquals(.05f, ControlSession.screenY(0), 1e-4);
-        assertEquals(.85f, ControlSession.screenY(1), 1e-4);
-    }
+    /** Where the remote control puts a spot on the stream: see modules/control. */
+    private static float[] picture;
+
+    private static float screenX(float x) { return Math.max(picture[2], Math.min(picture[3], picture[0] + x * picture[1])); }
+
+    private static float screenY(float y) { return Math.max(picture[6], Math.min(picture[7], picture[4] + y * picture[5])); }
 
     @Test
-    public void touchesOnAFlippedPictureLandWhereTheyShow() {
-        ControlSession.setFlip(true, false);
-        assertEquals(.9f, ControlSession.screenX(.1f), 1e-4);
-        assertEquals(.1f, ControlSession.screenY(.1f), 1e-4);
-        ControlSession.setFlip(false, true);
-        assertEquals(.1f, ControlSession.screenX(.1f), 1e-4);
-        assertEquals(.9f, ControlSession.screenY(.1f), 1e-4);
-        // With a crop: the flipped picture is still the part shown
-        ControlSession.setPicture(Crop.parse("10,5,20,15"), 700, 1600, 1000, 2000);
-        ControlSession.setFlip(true, false);
-        assertEquals(.80f, ControlSession.screenX(0), 1e-4);
-        assertEquals(.10f, ControlSession.screenX(1), 1e-4);
+    public void touchesLandOnThePartShown() {
+        picture = Crop.parse("10,5,20,15").picture(700, 1600, 1000, 2000);
+        assertEquals(.10f, screenX(0), 1e-4);
+        assertEquals(.80f, screenX(1), 1e-4);
+        assertEquals(.45f, screenX(.5f), 1e-4);
+        assertEquals(.05f, screenY(0), 1e-4);
+        assertEquals(.85f, screenY(1), 1e-4);
     }
 
     @Test
     public void barsAroundThePartHoldAtTheEdge() {
         // A 70 by 80 part fitted into a square stream: bars left and right
-        ControlSession.setPicture(Crop.parse("10,5,20,15"), 1000, 1000, 100, 100);
-        assertEquals(.10f, ControlSession.screenX(0), 1e-4);
-        assertEquals(.10f, ControlSession.screenX(.0625f), 1e-4);
-        assertEquals(.80f, ControlSession.screenX(1), 1e-4);
-        assertEquals(.45f, ControlSession.screenX(.5f), 1e-4);
-        assertEquals(.05f, ControlSession.screenY(0), 1e-4);
-        assertEquals(.85f, ControlSession.screenY(1), 1e-4);
+        picture = Crop.parse("10,5,20,15").picture(1000, 1000, 100, 100);
+        assertEquals(.10f, screenX(0), 1e-4);
+        assertEquals(.10f, screenX(.0625f), 1e-4);
+        assertEquals(.80f, screenX(1), 1e-4);
+        assertEquals(.45f, screenX(.5f), 1e-4);
+        assertEquals(.05f, screenY(0), 1e-4);
+        assertEquals(.85f, screenY(1), 1e-4);
     }
 
     @Test
     public void noCropTouchesPassStraight() {
-        ControlSession.setPicture(Crop.NONE, 1080, 2400, 1080, 2400);
-        assertEquals(.37f, ControlSession.screenX(.37f), 1e-6);
-        assertEquals(.91f, ControlSession.screenY(.91f), 1e-6);
+        picture = Crop.NONE.picture(1080, 2400, 1080, 2400);
+        assertEquals(.37f, screenX(.37f), 1e-6);
+        assertEquals(.91f, screenY(.91f), 1e-6);
     }
 }

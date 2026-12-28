@@ -1,13 +1,13 @@
-package com.miroir;
+package com.miroir.control;
 
 import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.List;
 
-import static com.miroir.InputBackend.DOWN;
-import static com.miroir.InputBackend.MOVE;
-import static com.miroir.InputBackend.UP;
+import static com.miroir.control.InputBackend.DOWN;
+import static com.miroir.control.InputBackend.MOVE;
+import static com.miroir.control.InputBackend.UP;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;

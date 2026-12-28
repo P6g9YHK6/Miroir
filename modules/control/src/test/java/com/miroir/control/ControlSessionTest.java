@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.control;
 
 import android.os.Looper;
 
@@ -121,7 +121,7 @@ public class ControlSessionTest {
 
     @Test
     public void noneRefusesAndNothingGetsThrough() throws Exception {
-        session.open(ControlSession.Rights.NONE);
+        session.open(com.miroir.core.RemoteControl.Rights.NONE);
         assertFalse(session.available());
         Viewer v = new Viewer("a").start();
         v.expect("unavailable");
@@ -133,7 +133,7 @@ public class ControlSessionTest {
     @Test
     public void unavailableWithoutTheAccessibilityPermission() throws Exception {
         backend = null;
-        session.open(ControlSession.Rights.UNLIMITED);
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         assertFalse(session.available());
         new Viewer("a").start().expect("unavailable");
     }
@@ -143,7 +143,7 @@ public class ControlSessionTest {
         input.features = Arrays.asList(InputBackend.TOUCH, InputBackend.TEXT, InputBackend.BACK, InputBackend.RECENTS,
             InputBackend.NOTIFICATIONS, InputBackend.ROTATE, InputBackend.VOLUME_UP);
         session.setTv(true);
-        session.open(ControlSession.Rights.UNLIMITED);
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         Viewer a = new Viewer("a").start();
         assertEquals("[\"text\",\"back\",\"volume_up\",\"up\",\"down\",\"left\",\"right\",\"select\",\"play_pause\"]",
             a.next().getJSONArray("features").toString());
@@ -156,7 +156,7 @@ public class ControlSessionTest {
 
     @Test
     public void unlimitedPassesInputOnAndLetsANewcomerTakeOver() throws Exception {
-        session.open(ControlSession.Rights.UNLIMITED);
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         Viewer a = new Viewer("a").start();
         assertEquals(3, a.next().getJSONArray("features").length());
         a.send("{\"t\":\"touch\",\"a\":0,\"p\":1,\"x\":0.5,\"y\":7}").send("{\"t\":\"button\",\"name\":\"back\"}")
@@ -178,7 +178,7 @@ public class ControlSessionTest {
 
     @Test
     public void requestNeedsAnAnswerAndAnApprovedViewerCanReconnect() throws Exception {
-        session.open(ControlSession.Rights.REQUEST);
+        session.open(com.miroir.core.RemoteControl.Rights.REQUEST);
         Viewer a = new Viewer("a").start();
         a.expect("asking");
         a.send("{\"t\":\"text\",\"text\":\"early\"}");
@@ -205,7 +205,7 @@ public class ControlSessionTest {
 
     @Test
     public void approvingANewcomerEndsTheOthersControlAndApproval() throws Exception {
-        session.open(ControlSession.Rights.REQUEST);
+        session.open(com.miroir.core.RemoteControl.Rights.REQUEST);
         Viewer a = new Viewer("a").start();
         a.expect("asking");
         session.answer(askId, true);
@@ -220,7 +220,7 @@ public class ControlSessionTest {
 
     @Test
     public void unansweredRequestsExpire() throws Exception {
-        session.open(ControlSession.Rights.REQUEST);
+        session.open(com.miroir.core.RemoteControl.Rights.REQUEST);
         Viewer a = new Viewer("a").start();
         a.expect("asking");
         int id = askId;
@@ -233,7 +233,7 @@ public class ControlSessionTest {
 
     @Test
     public void threeRefusalsBlockTheAddressForAWhile() throws Exception {
-        session.open(ControlSession.Rights.REQUEST);
+        session.open(com.miroir.core.RemoteControl.Rights.REQUEST);
         Viewer a = new Viewer("a");
         for (int i = 0; i < 2; i++) {
             a.start().expect("asking");
@@ -253,7 +253,7 @@ public class ControlSessionTest {
 
     @Test
     public void pauseLowerRightsAndStopAllCutInput() throws Exception {
-        session.open(ControlSession.Rights.UNLIMITED);
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         Viewer a = new Viewer("a").start();
         a.expect("on");
         session.setPaused(true);
@@ -261,10 +261,10 @@ public class ControlSessionTest {
         settle();
         assertEquals(Collections.singletonList("release"), input.log);
         session.setPaused(false);
-        session.setRights(ControlSession.Rights.REQUEST);
+        session.setRights(com.miroir.core.RemoteControl.Rights.REQUEST);
         a.expect("ended");
         assertNull(session.controllerName());
-        session.setRights(ControlSession.Rights.UNLIMITED);
+        session.setRights(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         a.start().expect("on");
         session.close();
         a.expect("ended");
@@ -275,7 +275,7 @@ public class ControlSessionTest {
 
     @Test
     public void controlMovesToTheOtherPermissionAndBackWithoutAsking() throws Exception {
-        session.open(ControlSession.Rights.REQUEST);
+        session.open(com.miroir.core.RemoteControl.Rights.REQUEST);
         Viewer a = new Viewer("a").start();
         a.expect("asking");
         session.answer(askId, true);
@@ -298,7 +298,7 @@ public class ControlSessionTest {
 
     @Test
     public void copiedTextOnlyGoesToWhoeverControls() throws Exception {
-        session.open(ControlSession.Rights.REQUEST);
+        session.open(com.miroir.core.RemoteControl.Rights.REQUEST);
         Viewer a = new Viewer("a").start();
         a.expect("asking");
         session.copied("secret");
@@ -317,7 +317,7 @@ public class ControlSessionTest {
 
     @Test
     public void nonsenseEndsTheConnection() throws Exception {
-        session.open(ControlSession.Rights.UNLIMITED);
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         for (String bad : new String[]{"[]", "{}", "{\"t\":\"touch\",\"a\":9,\"p\":0,\"x\":0,\"y\":0}",
                 "{\"t\":\"touch\",\"a\":0,\"p\":0,\"x\":\"NaN\",\"y\":0}"}) {
             Viewer v = new Viewer("a").start();
@@ -359,7 +359,7 @@ public class ControlSessionTest {
     public void theCameraAloneCanBeControlledButNotTheScreen() throws Exception {
         cameraOn = true;
         cameraOnly = true;
-        session.open(ControlSession.Rights.UNLIMITED);
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         assertTrue(session.available());
         Viewer v = new Viewer("a").start();
         assertEquals("[\"camera\"]", v.next().getJSONArray("features").toString());
@@ -379,7 +379,7 @@ public class ControlSessionTest {
     public void theCameraNeedsNoWayToTouchTheScreen() throws Exception {
         backend = null;
         cameraOn = true;
-        session.open(ControlSession.Rights.UNLIMITED);
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         assertTrue(session.available());
         Viewer v = new Viewer("a").start();
         assertEquals("[\"camera\"]", v.next().getJSONArray("features").toString());
@@ -388,7 +388,7 @@ public class ControlSessionTest {
     @Test
     public void theCameraOnTopComesWithTheScreen() throws Exception {
         cameraOn = true;
-        session.open(ControlSession.Rights.UNLIMITED);
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         Viewer v = new Viewer("a").start();
         assertEquals(4, v.next().getJSONArray("features").length());
         v.send("{\"t\":\"text\",\"text\":\"x\"}").send("{\"t\":\"camera\",\"focus\":false}");
@@ -400,7 +400,7 @@ public class ControlSessionTest {
     @Test
     public void thePrivacyPauseCanBeLiftedWhilePaused() throws Exception {
         cameraOn = true;
-        session.open(ControlSession.Rights.UNLIMITED);
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         Viewer v = new Viewer("a").start();
         v.next();
         session.setPaused(true);
@@ -413,7 +413,7 @@ public class ControlSessionTest {
     @Test
     public void onlyTheControllerReachesTheCamera() throws Exception {
         cameraOn = true;
-        session.open(ControlSession.Rights.REQUEST);
+        session.open(com.miroir.core.RemoteControl.Rights.REQUEST);
         Viewer v = new Viewer("a");
         v.send("{\"t\":\"camera\",\"restart\":true}");
         settle();
@@ -424,7 +424,7 @@ public class ControlSessionTest {
     public void controlEndsWhenTheCameraAloneGoesAway() throws Exception {
         backend = null;
         cameraOn = true;
-        session.open(ControlSession.Rights.UNLIMITED);
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         Viewer v = new Viewer("a").start();
         v.next();
         cameraOn = false;
@@ -436,7 +436,7 @@ public class ControlSessionTest {
     @Test
     public void aBadCameraMessageEndsTheConnection() throws Exception {
         cameraOn = true;
-        session.open(ControlSession.Rights.UNLIMITED);
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
         Viewer v = new Viewer("a").start();
         v.next();
         v.send("{\"t\":\"camera\",\"torch\":\"maybe\"}");

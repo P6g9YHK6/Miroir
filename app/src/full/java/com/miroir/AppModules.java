@@ -1,6 +1,8 @@
 package com.miroir;
 
+import com.miroir.camera.CameraControls;
 import com.miroir.camera.CameraModule;
+import com.miroir.control.RemoteControlModule;
 import com.miroir.cast.CastTarget;
 import com.miroir.aac.AacCodec;
 import com.miroir.annexb.AnnexbFormat;
@@ -47,6 +49,9 @@ final class AppModules {
             new RtspTarget(R.string.rtsp_label),
             new OnvifTarget(R.string.onvif_label),
             new CameraModule(),
+            // Control: the screen's above the camera's, like Screen and Camera
+            new RemoteControlModule(AccessibilityInput.class, MiroirService::isStreamActive),
+            new CameraControls(),
             new StampMod(),
             new GrayLook(),
             new FlipLook(),

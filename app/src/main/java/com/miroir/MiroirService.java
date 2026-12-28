@@ -1,6 +1,7 @@
 package com.miroir;
 
 import com.miroir.core.AuthLimiter;
+import com.miroir.core.RemoteControl;
 import com.miroir.core.ErrorReporter;
 
 import com.miroir.core.DeadlineStream;
@@ -293,7 +294,6 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  browsersEnabled = new AtomicBoolean(true);
     private static final AtomicBoolean  directLinks     = new AtomicBoolean(true);
     private static final AtomicBoolean  motionEnabled   = new AtomicBoolean(false);
-    private static final AtomicBoolean  nvrControl      = new AtomicBoolean(true);
     /** The date stamp, when this build has it. */
     private static com.miroir.core.Mod stamp() {
         com.miroir.core.Module m = com.miroir.core.Modules.find("stamp");
@@ -474,7 +474,6 @@ public class MiroirService extends Service {
     }
 
     /** A zoom, 0 (widest) to 1 (closest). */
-    private static float clamp01(float z) { return Float.isNaN(z) ? 0 : Math.max(0f, Math.min(1f, z)); }
 
     private static com.miroir.core.Rtsp rtspModule() {
         com.miroir.core.Module m = com.miroir.core.Modules.find("rtsp");
@@ -515,43 +514,34 @@ public class MiroirService extends Service {
         @Override public String deviceId() { return new Settings(MiroirService.this).deviceId(); }
         @Override public String model() { return Build.MANUFACTURER + " " + Build.MODEL; }
         @Override public String version() { return BuildConfig.VERSION_NAME; }
-        @Override public boolean nvrControl() { return nvrControl.get(); }
+        @Override public boolean nvrControl() { return com.miroir.core.Control.allowed("onvif"); }
         @Override public boolean motionDetection() { return motionActive(); }
         @Override public void restart() { restartAsked("over ONVIF"); }
         @Override public boolean timestamp() { return stampOn(); }
         @Override public void setTimestamp(boolean on) { timestampAsked(on, "over ONVIF"); }
         @Override public void setPaused(boolean on) { mainHandler.post(() -> pauseAsked(on, "over ONVIF")); }
         @Override public boolean cameraOn() { return camera != null; }
-        @Override public boolean torch() { return torchOn; }
-        @Override public boolean setTorch(boolean on) {
-            if (camera == null || (on && torchFeed() == null)) return false;
-            torchOn = on;
-            applyCameraControls();
-            return true;
-        }
-        @Override public boolean autoFocus() { return autoFocusOn; }
-        @Override public void setAutoFocus(boolean on) { autoFocusOn = on; applyCameraControls(); }
-        @Override public float zoom() { return zoomLevel; }
-        @Override public void setZoom(float z) { zoomStopNow(); zoomLevel = clamp01(z); applyCameraControls(); }
-        @Override public void zoomMove(float speed, long ms) { zoomMoveFor(speed, ms); }
-        @Override public void zoomStop() { zoomStopNow(); }
+        // An NVR's camera commands go through Control, which lets them only while the phone allows it
+        @Override public boolean torch() { com.miroir.core.CameraControl c = cameraControl(); return c != null && c.torch(); }
+        @Override public boolean setTorch(boolean on) { com.miroir.core.CameraControl c = cameraControlFor("onvif"); return c != null && c.setTorch(on); }
+        @Override public boolean autoFocus() { com.miroir.core.CameraControl c = cameraControl(); return c == null || c.autoFocus(); }
+        @Override public void setAutoFocus(boolean on) { com.miroir.core.CameraControl c = cameraControlFor("onvif"); if (c != null) c.setAutoFocus(on); }
+        @Override public float zoom() { com.miroir.core.CameraControl c = cameraControl(); return c != null ? c.zoom() : 0; }
+        @Override public void setZoom(float z) { com.miroir.core.CameraControl c = cameraControlFor("onvif"); if (c != null) c.setZoom(z); }
+        @Override public void zoomMove(float speed, long ms) { com.miroir.core.CameraControl c = cameraControlFor("onvif"); if (c != null) c.zoomMove(speed, ms); }
+        @Override public void zoomStop() { com.miroir.core.CameraControl c = cameraControl(); if (c != null) c.zoomStop(); }
     };
+
+    /** The camera's light, focus and zoom, when this build has them. */
+    private static com.miroir.core.CameraControl cameraControl() { return com.miroir.core.Control.find(com.miroir.core.CameraControl.class); }
+
+    /** The same for {@code source}, only while the phone lets it control. */
+    private com.miroir.core.CameraControl cameraControlFor(String source) {
+        return camera == null ? null : com.miroir.core.Control.to(source, com.miroir.core.CameraControl.class);
+    }
 
     // ---- What NVRs control, kept while the stream runs ----
     private final MotionDetector motionDetector = new MotionDetector();
-    private volatile boolean torchOn, autoFocusOn = true;
-    private volatile float zoomLevel, zoomSpeed;
-    private volatile long zoomUntil;
-    private static final long ZOOM_STEP_MS = 50;
-    private final Runnable zoomStep = new Runnable() {
-        @Override public void run() {
-            long now = android.os.SystemClock.uptimeMillis();
-            if (zoomSpeed == 0 || now >= zoomUntil) { zoomSpeed = 0; return; }
-            zoomLevel = clamp01(zoomLevel + zoomSpeed * ZOOM_STEP_MS / 1000f);
-            applyCameraControls();
-            if (zoomLevel > 0 && zoomLevel < 1) mainHandler.postDelayed(this, ZOOM_STEP_MS); else zoomSpeed = 0;
-        }
-    };
     private final Compositor.MotionListener motionListener = (on, changed, level, threshold) -> {
         if (changed) {
             onvifMotion(on);
@@ -609,16 +599,37 @@ public class MiroirService extends Service {
     private volatile int    currentAudioRate = 44100;
     private volatile int    currentAudioChannels;
     private volatile ViewerPage viewerPage;
-    private volatile ControlSession.Rights controlRights = ControlSession.Rights.NONE;
-    private final ControlSession control = new ControlSession(new ControlSession.Host() {
+    private volatile RemoteControl.Rights controlRights = RemoteControl.Rights.NONE;
+    /** Made in onCreate, once this build's modules are known. */
+    private RemoteControl.Session control = NO_CONTROL;
+    private final RemoteControl.Host controlHost = new RemoteControl.Host() {
         @Override public void ask(int id, String who) { showControlRequest(id, who); }
         @Override public void askOver() { hideControlRequest(); }
         @Override public void changed() { onControlChanged(); }
-    }, InputSources::active, new ControlSession.Camera() {
-        @Override public boolean on() { return cameraMode != 0 && camera != null; }
-        @Override public boolean only() { return cameraMode == Compositor.INSTEAD; }
-        @Override public void command(JSONObject m) { cameraFromViewer(m); }
-    }, android.os.SystemClock::elapsedRealtime);
+        @Override public boolean cameraOn() { return cameraMode != 0 && camera != null; }
+        @Override public boolean cameraOnly() { return cameraMode == Compositor.INSTEAD; }
+        @Override public void camera(JSONObject m) { cameraFromViewer(m); }
+    };
+
+    /** The remote control, when this build has it. */
+    static RemoteControl remoteControl() { return com.miroir.core.Control.find(RemoteControl.class); }
+
+    /** A build without remote control: nobody may, ever. */
+    private static final RemoteControl.Session NO_CONTROL = new RemoteControl.Session() {
+        @Override public void setTv(boolean tv) {}
+        @Override public void open(RemoteControl.Rights rights) {}
+        @Override public void close() {}
+        @Override public void shutdown() {}
+        @Override public void setRights(RemoteControl.Rights rights) {}
+        @Override public void stopControl() {}
+        @Override public void setPaused(boolean on) {}
+        @Override public void backendChanged() {}
+        @Override public RemoteControl.Rights rights() { return RemoteControl.Rights.NONE; }
+        @Override public boolean available() { return false; }
+        @Override public String controllerName() { return null; }
+        @Override public void answer(int id, boolean allow) {}
+        @Override public void serve(java.io.InputStream in, OutputStream out, java.io.Closeable socket, String key, String who) {}
+    };
     /** A viewer waiting for an answer, for MainActivity to ask about while it's on screen. */
     static final class ControlRequest {
         final int id;
@@ -735,10 +746,10 @@ public class MiroirService extends Service {
     static int viewers()                            { return shownViewers; }
     static int framesEncoded()                      { return framesEncoded.get(); }
     /** The running service's remote control, for the app to tell who has it. */
-    private static volatile ControlSession liveControl;
+    private static volatile RemoteControl.Session liveControl;
     /** The address of whoever has remote control, as the viewer list shows it, or null. */
     static String controllerNow() {
-        ControlSession c = liveControl;
+        RemoteControl.Session c = liveControl;
         return c != null ? c.controllerName() : null;
     }
     /** The quality in use, or -1 when it doesn't adjust by itself. */
@@ -836,14 +847,17 @@ public class MiroirService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        com.miroir.core.Modules.install(AppModules.create());
+        RemoteControl remote = remoteControl();
+        if (remote != null) control = remote.session(controlHost);
         liveControl = control;
         live = this;
         ErrorReporter.get().init(this);
         ErrorReporter.get().setSsePusher(this::pushSseEvent);
+        com.miroir.core.CameraControl cc = cameraControl();
+        if (cc != null) cc.setListener(this::pushCameraState);
         createNotificationChannel();
         control.setTv(AdaptiveLayout.isTv(this));
-        InputSources.setListener(control::backendChanged);
-        InputSources.setCopyListener(control::copied);
         displayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
         captureExecutor = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "CaptureStart");
@@ -961,7 +975,7 @@ public class MiroirService extends Service {
             setRequiredPin(intent.getStringExtra(EXTRA_PIN));
             setBasicCredentials(intent.getStringExtra(EXTRA_BASIC_USER), intent.getStringExtra(EXTRA_BASIC_PASS));
 
-            controlRights = Light.ON ? ControlSession.Rights.NONE : ControlSession.Rights.parse(intent.getStringExtra(EXTRA_CONTROL));
+            controlRights = Light.ON ? RemoteControl.Rights.NONE : RemoteControl.Rights.parse(intent.getStringExtra(EXTRA_CONTROL));
             final boolean keepAwake = intent.getBooleanExtra(EXTRA_KEEP_AWAKE, true);
             final int     resultCode = savedResultCode;
             final Intent  data       = savedData;
@@ -1015,7 +1029,7 @@ public class MiroirService extends Service {
         motionEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_MOTION, false));
         motionSensitivity = Math.max(1, Math.min(100, i.getIntExtra(EXTRA_MOTION_SENSITIVITY, 50)));
         motionHoldS = Math.max(1, Math.min(600, i.getIntExtra(EXTRA_MOTION_HOLD, 5)));
-        nvrControl.set(i.getBooleanExtra(EXTRA_NVR_CONTROL, true));
+        com.miroir.core.Control.allow("onvif", i.getBooleanExtra(EXTRA_NVR_CONTROL, true));
         com.miroir.core.Mod st = stamp();
         if (st != null) st.set(i.getBooleanExtra(EXTRA_TIMESTAMP, false));
         // Light streams the screen straight, without the compositor a crop needs
@@ -1026,7 +1040,8 @@ public class MiroirService extends Service {
             l.set(Settings.KEY_GRAYSCALE.equals(l.key()) ? String.valueOf(i.getBooleanExtra(EXTRA_GRAYSCALE, false))
                 : Settings.KEY_FLIP.equals(l.key()) ? i.getStringExtra(EXTRA_FLIP) : null);
         }
-        ControlSession.setFlip(look(LOOK_FLIP_X), look(LOOK_FLIP_Y));
+        RemoteControl remote = remoteControl();
+        if (remote != null) remote.setFlip(look(LOOK_FLIP_X), look(LOOK_FLIP_Y));
         rtspEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTSP, false));
         userH264 = CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC));
         // RTSP and Cast TVs only take H.264, so it takes the whole stream there
@@ -1194,7 +1209,7 @@ public class MiroirService extends Service {
         closeClients();
         for (com.miroir.core.Format f : formats) f.closeAll();
         if (rtsp != null) rtsp.closeClients();
-        ControlSession.Rights rights = control.rights();
+        RemoteControl.Rights rights = control.rights();
         control.close();
         control.open(rights);
         if (paused.get()) control.setPaused(true);
@@ -1836,6 +1851,7 @@ public class MiroirService extends Service {
         closeSecond();
         com.miroir.core.Camera.Feed f = camera;
         camera = null;
+        applyCameraControls();
         if (f != null) {
             cameraClosedAt = android.os.SystemClock.uptimeMillis();
             f.close();
@@ -1847,18 +1863,10 @@ public class MiroirService extends Service {
         if (f != null || waiting) cameraChanged();
     }
 
-    /** Hands the flashlight, focus and zoom NVRs asked for to the camera; the light to whichever camera has one. */
+    /** The cameras open now get the light, focus and zoom asked for; the viewer pages see it. */
     private void applyCameraControls() {
-        com.miroir.core.Camera.Feed f = camera, f2 = camera2, light = torchFeed();
-        if (f != null) f.setControls(torchOn && light == f, autoFocusOn, zoomLevel);
-        if (f2 != null) f2.setControls(torchOn && light == f2, true, 0);
-        pushCameraState();
-    }
-
-    /** The camera with a light: the main one, else the second (a front camera seldom has one). */
-    private com.miroir.core.Camera.Feed torchFeed() {
-        com.miroir.core.Camera.Feed f = camera, f2 = camera2;
-        return f != null && f.hasTorch() ? f : f2 != null && f2.hasTorch() ? f2 : null;
+        com.miroir.core.CameraControl c = cameraControl();
+        if (c != null) c.setFeeds(camera, camera2); else pushCameraState();
     }
 
     /** A viewer's Swap: the second camera becomes the main one, kept in the settings as the app would. */
@@ -1874,12 +1882,13 @@ public class MiroirService extends Service {
         openCamera();
     }
 
-    /** A viewer in control asked, on the main thread. The keys are checked by {@link ControlSession}. */
+    /** A viewer in control asked, on the main thread. The keys are checked by {@link RemoteControl}. */
     private void cameraFromViewer(JSONObject m) {
         if (!running) return;
-        if (m.has("torch")) onvifDevice.setTorch(m.optBoolean("torch"));
-        if (m.has("focus")) onvifDevice.setAutoFocus(m.optBoolean("focus"));
-        if (m.has("zoom")) onvifDevice.setZoom((float) m.optDouble("zoom"));
+        com.miroir.core.CameraControl c = cameraControlFor("browsers");
+        if (c != null && m.has("torch")) c.setTorch(m.optBoolean("torch"));
+        if (c != null && m.has("focus")) c.setAutoFocus(m.optBoolean("focus"));
+        if (c != null && m.has("zoom")) c.setZoom((float) m.optDouble("zoom"));
         if (m.has("stamp") && m.optBoolean("stamp") != stampOn()) timestampAsked(m.optBoolean("stamp"), "by a viewer");
         if (m.has("pause")) pauseAsked(m.optBoolean("pause"), "by a viewer");
         if (m.optBoolean("restart")) restartAsked("by a viewer");
@@ -1896,8 +1905,8 @@ public class MiroirService extends Service {
     private String cameraJson() {
         float[] range = cameraZoomRange;
         return "{\"type\":\"camera\",\"on\":" + (cameraMode != 0 && camera != null) + ",\"two\":" + (camera2 != null)
-            + ",\"torch\":" + torchOn + ",\"light\":" + cameraLight + ",\"focus\":" + autoFocusOn
-            + ",\"zoom\":" + String.format(Locale.ROOT, "%.4f", zoomLevel)
+            + ",\"torch\":" + onvifDevice.torch() + ",\"light\":" + cameraLight + ",\"focus\":" + onvifDevice.autoFocus()
+            + ",\"zoom\":" + String.format(Locale.ROOT, "%.4f", onvifDevice.zoom())
             + ",\"zmin\":" + String.format(Locale.ROOT, "%.2f", range[0])
             + ",\"zmax\":" + String.format(Locale.ROOT, "%.2f", range[1])
             + ",\"stamp\":" + stampOn() + "}";
@@ -1921,18 +1930,6 @@ public class MiroirService extends Service {
         if (!running || paused.get() == on) return;
         ErrorReporter.get().info(ErrorReporter.Source.NETWORK, (on ? "Pause asked " : "Resume asked ") + by);
         setPaused(on);
-    }
-
-    private void zoomMoveFor(float speed, long ms) {
-        mainHandler.removeCallbacks(zoomStep);
-        zoomSpeed = speed;
-        zoomUntil = android.os.SystemClock.uptimeMillis() + ms;
-        mainHandler.post(zoomStep);
-    }
-
-    private void zoomStopNow() {
-        zoomSpeed = 0;
-        mainHandler.removeCallbacks(zoomStep);
     }
 
     /** An NVR's "reboot": the stream starts again at the same size, and viewers come back by themselves. */
@@ -1998,11 +1995,11 @@ public class MiroirService extends Service {
         android.util.Size size = cameraModule().feed(this, lens, null, c.handler()).size(1280);
         com.miroir.core.Camera.Feed feed = cameraModule().feed(this, lens, c.cameraInput(size.getWidth(), size.getHeight()), c.handler());
         feed.setFps(fps());
-        feed.setControls(torchOn && feed.hasTorch(), autoFocusOn, zoomLevel);
         feed.setOnFail(() -> mainHandler.post(() -> cameraFailed(feed)));
         cameraLight = feed.hasTorch();
         cameraZoomRange = feed.zoomRange();
         camera = feed;
+        applyCameraControls();
         cameraW = size.getWidth();
         cameraH = size.getHeight();
         turnCamera();
@@ -2049,6 +2046,7 @@ public class MiroirService extends Service {
         com.miroir.core.Camera.Feed f = camera2;
         camera2 = null;
         if (f == null) return;
+        applyCameraControls();
         f.close();
         cameraClosedAt = android.os.SystemClock.uptimeMillis();
         Compositor c = compositor;
@@ -2103,6 +2101,7 @@ public class MiroirService extends Service {
         closeSecond();
         com.miroir.core.Camera.Feed f = camera;
         camera = null;
+        applyCameraControls();
         if (f != null) {
             cameraClosedAt = android.os.SystemClock.uptimeMillis();
             f.close();
@@ -2358,7 +2357,8 @@ public class MiroirService extends Service {
 
     /** Remote control lands where the viewer touched, wherever that part of the screen is now. */
     private void pictureChanged() {
-        ControlSession.setPicture(crop, capWidth, capHeight, screenW, screenH);
+        RemoteControl remote = remoteControl();
+        if (remote != null) remote.setPicture(crop.picture(capWidth, capHeight, screenW, screenH));
     }
 
     /** The paths that serve the picture, which sound only has none of. */
@@ -2661,7 +2661,7 @@ public class MiroirService extends Service {
         streamActive = false;
         shownViewers = 0;
         control.close();
-        holdWireless(ControlSession.Rights.NONE);
+        holdWireless(RemoteControl.Rights.NONE);
         paused.set(false);
         rebuildPending.set(false);
 
@@ -2673,11 +2673,9 @@ public class MiroirService extends Service {
         closeClients();
         // Before the display and the stream's surfaces go away underneath it
         stopCamera();
-        // What NVRs set lasts as long as the stream
-        zoomStopNow();
-        torchOn = false;
-        autoFocusOn = true;
-        zoomLevel = 0;
+        // What NVRs and viewers set lasts as long as the stream
+        com.miroir.core.CameraControl cc = cameraControl();
+        if (cc != null) { cc.reset(); cc.setFeeds(null, null); }
         onvifMotion(false);
         com.miroir.core.OnvifCamera o = onvif;
         if (o != null) o.clear();
@@ -3969,7 +3967,8 @@ public class MiroirService extends Service {
         }
         // Only with your own certificate does a browser check that a name really is the phone's
         boolean anyHost = authMode.get() != AuthMode.NONE || (httpsEnabled.get() && httpsUserCert.get());
-        if (!control.available() || !ControlSession.isSameSite(headers, anyHost)) {
+        RemoteControl remote = remoteControl();
+        if (remote == null || !control.available() || !remote.sameSite(headers, anyHost)) {
             sendHttpError(socket, 403, "Forbidden");
             return;
         }
@@ -3979,12 +3978,12 @@ public class MiroirService extends Service {
             socket.setSoTimeout(5000);
             OutputStream os = socket.getOutputStream();
             os.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                + "Sec-WebSocket-Accept: " + WebSocketConnection.acceptKey(key) + "\r\n\r\n")
+                + "Sec-WebSocket-Accept: " + remote.acceptKey(key) + "\r\n\r\n")
                 .getBytes(StandardCharsets.US_ASCII));
             os.flush();
             // Limited by the connection's own address; named by the one a proxy passed on
             String direct = socket.getInetAddress().getHostAddress(), forwarded = Viewers.forwardedFor(headers);
-            control.serve(new WebSocketConnection(socket.getInputStream(), os), socket,
+            control.serve(socket.getInputStream(), os, socket,
                 AuthLimiter.keyFor(socket.getInetAddress()), forwarded != null ? forwarded : direct);
         } catch (IOException ignored) {
             // Viewer went away
@@ -3996,11 +3995,11 @@ public class MiroirService extends Service {
     private void onControlAction(String action, Intent intent) {
         switch (action) {
             case ACTION_CONTROL_RIGHTS:
-                ControlSession.Rights rights = Light.ON ? ControlSession.Rights.NONE
-                    : ControlSession.Rights.parse(intent.getStringExtra(EXTRA_CONTROL));
+                RemoteControl.Rights rights = Light.ON ? RemoteControl.Rights.NONE
+                    : RemoteControl.Rights.parse(intent.getStringExtra(EXTRA_CONTROL));
                 controlRights = rights;
                 control.setRights(rights);
-                holdWireless(running ? rights : ControlSession.Rights.NONE);
+                holdWireless(running ? rights : RemoteControl.Rights.NONE);
                 break;
             case ACTION_CONTROL_ALLOW:
             case ACTION_CONTROL_DENY:
@@ -4009,10 +4008,10 @@ public class MiroirService extends Service {
             case ACTION_CONTROL_STOP:
                 // With Unlimited the viewer could take control again right away
                 Settings settings = new Settings(this);
-                if (ControlSession.Rights.parse(settings.getString(Settings.KEY_CONTROL, null)) == ControlSession.Rights.UNLIMITED) {
-                    settings.putString(Settings.KEY_CONTROL, ControlSession.Rights.REQUEST.name());
+                if (RemoteControl.Rights.parse(settings.getString(Settings.KEY_CONTROL, null)) == RemoteControl.Rights.UNLIMITED) {
+                    settings.putString(Settings.KEY_CONTROL, RemoteControl.Rights.REQUEST.name());
                 }
-                control.setRights(ControlSession.Rights.REQUEST);
+                control.setRights(RemoteControl.Rights.REQUEST);
                 control.stopControl();
                 break;
             default: break;
@@ -4020,8 +4019,10 @@ public class MiroirService extends Service {
     }
 
     /** The debugging connection is only open while a viewer could use it. */
-    private void holdWireless(ControlSession.Rights rights) {
-        if (rights != ControlSession.Rights.NONE) WirelessDebugging.hold(this, this); else WirelessDebugging.release(this);
+    private void holdWireless(RemoteControl.Rights rights) {
+        RemoteControl remote = remoteControl();
+        if (remote == null) return;
+        if (rights != RemoteControl.Rights.NONE) remote.holdWireless(this, this); else remote.releaseWireless(this);
     }
 
     private String controlJson() {
@@ -4032,11 +4033,13 @@ public class MiroirService extends Service {
     private String controlWhy() {
         if (!getResources().getBoolean(R.bool.control_supported)) return "unsupported";
         // The camera alone: there is no screen to control, and the camera needs nothing more
-        if (cameraMode == Compositor.INSTEAD) return controlRights == ControlSession.Rights.NONE ? "disabled" : "";
-        if (control.rights() == ControlSession.Rights.NONE) return "disabled";
-        WirelessDebugging.State wireless = WirelessDebugging.state(this);
-        if (InputSources.active() != null) {
-            return wireless == WirelessDebugging.State.ON || wireless == WirelessDebugging.State.UNSUPPORTED ? "" : "partial";
+        if (cameraMode == Compositor.INSTEAD) return controlRights == RemoteControl.Rights.NONE ? "disabled" : "";
+        if (control.rights() == RemoteControl.Rights.NONE) return "disabled";
+        RemoteControl remote = remoteControl();
+        if (remote == null) return "unsupported";
+        RemoteControl.Wireless wireless = remote.wireless(this);
+        if (remote.hasInput()) {
+            return wireless == RemoteControl.Wireless.ON || wireless == RemoteControl.Wireless.UNSUPPORTED ? "" : "partial";
         }
         switch (wireless) {
             case OFF:
@@ -4077,7 +4080,7 @@ public class MiroirService extends Service {
             .addAction(new NotificationCompat.Action.Builder(0, getString(R.string.allow),
                 controlAnswer(ACTION_CONTROL_ALLOW, id)).setAuthenticationRequired(true).build())
             .setDeleteIntent(controlAnswer(ACTION_CONTROL_DENY, id))
-            .setTimeoutAfter(ControlSession.ASK_MS)
+            .setTimeoutAfter(RemoteControl.ASK_MS)
             .build();
         try {
             getSystemService(NotificationManager.class).notify(CONTROL_NOTIFICATION_ID, n);
@@ -4415,7 +4418,7 @@ public class MiroirService extends Service {
             sizePx ? -1 : percentNow(), sizePx ? -1 : sizePercent, targetText(targetFps.get()), Math.round(lastLoad * 100),
             autoLocks | forcedLocks(sizePx, sessionH264, slowFrameMs.get() > 0)));
         // The app's title in front, with its switch on and remote control allowed; never during the privacy pause
-        String app = frontApp && controlRights != ControlSession.Rights.NONE && !paused.get() ? FrontApp.title(this) : "";
+        String app = frontApp && controlRights != RemoteControl.Rights.NONE && !paused.get() ? (remoteControl() != null ? remoteControl().frontApp(this) : null) : "";
         if (!app.isEmpty()) b.append(",\"app\":").append(org.json.JSONObject.quote(app));
         if (shareDiagnostics) {
             b.append(",\"phone\":").append(PhoneHealth.json(this, socket));
@@ -4614,9 +4617,8 @@ public class MiroirService extends Service {
         if (live == this) live = null;
         stopCapture();
         for (com.miroir.core.Module m : com.miroir.core.Modules.all()) m.detach();
-        InputSources.setListener(null);
-        InputSources.setCopyListener(null);
-        WirelessDebugging.release(this);
+        RemoteControl remote = remoteControl();
+        if (remote != null) remote.releaseWireless(this);
         control.shutdown();
         try { if (serverSocket != null) serverSocket.close(); } catch (IOException ignored) {}
         if (serverThread    != null) serverThread.interrupt();

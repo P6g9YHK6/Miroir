@@ -244,7 +244,7 @@ public class ShortcutActionsTest {
             .putExtra("control", "anyone").putExtra("https", false).putExtra("fps", 15));
         assertEquals(MiroirService.AuthMode.PIN.name(), s.getString(Settings.KEY_AUTH_MODE, ""));
         assertEquals("111111", s.getString(Settings.KEY_PIN, ""));
-        assertEquals(ControlSession.Rights.NONE.name(), s.getString(Settings.KEY_CONTROL, ControlSession.Rights.NONE.name()));
+        assertEquals(com.miroir.core.RemoteControl.Rights.NONE.name(), s.getString(Settings.KEY_CONTROL, com.miroir.core.RemoteControl.Rights.NONE.name()));
         // What anyone may change still is
         assertEquals(15, s.getInt(Settings.KEY_FPS, 0));
         s.putBoolean(Settings.KEY_ADB_PROTECTION, true);
@@ -254,7 +254,7 @@ public class ShortcutActionsTest {
         assertEquals("222222", s.getString(Settings.KEY_PIN, ""));
         assertEquals("Sam", s.getString(Settings.KEY_BASIC_USER, ""));
         assertEquals("S3cret", s.getString(Settings.KEY_BASIC_PASS, ""));
-        assertEquals(ControlSession.Rights.REQUEST.name(), s.getString(Settings.KEY_CONTROL, ""));
+        assertEquals(com.miroir.core.RemoteControl.Rights.REQUEST.name(), s.getString(Settings.KEY_CONTROL, ""));
         c.destroy();
     }
 
@@ -321,9 +321,9 @@ public class ShortcutActionsTest {
 
     @Test
     public void controlCanOnlyBeTakenAway() {
-        settings().putString(Settings.KEY_CONTROL, ControlSession.Rights.UNLIMITED.name());
+        settings().putString(Settings.KEY_CONTROL, com.miroir.core.RemoteControl.Rights.UNLIMITED.name());
         ActivityController<MainActivity> c = launch("CONTROL_OFF");
-        assertEquals(ControlSession.Rights.NONE.name(), settings().getString(Settings.KEY_CONTROL, ""));
+        assertEquals(com.miroir.core.RemoteControl.Rights.NONE.name(), settings().getString(Settings.KEY_CONTROL, ""));
         c.destroy();
         for (String a : MainActivity.ACTIONS) assertFalse(a + " sounds like it turns control on", a.startsWith("CONTROL_") && !a.equals("CONTROL_OFF"));
     }

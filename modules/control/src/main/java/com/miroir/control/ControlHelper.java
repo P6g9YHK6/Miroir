@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.control;
 
 import android.content.ClipData;
 import android.content.ClipDescription;

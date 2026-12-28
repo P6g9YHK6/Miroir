@@ -1,5 +1,6 @@
 package com.miroir;
 
+import com.miroir.core.RemoteControl;
 import com.miroir.core.ErrorReporter;
 
 import android.app.Activity;
@@ -187,7 +188,7 @@ public class MainActivity extends AppCompatActivity {
     private View     controlSources, controlWireless, tvControlHttp;
     private TextView tvControlEither, tvAccessibilityStatus, tvWirelessStatus;
     private Button   btnAccessibility, btnWireless;
-    private ControlSession.Rights controlRights = ControlSession.Rights.NONE;
+    private RemoteControl.Rights controlRights = RemoteControl.Rights.NONE;
     private View     blockReady, rowStatus, cardStream, cardHome, cardLivePreset, layoutPresets, blockPin;
     private TextView tvPinThen, tvPinBig, tvLivePreset, tvLivePresetSummary;
     private OnBackPressedCallback backToStart;
@@ -292,7 +293,7 @@ public class MainActivity extends AppCompatActivity {
             }
             if (MiroirService.ACTION_CONTROL_CHANGED.equals(intent.getAction())) {
                 // Stop control in the notification can change the setting
-                controlRights = ControlSession.Rights.parse(settings.getString(Settings.KEY_CONTROL, null));
+                controlRights = RemoteControl.Rights.parse(settings.getString(Settings.KEY_CONTROL, null));
                 refreshControlViews();
                 showControlRequest();
                 return;
@@ -492,7 +493,7 @@ public class MainActivity extends AppCompatActivity {
                 switchAutoQuality.setChecked(intent.getBooleanExtra("on", true));
                 break;
             case "CONTROL_OFF":
-                setControlRights(ControlSession.Rights.NONE);
+                setControlRights(RemoteControl.Rights.NONE);
                 break;
             case "PRESET_PRESENTATION":
                 applyPreset(Preset.PRESENTATION);
@@ -855,7 +856,7 @@ public class MainActivity extends AppCompatActivity {
                 case "control": {
                     int i = Arrays.asList("off", "ask", "anyone").indexOf(v);
                     ok = i == 0 || (i > 0 && getResources().getBoolean(R.bool.control_supported));
-                    if (ok) setControlRights(ControlSession.Rights.values()[i]);
+                    if (ok) setControlRights(RemoteControl.Rights.values()[i]);
                     break;
                 }
                 default:
@@ -3261,7 +3262,7 @@ public class MainActivity extends AppCompatActivity {
         if (groupAuth.getCheckedRadioButtonId() != AUTH_RADIOS[authModeToIndex(mode)]) groupAuth.check(AUTH_RADIOS[authModeToIndex(mode)]);
         applyToStream();
         refreshAuthViews();
-        if (authMode == MiroirService.AuthMode.NONE && controlRights == ControlSession.Rights.UNLIMITED) confirmOpenControl();
+        if (authMode == MiroirService.AuthMode.NONE && controlRights == RemoteControl.Rights.UNLIMITED) confirmOpenControl();
     }
 
     private void setupControl() {
@@ -3275,24 +3276,24 @@ public class MainActivity extends AppCompatActivity {
         tvControlHttp        = findViewById(R.id.tv_control_http);
         btnAccessibility     = findViewById(R.id.btn_accessibility);
         btnWireless          = findViewById(R.id.btn_wireless);
-        boolean supported = !Light.ON && getResources().getBoolean(R.bool.control_supported);
+        boolean supported = remote() != null && getResources().getBoolean(R.bool.control_supported);
         findViewById(R.id.section_control).setVisibility(supported ? View.VISIBLE : View.GONE);
-        controlRights = supported ? ControlSession.Rights.parse(settings.getString(Settings.KEY_CONTROL, null))
-            : ControlSession.Rights.NONE;
+        controlRights = supported ? RemoteControl.Rights.parse(settings.getString(Settings.KEY_CONTROL, null))
+            : RemoteControl.Rights.NONE;
 
         ((RadioButton) findViewById(R.id.radio_control_ask)).setText(twoLines(R.string.control_ask, R.string.control_ask_hint));
         ((RadioButton) findViewById(R.id.radio_control_anyone)).setText(twoLines(R.string.control_anyone, R.string.control_anyone_hint));
         switchControl.setOnCheckedChangeListener((b, on) -> {
-            if (on == (controlRights != ControlSession.Rights.NONE)) return;
-            setControlRights(on ? ControlSession.Rights.REQUEST : ControlSession.Rights.NONE);
+            if (on == (controlRights != RemoteControl.Rights.NONE)) return;
+            setControlRights(on ? RemoteControl.Rights.REQUEST : RemoteControl.Rights.NONE);
             // Nothing to send touches with yet: say what's needed
-            if (on && !InputSources.accessibilityEnabled(this) && !WirelessDebugging.isSetUp(this)) explainControl();
+            if (on && !remote().accessibilityEnabled(this) && !remote().wirelessSetUp(this)) explainControl();
         });
         groupControl.setOnCheckedChangeListener((g, id) -> {
             if (!picked(g, id)) return;
-            ControlSession.Rights picked = id == R.id.radio_control_anyone ? ControlSession.Rights.UNLIMITED : ControlSession.Rights.REQUEST;
-            if (picked == controlRights || controlRights == ControlSession.Rights.NONE) return;
-            if (picked == ControlSession.Rights.UNLIMITED && authMode == MiroirService.AuthMode.NONE) confirmOpenControl();
+            RemoteControl.Rights picked = id == R.id.radio_control_anyone ? RemoteControl.Rights.UNLIMITED : RemoteControl.Rights.REQUEST;
+            if (picked == controlRights || controlRights == RemoteControl.Rights.NONE) return;
+            if (picked == RemoteControl.Rights.UNLIMITED && authMode == MiroirService.AuthMode.NONE) confirmOpenControl();
             else setControlRights(picked);
         });
         btnAccessibility.setOnClickListener(v -> explainControl());
@@ -3310,7 +3311,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** Works during a stream too, so control can be taken away at any time. */
-    private void setControlRights(ControlSession.Rights rights) {
+    private void setControlRights(RemoteControl.Rights rights) {
         controlRights = rights;
         settings.putString(Settings.KEY_CONTROL, rights.name());
         if (isStreaming) {
@@ -3321,14 +3322,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshControlViews() {
-        boolean on = controlRights != ControlSession.Rights.NONE;
+        boolean on = controlRights != RemoteControl.Rights.NONE;
         if (switchControl.isChecked() != on) switchControl.setChecked(on);
-        int radio = controlRights == ControlSession.Rights.UNLIMITED ? R.id.radio_control_anyone : R.id.radio_control_ask;
+        int radio = controlRights == RemoteControl.Rights.UNLIMITED ? R.id.radio_control_anyone : R.id.radio_control_ask;
         if (on && groupControl.getCheckedRadioButtonId() != radio) groupControl.check(radio);
         refreshSummaries();
         controlSources.setVisibility(on ? View.VISIBLE : View.GONE);
-        boolean accessibility = !Light.ON && InputSources.accessibilityEnabled(this);
-        boolean wireless = !Light.ON && WirelessDebugging.isSetUp(this);
+        RemoteControl remote = remote();
+        boolean accessibility = remote != null && remote.accessibilityEnabled(this);
+        boolean wireless = remote != null && remote.wirelessSetUp(this);
         tvControlEither.setText(accessibility || wireless ? R.string.control_ready : R.string.control_needs);
         tvControlEither.setTextColor(themeColor(accessibility || wireless ? R.attr.appGood : R.attr.appBad));
         tvControlEither.setVisibility(on ? View.VISIBLE : View.GONE);
@@ -3336,13 +3338,13 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.iv_accessibility_on).setVisibility(accessibility ? View.VISIBLE : View.GONE);
         btnAccessibility.setVisibility(accessibility ? View.GONE : View.VISIBLE);
         // Android 10 and older can only be paired over a cable
-        controlWireless.setVisibility(WirelessDebugging.isSupported() ? View.VISIBLE : View.GONE);
+        controlWireless.setVisibility(remote != null && remote.wirelessSupported() ? View.VISIBLE : View.GONE);
         checkWireless();
-        WirelessDebugging.State state = WirelessDebugging.state(this);
-        boolean trouble = state == WirelessDebugging.State.DEBUGGING_OFF || state == WirelessDebugging.State.NOT_FOUND
-            || state == WirelessDebugging.State.PAIRING_LOST;
+        RemoteControl.Wireless state = remote != null ? remote.wireless(this) : RemoteControl.Wireless.UNSUPPORTED;
+        boolean trouble = state == RemoteControl.Wireless.DEBUGGING_OFF || state == RemoteControl.Wireless.NOT_FOUND
+            || state == RemoteControl.Wireless.PAIRING_LOST;
         // Ticked only once it has really connected, not because it was set up once
-        findViewById(R.id.iv_wireless_on).setVisibility(state == WirelessDebugging.State.ON ? View.VISIBLE : View.GONE);
+        findViewById(R.id.iv_wireless_on).setVisibility(state == RemoteControl.Wireless.ON ? View.VISIBLE : View.GONE);
         // What it adds, how the check is going, or what's wrong with it
         tvWirelessStatus.setText(!wireless ? R.string.perm_wireless_hint : ControlSetupActivity.label(state, true));
         tvWirelessStatus.setTextColor(themeColor(trouble ? R.attr.appBad : R.attr.appTextMuted));
@@ -3350,14 +3352,17 @@ public class MainActivity extends AppCompatActivity {
         tvControlHttp.setVisibility(on && !httpsEnabled ? View.VISIBLE : View.GONE);
     }
 
+    /** The remote control, when this build has it. */
+    private static RemoteControl remote() { return MiroirService.remoteControl(); }
+
     /** Connects to wireless debugging while the remote control page shows it, to show whether it works. */
     private void checkWireless() {
         if (layout == null || switchControl == null) return;
         boolean want = isResumed && layout.page() == AdaptiveLayout.BROWSERS
-            && controlRights != ControlSession.Rights.NONE && WirelessDebugging.isSetUp(this);
+            && controlRights != RemoteControl.Rights.NONE && remote() != null && remote().wirelessSetUp(this);
         if (want == checkingWireless) return;
         checkingWireless = want;
-        if (want) WirelessDebugging.hold(this, wirelessCheck); else WirelessDebugging.release(wirelessCheck);
+        if (want) remote().holdWireless(this, wirelessCheck); else if (remote() != null) remote().releaseWireless(wirelessCheck);
     }
 
     /** Unlimited control without a PIN or login hands the phone to the whole network. */
@@ -3365,10 +3370,10 @@ public class MainActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
             .setTitle(R.string.control_open_title)
             .setMessage(R.string.control_open_message)
-            .setPositiveButton(R.string.control_allow_all, (d, w) -> setControlRights(ControlSession.Rights.UNLIMITED))
+            .setPositiveButton(R.string.control_allow_all, (d, w) -> setControlRights(RemoteControl.Rights.UNLIMITED))
             .setNegativeButton(android.R.string.cancel, (d, w) -> d.cancel())
             .setOnCancelListener(d -> setControlRights(
-                controlRights == ControlSession.Rights.NONE ? controlRights : ControlSession.Rights.REQUEST))
+                controlRights == RemoteControl.Rights.NONE ? controlRights : RemoteControl.Rights.REQUEST))
             .show();
     }
 
@@ -3384,7 +3389,7 @@ public class MainActivity extends AppCompatActivity {
             .setMessage(message)
             .setPositiveButton(R.string.control_open_settings, (d, w) ->
                 openSettings(highlight(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS),
-                    new android.content.ComponentName(this, AccessibilityInput.class).flattenToString())))
+                    remote().accessibilityService(this))))
             .setNegativeButton(android.R.string.cancel, null);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             b.setNeutralButton(R.string.control_app_info, (d, w) -> openSettings(new Intent(
@@ -3464,7 +3469,7 @@ public class MainActivity extends AppCompatActivity {
         // Each target's row: on or off, and what guards it or what it does
         String on = getString(R.string.control_on), off = getString(R.string.control_off);
         String browsers = browsersEnabled ? getString(R.string.summary_pair, on, who) : off;
-        if (browsersEnabled && controlRights != ControlSession.Rights.NONE)
+        if (browsersEnabled && controlRights != RemoteControl.Rights.NONE)
             browsers = getString(R.string.summary_pair, browsers, getString(R.string.section_control));
         layout.setSummary(AdaptiveLayout.BROWSERS, browsers);
         layout.setSummary(AdaptiveLayout.DIRECT, directLinksEnabled ? getString(R.string.summary_pair, on, who) : off);
@@ -3904,7 +3909,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         shown = true;
         isResumed = true;
-        if (!Light.ON) InputSources.setScreenListener(this::refreshControlViews);
+        if (remote() != null) remote().setScreenListener(this::refreshControlViews);
         if (!Light.ON) checkWireless();
         // Another copy of this screen may have started the stream, such as from a shortcut
         if (!isStreaming && MiroirService.isStreamActive()) showActiveStream();
@@ -3925,7 +3930,7 @@ public class MainActivity extends AppCompatActivity {
         super.onPause();
         shown = false;
         isResumed = false;
-        InputSources.setScreenListener(null);
+        if (remote() != null) remote().setScreenListener(null);
         checkWireless();
         if (isStreaming) saveFocusedField();
         if (controlDialog != null) { controlDialog.dismiss(); controlDialog = null; }

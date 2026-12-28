@@ -1,6 +1,8 @@
-package com.miroir;
+package com.miroir.control;
 
 import com.miroir.core.AuthLimiter;
+import com.miroir.core.RemoteControl;
+import com.miroir.core.RemoteControl.Rights;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -27,16 +29,7 @@ import java.util.concurrent.ScheduledExecutorService;
  * Decides which viewer may control the phone and passes that viewer's input on. One viewer
  * controls at a time. Everything is forgotten when the stream stops.
  */
-final class ControlSession {
-
-    enum Rights {
-        NONE, REQUEST, UNLIMITED;
-
-        static Rights parse(String name) {
-            for (Rights r : values()) if (r.name().equals(name)) return r;
-            return NONE;
-        }
-    }
+class ControlSession implements RemoteControl.Session {
 
     interface Backends { InputBackend get(); }
 
@@ -116,7 +109,7 @@ final class ControlSession {
     /** The device is a TV: viewers get its remote's keys instead of touch. */
     private volatile boolean tv;
 
-    void setTv(boolean tv) { this.tv = tv; }
+    @Override public void setTv(boolean tv) { this.tv = tv; }
 
     ControlSession(Host host, Backends backends, Camera camera, AuthLimiter.Clock clock) {
         this.host = host;
@@ -143,10 +136,10 @@ final class ControlSession {
 
     // ---- From the service ----
 
-    synchronized void open(Rights r) { open = true; paused = false; rights = r; }
+    @Override public synchronized void open(Rights r) { open = true; paused = false; rights = r; }
 
     /** The stream stopped. */
-    void close() {
+    @Override public void close() {
         Set<Client> all;
         synchronized (this) {
             open = false;
@@ -159,9 +152,9 @@ final class ControlSession {
         for (Client c : all) send(c, null);
     }
 
-    void shutdown() { close(); sender.shutdown(); }
+    @Override public void shutdown() { close(); sender.shutdown(); }
 
-    synchronized void setRights(Rights r) {
+    @Override public synchronized void setRights(Rights r) {
         if (rights == r) return;
         rights = r;
         if (r != Rights.REQUEST) endAsk("ended", false);
@@ -171,20 +164,20 @@ final class ControlSession {
     }
 
     /** The person holding the phone took control back. An approved viewer has to ask again. */
-    synchronized void stopControl() {
+    @Override public synchronized void stopControl() {
         if (controller == null && grant == null) return;
         endControl("ended");
         host.changed();
     }
 
     /** Input is dropped while the stream is paused: the viewer can't see what they'd be touching. */
-    synchronized void setPaused(boolean on) {
+    @Override public synchronized void setPaused(boolean on) {
         paused = on;
         if (on) releaseInput();
     }
 
     /** The way to control the screen, or the camera in the stream, came or went. */
-    synchronized void backendChanged() {
+    @Override public synchronized void backendChanged() {
         List<String> f = features();
         if (f == null) {
             endAsk("unavailable", false);
@@ -205,17 +198,17 @@ final class ControlSession {
         } catch (JSONException ignored) {}
     }
 
-    synchronized Rights rights() { return rights; }
+    @Override public synchronized Rights rights() { return rights; }
 
-    synchronized boolean available() { return open && rights != Rights.NONE && features() != null; }
+    @Override public synchronized boolean available() { return open && rights != Rights.NONE && features() != null; }
 
     /** The address of whoever is controlling, or null. */
-    String controllerName() {
+    @Override public String controllerName() {
         Client c = controller;
         return c != null ? c.who : null;
     }
 
-    synchronized void answer(int id, boolean allow) {
+    @Override public synchronized void answer(int id, boolean allow) {
         if (asking == null || id != askId) return;
         if (!allow) { endAsk("denied", true); return; }
         Client c = asking;
@@ -233,6 +226,10 @@ final class ControlSession {
     // ---- From a viewer's connection ----
 
     /** Handles one viewer until it disconnects. {@code key} identifies its address. */
+    @Override public void serve(java.io.InputStream in, java.io.OutputStream out, Closeable socket, String key, String who) throws IOException {
+        serve(new WebSocketConnection(in, out), socket, key, who);
+    }
+
     void serve(WebSocketConnection ws, Closeable socket, String key, String who) throws IOException {
         Client c = new Client(ws, socket, key, who);
         synchronized (this) {
@@ -320,20 +317,8 @@ final class ControlSession {
     /** How a spot on the stream maps to the screen: x start and size, the part's left and right, then the same for y. */
     private static volatile float[] picture = {0, 1, 0, 1, 0, 1, 0, 1};
 
-    /** The stream shows {@code crop} of a {@code screenW} by {@code screenH} screen in {@code outW} by {@code outH}. */
-    static void setPicture(Crop crop, int outW, int outH, int screenW, int screenH) {
-        if (crop.none() || outW <= 0 || outH <= 0 || screenW <= 0 || screenH <= 0) {
-            picture = new float[]{0, 1, 0, 1, 0, 1, 0, 1};
-            return;
-        }
-        float[] r = crop.place(outW, outH, screenW, screenH);
-        float keptW = (100 - crop.left - crop.right) / 100f, keptH = (100 - crop.top - crop.bottom) / 100f;
-        float left = crop.left / 100f, top = crop.top / 100f;
-        // A touch on the bars around the part, if any, is held at the part's edge
-        picture = new float[]{
-            left - r[0] / r[2] * keptW, outW / r[2] * keptW, left, left + keptW,
-            top - r[1] / r[3] * keptH, outH / r[3] * keptH, top, top + keptH};
-    }
+    /** See {@link RemoteControl#setPicture}. */
+    static void setPicture(float[] p) { picture = p != null && p.length == 8 ? p.clone() : new float[]{0, 1, 0, 1, 0, 1, 0, 1}; }
 
     // The stream mirrored left to right, or upside down: a spot on it is on the other side of the screen
     private static volatile boolean flipX, flipY;
@@ -380,7 +365,7 @@ final class ControlSession {
     private synchronized void start(Client c, String shownGrant) {
         if (controller == c || asking == c) return;
         if (!available()) { send(c, state("unavailable")); return; }
-        if (rights == Rights.UNLIMITED || (grant != null && MiroirService.constantTimeEquals(shownGrant, grant))) {
+        if (rights == Rights.UNLIMITED || (grant != null && shownGrant != null && java.security.MessageDigest.isEqual(shownGrant.getBytes(java.nio.charset.StandardCharsets.UTF_8), grant.getBytes(java.nio.charset.StandardCharsets.UTF_8)))) {
             if (controller != null) {
                 send(controller, state("ended"));
                 releaseInput();

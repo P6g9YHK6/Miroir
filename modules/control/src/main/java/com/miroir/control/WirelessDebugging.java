@@ -1,6 +1,7 @@
-package com.miroir;
+package com.miroir.control;
 
 import com.miroir.core.ErrorReporter;
+import com.miroir.core.RemoteControl.Wireless;
 
 import android.Manifest;
 import android.content.Context;
@@ -66,12 +67,16 @@ import io.github.muntashirakon.adb.AdbStream;
  * once; after that it starts {@link ControlHelper} there whenever something holds it open, and
  * sends it what viewers do. Nothing here runs, and no key exists, before the user has paired.
  */
-final class WirelessDebugging {
+public final class WirelessDebugging {
 
-    enum State { UNSUPPORTED, NOT_SET_UP, OFF, CONNECTING, ON, DEBUGGING_OFF, NOT_FOUND, PAIRING_LOST }
 
     private static final String KEY_FILE = "debugging.key", CERT_FILE = "debugging.crt";
     private static final String ADB_WIFI = "adb_wifi_enabled";
+    /** The app's settings, where "turn wireless debugging on by itself" is kept */
+    public static final String PREFS = "miroir_settings", KEY_AUTO = "wireless_auto";
+    /** Whether a stream runs: taking the permission back ends the app, so not during one */
+    public interface Flag { boolean get(); }
+    public static volatile Flag streamActive = () -> false;
     private static final long FIND_MS = 10_000;
 
     private static final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -82,7 +87,7 @@ final class WirelessDebugging {
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final Set<Object> holders = new HashSet<>();
 
-    private static volatile State state = State.OFF;
+    private static volatile Wireless state = Wireless.OFF;
     private static volatile Remote remote;
     private static ScheduledFuture<?> retry;
     private static int failures;
@@ -93,33 +98,33 @@ final class WirelessDebugging {
     /** The helper, while it runs. */
     static InputBackend input() { return remote; }
 
-    static boolean isSupported() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R; }
+    public static boolean isSupported() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R; }
 
-    static boolean isSetUp(Context c) { return isSupported() && new File(c.getNoBackupFilesDir(), CERT_FILE).exists(); }
+    public static boolean isSetUp(Context c) { return isSupported() && new File(c.getNoBackupFilesDir(), CERT_FILE).exists(); }
 
-    static State state(Context c) {
-        if (!isSupported()) return State.UNSUPPORTED;
-        return isSetUp(c) ? state : State.NOT_SET_UP;
+    public static Wireless state(Context c) {
+        if (!isSupported()) return Wireless.UNSUPPORTED;
+        return isSetUp(c) ? state : Wireless.NOT_SET_UP;
     }
 
     /** Keeps the helper running until {@link #release}, if it has been set up. */
-    static void hold(Context context, Object holder) {
+    public static void hold(Context context, Object holder) {
         Context app = context.getApplicationContext();
         synchronized (holders) { holders.add(holder); }
         if (!isSetUp(app)) return;
         worker.execute(() -> { failures = 0; connect(app, true); });
     }
 
-    static void release(Object holder) {
+    public static void release(Object holder) {
         synchronized (holders) {
             if (!holders.remove(holder) || !holders.isEmpty()) return;
         }
-        worker.execute(() -> { if (!isHeld()) { disconnect(); set(State.OFF); } });
+        worker.execute(() -> { if (!isHeld()) { disconnect(); set(Wireless.OFF); } });
     }
 
     private static boolean isHeld() { synchronized (holders) { return !holders.isEmpty(); } }
 
-    private static void set(State s) {
+    private static void set(Wireless s) {
         if (state == s) return;
         state = s;
         main.post(InputSources::changed);
@@ -127,7 +132,7 @@ final class WirelessDebugging {
 
     // ---- Wireless debugging itself ----
 
-    static boolean isDebuggingOn(Context c) {
+    public static boolean isDebuggingOn(Context c) {
         try {
             return Settings.Global.getInt(c.getContentResolver(), ADB_WIFI, 0) == 1;
         } catch (RuntimeException e) {
@@ -140,7 +145,7 @@ final class WirelessDebugging {
      * Android's debugging service, which runs while USB or wireless debugging is on. Android 17
      * tells apps that both are off whatever the truth, but not this. Null if this is hidden too.
      */
-    static Boolean isServiceRunning() {
+    public static Boolean isServiceRunning() {
         try {
             String s = (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class).invoke(null, "init.svc.adbd");
             return s == null || s.isEmpty() ? null : s.equals("running");
@@ -149,12 +154,12 @@ final class WirelessDebugging {
         }
     }
 
-    static boolean canTurnOnDebugging(Context c) {
+    public static boolean canTurnOnDebugging(Context c) {
         return c.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED;
     }
 
     /** Gives Miroir the permission to switch wireless debugging on, over the open connection. */
-    static void allowTurnOn(Context context, Runnable done) {
+    public static void allowTurnOn(Context context, Runnable done) {
         Context app = context.getApplicationContext();
         worker.execute(() -> {
             try {
@@ -182,18 +187,18 @@ final class WirelessDebugging {
     private static void connect(Context app, boolean mayTurnOn) {
         if (retry != null) { retry.cancel(false); retry = null; }
         if (!isHeld() || remote != null || !isSetUp(app)) return;
-        set(State.CONNECTING);
-        State failed = State.NOT_FOUND;
+        set(Wireless.CONNECTING);
+        Wireless failed = Wireless.NOT_FOUND;
         try {
             if (!isDebuggingOn(app) && mayTurnOn && canTurnOnDebugging(app)
-                    && new com.miroir.Settings(app).getBoolean(com.miroir.Settings.KEY_WIRELESS_AUTO, false)) {
+                    && app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AUTO, false)) {
                 Settings.Global.putInt(app.getContentResolver(), ADB_WIFI, 1);
                 Thread.sleep(1500);
             }
             // Off, or Android refused on a network the user hasn't allowed debugging on. Android
             // 17 always says off, so it's looked for unless it can't be there.
             if (!isDebuggingOn(app)) {
-                failed = State.DEBUGGING_OFF;
+                failed = Wireless.DEBUGGING_OFF;
                 if (Boolean.FALSE.equals(isServiceRunning())) throw new Failure(failed);
                 set(failed);
             }
@@ -204,20 +209,20 @@ final class WirelessDebugging {
             Remote r = new Remote(app, s);
             failures = 0;
             remote = r;
-            set(State.ON);
+            set(Wireless.ON);
             ErrorReporter.get().info(ErrorReporter.Source.SYSTEM, "Remote control through wireless debugging is on");
             return;
         } catch (Failure e) {
             failed = e.state;
         } catch (AdbPairingRequiredException e) {
-            failed = State.PAIRING_LOST;
+            failed = Wireless.PAIRING_LOST;
         } catch (Exception e) {
             warn("Wireless debugging", e);
         }
         disconnect();
         set(failed);
         // It may come back by itself: the Wi-Fi returns, or the user turns it on
-        if (isHeld() && failed != State.PAIRING_LOST) {
+        if (isHeld() && failed != Wireless.PAIRING_LOST) {
             retry = worker.schedule(() -> connect(app, false), Math.min(30, 2L << Math.min(failures++, 4)), TimeUnit.SECONDS);
         }
     }
@@ -237,7 +242,7 @@ final class WirelessDebugging {
         worker.execute(() -> {
             if (remote != r) return;
             disconnect();
-            set(State.CONNECTING);
+            set(Wireless.CONNECTING);
             main.post(InputSources::changed);
             connect(app, false);
         });
@@ -248,34 +253,34 @@ final class WirelessDebugging {
     }
 
     private static final class Failure extends Exception {
-        final State state;
-        Failure(State state) { this.state = state; }
+        final Wireless state;
+        Failure(Wireless state) { this.state = state; }
     }
 
     // ---- Setting up ----
 
     /** Pairs with the code Android shows. Blocks; throws if the code is wrong. */
-    static void pair(Context context, String host, int port, String code) throws Exception {
+    public static void pair(Context context, String host, int port, String code) throws Exception {
         Context app = context.getApplicationContext();
         try (Link l = new Link(app, false)) {
             if (!l.pair(host, port, code)) throw new IOException("Not paired");
             l.save(app);
         }
-        worker.execute(() -> { disconnect(); failures = 0; state = State.OFF; main.post(InputSources::changed); connect(app, false); });
+        worker.execute(() -> { disconnect(); failures = 0; state = Wireless.OFF; main.post(InputSources::changed); connect(app, false); });
     }
 
     /** Stops the helper, gives the extra permission back and deletes the key. */
-    static void remove(Context context, Runnable done) {
+    public static void remove(Context context, Runnable done) {
         Context app = context.getApplicationContext();
         worker.execute(() -> {
             // Revoking a permission ends the app, so it goes last, after everything is cleaned up
             Link l = link;
-            boolean revoke = canTurnOnDebugging(app) && !MiroirService.isStreamActive() && l != null && l.isConnected();
+            boolean revoke = canTurnOnDebugging(app) && !streamActive.get() && l != null && l.isConnected();
             Remote r = remote;
             remote = null;
             if (r != null) r.close();
             for (String f : new String[]{CERT_FILE, KEY_FILE}) new File(app.getNoBackupFilesDir(), f).delete();
-            state = State.OFF;
+            state = Wireless.OFF;
             main.post(() -> { InputSources.changed(); done.run(); });
             if (revoke) {
                 try { run(l, "pm revoke " + app.getPackageName() + " android.permission.WRITE_SECURE_SETTINGS"); }

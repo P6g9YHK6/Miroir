@@ -472,7 +472,7 @@ public class MiroirServiceStreamingTest {
     @Test
     public void theCameraAloneNeedsOnlyTheSetting() throws Exception {
         service = org.robolectric.Robolectric.buildService(MiroirService.class).create().get();
-        setField("controlRights", ControlSession.Rights.UNLIMITED);
+        setField("controlRights", com.miroir.core.RemoteControl.Rights.UNLIMITED);
         java.lang.reflect.Method why = MiroirService.class.getDeclaredMethod("controlWhy");
         why.setAccessible(true);
         Field mode = MiroirService.class.getDeclaredField("cameraMode");
@@ -480,7 +480,7 @@ public class MiroirServiceStreamingTest {
         try {
             mode.set(null, Compositor.INSTEAD);
             assertEquals("", why.invoke(service));
-            setField("controlRights", ControlSession.Rights.NONE);
+            setField("controlRights", com.miroir.core.RemoteControl.Rights.NONE);
             assertEquals("disabled", why.invoke(service));
         } finally {
             mode.set(null, 0);

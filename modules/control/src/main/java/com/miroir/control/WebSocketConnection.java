@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.control;
 
 import android.util.Base64;
 

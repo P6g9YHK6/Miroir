@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.control;
 
 import android.os.Build;
 
@@ -48,12 +48,15 @@ final class InputSources {
      * Turned on in Android's settings. Right after Miroir is installed or updated, Android takes a
      * moment to connect it again, and it's on all the same.
      */
+    /** The service as the app declares it: its name is what Android keeps turned on. */
+    static volatile Class<? extends AccessibilityInput> service = AccessibilityInput.class;
+
     static boolean accessibilityEnabled(android.content.Context c) {
         if (accessibility() != null) return true;
         String on = android.provider.Settings.Secure.getString(c.getContentResolver(),
             android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (on == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false;
-        String me = new android.content.ComponentName(c, AccessibilityInput.class).flattenToString();
+        String me = new android.content.ComponentName(c, service).flattenToString();
         for (String s : on.split(":")) {
             android.content.ComponentName n = android.content.ComponentName.unflattenFromString(s);
             if (n != null && me.equals(n.flattenToString())) return true;

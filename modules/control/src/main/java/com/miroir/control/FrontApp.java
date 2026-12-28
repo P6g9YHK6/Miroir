@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.control;
 
 import android.content.Context;
 import android.content.pm.PackageManager;

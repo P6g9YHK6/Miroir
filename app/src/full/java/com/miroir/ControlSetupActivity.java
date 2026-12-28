@@ -1,5 +1,7 @@
 package com.miroir;
 
+import com.miroir.control.WirelessDebugging;
+import com.miroir.core.RemoteControl;
 import android.Manifest;
 import android.content.Intent;
 import android.os.Bundle;
@@ -108,7 +110,7 @@ public class ControlSetupActivity extends AppCompatActivity {
     }
 
     private void refresh() {
-        WirelessDebugging.State s = WirelessDebugging.state(this);
+        RemoteControl.Wireless s = WirelessDebugging.state(this);
         boolean isPaired = WirelessDebugging.isSetUp(this);
         boolean accepted = isPaired || settings.getBoolean(com.miroir.Settings.KEY_WIRELESS_ACCEPTED, false);
         accept.setVisibility(accepted ? View.GONE : View.VISIBLE);
@@ -119,14 +121,14 @@ public class ControlSetupActivity extends AppCompatActivity {
         status.setTextColor(MainActivity.themeColor(this, color(s)));
         boolean wireless = found || WirelessDebugging.isDebuggingOn(this);
         boolean developer = wireless || developerOptionsOn();
-        boolean needsPairing = !isPaired || s == WirelessDebugging.State.PAIRING_LOST;
+        boolean needsPairing = !isPaired || s == RemoteControl.Wireless.PAIRING_LOST;
         showStep(step1, done1, developer, R.string.control_on);
         showStep(step2, done2, wireless, R.string.control_on);
         showStep(step3, done3, !needsPairing, R.string.setup_paired);
         developerButton.setVisibility(wireless ? View.GONE : View.VISIBLE);
         pairButton.setVisibility(needsPairing ? View.VISIBLE : View.GONE);
         about.setVisibility(developer ? View.GONE : View.VISIBLE);
-        auto.setEnabled(s == WirelessDebugging.State.ON || auto.isChecked());
+        auto.setEnabled(s == RemoteControl.Wireless.ON || auto.isChecked());
         auto.setChecked(settings.getBoolean(com.miroir.Settings.KEY_WIRELESS_AUTO, false));
     }
 
@@ -137,7 +139,7 @@ public class ControlSetupActivity extends AppCompatActivity {
         tick.setVisibility(done ? View.VISIBLE : View.GONE);
     }
 
-    private static int color(WirelessDebugging.State s) {
+    private static int color(RemoteControl.Wireless s) {
         switch (s) {
             case ON:            return R.attr.appGood;
             case DEBUGGING_OFF:
@@ -148,7 +150,7 @@ public class ControlSetupActivity extends AppCompatActivity {
     }
 
     /** {@code testing} is true on this screen, which connects by itself. */
-    static int label(WirelessDebugging.State s, boolean testing) {
+    static int label(RemoteControl.Wireless s, boolean testing) {
         switch (s) {
             case NOT_SET_UP:    return R.string.wireless_not_set_up;
             case ON:            return testing ? R.string.wireless_works : R.string.control_on;

@@ -65,6 +65,21 @@ final class Crop {
         return new float[]{(outW - w) / 2, (outH - h) / 2, w, h};
     }
 
+    /**
+     * How a spot on such a stream maps to the screen, for the remote control: x start and size,
+     * the part's left and right, then the same for y. A touch on the bars around the part is held
+     * at the part's edge.
+     */
+    float[] picture(int outW, int outH, int screenW, int screenH) {
+        if (none() || outW <= 0 || outH <= 0 || screenW <= 0 || screenH <= 0) return new float[]{0, 1, 0, 1, 0, 1, 0, 1};
+        float[] r = place(outW, outH, screenW, screenH);
+        float keptW = (100 - left - right) / 100f, keptH = (100 - top - bottom) / 100f;
+        float l = left / 100f, t = top / 100f;
+        return new float[]{
+            l - r[0] / r[2] * keptW, outW / r[2] * keptW, l, l + keptW,
+            t - r[1] / r[3] * keptH, outH / r[3] * keptH, t, t + keptH};
+    }
+
     /** As {@link #parse} takes it. */
     @Override public String toString() {
         return none() ? "off" : left + "," + top + "," + right + "," + bottom;
