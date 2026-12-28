@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The apps Miroir says it works with, each playing the stream from Miroir on the emulator: VLC,
-# go2rtc, Frigate, Scrypted, Home Assistant, OctoPrint, Agent DVR, Kodi. Every app is tried even when one fails; the results also go to apps.json
+# go2rtc, Frigate, Scrypted, Home Assistant, OctoPrint, Mainsail, Fluidd, Agent DVR, Kodi. Every app is tried even when one fails; the results also go to apps.json
 # (app, ok, detail) for the site's map.
 #   scripts/apps-test.sh [apk]          (APPS="vlc go2rtc" to run some only)
 # Needs adb with the emulator, ffmpeg, and for each app what its function says.
@@ -14,7 +14,7 @@ BASE=http://127.0.0.1:$LOCAL
 RTSP=rtsp://127.0.0.1:$LOCAL/live
 TMP=$(mktemp -d)
 OUT=${SMOKE_OUT:-apps-out}
-APPS=${APPS:-vlc go2rtc frigate scrypted homeassistant octoprint agentdvr kodi}
+APPS=${APPS:-vlc go2rtc frigate scrypted homeassistant octoprint klipper agentdvr kodi}
 mkdir -p "$OUT"
 RESULTS="$OUT/apps.json"
 echo '[' > "$RESULTS"
@@ -23,7 +23,7 @@ FAILED=0
 
 cleanup() {
     adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
-    docker rm -f miroir-frigate miroir-ha miroir-octoprint miroir-agent miroir-scrypted >/dev/null 2>&1 || true
+    docker rm -f miroir-frigate miroir-ha miroir-octoprint miroir-agent miroir-scrypted miroir-moonraker miroir-mainsail miroir-fluidd >/dev/null 2>&1 || true
     [ -z "${GO2RTC:-}" ] || kill "$GO2RTC" 2>/dev/null || true
     adb shell am start -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null 2>&1 || true
     adb forward --remove tcp:$LOCAL >/dev/null 2>&1 || true
@@ -46,6 +46,7 @@ result() {
         "Home Assistant (ONVIF)") keys="use-home-assistant onvif" ;;
         "Home Assistant"*) keys="use-home-assistant" ;;
         OctoPrint) keys="use-octoprint links mjpeg" ;;
+        Mainsail|Fluidd) keys="use-mainsail-fluidd links mjpeg" ;;
         Scrypted) keys="use-scrypted rtsp rtp" ;;
         "Agent DVR") keys="use-agent-dvr onvif" ;;
         Kodi) keys="use-smart-tvs-kodi dlna mp4" ;;
@@ -423,6 +424,91 @@ JS
         docker logs --tail 40 miroir-scrypted 2>&1 | grep -iE 'error|rtsp|ffmpeg|snapshot' | tail -n 15
     fi
     docker rm -f miroir-scrypted >/dev/null 2>&1 || true
+}
+
+# ---- Mainsail and Fluidd: Moonraker lists Miroir as an MJPEG webcam, and each page, open in
+# Chrome, shows its stream. No printer and no Klipper: the webcam doesn't need them ----
+MOONRAKER_IMAGE=mkuf/moonraker:latest
+MAINSAIL_IMAGE=ghcr.io/mainsail-crew/mainsail:latest
+FLUIDD_IMAGE=ghcr.io/fluidd-core/fluidd:latest
+test_klipper() {
+    command -v docker >/dev/null || { result Mainsail false "Docker isn't installed"; result Fluidd false "Docker isn't installed"; return; }
+    mode mjpeg
+    mkdir -p "$TMP/mr" && chmod 777 "$TMP/mr"
+    cat > "$TMP/mr/moonraker.conf" <<CONF
+[server]
+host: 0.0.0.0
+port: 7125
+klippy_uds_address: /opt/printer_data/run/klipper.sock
+
+[machine]
+provider: none
+validate_service: False
+
+[authorization]
+trusted_clients:
+  127.0.0.0/8
+cors_domains:
+  http://127.0.0.1:*
+  http://localhost:*
+
+[webcam miroir]
+service: mjpegstreamer
+stream_url: $BASE/stream
+snapshot_url: $BASE/snapshot.jpg
+CONF
+    echo '{"defaultLocale":"en","defaultMode":"dark","defaultTheme":"mainsail","hostname":"127.0.0.1","port":7125,"path":null,"instancesDB":"moonraker","instances":[]}' > "$TMP/mainsail.json"
+    if ! { docker run -d --name miroir-moonraker --network host -v "$TMP/mr:/opt/printer_data/config" "$MOONRAKER_IMAGE" >/dev/null 2>"$TMP/mr.err" \
+        && docker run -d --name miroir-mainsail -p 8081:80 -v "$TMP/mainsail.json:/usr/share/nginx/html/config.json:ro" "$MAINSAIL_IMAGE" >/dev/null 2>>"$TMP/mr.err" \
+        && docker run -d --name miroir-fluidd -p 8082:80 "$FLUIDD_IMAGE" >/dev/null 2>>"$TMP/mr.err"; }; then
+        result Mainsail false "couldn't start: $(tail -n 1 "$TMP/mr.err")"
+        result Fluidd false "couldn't start: $(tail -n 1 "$TMP/mr.err")"
+        docker rm -f miroir-moonraker miroir-mainsail miroir-fluidd >/dev/null 2>&1
+        return
+    fi
+    for _ in $(seq 1 60); do curl -s -m 2 http://127.0.0.1:7125/server/webcams/list | grep -q miroir && break; sleep 2; done
+    # The page check, next to the Chrome helper it imports, removed after
+    cat > ./.apps-webcam.mjs <<'JS'
+import {openChrome, sleep} from './scripts/media/chrome.mjs';
+const out = process.argv[2];
+const c = await openChrome();
+const check = async (name, url, shown, from) => {
+  const p = await c.open(url, 1280, 800, 1);
+  try {
+    await p.until(shown, 60000);
+    await sleep(2000);
+    await p.save(`${out}/${name.toLowerCase()}.png`);
+    console.log(`${name}\tok\t${await p.js(from)}`);
+  } catch (e) {
+    await p.save(`${out}/${name.toLowerCase()}-failed.png`).catch(() => {});
+    const text = await p.js("document.body.innerText.replace(/\\s+/g, ' ').slice(0, 160)").catch(() => '');
+    console.log(`${name}\tfail\tno picture in 60 s: ${text}`);
+  }
+};
+// Mainsail draws the stream on a canvas from a worker, and shows it only once a frame is decoded
+await check('Mainsail', 'http://127.0.0.1:8081/cam',
+  "(c => !!c && getComputedStyle(c).display !== 'none' && c.getBoundingClientRect().width > 0)(document.querySelector('canvas.webcamImage'))",
+  "'its camera page shows the stream on a ' + Math.round(document.querySelector('canvas.webcamImage').getBoundingClientRect().width) + ' px canvas'");
+// Fluidd turns each frame of the stream into a blob: picture
+await check('Fluidd', 'http://127.0.0.1:8082/',
+  "[...document.querySelectorAll('img.camera-image')].some(i => i.complete && i.naturalWidth > 0 && i.src.startsWith('blob:'))",
+  "(i => 'its dashboard shows the stream, frames of ' + i.naturalWidth + 'x' + i.naturalHeight)([...document.querySelectorAll('img.camera-image')].find(i => i.naturalWidth > 0))");
+await c.close();
+JS
+    timeout 240 node ./.apps-webcam.mjs "$(realpath "$OUT")" > "$TMP/webcam.out" 2>&1 || true
+    rm -f ./.apps-webcam.mjs
+    local any=
+    while IFS=$'\t' read -r app ok detail; do
+        [ -n "$detail" ] || continue
+        any=1
+        if [ "$ok" = ok ]; then result "$app" true "$detail"; else result "$app" false "$detail"; fi
+    done < "$TMP/webcam.out"
+    if [ -z "$any" ]; then
+        result Mainsail false "the browser check stopped: $(tail -n 2 "$TMP/webcam.out" | tr '\n' ' ')"
+        result Fluidd false "the browser check stopped"
+    fi
+    grep -q fail "$TMP/webcam.out" && docker logs --tail 20 miroir-moonraker 2>&1 | tail -n 10
+    docker rm -f miroir-moonraker miroir-mainsail miroir-fluidd >/dev/null 2>&1 || true
 }
 
 # ---- Kodi: Miroir casts to it as a DLNA player (smart TVs take the same), and Kodi plays ----
