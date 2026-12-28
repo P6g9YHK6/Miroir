@@ -109,7 +109,8 @@ test_vlc() {
     m=$(vlc_reads "$BASE/video.mp4" mp4 ts)
     mode mjpeg
     j=$(vlc_reads "$BASE/stream" mjpeg mpjpeg)
-    if [ "${r:-0}" -ge 10 ] && [ "${m:-0}" -ge 10 ] && [ "${j:-0}" -ge 5 ]; then
+    # VLC sets RTSP up over TCP and records from the first keyframe: fewer frames there
+    if [ "${r:-0}" -ge 3 ] && [ "${m:-0}" -ge 10 ] && [ "${j:-0}" -ge 5 ]; then
         result VLC true "RTSP ${r} frames, MP4 ${m}, MJPEG ${j} in 10 s"
     else
         result VLC false "RTSP ${r:-0} frames, MP4 ${m:-0}, MJPEG ${j:-0} in 10 s"
