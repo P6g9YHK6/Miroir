@@ -83,12 +83,12 @@ check_sound_mods() {
 
     set_sound --es sound_source both
     if adb shell pm has-feature android.hardware.microphone | grep -q true; then
-        base=$(tone_level "$rate" "$ch" "$bits" mix)
+        base=$(tone_until 20 "$rate" "$ch" "$bits" mix)
         [ "${base:-0}" -ge 20 ] || fail "with the microphone mixed in, the beeps didn't come through (level ${base:-none})"
         pass "apps and microphone mixed: the beeps still come through (level $base)" sound mic wav
     fi
     set_sound --es sound_source apps --es eq off
-    base=$(tone_level "$rate" "$ch" "$bits" flat)
+    base=$(tone_until 20 "$rate" "$ch" "$bits" flat)
     [ "${base:-0}" -ge 20 ] || fail "no beeps to measure the equalizer with (level ${base:-none})"
     eq_logged() { adb logcat -d -s ErrorReporter | grep -c 'Equalizer: custom -12,-12,-12,-12,-12' || true; }
     local before i
@@ -100,12 +100,24 @@ check_sound_mods() {
         sleep 0.5
     done
     [ "$(eq_logged)" -gt "$before" ] || fail "the equalizer setting never reached the service"
-    cut=$(tone_level "$rate" "$ch" "$bits" eq)
+    cut=$(tone_until 1 "$rate" "$ch" "$bits" eq)
     set_sound --es eq off
     # -12 dB is a quarter; filters overlap, so anything from a sixteenth to a half passes
     [ "${cut:-0}" -gt 0 ] && [ $((cut * 2)) -le "$base" ] && [ $((cut * 16)) -ge "$base" ] \
         || fail "the equalizer at -12 dB took the beeps from $base to ${cut:-none}"
     pass "the equalizer at -12 dB lowers the beeps from $base to $cut, before any codec" eq sound wav
+}
+
+# tone_level up to three times until it reaches a least level: a switch of the sound source
+# restarts the capture, and a busy emulator can be slow to start it or the tone
+tone_until() {
+    local least=$1 level= try
+    shift
+    for try in 1 2 3; do
+        level=$(tone_level "$@")
+        [ "${level:-0}" -ge "$least" ] && break
+    done
+    echo "${level:-0}"
 }
 
 # The beeps' loudness, in hundredths of full scale: the median of the loudest tenths of a second.

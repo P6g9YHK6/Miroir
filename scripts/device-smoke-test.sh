@@ -555,9 +555,10 @@ sleep 3
 AUTO="--ez EXTRA_AUTO_QUALITY true --ei EXTRA_QUALITY 40 --ei EXTRA_FPS 60 --ez EXTRA_SIZE_PX false --ei EXTRA_SIZE_PERCENT 100"
 change $AUTO
 sleep 2
-# Miroir drops a viewer that takes nothing for a while, at times before the size step: it comes back
+# Miroir drops a viewer that takes nothing for a while, at times before the size step: it comes
+# back. The hang-up doesn't always reach curl through the adb forward, so each try lasts 12 s at most
 ( end=$(( $(date +%s) + 75 )); while [ "$(date +%s)" -lt "$end" ]; do
-    curl -s -N --limit-rate 30k -m $(( end - $(date +%s) )) "$BASE/stream" -o /dev/null; done ) &
+    curl -s -N --limit-rate 30k -m 12 "$BASE/stream" -o /dev/null; done ) &
 SLOW=$!
 ( for _ in $(seq 1 60); do scroll_around; done ) >/dev/null 2>&1 &
 MOVING=$!
