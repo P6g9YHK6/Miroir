@@ -234,7 +234,7 @@ test_kodi() {
 XML
     # Its own home, with the runner's sound server (a silent PulseAudio sink on CI)
     local pulse; pulse=$(pactl info 2>/dev/null | sed -n 's/^Server String: //p')
-    HOME=$home KODI_AE_SINK=PULSE ${pulse:+PULSE_SERVER=$pulse} PULSE_COOKIE=$HOME/.config/pulse/cookie \
+    env HOME="$home" KODI_AE_SINK=PULSE PULSE_SERVER="${pulse:-}" PULSE_COOKIE="$HOME/.config/pulse/cookie" \
         xvfb-run -a -s "-screen 0 1280x720x24" kodi --standalone >"$TMP/kodi.log" 2>&1 &
     KODI=$!
     rpc() { curl -s -m 3 -H 'Content-Type: application/json' -d "$1" http://127.0.0.1:8081/jsonrpc; }
