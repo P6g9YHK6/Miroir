@@ -30,16 +30,21 @@ export async function openChrome() {
 
   return {
     // A tab of the given size; scale 2 gives pictures for high-density screens
-    // prelude: a script to run in each page before its own
-    async open(url, width, height, scale = 1, prelude = '') {
+    // prelude: a script to run in each page before its own; phone: a phone's browser, touch and all
+    async open(url, width, height, scale = 1, prelude = '', phone = false) {
       const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
       const {sessionId: tab} = await send('Target.attachToTarget', {targetId, flatten: true});
-      const resize = (w, h, s = scale) => send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: s, mobile: false}, tab);
+      const resize = (w, h, s = scale) => send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: s, mobile: phone}, tab);
       await resize(width, height);
       await send('Page.enable', {}, tab);
-      // Headless Chrome on a server has no mouse, and the viewer page looks for one
-      await send('Page.addScriptToEvaluateOnNewDocument', {source: `window.matchMedia=(function(real){return function(q){
-        return q==="(pointer:fine)"?{matches:true}:real.call(window,q);};})(window.matchMedia);`}, tab);
+      if (phone) {
+        await send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5}, tab);
+        await send('Emulation.setUserAgentOverride', {userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'}, tab);
+      } else {
+        // Headless Chrome on a server has no mouse, and the viewer page looks for one
+        await send('Page.addScriptToEvaluateOnNewDocument', {source: `window.matchMedia=(function(real){return function(q){
+          return q==="(pointer:fine)"?{matches:true}:real.call(window,q);};})(window.matchMedia);`}, tab);
+      }
       if (prelude) await send('Page.addScriptToEvaluateOnNewDocument', {source: prelude}, tab);
       await send('Page.navigate', {url}, tab);
       const js = async expression => {

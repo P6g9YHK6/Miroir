@@ -25,10 +25,10 @@ An Android phone's screen and sound in any browser on the same network, with rem
 </p>
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-app-home.png" width="24%" alt="The start page: what is shared, who can watch, and the Start button" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-app-home.png" width="24%" alt="The start page: what is shared, who can watch, and the Start button" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-app-live.png" width="24%" alt="Streaming live: the code to scan, the address and the PIN, with one person watching" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-app-settings.png" width="24%" alt="The settings list" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/09-app-dark.png" width="24%" alt="Streaming in the dark theme" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-app-settings.png" width="24%" alt="The settings list" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08-app-dark.png" width="24%" alt="Streaming in the dark theme" />
 </p>
 
 ## Quick start
@@ -53,7 +53,7 @@ Releases have `Miroir-<version>.apk` (every phone), `-arm64-v8a.apk` (half the s
 ## Remote control
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-viewer-control.png" width="80%" alt="The stream page while controlling the phone, with the control buttons under the picture" />
+  <img src="graphics/viewer-control.png" width="80%" alt="The stream page while controlling the phone, with the control buttons under the picture" />
 </p>
 
 Turn it on under **Where the stream goes → Browsers → Remote control**, then allow one of these:

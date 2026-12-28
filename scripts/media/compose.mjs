@@ -26,7 +26,8 @@ cpSync(root + 'site', site, {recursive: true});
 mkdirSync(site + '/media');
 copyFileSync(root + 'graphics/icon.svg', site + '/icon.svg');
 
-const STORE = ['app-live', 'viewer', 'viewer-control', 'app-home', 'app-settings', 'app-picture', 'app-access', 'app-control', 'app-dark', 'app-camera', 'viewer-camera'];
+// Phone-shaped only, the viewer page too: the landscape ones looked odd among them on the store page
+const STORE = ['app-live', 'viewer-phone', 'app-home', 'app-settings', 'app-picture', 'app-access', 'app-control', 'app-dark', 'app-camera'];
 // The store's TV screenshots, taken on an Android TV emulator by capture-tv.mjs
 const TV = ['tv-live', 'tv-home', 'tv-settings'];
 // Named for what they show, numbered so stores that sort by name (F-Droid) keep this order
@@ -35,6 +36,8 @@ const shotPath = name => TV.includes(name) ? `${IMAGES}/tvScreenshots/${numbered
   : `${IMAGES}/phoneScreenshots/${numbered(STORE, name)}`;
 mkdirSync(store + '/tvScreenshots');
 for (const name of [...STORE, ...TV]) copyFileSync(`${raw}/${name}.png`, repo + '/' + shotPath(name));
+// The README's picture of remote control, no longer in the store
+copyFileSync(`${raw}/viewer-control.png`, repo + '/graphics/viewer-control.png');
 
 const browser = await openChrome();
 try {
@@ -81,15 +84,12 @@ try {
       return n/((end-start)/4);})()`);
   };
   // The frame rate and delay are never the same twice, and the stream's picture moves
-  const live = ['graphics/hero.png', 'graphics/social-preview.png', `${IMAGES}/featureGraphic.png`, shotPath('viewer'), shotPath('viewer-control')];
-  // The emulator's camera room has a TV playing a moving checkerboard: the picture is kept unless
-  // half of it changed (another size, the room turned), so it doesn't change on every refresh
-  const camera = shotPath('viewer-camera');
+  const live = ['graphics/hero.png', 'graphics/social-preview.png', `${IMAGES}/featureGraphic.png`, 'graphics/viewer-control.png', shotPath('viewer-phone')];
   const changed = [], kept = [];
-  for (const path of [...live, ...[...STORE, ...TV].filter(n => n !== 'viewer' && n !== 'viewer-control').map(shotPath)]) {
+  for (const path of [...live, ...[...STORE, ...TV].map(shotPath)]) {
     const d = await difference(path);
     console.log(`     ${(d * 100).toFixed(3)}% of ${path} changed`);
-    if (d > (path === camera ? .5 : live.includes(path) ? .01 : .00002)) changed.push(path);
+    if (d > (live.includes(path) ? .01 : .00002)) changed.push(path);
     else kept.push(path);
   }
   // Saved again, the same picture still comes out a little different

@@ -203,6 +203,17 @@ try {
     // Chrome explains how to leave full screen for a few seconds
     await sleep(5000);
 
+    // The page in a phone's browser, upright like the app's own pictures: the store's second
+    const phone = await browser.open(viewer + '?pin=' + PIN, 360, 800, 3, '', true);
+    await phone.until('typeof live!=="undefined"&&live&&img.naturalHeight>img.naturalWidth');
+    await phone.until('!toastEl.classList.contains("show")', 15000);
+    await sleep(1500);
+    // A touch shows the page's bar and buttons, as a viewer sees it
+    await phone.js('wake();1');
+    await sleep(600);
+    await phone.save(`${out}/viewer-phone.png`);
+    await phone.close();
+
     const page = await browser.open(viewer + '?pin=' + PIN, 1280, 800, 2);
     const quiet = () => page.until('!toastEl.classList.contains("show")', 15000);
     await page.until('typeof live!=="undefined"&&live&&img.naturalHeight>img.naturalWidth');
