@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The apps Miroir says it works with, each playing the stream from Miroir on the emulator: VLC,
-# go2rtc, Frigate. Every app is tried even when one fails; the results also go to apps.json
+# go2rtc, Frigate, Home Assistant. Every app is tried even when one fails; the results also go to apps.json
 # (app, ok, detail) for the site's map.
 #   scripts/apps-test.sh [apk]          (APPS="vlc go2rtc" to run some only)
 # Needs adb with the emulator, ffmpeg, and for each app what its function says.
@@ -14,7 +14,7 @@ BASE=http://127.0.0.1:$LOCAL
 RTSP=rtsp://127.0.0.1:$LOCAL/live
 TMP=$(mktemp -d)
 OUT=${SMOKE_OUT:-apps-out}
-APPS=${APPS:-vlc go2rtc frigate}
+APPS=${APPS:-vlc go2rtc frigate homeassistant}
 mkdir -p "$OUT"
 RESULTS="$OUT/apps.json"
 echo '[' > "$RESULTS"
@@ -22,7 +22,7 @@ FIRST=1
 FAILED=0
 
 cleanup() {
-    docker rm -f miroir-frigate >/dev/null 2>&1 || true
+    docker rm -f miroir-frigate miroir-ha >/dev/null 2>&1 || true
     [ -z "${GO2RTC:-}" ] || kill "$GO2RTC" 2>/dev/null || true
     adb shell am start -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null 2>&1 || true
     adb forward --remove tcp:$LOCAL >/dev/null 2>&1 || true
@@ -133,6 +133,49 @@ except Exception: print(0)' 2>/dev/null)
     if [ -n "$got" ]; then result Frigate true "the camera runs at $fps fps, with a picture"
     else result Frigate false "camera at ${fps:-0} fps, no picture"; docker logs --tail 20 miroir-frigate 2>&1; fi
     docker rm -f miroir-frigate >/dev/null 2>&1 || true
+}
+
+# ---- Home Assistant: its MJPEG camera, set up the way a person does, and its picture ----
+HA_IMAGE=ghcr.io/home-assistant/home-assistant:stable
+test_homeassistant() {
+    command -v docker >/dev/null || { result "Home Assistant" false "Docker isn't installed"; return; }
+    mkdir -p "$TMP/ha"
+    docker run -d --name miroir-ha --network host -v "$TMP/ha:/config" "$HA_IMAGE" >/dev/null 2>"$TMP/ha.err" \
+        || { result "Home Assistant" false "couldn't start Home Assistant: $(tail -1 "$TMP/ha.err")"; return; }
+    local ha=http://127.0.0.1:8123 cid=http://127.0.0.1:8123/
+    for _ in $(seq 1 90); do curl -s -m 2 -o /dev/null "$ha/api/onboarding" && break; sleep 2; done
+    local out
+    out=$(python3 - "$ha" "$cid" "$BASE" <<'PY'
+import json, sys, time, urllib.parse, urllib.request
+ha, cid, base = sys.argv[1:4]
+def call(path, data=None, token=None, form=False):
+    h = {}
+    if token: h["Authorization"] = "Bearer " + token
+    body = None
+    if data is not None:
+        if form: body = urllib.parse.urlencode(data).encode(); h["Content-Type"] = "application/x-www-form-urlencoded"
+        else: body = json.dumps(data).encode(); h["Content-Type"] = "application/json"
+    r = urllib.request.urlopen(urllib.request.Request(ha + path, body, h), timeout=30)
+    raw = r.read()
+    return raw if path.startswith("/api/camera_proxy") else json.loads(raw or b"null")
+code = call("/api/onboarding/users", {"client_id": cid, "name": "CI", "username": "ci", "password": "ci-password", "language": "en"})["auth_code"]
+token = call("/auth/token", {"grant_type": "authorization_code", "code": code, "client_id": cid}, form=True)["access_token"]
+flow = call("/api/config/config_entries/flow", {"handler": "mjpeg", "show_advanced_options": False}, token)
+done = call("/api/config/config_entries/flow/" + flow["flow_id"], {"name": "Miroir", "mjpeg_url": base + "/stream",
+    "still_image_url": base + "/snapshot.jpg", "username": "", "password": "", "verify_ssl": False}, token)
+if done.get("type") != "create_entry": print("setup: " + json.dumps(done)[:300]); sys.exit(1)
+for _ in range(30):
+    states = call("/api/states", token=token)
+    cams = [s["entity_id"] for s in states if s["entity_id"].startswith("camera.")]
+    if cams: break
+    time.sleep(1)
+if not cams: print("no camera entity"); sys.exit(1)
+jpeg = call("/api/camera_proxy/" + cams[0], token=token)
+print("%s %d" % (cams[0], len(jpeg)) if jpeg[:2] == b"\xff\xd8" else "not a JPEG"); sys.exit(0 if jpeg[:2] == b"\xff\xd8" else 1)
+PY
+) && result "Home Assistant" true "MJPEG camera set up, picture through Home Assistant (${out})" \
+      || { result "Home Assistant" false "${out:-no answer}"; docker logs --tail 20 miroir-ha 2>&1; }
+    docker rm -f miroir-ha >/dev/null 2>&1 || true
 }
 
 for app in $APPS; do "test_$app"; done
