@@ -38,7 +38,8 @@ public final class LinksTarget implements DirectLinks {
 
     @Override public List<Part.Use> worksWith() {
         return Part.Use.list(
-            new Part.Use("OctoPrint, Mainsail, Fluidd", "MJPEG", false),
+            new Part.Use("OctoPrint", "MJPEG", true),
+            new Part.Use("Mainsail, Fluidd", "MJPEG", false),
             new Part.Use("VLC", "", true),
             new Part.Use("Home Assistant", "MJPEG or MP4", true));
     }
