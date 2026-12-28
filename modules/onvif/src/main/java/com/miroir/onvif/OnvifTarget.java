@@ -37,7 +37,8 @@ public final class OnvifTarget implements OnvifCamera {
     @Override public List<String> needs() { return Collections.emptyList(); }
 
     @Override public List<Part.Use> worksWith() {
-        return Part.Use.list(new Part.Use("Blue Iris, Agent DVR", "", false),
+        return Part.Use.list(new Part.Use("Agent DVR", "", true),
+            new Part.Use("Blue Iris", "", false),
             new Part.Use("Home Assistant", "MJPEG or MP4", true));
     }
 

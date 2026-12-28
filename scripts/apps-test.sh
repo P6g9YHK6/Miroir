@@ -47,7 +47,7 @@ result() {
         "Home Assistant"*) keys="use-home-assistant" ;;
         OctoPrint) keys="use-octoprint links mjpeg" ;;
         Scrypted) keys="use-scrypted rtsp rtp" ;;
-        "Agent DVR") keys="use-blue-iris-agent-dvr rtsp rtp" ;;
+        "Agent DVR") keys="use-agent-dvr onvif" ;;
         Kodi) keys="use-smart-tvs-kodi dlna mp4" ;;
         *) keys="" ;;
     esac
@@ -319,19 +319,23 @@ PY
     docker rm -f miroir-octoprint >/dev/null 2>&1 || true
 }
 
-# ---- Agent DVR: adds Miroir by its RTSP address through its API, connects, and hands a frame ----
+# ---- Agent DVR: adds Miroir through ONVIF with its API, connects, and hands a frame. ONVIF
+# hands out addresses on Miroir's own port 8080, forwarded here too ----
 AGENT_IMAGE=ispysoftware/agentdvr:latest
 test_agentdvr() {
     command -v docker >/dev/null || { result "Agent DVR" false "Docker isn't installed"; return; }
     mode h264
+    adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET --ez onvif true >/dev/null
+    adb forward tcp:8080 tcp:8080 >/dev/null
     docker run -d --name miroir-agent --network host -e AGENTDVR_WEBUI_PORT=8090 -e TZ=UTC "$AGENT_IMAGE" >/dev/null 2>"$TMP/agent.err" \
         || { result "Agent DVR" false "couldn't start Agent DVR: $(tail -n 1 "$TMP/agent.err")"; return; }
     local ag=http://127.0.0.1:8090 oid= status= w=0
     for _ in $(seq 1 90); do curl -s -m 2 "$ag/command/ping" | grep -q ok && break; sleep 2; done
     # Errors come back as 200 with {"error": ...}: the body says
-    oid=$(curl -s -G "$ag/command/addCamera" --data-urlencode name=Miroir --data-urlencode "mainstream=$RTSP" \
-        --data-urlencode "substream=$RTSP" --data-urlencode alerts=0 --data-urlencode record=0 \
-        | python3 -c 'import json,sys; print(json.load(sys.stdin).get("oid", ""))' 2>/dev/null)
+    # Miroir has one ONVIF profile: it is both streams
+    oid=$(curl -s -G "$ag/command/addOnvif" --data-urlencode name=Miroir \
+        --data-urlencode uri=http://127.0.0.1:8080/onvif/device_service --data-urlencode substream=0 --data-urlencode mainstream=0 \
+        | tee "$TMP/agent-add.json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("oid", ""))' 2>/dev/null)
     if [ -n "$oid" ]; then
         for _ in $(seq 1 45); do
             status=$(curl -s -m 3 "$ag/q/getobjectstatus?ot=2&oid=$oid")
@@ -343,12 +347,13 @@ test_agentdvr() {
     curl -s -m 10 "$ag/grab.jpg?oid=$oid&size=640x360" -o "$TMP/agent.jpg" || true
     if [ "${w:-0}" -gt 0 ] && [ "$(head -c 2 "$TMP/agent.jpg" | od -An -tx1 | tr -d ' ')" = ffd8 ]; then
         cp "$TMP/agent.jpg" "$OUT/agentdvr.jpg"
-        result "Agent DVR" true "camera added by RTSP, connected at ${w} wide, with a frame"
+        result "Agent DVR" true "camera added through ONVIF, connected at ${w} wide, with a frame"
     else
-        result "Agent DVR" false "camera ${oid:-not added}, status: ${status:0:200}"
+        result "Agent DVR" false "camera ${oid:-not added: $(head -c 200 "$TMP/agent-add.json")}, status: ${status:0:200}"
         docker logs --tail 30 miroir-agent 2>&1 | tail -n 15
     fi
     docker rm -f miroir-agent >/dev/null 2>&1 || true
+    adb forward --remove tcp:8080 >/dev/null 2>&1 || true
 }
 
 # ---- Scrypted: its RTSP camera plugin reads Miroir, and its snapshot plugin takes a frame from
@@ -383,27 +388,36 @@ const { connectScryptedClient } = require('@scrypted/client');
     username: 'ci', password: 'ci-password' });
   const rtsp = sdk.systemManager.getDeviceById('@scrypted/rtsp');
   const id = await rtsp.createDevice({ newCamera: 'Miroir' });
-  await sdk.systemManager.getDeviceById(id).putSetting('urls', [process.argv[2]]);
-  console.log(id);
-  sdk.disconnect();
-  process.exit(0);
+  const cam = sdk.systemManager.getDeviceById(id);
+  await cam.putSetting('urls', [process.argv[2]]);
+  // A picture through the camera: the snapshot plugin takes it from the stream, as no
+  // snapshot address was given
+  let last = 'no picture';
+  for (let i = 0; i < 20; i++) {
+    try {
+      const jpeg = await sdk.mediaManager.convertMediaObjectToBuffer(await cam.takePicture(), 'image/jpeg');
+      if (jpeg[0] === 0xff && jpeg[1] === 0xd8) {
+        require('fs').writeFileSync(process.argv[3], jpeg);
+        console.log(id + ' ' + jpeg.length);
+        sdk.disconnect();
+        process.exit(0);
+      }
+      last = 'not a JPEG';
+    } catch (e) { last = String(e); }
+    await new Promise(r => setTimeout(r, 5000));
+  }
+  console.error(last);
+  process.exit(1);
 })().catch(e => { console.error(String(e)); process.exit(1); });
 JS
-        id=$(cd "$TMP/scrypted-client" && NODE_TLS_REJECT_UNAUTHORIZED=0 timeout 240 node add.js "$RTSP" 2>"$TMP/scr-add.err" | tail -n 1)
-        [ -n "$id" ] || step="couldn't add the camera: $(tail -n 2 "$TMP/scr-add.err" | tr '\n' ' ')"
+        id=$(cd "$TMP/scrypted-client" && NODE_TLS_REJECT_UNAUTHORIZED=0 timeout 300 node add.js "$RTSP" "$TMP/scrypted.jpg" 2>"$TMP/scr-add.err" | tail -n 1)
+        [ -n "$id" ] || step="no picture: $(tail -n 2 "$TMP/scr-add.err" | tr '\n' ' ' | cut -c1-200)"
     fi
     local got=
-    if [ -z "$step" ]; then
-        for _ in $(seq 1 12); do
-            curl -sk -m 30 -H "Authorization: $auth" -o "$TMP/scrypted.jpg" "$sc/endpoint/@scrypted/snapshot/$id/Camera?timeout=20000" || true
-            [ "$(head -c 2 "$TMP/scrypted.jpg" 2>/dev/null | od -An -tx1 | tr -d ' ')" = ffd8 ] && { got=1; break; }
-            sleep 5
-        done
-        [ -n "$got" ] || step="no frame from the snapshot plugin: $(head -c 150 "$TMP/scrypted.jpg" 2>/dev/null)"
-    fi
+    [ -n "$id" ] && got=1
     if [ -n "$got" ]; then
         cp "$TMP/scrypted.jpg" "$OUT/scrypted.jpg"
-        result Scrypted true "RTSP camera $id added, a frame from its stream ($(wc -c < "$TMP/scrypted.jpg") bytes)"
+        result Scrypted true "RTSP camera ${id% *} added, a frame from its stream (${id#* } bytes)"
     else
         result Scrypted false "$step"
         docker logs --tail 40 miroir-scrypted 2>&1 | grep -iE 'error|rtsp|ffmpeg|snapshot' | tail -n 15
