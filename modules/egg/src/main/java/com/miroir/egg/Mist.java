@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.egg;
 
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
@@ -18,7 +18,7 @@ import androidx.appcompat.content.res.AppCompatResources;
 
 /** The site's misted lake, over the whole app, to wipe with a finger. Back or a while untouched lets it go. */
 @SuppressLint("ViewConstructor")
-final class Mist extends View {
+public final class Mist extends View {
 
     private static final int FOG = 0xDBD6E6EE;
     // Width as a share of the height and alpha, from the soft edge in to the clear middle
@@ -38,7 +38,7 @@ final class Mist extends View {
     /** Counts taps on {@code view}; seven in a row, like the developer options, bring the mist.
      *  A touch listener rather than a click one, so the version doesn't turn into a button. */
     @SuppressLint("ClickableViewAccessibility")
-    static void hideIn(View view) {
+    public static void hideIn(View view) {
         long[] state = new long[2];
         view.setOnTouchListener((v, e) -> {
             if (e.getActionMasked() != MotionEvent.ACTION_UP) return true;

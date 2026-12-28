@@ -95,7 +95,7 @@ public class MiroirServiceStreamingTest {
             .putExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 335);
         android.content.Context ctx = org.robolectric.RuntimeEnvironment.getApplication();
         ctx.sendStickyBroadcast(battery);
-        org.json.JSONObject health = new org.json.JSONObject(PhoneHealth.json(ctx, null));
+        org.json.JSONObject health = new org.json.JSONObject(com.miroir.diagnostics.PhoneHealth.json(ctx, null));
         assertEquals(80, health.getInt("battery"));
         assertTrue(health.getBoolean("charging"));
         assertEquals(33.5, health.getDouble("temp"), 0.01);

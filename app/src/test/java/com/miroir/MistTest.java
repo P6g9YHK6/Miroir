@@ -32,7 +32,7 @@ public class MistTest {
 
     private static boolean misted(MainActivity a) {
         ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
-        for (int i = 0; i < decor.getChildCount(); i++) if (decor.getChildAt(i) instanceof Mist) return true;
+        for (int i = 0; i < decor.getChildCount(); i++) if (decor.getChildAt(i) instanceof com.miroir.egg.Mist) return true;
         return false;
     }
 

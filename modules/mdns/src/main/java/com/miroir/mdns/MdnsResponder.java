@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.mdns;
 
 import com.miroir.core.Lan;
 import com.miroir.core.Lan.Iface;

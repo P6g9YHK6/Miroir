@@ -1,5 +1,7 @@
 package com.miroir;
 
+import com.miroir.presets.Preset;
+
 import com.miroir.core.RemoteControl;
 import com.miroir.core.ErrorReporter;
 
@@ -99,32 +101,6 @@ public class MainActivity extends AppCompatActivity {
     private static final int[] QUALITY_STOPS = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100}, FPS_STOPS = {5, 10, 15, 24, 30, 60, 90, 120};
     static final int MIN_SIZE = MiroirService.MIN_SIZE, MAX_SIZE = MiroirService.MAX_SIZE, MAX_FPS = 120;
 
-    /** Video/audio profiles. Auth and port are left alone on purpose. */
-    private enum Preset {
-        PRESENTATION (15, 70, false, true,  75,  44100),
-        GAMING       (60, 85, true,  true,  100, 48000),
-        DASHBOARD    (5,  50, false, true,  75,  44100),
-        LOW_BANDWIDTH(10, 40, false, false, 50,  44100),
-        // A gray screen that changes now and then: MJPEG, since below a frame a second is MJPEG's
-        EINK         (1,  60, false, true,  75,  44100, 2000, true,  false),
-        // The sound alone, in Opus: the picture settings stay as they were
-        MUSIC        (24, 70, true,  true,  100, 48000, 0,    false, true);
-
-        /** {@code percent}: the share of the screen streamed. {@code frameMs}: a frame every so long, below one a second. */
-        final int fps, quality, percent, sampleRate, frameMs;
-        final boolean audio, keepAwake, gray, soundOnly;
-
-        Preset(int fps, int quality, boolean audio, boolean keepAwake, int percent, int sampleRate) {
-            this(fps, quality, audio, keepAwake, percent, sampleRate, 0, false, false);
-        }
-
-        Preset(int fps, int quality, boolean audio, boolean keepAwake, int percent, int sampleRate, int frameMs, boolean gray,
-               boolean soundOnly) {
-            this.fps = fps; this.quality = quality; this.audio = audio; this.keepAwake = keepAwake;
-            this.percent = percent; this.sampleRate = sampleRate; this.frameMs = frameMs; this.gray = gray;
-            this.soundOnly = soundOnly;
-        }
-    }
 
     private TextView tvStatus, tvUrl, tvUrlScheme, tvUrlLabel, tvUrlHint, tvPin, tvViewers;
     private TextView valueQuality, valueSize, valueFps, nowQuality, nowSize, nowFps, tvFpsHint;
@@ -1255,7 +1231,7 @@ public class MainActivity extends AppCompatActivity {
         // A debug build is named after its commit, which takes no "v"
         ((TextView) findViewById(R.id.tv_version)).setText(BuildConfig.DEBUG ? BuildConfig.VERSION_NAME
             : getString(R.string.version_label, BuildConfig.VERSION_NAME));
-        Mist.hideIn(findViewById(R.id.tv_version));
+        com.miroir.egg.Mist.hideIn(findViewById(R.id.tv_version));
         findViewById(R.id.tv_github).setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/P6g9YHK6/Miroir")));
@@ -2146,7 +2122,7 @@ public class MainActivity extends AppCompatActivity {
                 kinds.put(n, getString(R.string.ip_kind_cert));
             }
             // Claimed a moment after the stream starts, and may be miroir-2.local if the name was taken
-            String local = Light.ON ? null : MdnsResponder.claimedHost();
+            String local = MiroirService.mdnsModule() == null ? null : MiroirService.mdnsModule().claimedHost();
             if (local != null && !ips.contains(local)) {
                 ips.add(local);
                 kinds.put(local, getString(R.string.ip_kind_mdns));
@@ -3463,8 +3439,9 @@ public class MainActivity extends AppCompatActivity {
         String network = getString(R.string.port_summary, selectedPort);
         if (httpsEnabled) network = getString(R.string.summary_pair, network, getString(R.string.https_label));
         if (internetViewers) network = getString(R.string.summary_pair, network, getString(R.string.internet_summary));
-        if (!Light.ON && mdnsEnabled) network = getString(R.string.summary_pair, network, MdnsResponder.claimedHost() != null
-            ? MdnsResponder.claimedHost() : "miroir.local");
+        com.miroir.core.Mdns mdns = MiroirService.mdnsModule();
+        if (mdns != null && mdnsEnabled) network = getString(R.string.summary_pair, network, mdns.claimedHost() != null
+            ? mdns.claimedHost() : "miroir.local");
         layout.setSummary(AdaptiveLayout.NETWORK, network);
         // Each target's row: on or off, and what guards it or what it does
         String on = getString(R.string.control_on), off = getString(R.string.control_off);

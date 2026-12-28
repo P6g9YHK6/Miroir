@@ -40,6 +40,11 @@ final class AppModules {
 
     static List<Module> create() {
         return Arrays.asList(
+            // The app around the stream
+            new com.miroir.mdns.MdnsModule(),
+            new com.miroir.presets.Presets(),
+            new com.miroir.diagnostics.Diagnostics(),
+            new com.miroir.egg.Egg(),
             // Who may watch, HTTPS too
             new com.miroir.access.AccessModule(true),
             // Measured in real browsers by scripts/live-mp4-test.mjs

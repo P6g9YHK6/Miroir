@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.diagnostics;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -21,10 +21,10 @@ public final class Spark extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    void setColor(int color) { paint.setColor(color); }
+    public void setColor(int color) { paint.setColor(color); }
 
     /** Oldest first; the line fills from the right as the minute goes by. */
-    void setValues(float[] v, int slots) {
+    public void setValues(float[] v, int slots) {
         values = v;
         setTag(slots);
         invalidate();

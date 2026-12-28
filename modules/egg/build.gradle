@@ -1,0 +1,19 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace = 'com.miroir.egg'
+}
+
+apply from: rootProject.file('gradle/module.gradle')
+
+dependencies {
+    implementation project(':core')
+}
+
+// The lake it wipes, over the app's own activity
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'androidx.activity:activity:1.10.1'
+}

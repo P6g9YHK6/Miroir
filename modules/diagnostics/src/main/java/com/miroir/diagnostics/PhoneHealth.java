@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.diagnostics;
 
 import android.content.Context;
 import android.content.Intent;
@@ -16,7 +16,7 @@ import java.util.Locale;
  * The phone's battery, heat and Wi-Fi, for viewers' Diagnostics. Only sent when the settings
  * allow it: none of it is needed to watch, and it says something about the phone.
  */
-final class PhoneHealth {
+public final class PhoneHealth {
 
     private PhoneHealth() {}
 
@@ -26,7 +26,7 @@ final class PhoneHealth {
     private static volatile long sharedAt;
 
     /** As JSON. A value the phone doesn't give is left out. */
-    static String json(Context ctx, Socket socket) {
+    public static String json(Context ctx, Socket socket) {
         long now = android.os.SystemClock.elapsedRealtime();
         String phone = shared;
         if (phone == null || now - sharedAt > SHARED_MS) {

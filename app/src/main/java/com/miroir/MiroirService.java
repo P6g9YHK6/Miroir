@@ -376,7 +376,8 @@ public class MiroirService extends Service {
     private volatile Thread audioThread;
     private ServerSocket    serverSocket;
     private Thread          serverThread;
-    private MdnsResponder   mdns;
+    /** The mDNS responder while it answers, null when off or the build has none. */
+    private com.miroir.core.Mdns mdns;
     // H.264 session: the virtual display draws into the encoder instead of the ImageReader
     private volatile boolean      sessionH264;
     private volatile com.miroir.core.VideoCodec.Encoder h264;
@@ -1182,10 +1183,7 @@ public class MiroirService extends Service {
         boolean name = i.getBooleanExtra(EXTRA_MDNS, true);
         if (mdnsEnabled.getAndSet(name) != name || (moved && name)) {
             if (mdns != null) { mdns.stop(); mdns = null; }
-            if (!Light.ON && name) {
-                mdns = new MdnsResponder(this, "miroir", savedPort, httpsEnabled.get());
-                mdns.start();
-            }
+            if (name) startMdns(savedPort);
         }
         syncRtsp();
         browsersEnabled.set(Light.ON || i.getBooleanExtra(EXTRA_BROWSERS, true));
@@ -1447,10 +1445,7 @@ public class MiroirService extends Service {
             ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
                 "HTTP server failed to start on port " + port + ": " + e.getMessage(), e);
         }
-        if (!Light.ON && mdnsEnabled.get()) {
-            mdns = new MdnsResponder(this, "miroir", port, httpsEnabled.get());
-            mdns.start();
-        }
+        if (mdnsEnabled.get()) startMdns(port);
         syncRtsp();
         syncOnvif();
         watchNetworks(true);
@@ -3999,11 +3994,7 @@ public class MiroirService extends Service {
         if (shape.equals(networkShape)) return;
         networkShape = shape;
         ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Networks changed, announcing the stream on them again");
-        if (!Light.ON && mdns != null) {
-            mdns.stop();
-            mdns = new MdnsResponder(this, "miroir", savedPort, httpsEnabled.get());
-            mdns.start();
-        }
+        if (mdns != null) startMdns(savedPort);
         synchronized (this) {
             if (discoveryOn) {
                 onvif.stop();
@@ -4013,11 +4004,22 @@ public class MiroirService extends Service {
         syncOnvif();
     }
 
+    /** Answers as miroir.local, when this build has mDNS. */
+    private void startMdns(int port) {
+        mdns = mdnsModule();
+        if (mdns != null) mdns.start(this, "miroir", port, httpsEnabled.get());
+    }
+
+    static com.miroir.core.Mdns mdnsModule() {
+        java.util.List<com.miroir.core.Mdns> m = com.miroir.core.Modules.of(com.miroir.core.Mdns.class);
+        return m.isEmpty() ? null : m.get(0);
+    }
+
     /** The networks a viewer could be on, with their addresses, to tell when they change. */
     private static String networkShape() {
         StringBuilder b = new StringBuilder();
         try {
-            for (com.miroir.core.Lan.Iface i : MdnsResponder.interfaces()) {
+            for (com.miroir.core.Lan.Iface i : com.miroir.core.Lan.interfaces()) {
                 b.append(i.nif.getName()).append(' ').append(i.v4).append(' ').append(i.v6).append(';');
             }
         } catch (IOException e) {
@@ -4247,7 +4249,7 @@ public class MiroirService extends Service {
         String app = frontApp && controlRights != RemoteControl.Rights.NONE && !paused.get() ? (remoteControl() != null ? remoteControl().frontApp(this) : null) : "";
         if (!app.isEmpty()) b.append(",\"app\":").append(org.json.JSONObject.quote(app));
         if (shareDiagnostics) {
-            b.append(",\"phone\":").append(PhoneHealth.json(this, socket));
+            b.append(",\"phone\":").append(com.miroir.diagnostics.PhoneHealth.json(this, socket));
             b.append(",\"watching\":").append(watchingJson(you));
         }
         return b.append('}').toString();

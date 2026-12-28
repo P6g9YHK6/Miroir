@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.diagnostics;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -25,7 +25,7 @@ import androidx.core.view.WindowInsetsCompat;
  * screen's top corner. The number changes when its beep reaches the speaker, by the track's own
  * timestamps, so on the device both go together and any gap viewers see comes from the stream.
  */
-final class SyncTest {
+public final class SyncTest {
     static final int RATE = 48000;
     /** Each beep lasts this long, at the start of its second */
     static final int BEEP = RATE / 5;
@@ -51,7 +51,7 @@ final class SyncTest {
         }
     };
 
-    SyncTest(Activity activity) { this.activity = activity; }
+    public SyncTest(Activity activity) { this.activity = activity; }
 
     boolean running() { return thread != null; }
 
@@ -70,7 +70,7 @@ final class SyncTest {
         return s;
     }
 
-    void start() {
+    public void start() {
         if (thread != null) return;
         shown = -1;
         counter = makeCounter();
@@ -79,7 +79,7 @@ final class SyncTest {
         Choreographer.getInstance().postFrameCallback(frame);
     }
 
-    void stop() {
+    public void stop() {
         Thread t = thread;
         thread = null;
         if (t != null) t.interrupt();

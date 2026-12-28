@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.mdns;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
