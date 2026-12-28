@@ -95,6 +95,8 @@ public final class DlnaSession implements TvLink {
                     if (++missed >= MISSES) throw new IOException("the TV stopped answering");
                     continue;
                 }
+                // A stop that came during the poll: its STOPPED isn't a restart to play through
+                if (stopping) break;
                 if ("PLAYING".equals(tv)) {
                     played = true;
                     set(TvLink.State.PLAYING);

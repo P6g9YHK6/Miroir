@@ -149,6 +149,44 @@ public class DlnaSessionTest {
     }
 
     @Test
+    public void aStopDuringAPollNeverPlaysAgain() throws Exception {
+        // Stop comes while a poll is on its way, Miroir having just restarted the stream (going back
+        // to MJPEG after the cast): the STOPPED answer is the stop's, not a restart's
+        DlnaSession.pollMs = 100;
+        BlockingQueue<String> got = new LinkedBlockingQueue<>();
+        DlnaSession[] session = {null};
+        boolean[] armed = {false};
+        FakeTv tv = new FakeTv((action, body) -> {
+            got.add(action);
+            if (armed[0] && action.equals("GetTransportInfo")) {
+                armed[0] = false;
+                session[0].stop();
+                return "<CurrentTransportState>STOPPED</CurrentTransportState>";
+            }
+            return "<CurrentTransportState>PLAYING</CurrentTransportState>";
+        });
+        try {
+            DlnaSession s = new DlnaSession("http://127.0.0.1:" + tv.port() + "/desc.xml", "TV", (c, st) -> {},
+                android.os.SystemClock::uptimeMillis);
+            session[0] = s;
+            s.start(phone -> "http://x/live.mp4");
+            for (int i = 0; i < 50 && s.state() != TvLink.State.PLAYING; i++) Thread.sleep(50);
+            assertEquals(TvLink.State.PLAYING, s.state());
+            got.clear();
+            armed[0] = true;
+            String a;
+            do { a = got.poll(5, TimeUnit.SECONDS); } while (a != null && !a.equals("Stop"));
+            assertEquals("Stop", a);
+            // Nothing plays again after the stop
+            while ((a = got.poll(1, TimeUnit.SECONDS)) != null) {
+                if (a.equals("SetAVTransportURI") || a.equals("Play")) throw new AssertionError("played again after Stop: " + a);
+            }
+        } finally {
+            tv.close();
+        }
+    }
+
+    @Test
     public void aRefusedStreamFails() throws Exception {
         DlnaSession.pollMs = 100;
         FakeTv tv = new FakeTv((action, body) -> null);
