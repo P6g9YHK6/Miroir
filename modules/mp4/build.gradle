@@ -13,3 +13,9 @@ dependencies {
     // Real Opus packets in the muxing tests
     testImplementation project(':modules:opus')
 }
+
+// LiveMp4Test leaves the MP4s CI's macOS job plays: kept with the test's results, so a test
+// taken from the build cache brings them back too
+tasks.withType(Test).configureEach {
+    outputs.dir(layout.buildDirectory.dir('live-mp4')).withPropertyName('liveMp4')
+}
