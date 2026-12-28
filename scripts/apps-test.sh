@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The apps Miroir says it works with, each playing the stream from Miroir on the emulator: VLC,
-# go2rtc, Frigate, Home Assistant, OctoPrint, Agent DVR, Kodi. Every app is tried even when one fails; the results also go to apps.json
+# go2rtc, Frigate, Scrypted, Home Assistant, OctoPrint, Agent DVR, Kodi. Every app is tried even when one fails; the results also go to apps.json
 # (app, ok, detail) for the site's map.
 #   scripts/apps-test.sh [apk]          (APPS="vlc go2rtc" to run some only)
 # Needs adb with the emulator, ffmpeg, and for each app what its function says.
@@ -14,7 +14,7 @@ BASE=http://127.0.0.1:$LOCAL
 RTSP=rtsp://127.0.0.1:$LOCAL/live
 TMP=$(mktemp -d)
 OUT=${SMOKE_OUT:-apps-out}
-APPS=${APPS:-vlc go2rtc frigate homeassistant octoprint agentdvr kodi}
+APPS=${APPS:-vlc go2rtc frigate scrypted homeassistant octoprint agentdvr kodi}
 mkdir -p "$OUT"
 RESULTS="$OUT/apps.json"
 echo '[' > "$RESULTS"
@@ -23,7 +23,7 @@ FAILED=0
 
 cleanup() {
     adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
-    docker rm -f miroir-frigate miroir-ha miroir-octoprint miroir-agent >/dev/null 2>&1 || true
+    docker rm -f miroir-frigate miroir-ha miroir-octoprint miroir-agent miroir-scrypted >/dev/null 2>&1 || true
     [ -z "${GO2RTC:-}" ] || kill "$GO2RTC" 2>/dev/null || true
     adb shell am start -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null 2>&1 || true
     adb forward --remove tcp:$LOCAL >/dev/null 2>&1 || true
@@ -46,6 +46,7 @@ result() {
         "Home Assistant (ONVIF)") keys="use-home-assistant onvif" ;;
         "Home Assistant"*) keys="use-home-assistant" ;;
         OctoPrint) keys="use-octoprint links mjpeg" ;;
+        Scrypted) keys="use-scrypted rtsp rtp" ;;
         "Agent DVR") keys="use-blue-iris-agent-dvr rtsp rtp" ;;
         Kodi) keys="use-smart-tvs-kodi dlna mp4" ;;
         *) keys="" ;;
@@ -348,6 +349,66 @@ test_agentdvr() {
         docker logs --tail 30 miroir-agent 2>&1 | tail -n 15
     fi
     docker rm -f miroir-agent >/dev/null 2>&1 || true
+}
+
+# ---- Scrypted: its RTSP camera plugin reads Miroir, and its snapshot plugin takes a frame from
+# that stream (no snapshot address given, so the frame can only come from the stream) ----
+SCRYPTED_IMAGE=ghcr.io/koush/scrypted:latest
+test_scrypted() {
+    command -v docker >/dev/null && command -v npm >/dev/null || { result Scrypted false "Docker or npm isn't installed"; return; }
+    mode h264
+    mkdir -p "$TMP/scrypted" "$TMP/scrypted-client"
+    docker run -d --name miroir-scrypted --network host -v "$TMP/scrypted:/server/volume" "$SCRYPTED_IMAGE" >/dev/null 2>"$TMP/scr.err" \
+        || { result Scrypted false "couldn't start Scrypted: $(tail -n 1 "$TMP/scr.err")"; return; }
+    ( cd "$TMP/scrypted-client" && npm init -y >/dev/null && npm install -s @scrypted/client >/dev/null 2>&1 ) &
+    local npm_pid=$! sc=https://127.0.0.1:10443 auth= id= step=
+    for _ in $(seq 1 90); do curl -sk -m 3 "$sc/login" | grep -q hasLogin && break; sleep 2; done
+    # The first login makes the admin
+    auth=$(curl -sk -m 30 -H 'Content-Type: application/json' -d '{"username":"ci","password":"ci-password"}' "$sc/login" \
+        | python3 -c 'import json,sys; print(json.load(sys.stdin).get("authorization", ""))' 2>/dev/null)
+    if [ -z "$auth" ]; then step="no admin login"
+    else
+        # The RTSP plugin's own dependencies first: the server installs those later on its own
+        for plugin in @scrypted/prebuffer-mixin @scrypted/snapshot @scrypted/rtsp; do
+            curl -sk -m 300 -u ci:ci-password -X POST "$sc/web/component/script/install/$plugin" >"$TMP/scr-install.txt" 2>&1 \
+                || { step="couldn't install $plugin"; break; }
+        done
+    fi
+    wait "$npm_pid" || step=${step:-"couldn't install @scrypted/client"}
+    if [ -z "$step" ]; then
+        cat > "$TMP/scrypted-client/add.js" <<'JS'
+const { connectScryptedClient } = require('@scrypted/client');
+(async () => {
+  const sdk = await connectScryptedClient({ baseUrl: 'https://127.0.0.1:10443', pluginId: '@scrypted/core',
+    username: 'ci', password: 'ci-password' });
+  const rtsp = sdk.systemManager.getDeviceById('@scrypted/rtsp');
+  const id = await rtsp.createDevice({ newCamera: 'Miroir' });
+  await sdk.systemManager.getDeviceById(id).putSetting('urls', [process.argv[2]]);
+  console.log(id);
+  sdk.disconnect();
+  process.exit(0);
+})().catch(e => { console.error(String(e)); process.exit(1); });
+JS
+        id=$(cd "$TMP/scrypted-client" && NODE_TLS_REJECT_UNAUTHORIZED=0 timeout 240 node add.js "$RTSP" 2>"$TMP/scr-add.err" | tail -n 1)
+        [ -n "$id" ] || step="couldn't add the camera: $(tail -n 2 "$TMP/scr-add.err" | tr '\n' ' ')"
+    fi
+    local got=
+    if [ -z "$step" ]; then
+        for _ in $(seq 1 12); do
+            curl -sk -m 30 -H "Authorization: $auth" -o "$TMP/scrypted.jpg" "$sc/endpoint/@scrypted/snapshot/$id/Camera?timeout=20000" || true
+            [ "$(head -c 2 "$TMP/scrypted.jpg" 2>/dev/null | od -An -tx1 | tr -d ' ')" = ffd8 ] && { got=1; break; }
+            sleep 5
+        done
+        [ -n "$got" ] || step="no frame from the snapshot plugin: $(head -c 150 "$TMP/scrypted.jpg" 2>/dev/null)"
+    fi
+    if [ -n "$got" ]; then
+        cp "$TMP/scrypted.jpg" "$OUT/scrypted.jpg"
+        result Scrypted true "RTSP camera $id added, a frame from its stream ($(wc -c < "$TMP/scrypted.jpg") bytes)"
+    else
+        result Scrypted false "$step"
+        docker logs --tail 40 miroir-scrypted 2>&1 | grep -iE 'error|rtsp|ffmpeg|snapshot' | tail -n 15
+    fi
+    docker rm -f miroir-scrypted >/dev/null 2>&1 || true
 }
 
 # ---- Kodi: Miroir casts to it as a DLNA player (smart TVs take the same), and Kodi plays ----
