@@ -138,6 +138,16 @@ jobs:
           trap 'echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"' EXIT
           node scripts/viewer-page-test.mjs 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Edge is Chromium too, but its own build: the same test, in Edge
+      - name: Use the page in Edge
+        shell: bash
+        run: |
+          echo '### Viewer page in Edge' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          trap 'echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"' EXIT
+          command -v microsoft-edge >/dev/null || { echo "Edge isn't on this runner"; exit 1; }
+          CHROME=microsoft-edge node scripts/viewer-page-test.mjs 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Use the website's demo
         shell: bash
         run: |

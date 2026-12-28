@@ -1,0 +1,85 @@
+name: Apps
+
+# The apps Miroir says it works with, each playing the stream from Miroir on an emulator
+# (scripts/apps-test.sh). After CI, with the APK it built, so a slow app never holds CI up.
+
+on:
+  workflow_run:
+    workflows: [ CI ]
+    types: [ completed ]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The CI run whose APK to test
+        required: true
+      apps:
+        description: Only these apps, space-separated (vlc go2rtc frigate)
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  apps:
+    name: Apps play the stream
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Get the APK from CI
+        uses: actions/download-artifact@v8
+        with:
+          name: apks
+          path: app/build/outputs
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Install VLC and ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq vlc-bin vlc-plugin-base ffmpeg >/dev/null
+
+      # Hardware acceleration for the emulator on GitHub's Linux runners
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Play the stream in each app
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SMOKE_OUT: apps-out
+          APPS: ${{ inputs.apps }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: scripts/apps-test.sh app/build/outputs/apk/full/debug/app-full-debug.apk
+
+      - name: Summarize
+        if: always()
+        run: |
+          {
+            echo '### Apps play the stream'
+            python3 -c 'import json; [print(("ok   " if r["ok"] else "FAIL ") + r["app"] + ": " + r["detail"]) for r in json.load(open("apps-out/apps.json"))]' 2>/dev/null \
+              || echo "No results, the test did not start"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: apps
+          path: apps-out
+          retention-days: 30
