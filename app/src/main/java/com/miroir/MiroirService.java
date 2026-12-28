@@ -365,6 +365,8 @@ public class MiroirService extends Service {
     private long   snapshotAt;
 
     private MediaProjection mediaProjection;
+    /** The screen module's capture, while it runs. */
+    private volatile com.miroir.core.Screen.Capture screen;
     private VirtualDisplay  virtualDisplay;
     private ImageReader     imageReader;
     private HandlerThread   imageThread;
@@ -1381,20 +1383,16 @@ public class MiroirService extends Service {
         }
 
         if (!noScreen()) try {
-            MediaProjectionManager mpm =
-                (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-            if (mpm == null) throw new IllegalStateException("MediaProjectionManager unavailable");
-            mediaProjection = mpm.getMediaProjection(resultCode, data);
-            if (mediaProjection == null) throw new IllegalStateException("getMediaProjection returned null");
-            mediaProjection.registerCallback(new MediaProjection.Callback() {
-                @Override public void onStop() {
-                    ErrorReporter.get().warn(ErrorReporter.Source.SCREEN_CAPTURE,
-                        "MediaProjection stopped by system");
-                    stopCapture();
-                    sendBroadcast(new Intent(ACTION_STOPPED).setPackage(getPackageName()));
-                    stopSelf();
-                }
+            com.miroir.core.Module found = com.miroir.core.Modules.find("screen");
+            if (!(found instanceof com.miroir.core.Screen)) throw new IllegalStateException("this build has no screen capture");
+            screen = ((com.miroir.core.Screen) found).open(this, resultCode, data, () -> {
+                ErrorReporter.get().warn(ErrorReporter.Source.SCREEN_CAPTURE,
+                    "MediaProjection stopped by system");
+                stopCapture();
+                sendBroadcast(new Intent(ACTION_STOPPED).setPackage(getPackageName()));
+                stopSelf();
             }, imageHandler);
+            mediaProjection = screen.projection();
         } catch (Exception e) {
             ErrorReporter.get().fatal(ErrorReporter.Source.SCREEN_CAPTURE,
                 "Failed to acquire MediaProjection: " + e.getMessage(), e);
@@ -2582,15 +2580,11 @@ public class MiroirService extends Service {
     }
 
     private void buildVirtualDisplay() {
-        if (mediaProjection == null) throw new IllegalStateException("MediaProjection is null");
+        com.miroir.core.Screen.Capture sc = screen;
+        if (sc == null) throw new IllegalStateException("No screen capture");
         android.view.Surface surface = displaySurface();
         if (surface == null && !soundOnly) throw new IllegalStateException("No capture surface");
-        virtualDisplay = mediaProjection.createVirtualDisplay(
-            "Miroir", screenW, screenH, capDpi,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            surface, null, imageHandler
-        );
-        if (virtualDisplay == null) throw new IllegalStateException("createVirtualDisplay returned null");
+        virtualDisplay = sc.mirror(screenW, screenH, capDpi, surface, imageHandler);
     }
 
     /** Runs on imageHandler. Always closes {@code image}. */
@@ -2699,8 +2693,9 @@ public class MiroirService extends Service {
         }
         stopH264();
         sessionH264 = false;
-        if (mediaProjection != null) {
-            try { mediaProjection.stop(); } catch (Exception ignored) {}
+        if (screen != null) {
+            screen.stop();
+            screen = null;
             mediaProjection = null;
         }
         if (localImageHandler != null) {

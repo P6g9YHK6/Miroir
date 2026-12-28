@@ -42,7 +42,7 @@
 <path class="d" data-a="links" data-b="use-octoprint-mainsail-fluidd" d="M735.0 159.0C766.0 159.0 766.0 72.0 797.0 72.0" marker-end="url(#map-arrow)"/>
 <path class="d" data-a="links" data-b="use-vlc" d="M735.0 159.0C766.0 159.0 766.0 130.0 797.0 130.0" marker-end="url(#map-arrow)"/>
 <path class="d" data-a="links" data-b="use-home-assistant" d="M735.0 159.0C766.0 159.0 766.0 188.0 797.0 188.0" marker-end="url(#map-arrow)"/>
-<g class="n" data-k="screen"><rect x="20.0" y="137.0" width="71.0" height="44" rx="9"/><text x="55.5" y="163.5" text-anchor="middle">Screen</text></g>
+<g class="n m" data-k="screen"><rect x="20.0" y="137.0" width="71.0" height="44" rx="9"/><text x="55.5" y="163.5" text-anchor="middle">Screen</text></g>
 <g class="n m" data-k="sound"><rect x="20.0" y="195.0" width="71.0" height="44" rx="9"/><text x="55.5" y="221.5" text-anchor="middle">Sound</text></g>
 <g class="n m" data-k="jpeg"><rect x="155.0" y="79.0" width="63.0" height="44" rx="9"/><text x="186.5" y="105.5" text-anchor="middle">JPEG</text></g>
 <g class="n m" data-k="h264"><rect x="155.0" y="137.0" width="63.0" height="44" rx="9"/><text x="186.5" y="163.5" text-anchor="middle">H.264</text></g>
@@ -61,6 +61,5 @@
 <g class="n u" data-k="use-chrome-edge-firefox"><rect x="799.0" y="224.0" width="226.0" height="44" rx="9"/><text x="912.0" y="250.5" text-anchor="middle">Chrome, Edge, Firefox</text></g>
 <g class="n u" data-k="use-safari"><rect x="799.0" y="282.0" width="226.0" height="44" rx="9"/><text x="912.0" y="308.5" text-anchor="middle">Safari</text></g>
 <g class="n m"><rect x="20" y="343.0" width="26" height="14" rx="4"/></g><text class="s" x="54" y="354.0">a module</text>
-<g class="n"><rect x="140" y="343.0" width="26" height="14" rx="4"/></g><text class="s" x="174" y="354.0">still inside the app</text>
-<path class="d" d="M310 350.0H336"/><text class="s" x="344" y="354.0">no automated test plays it yet</text>
+<path class="d" d="M140 350.0H166"/><text class="s" x="174" y="354.0">no automated test plays it yet</text>
 </svg>

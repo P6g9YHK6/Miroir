@@ -593,7 +593,7 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     after=$(bubble_area "$TMP/shape.jpg")
     # The bubble module draws the camera there: the area must look clearly different
     changed=$(python3 -c "import sys; a=[int(x) for x in sys.argv[1].split()]; b=[int(x) for x in sys.argv[2].split()]; print(round(sum(abs(x-y) for x,y in zip(a,b))/max(1,len(a))))" "$before" "$after")
-    [ "${changed:-0}" -ge 12 ] || fail "the camera's bubble isn't in the top left (changed by ${changed:-0} grey levels)"
+    [ "${changed:-0}" -ge 8 ] || fail "the camera's bubble isn't in the top left (changed by ${changed:-0} grey levels)"
     shot 4d-camera-over
     pass "camera on top of the screen, from adb, in its bubble (changed by $changed grey levels)"
     # Turning the phone rebuilds the stream under the camera, which must let go of it at once

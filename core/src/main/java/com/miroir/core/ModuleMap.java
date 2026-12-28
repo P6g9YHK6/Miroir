@@ -336,12 +336,22 @@ public final class ModuleMap {
         s.append(String.format(Locale.ROOT,
             "<g class=\"n m\"><rect x=\"%d\" y=\"%.1f\" width=\"26\" height=\"14\" rx=\"4\"/></g><text class=\"s\" x=\"%d\" y=\"%.1f\">a module</text>\n",
             PAD, ly - 11, PAD + 34, ly));
-        s.append(String.format(Locale.ROOT,
-            "<g class=\"n\"><rect x=\"%d\" y=\"%.1f\" width=\"26\" height=\"14\" rx=\"4\"/></g><text class=\"s\" x=\"%d\" y=\"%.1f\">still inside the app</text>\n",
-            PAD + 120, ly - 11, PAD + 154, ly));
-        s.append(String.format(Locale.ROOT,
-            "<path class=\"d\" d=\"M%d %.1fH%d\"/><text class=\"s\" x=\"%d\" y=\"%.1f\">no automated test plays it yet</text>\n",
-            PAD + 290, ly - 4, PAD + 316, PAD + 324, ly));
+        // The other two only while something is still in the app, or has no test
+        int lx = PAD + 120;
+        boolean inApp = false, untested = false;
+        for (List<Box> col : cols) for (Box b : col) if (b.col != USES && !b.module) inApp = true;
+        for (Edge e : edges) if (e.dotted) untested = true;
+        if (inApp) {
+            s.append(String.format(Locale.ROOT,
+                "<g class=\"n\"><rect x=\"%d\" y=\"%.1f\" width=\"26\" height=\"14\" rx=\"4\"/></g><text class=\"s\" x=\"%d\" y=\"%.1f\">still inside the app</text>\n",
+                lx, ly - 11, lx + 34, ly));
+            lx += 170;
+        }
+        if (untested) {
+            s.append(String.format(Locale.ROOT,
+                "<path class=\"d\" d=\"M%d %.1fH%d\"/><text class=\"s\" x=\"%d\" y=\"%.1f\">no automated test plays it yet</text>\n",
+                lx, ly - 4, lx + 26, lx + 34, ly));
+        }
         s.append("</svg>\n");
         return s.toString();
     }

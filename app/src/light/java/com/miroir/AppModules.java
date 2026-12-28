@@ -9,6 +9,7 @@ import com.miroir.h264.H264Codec;
 import com.miroir.jpeg.JpegCodec;
 import com.miroir.links.LinksTarget;
 import com.miroir.pcm.PcmCodec;
+import com.miroir.screen.ScreenSource;
 import com.miroir.mjpeg.MjpegFormat;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.opus.OpusCodec;
@@ -31,6 +32,7 @@ final class AppModules {
                 new Part.Use("Safari", "", true))),
             new LinksTarget(R.string.direct_links_label),
             new PcmCodec(),
+            new ScreenSource(),
             new PlaybackSound(),
             new OpusCodec(),
             new AacCodec(),

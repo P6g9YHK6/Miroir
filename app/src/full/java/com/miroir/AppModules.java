@@ -15,6 +15,7 @@ import com.miroir.jpeg.JpegCodec;
 import com.miroir.links.LinksTarget;
 import com.miroir.bubble.BubbleLayout;
 import com.miroir.pcm.PcmCodec;
+import com.miroir.screen.ScreenSource;
 import com.miroir.rtp.RtpFormat;
 import com.miroir.mjpeg.MjpegFormat;
 import com.miroir.mp4.Mp4Format;
@@ -53,6 +54,7 @@ final class AppModules {
             new AacCodec(),
             new LinksTarget(R.string.direct_links_label),
             new PcmCodec(),
+            new ScreenSource(),
             new RtpFormat(),
             new BubbleLayout(),
             new PlaybackSound(),

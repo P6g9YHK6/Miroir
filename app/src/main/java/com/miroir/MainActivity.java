@@ -3571,6 +3571,13 @@ public class MainActivity extends AppCompatActivity {
         validateAndApplyPort();
         // Tapping Start doesn't remove focus, so save a field that's still being edited
         saveFocusedField();
+        // A build without screen capture streams the camera, or else the microphone
+        if (com.miroir.core.Modules.find("screen") == null) {
+            if (com.miroir.core.Modules.find("camera") != null) startCameraService();
+            else if (canRecordAudio()) startMicService();
+            else audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO);
+            return;
+        }
         // The camera instead of the screen needs nothing of the screen: no capture prompt
         if (cameraAlone()) {
             startCameraService();
