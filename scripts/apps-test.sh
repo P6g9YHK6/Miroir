@@ -177,9 +177,11 @@ test_homeassistant() {
         || { result "Home Assistant" false "couldn't start Home Assistant: $(tail -n 1 "$TMP/ha.err")"; return; }
     local ha=http://127.0.0.1:8123
     for _ in $(seq 1 90); do curl -s -m 2 -o /dev/null "$ha/api/onboarding" && break; sleep 2; done
-    python3 - "$ha" "$BASE" > "$TMP/ha.out" <<'PY'
-import json, sys, time, urllib.error, urllib.parse, urllib.request
-ha, base = sys.argv[1:3]
+    # The setup, as a script run once per camera: MJPEG with Miroir in MJPEG, then ONVIF, which
+    # Home Assistant only takes with H.264
+    cat > "$TMP/ha.py" <<'PY'
+import json, os, sys, time, urllib.error, urllib.parse, urllib.request
+ha, base, which, saved = sys.argv[1:5]
 cid = ha + "/"
 class Failed(Exception): pass
 def call(path, data=None, token=None, form=False):
@@ -202,8 +204,11 @@ for _ in range(60):
         if any(st.get("step") == "user" for st in steps): break
     except Exception: pass
     time.sleep(2)
-code = call("/api/onboarding/users", {"client_id": cid, "name": "CI", "username": "ci", "password": "ci-password", "language": "en"})["auth_code"]
-token = call("/auth/token", {"grant_type": "authorization_code", "code": code, "client_id": cid}, form=True)["access_token"]
+if os.path.exists(saved): token = open(saved).read()
+else:
+    code = call("/api/onboarding/users", {"client_id": cid, "name": "CI", "username": "ci", "password": "ci-password", "language": "en"})["auth_code"]
+    token = call("/auth/token", {"grant_type": "authorization_code", "code": code, "client_id": cid}, form=True)["access_token"]
+    open(saved, "w").write(token)
 def cameras(): return {s["entity_id"] for s in call("/api/states", token=token) if s["entity_id"].startswith("camera.")}
 def integration(handler, answers):
     """Fills each form of the integration's setup with the answers it asks for (they change
@@ -234,11 +239,16 @@ for name, handler, answers in [
             "username": "", "password": "", "verify_ssl": False}),
         ("ONVIF", "onvif", {"auto": False, "name": "Miroir ONVIF", "host": "127.0.0.1", "port": 8080,
             "username": "ci", "password": "ci"})]:
+    if name != which: continue
     try: print("%s\tok\t%s" % (name, integration(handler, answers)))
     except Exception as e: print("%s\tfail\t%s" % (name, e))
 PY
+    python3 "$TMP/ha.py" "$ha" "$BASE" MJPEG "$TMP/ha.token" > "$TMP/ha.out" 2>&1
+    mode h264
+    python3 "$TMP/ha.py" "$ha" "$BASE" ONVIF "$TMP/ha.token" >> "$TMP/ha.out" 2>&1
     local any=
     while IFS=$'\t' read -r kind ok detail; do
+        [ -n "$detail" ] || continue
         any=1
         if [ "$ok" = ok ]; then result "Home Assistant ($kind)" true "camera set up, picture through Home Assistant ($detail)"
         else result "Home Assistant ($kind)" false "$detail"; fi
