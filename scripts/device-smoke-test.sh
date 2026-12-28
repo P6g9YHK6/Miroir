@@ -588,6 +588,59 @@ pass "a locked size stays as set" screen
 action AUTO_QUALITY --ez on false
 change
 
+# The picture mods, on the app's own screen (still, with colour): grayscale takes the colour out,
+# a horizontal flip mirrors the picture, and the date stamp writes in the bottom left corner
+set_mod() { adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET "$@" >/dev/null; sleep 2; }
+# The frame as 24x40 RGB pixels, one "r g b" per pixel
+frame_rgb() { ffmpeg -v error -i "$1" -vf "scale=24:40,format=rgb24" -f rawvideo - | od -An -tu1 -v | tr -s ' \n' ' '; }
+mods_measure() {
+    python3 - "$@" <<'EOF'
+import sys
+what, *frames = sys.argv[1:]
+px = [list(map(int, f.split())) for f in frames]
+rgb = [[p[i:i + 3] for i in range(0, len(p) - 2, 3)] for p in px]
+def colour(a): return round(sum(max(c) - min(c) for c in a) / len(a), 1)
+def grey(a): return [sum(c) / 3 for c in a]
+def dist(a, b): return round(sum(abs(x - y) for x, y in zip(a, b)) / len(a), 1)
+def mirror(a): return [v for row in range(40) for v in a[row * 24:(row + 1) * 24][::-1]]
+def band(a): return a[34 * 24:40 * 24]  # the bottom sixth, where the stamp goes
+if what == 'colour': print(colour(rgb[0]))
+elif what == 'flip':
+    base, flipped = grey(rgb[0]), grey(rgb[1])
+    print(dist(base, flipped), dist(mirror(base), flipped))
+elif what == 'stamp': print(dist(band(grey(rgb[0])), band(grey(rgb[1]))), dist(grey(rgb[0])[:24 * 30], grey(rgb[1])[:24 * 30]))
+EOF
+}
+set_mod --ez grayscale false --es flip none --ez timestamp false
+check_frame frame-mods-off portrait
+cp "$TMP/shape.jpg" "$TMP/mods-off.jpg"
+base_rgb=$(frame_rgb "$TMP/mods-off.jpg")
+base_colour=$(mods_measure colour "$base_rgb")
+
+set_mod --ez grayscale true
+check_frame frame-grayscale portrait
+grey_colour=$(mods_measure colour "$(frame_rgb "$TMP/shape.jpg")")
+python3 -c "import sys; b, g = map(float, sys.argv[1:]); sys.exit(0 if b >= 4 and g <= 1.5 else 1)" "$base_colour" "$grey_colour" \
+    || fail "grayscale took the colour from $base_colour to $grey_colour"
+pass "grayscale takes the colour out ($base_colour to $grey_colour)" gray
+set_mod --ez grayscale false
+
+set_mod --es flip horizontal
+check_frame frame-flipped portrait
+read -r as_is mirrored <<<"$(mods_measure flip "$base_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
+python3 -c "import sys; a, m = map(float, sys.argv[1:]); sys.exit(0 if a >= 4 and m * 2 <= a else 1)" "$as_is" "$mirrored" \
+    || fail "the horizontal flip didn't mirror the picture (off by $as_is as is, $mirrored mirrored)"
+pass "a horizontal flip mirrors the picture (off by $mirrored mirrored, $as_is as is)" flip
+set_mod --es flip none
+
+set_mod --ez timestamp true
+check_frame frame-stamp portrait
+read -r corner rest <<<"$(mods_measure stamp "$base_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
+python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= 4 and c >= 3 * r else 1)" "$corner" "$rest" \
+    || fail "the date stamp isn't at the bottom (changed by $corner there, $rest elsewhere)"
+pass "the date stamp writes at the bottom (changed by $corner there, $rest elsewhere)" stamp
+set_mod --ez timestamp false
+
 # The camera, where the emulator has one
 if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera devices: [1-9]'; then
     adb shell pm grant "$PKG" android.permission.CAMERA
