@@ -37,8 +37,20 @@ result() {
     [ "$ok" = true ] && echo "ok   $app: $detail" || { echo "FAIL $app: $detail"; FAILED=1; }
     [ $FIRST = 1 ] || echo ',' >> "$RESULTS"
     FIRST=0
-    python3 -c 'import json,sys; print(json.dumps({"app": sys.argv[1], "ok": sys.argv[2] == "true", "detail": sys.argv[3]}), end="")' \
-        "$app" "$ok" "$detail" >> "$RESULTS"
+    # The boxes of the site's map this app proves: its own, and the modules it reads
+    local keys
+    case $app in
+        VLC) keys="use-vlc links rtsp rtp mp4 mjpeg" ;;
+        go2rtc|Frigate) keys="use-frigate-go2rtc rtsp rtp" ;;
+        "Home Assistant (MJPEG)") keys="use-home-assistant links mjpeg" ;;
+        "Home Assistant (ONVIF)") keys="use-home-assistant onvif" ;;
+        "Home Assistant"*) keys="use-home-assistant" ;;
+        OctoPrint) keys="use-octoprint links mjpeg" ;;
+        Kodi) keys="use-smart-tvs-kodi dlna mp4" ;;
+        *) keys="" ;;
+    esac
+    python3 -c 'import json,sys; print(json.dumps({"app": sys.argv[1], "ok": sys.argv[2] == "true", "detail": sys.argv[3], "keys": sys.argv[4].split()}), end="")' \
+        "$app" "$ok" "$detail" "$keys" >> "$RESULTS"
 }
 
 # Video frames in a recording, by ffprobe

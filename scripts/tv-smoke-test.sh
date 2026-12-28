@@ -39,7 +39,12 @@ if [ -n "$OUT" ]; then
 fi
 
 fail() { echo "FAIL: $*" >&2; shot failed; adb logcat -d -s ErrorReporter AndroidRuntime:E | tail -40 >&2; exit 1; }
-pass() { echo "ok   $*"; }
+# A check that passed, and after its message the modules it exercises, kept in marks.tsv for
+# the site's map
+pass() {
+    echo "ok   $1"
+    [ -z "${OUT:-}" ] || printf '%s\t%s\t%s\n' "$(basename "$0" .sh)" "${*:2}" "$1" >> "$OUT/marks.tsv"
+}
 shot() { [ -z "$OUT" ] || adb exec-out screencap -p > "$OUT/$1.png" || true; }
 . "$(dirname "$0")/sound-check.sh"
 key() { for k in "$@"; do adb shell input keyevent "KEYCODE_$k"; sleep 0.7; done; }
@@ -138,7 +143,7 @@ python3 -c 'import sys; d=open(sys.argv[1],"rb").read(); a=d.find(b"\xff\xd8"); 
     || fail "no picture in the stream"
 shot 3-live
 f=$(focused); [ "$f" = btn_toggle ] || fail "Stop doesn't have the focus once live, $f does"
-pass "OK on Start streams the TV, and Stop has the focus"
+pass "OK on Start streams the TV, and Stop has the focus" screen
 check_sound
 
 # A viewer drives the TV with its remote's keys, through the accessibility service
@@ -172,9 +177,9 @@ after=$(focused)
 [ -n "$after" ] && [ "$after" != "$before" ] || fail "Down from the viewer didn't move the focus ($before)"
 control /control '{"t":"button","name":"up"}' "sleep 1" >/dev/null
 [ "$(focused)" = "$before" ] || fail "Up didn't bring the focus back to $before"
-pass "a viewer's arrows move the TV's focus ($before, $after)"
+pass "a viewer's arrows move the TV's focus ($before, $after)" browsers
 control /control '{"t":"button","name":"down"}' "sleep 1" '{"t":"button","name":"select"}' "sleep 2" >/dev/null
 [ "$after" = btn_toggle ] || fail "Down from $before reached $after, not Stop"
 curl -s -m 2 -o /dev/null "$BASE/stream" && fail "OK on Stop from the viewer didn't stop the stream"
-pass "and OK presses what has the focus: Stop"
+pass "and OK presses what has the focus: Stop" browsers
 echo "All TV checks passed"

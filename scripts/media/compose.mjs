@@ -118,6 +118,29 @@ const history = historyText.split('\n').filter(Boolean).map(line => JSON.parse(l
 const numbers = build(history, JSON.parse(readFileSync(root + 'site/compare.json', 'utf8')));
 console.log(`Measurements: ${history.length} runs`);
 rmSync(site + '/compare.json');
+// What CI proved about each box of the module map, for its marks: the last ten commits of main,
+// newest first, each box merged over CI, Apps and macOS (passed only if all passed)
+{
+  let text = '';
+  if (process.env.CI_MARKS) text = readFileSync(process.env.CI_MARKS, 'utf8');
+  else try { text = git('show', 'origin/perf-history:ci.jsonl'); } catch { /* none yet */ }
+  const lines = text.split('\n').filter(Boolean).map(line => JSON.parse(line));
+  const bySha = new Map();
+  for (const l of lines) {
+    const run = bySha.get(l.sha) || {sha: l.sha, date: l.date, marks: {}};
+    if (l.date > run.date) run.date = l.date;
+    for (const [k, m] of Object.entries(l.marks)) {
+      const had = run.marks[k];
+      run.marks[k] = !had ? m : had.ok && !m.ok ? m : !had.ok ? had : {...had, d: had.d + '; ' + m.d};
+    }
+    bySha.set(l.sha, run);
+  }
+  const runs = [...bySha.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+  const keys = [...new Set(runs.flatMap(r => Object.keys(r.marks)))];
+  const marks = Object.fromEntries(keys.map(k => [k, runs.map(r => r.marks[k] || null)]));
+  writeFileSync(site + '/ci.json', JSON.stringify({runs: runs.map(({sha, date}) => ({sha, date})), marks}));
+  console.log(`CI marks: ${runs.length} commits, ${keys.length} boxes`);
+}
 const fill = (text, extra = {}) => Object.entries({...numbers, ...extra}).reduce((t, [k, v]) => t.replaceAll(`{{${k}}}`, v), text);
 const page = fill(readFileSync(site + '/index.html', 'utf8'), {VERSION: version, CHANGES: changes});
 if (page.includes('{{')) throw new Error('index.html has a placeholder nothing fills in');

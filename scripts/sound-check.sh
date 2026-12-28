@@ -13,11 +13,11 @@ check_sound() {
         code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/audio$q") || true
         if [ "$PKG" != "${PKG%.light*}" ] || ! adb shell pm has-feature android.hardware.microphone | grep -q true; then
             [ "$code" = 501 ] || fail "/audio returned $code on API $sdk, which can't record what plays (expected 501)"
-            pass "no sound on API $sdk, and /audio says so (501)"
+            pass "no sound on API $sdk, and /audio says so (501)" sound wav
         else
             # curl gives up after 3 s on a stream that keeps going: 200 is the status it saw
             [ "$code" = 200 ] || fail "/audio returned $code on API $sdk with a microphone (expected 200)"
-            pass "the microphone stands in for what plays on API $sdk"
+            pass "the microphone stands in for what plays on API $sdk" mic wav
         fi
         return
     fi
@@ -31,7 +31,7 @@ check_sound() {
     local try
     for try in 1 2; do
         if record_tone "$rate" "$ch" "$bits" "$q"; then
-            pass "the sound of what plays reaches /audio: beeps, with silence between"
+            pass "the sound of what plays reaches /audio: beeps, with silence between" sound wav
             return
         fi
     done
@@ -85,7 +85,7 @@ check_sound_mods() {
     if adb shell pm has-feature android.hardware.microphone | grep -q true; then
         base=$(tone_level "$rate" "$ch" "$bits" mix)
         [ "${base:-0}" -ge 20 ] || fail "with the microphone mixed in, the beeps didn't come through (level ${base:-none})"
-        pass "apps and microphone mixed: the beeps still come through (level $base)"
+        pass "apps and microphone mixed: the beeps still come through (level $base)" sound mic wav
     fi
     set_sound --es sound_source apps --es eq off
     base=$(tone_level "$rate" "$ch" "$bits" flat)
@@ -105,7 +105,7 @@ check_sound_mods() {
     # -12 dB is a quarter; filters overlap, so anything from a sixteenth to a half passes
     [ "${cut:-0}" -gt 0 ] && [ $((cut * 2)) -le "$base" ] && [ $((cut * 16)) -ge "$base" ] \
         || fail "the equalizer at -12 dB took the beeps from $base to ${cut:-none}"
-    pass "the equalizer at -12 dB lowers the beeps from $base to $cut, before any codec"
+    pass "the equalizer at -12 dB lowers the beeps from $base to $cut, before any codec" eq sound wav
 }
 
 # The beeps' loudness, in hundredths of full scale: the median of the loudest tenths of a second.

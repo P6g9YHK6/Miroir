@@ -265,6 +265,14 @@ jobs:
             echo "Screenshots, stream frames and logcat are in the \`device-test-${{ matrix.id }}\` artifact."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # For the site's map: which job this was and the scripts it ran (marks.tsv holds the checks)
+      - name: Name the job in the evidence
+        if: always()
+        run: |
+          mkdir -p device-test-out
+          printf '%s\n%s\n' "Device test (${{ matrix.name }})" \
+            "${{ matrix.script }} ${{ matrix.dlna && 'dlna-test.sh' || '' }}" > device-test-out/job.txt
+
       - name: Upload device test evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -272,6 +280,49 @@ jobs:
           name: device-test-${{ matrix.id }}
           path: device-test-out
           retention-days: 14
+
+  # The site's map marks each box with what this run proved about it: unit tests, device checks,
+  # the viewer page. Kept for main on the perf-history branch (ci.jsonl), next to the measurements.
+  marks:
+    name: CI marks for the map
+    runs-on: ubuntu-latest
+    needs: [ checks, viewer-page, device-test ]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      actions: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get the unit test results
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: reports
+          path: units
+
+      - name: Get the device test evidence
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: device-test-*
+          path: device
+
+      - name: Mark the boxes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs' > jobs.json
+          devices=()
+          for d in device/*/; do devices+=(--device "$d"); done
+          python3 scripts/ci-marks.py --jobs jobs.json --units units "${devices[@]}" \
+            --job-mark 'Viewer page in Chrome=use-chrome-edge-firefox browsers' \
+            --sha "$GITHUB_SHA" --run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --source ci > marks.json
+          python3 -c 'import json; m=json.load(open("marks.json"))["marks"]; print(len(m), "boxes,", sum(not v["ok"] for v in m.values()), "failed")'
+
+      - name: Add them to the history
+        run: scripts/ci-marks-push.sh marks.json
 
   # Measures the release build on an emulator: start, idle work, streaming, memory, leaks.
   # perf-report compares it with the last main run and the targets in perf/targets.json

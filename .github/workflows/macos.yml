@@ -16,7 +16,8 @@ on:
         required: true
 
 permissions:
-  contents: read
+  # contents: the site's map marks, on the perf-history branch
+  contents: write
   actions: read
 
 jobs:
@@ -47,7 +48,22 @@ jobs:
         run: sudo safaridriver --enable
 
       - name: Play them
+        id: play
         shell: bash
         run: |
           echo '### Picture and sound in one MP4 (macOS)' >> "$GITHUB_STEP_SUMMARY"
           node scripts/live-mp4-test.mjs live-mp4 safari chrome firefox 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The site's map: the Safari and Chrome/Firefox boxes, for main's commit
+      - name: Mark the boxes
+        if: always() && github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' && steps.play.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          JOB: Safari, Chrome and Firefox
+          OUTCOME: ${{ steps.play.outcome }}
+        run: |
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          python3 -c 'import json,os,sys; print(json.dumps([{"name": os.environ["JOB"], "conclusion": os.environ["OUTCOME"], "html_url": sys.argv[1]}]))' "$run" > jobs.json
+          python3 scripts/ci-marks.py --jobs jobs.json --job-mark "$JOB=use-safari use-chrome-edge-firefox mp4 aac opus" \
+            --sha "${{ github.event.workflow_run.head_sha }}" --run "$run" --source macos > marks.json
+          scripts/ci-marks-push.sh marks.json

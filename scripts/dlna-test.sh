@@ -39,7 +39,12 @@ fail() {
     adb logcat -d -s ErrorReporter | tail -30 >&2
     exit 1
 }
-pass() { echo "ok   $*"; }
+# A check that passed, and after its message the modules it exercises, kept in marks.tsv for
+# the site's map
+pass() {
+    echo "ok   $1"
+    [ -z "${OUT:-}" ] || printf '%s\t%s\t%s\n' "$(basename "$0" .sh)" "${*:2}" "$1" >> "$OUT/marks.tsv"
+}
 
 command -v gmediarender >/dev/null || fail "no gmediarender (apt-get install gmediarender gstreamer1.0-libav)"
 adb shell pm path "$PKG" >/dev/null 2>&1 || adb install -r "$APK" >/dev/null
@@ -107,12 +112,12 @@ done
 [ "$got" = PLAYING ] || fail "gmediarender never played (last state: ${got:-none})"
 adb logcat -d -s ErrorReporter | grep -q 'Playing on CI TV' || fail "the app doesn't name the TV"
 adb logcat -d -s ErrorReporter | grep -q 'Live MP4 client connected (mp4a' || fail "the TV didn't get the MP4 with sound"
-pass "Miroir plays on the DLNA player, picture and AAC sound"
+pass "Miroir plays on the DLNA player, picture and AAC sound" dlna mp4 h264 aac
 
 sleep 10
 [ "$(state || true)" = PLAYING ] || fail "the DLNA player stopped within 10 s: $(state || true)"
 grep -qiE 'error' "$TMP/gmr.log" && grep -iE 'error' "$TMP/gmr.log" | head -5
-pass "and keeps playing"
+pass "and keeps playing" dlna
 
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.CAST_STOP >/dev/null
 got=
@@ -122,7 +127,7 @@ for _ in $(seq 1 10); do
     sleep 1
 done
 [ "$got" = STOPPED ] || fail "CAST_STOP left the DLNA player $got"
-pass "CAST_STOP stops it"
+pass "CAST_STOP stops it" dlna
 
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
 echo "All DLNA checks passed"

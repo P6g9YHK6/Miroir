@@ -31,7 +31,12 @@ if [ -n "$OUT" ]; then
 fi
 
 fail() { echo "FAIL: $*" >&2; shot failed; adb logcat -d -s ErrorReporter AndroidRuntime:E | tail -40 >&2; exit 1; }
-pass() { echo "ok   $*"; }
+# A check that passed, and after its message the modules it exercises, kept in marks.tsv for
+# the site's map
+pass() {
+    echo "ok   $1"
+    [ -z "${OUT:-}" ] || printf '%s\t%s\t%s\n' "$(basename "$0" .sh)" "${*:2}" "$1" >> "$OUT/marks.tsv"
+}
 shot() { [ -z "$OUT" ] || adb exec-out screencap -p > "$OUT/$1.png" || true; }
 . "$(dirname "$0")/sound-check.sh"
 pref() { adb shell "run-as $PKG cat shared_prefs/miroir_settings.xml" | grep -o "name=\"$1\"[^/]*" | head -1; }
@@ -66,23 +71,23 @@ shot 1-streaming
 code=$(curl -s -m 5 -o "$TMP/page.html" -w '%{http_code}' "$BASE/") || true
 [ "$code" = 200 ] || fail "viewer page returned $code"
 ! grep -q "{{" "$TMP/page.html" || fail "viewer page has unfilled placeholders"
-pass "viewer page served"
+pass "viewer page served" browsers
 
 curl -s -m 6 "$BASE/stream" -o "$TMP/stream.bin" || true
 frames=$(grep -a -c -- '--frame' "$TMP/stream.bin" || true)
 [ "${frames:-0}" -ge 2 ] || fail "expected MJPEG frames in 6s, got ${frames:-0}"
-pass "MJPEG stream delivers frames ($frames in 6s)"
+pass "MJPEG stream delivers frames ($frames in 6s)" screen mjpeg jpeg browsers
 
 curl -s -m 5 "$BASE/snapshot.jpg" -o "$TMP/snap.jpg" || true
 [ "$(head -c 2 "$TMP/snap.jpg" | od -An -tx1 | tr -d ' ')" = ffd8 ] || fail "/snapshot.jpg isn't a JPEG"
-pass "/snapshot.jpg works"
+pass "/snapshot.jpg works" mjpeg jpeg
 check_sound
 
 curl -s -N -m 5 "$BASE/events" > "$TMP/events.txt" || true
 grep -q '"type":"session"' "$TMP/events.txt" || fail "no session event on /events"
 grep -q '"type":"control","on":false' "$TMP/events.txt" || fail "remote control isn't announced as off"
 grep -q '"type":"camera"[^}]*"on":true' "$TMP/events.txt" && fail "a camera is announced"
-pass "SSE works, with remote control and the camera off"
+pass "SSE works, with remote control and the camera off" browsers
 
 # Left out over the web: these get the viewer page, never what Miroir would answer
 code=$(curl -s -m 3 -o "$TMP/control.html" -w '%{http_code}' -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
@@ -97,7 +102,7 @@ printf 'OPTIONS rtsp://127.0.0.1/live RTSP/1.0\r\nCSeq: 1\r\n\r\n' >&3
 reply=$(timeout 3 head -c 12 <&3 || true)
 exec 3<&- 3>&-
 case "$reply" in RTSP/*) fail "RTSP answered on the web port";; esac
-pass "no remote control, ONVIF or RTSP on the web port"
+pass "no remote control, ONVIF or RTSP on the web port" browsers
 
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
 sleep 2

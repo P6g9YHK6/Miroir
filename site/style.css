@@ -238,6 +238,20 @@ footer a+a{margin-left:20px}
 .built .pick [aria-pressed=true]{background:var(--lake);color:#fff;box-shadow:inset 0 0 0 2px var(--lake)}
 .built .map{overflow-x:auto}
 .built .map>*{display:block;min-width:960px;width:100%;height:auto}
+.built{position:relative}
+.built .n{cursor:pointer}
+.built .ci.ok,.ci-card .ok,.ci-legend .ok{fill:#00a05a;background:#00a05a}
+.built .ci.bad,.ci-card .bad,.ci-legend .bad{fill:#e6261f;background:#e6261f}
+.built .ci.none,.ci-card .none,.ci-legend .none{fill:#9aa7b2;background:#9aa7b2}
+.ci-legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px;opacity:.8;margin-top:12px}
+.ci-legend span{display:inline-flex;align-items:center;gap:6px}
+.ci-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.ci-card{position:absolute;z-index:3;width:min(280px,90vw);background:#fff;color:var(--deep);border:1px solid #8884;border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px #0003;font-size:14px}
+.ci-card b{font-size:16px}
+.ci-card p{margin:6px 0}
+.ci-card .ci-runs{display:flex;gap:4px}
+.ci-card .ci-runs i{width:16px;height:16px;border-radius:4px;display:block}
+.ci-card a{font-weight:600;display:inline-block;padding:6px 0}
 /* The page is light: so is the map, whatever the system says */
 .built svg.module-map{--ink:var(--deep);--soft:var(--slate);--line:#6d8797;--mod:var(--lake);--card:#fff;font-family:inherit}
 .built svg .n[data-k]{cursor:pointer;transition:opacity .15s}

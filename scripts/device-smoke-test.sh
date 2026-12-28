@@ -63,7 +63,12 @@ if [ -n "$OUT" ]; then
 fi
 
 fail() { echo "FAIL: $*" >&2; shot failed; adb logcat -d -s ErrorReporter AndroidRuntime:E | tail -40 >&2; exit 1; }
-pass() { echo "ok   $*"; }
+# A check that passed, and after its message the modules it exercises, kept in marks.tsv for
+# the site's map
+pass() {
+    echo "ok   $1"
+    [ -z "${OUT:-}" ] || printf '%s\t%s\t%s\n' "$(basename "$0" .sh)" "${*:2}" "$1" >> "$OUT/marks.tsv"
+}
 
 # Evidence helpers, no-ops without SMOKE_OUT
 shot() { [ -z "$OUT" ] || adb exec-out screencap -p > "$OUT/$1.png" || true; }
@@ -289,23 +294,23 @@ code=$(curl -s -m 5 -o "$TMP/page.html" -w '%{http_code}' "$BASE/") || true
 grep -q "<title>Miroir</title>" "$TMP/page.html" || fail "viewer page has unexpected content"
 ! grep -q "{{" "$TMP/page.html" || fail "viewer page has unfilled placeholders"
 keep "$TMP/page.html" viewer.html
-pass "viewer page served"
+pass "viewer page served" browsers
 
 curl -s -m 8 "$BASE/stream" -o "$TMP/stream.bin" || true
 frames=$(grep -a -c -- '--frame' "$TMP/stream.bin" || true)
 [ "${frames:-0}" -ge 2 ] || fail "expected MJPEG frames in 8s, got ${frames:-0}"
 frame=${OUT:+$OUT/frame.jpg}
 first_jpeg "$TMP/stream.bin" "${frame:--}" || fail "first MJPEG part is not a JPEG"
-pass "MJPEG stream delivers frames ($frames in 8s, kept alive on a static screen)"
+pass "MJPEG stream delivers frames ($frames in 8s, kept alive on a static screen)" screen mjpeg jpeg browsers
 
 curl -s -N -m 7 "$BASE/events" > "$TMP/events.txt" || true
 keep "$TMP/events.txt" events.txt
 grep -q '"type":"session"' "$TMP/events.txt" || fail "no session event on /events"
 grep -q '"type":"ping"' "$TMP/events.txt" || fail "no heartbeat on /events"
-pass "SSE sends session and heartbeat"
+pass "SSE sends session and heartbeat" browsers
 grep -q '"type":"ping".*"kbps":[0-9]' "$TMP/events.txt" || fail "the heartbeat has no data rate for the diagnostics"
 grep -q '"phone":' "$TMP/events.txt" && fail "the phone's battery and Wi-Fi went out without being shared"
-pass "the heartbeat carries the diagnostics, and keeps the phone's own state to itself"
+pass "the heartbeat carries the diagnostics, and keeps the phone's own state to itself" browsers
 
 
 check_sound
@@ -315,13 +320,13 @@ check_sound_mods
 grep -q '"video":"mjpeg"' "$TMP/events.txt" || fail "default session isn't MJPEG"
 code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/video.mp4") || true
 [ "$code" = 503 ] || fail "/video.mp4 returned $code in MJPEG mode, expected 503"
-pass "default session stays MJPEG (/video.mp4 is off)"
+pass "default session stays MJPEG (/video.mp4 is off)" mjpeg
 
 # Remote control is opt-in too
 grep -q '"type":"control","on":false,"why":"disabled"' "$TMP/events.txt" || fail "control isn't announced as off"
 if control /control >/dev/null 2>"$TMP/control.txt"; then fail "control was given without rights"; fi
 grep -q ' 403 ' "$TMP/control.txt" || fail "control without rights: $(cat "$TMP/control.txt")"
-pass "remote control is off by default"
+pass "remote control is off by default" browsers
 
 browser_shot browser
 
@@ -333,10 +338,10 @@ wait_shape landscape || fail "stream did not follow the rotation to landscape"
 shot 2-landscape
 check_frame frame-landscape landscape
 browser_shot browser-landscape
-pass "stream follows rotation to landscape"
+pass "stream follows rotation to landscape" screen
 rotate 0
 wait_shape portrait || fail "stream did not follow the rotation back to portrait"
-pass "and back to portrait"
+pass "and back to portrait" screen
 
 # Unfolding is a display size change; a near-square screen stands in for an open foldable
 read -r phys_w phys_h <<<"$(adb shell wm size | grep -o 'Physical size: [0-9]*x[0-9]*' | tr -c '0-9\n' ' ')"
@@ -344,10 +349,10 @@ adb shell wm size "$(( phys_h * 5 / 6 / 2 * 2 ))x$phys_h"
 wait_shape unfolded || fail "stream did not follow the screen when unfolded"
 shot 3-unfolded
 check_frame frame-unfolded unfolded
-pass "stream follows unfolding (${phys_w}x$phys_h to $(( phys_h * 5 / 6 / 2 * 2 ))x$phys_h)"
+pass "stream follows unfolding (${phys_w}x$phys_h to $(( phys_h * 5 / 6 / 2 * 2 ))x$phys_h)" screen
 adb shell wm size reset
 wait_shape portrait || fail "stream did not follow the screen when folded again"
-pass "and back when folded"
+pass "and back when folded" screen
 
 # Leaving the app must not stop the stream
 adb shell input keyevent KEYCODE_HOME
@@ -357,7 +362,7 @@ curl -s -m 4 "$BASE/stream" -o "$TMP/stream-home.bin" || true
 frames=$(grep -a -c -- '--frame' "$TMP/stream-home.bin" || true)
 [ "${frames:-0}" -ge 1 ] || fail "stream stopped after leaving the app"
 [ -z "$OUT" ] || first_jpeg "$TMP/stream-home.bin" "$OUT/frame-after-home.jpg" || true
-pass "stream survives leaving the app"
+pass "stream survives leaving the app" screen
 
 # Pause: viewers keep a valid stream (the "Paused" card), and it resumes
 adb shell am start -W -n "$PKG/$ACT" >/dev/null
@@ -369,11 +374,11 @@ curl -s -m 3 "$BASE/stream" -o "$TMP/stream-paused.bin" || true
 paused_frame=${OUT:+$OUT/frame-paused.jpg}
 first_jpeg "$TMP/stream-paused.bin" "${paused_frame:--}" || fail "no frame while paused"
 shot 4b-paused
-pass "pause shows viewers the pause card"
+pass "pause shows viewers the pause card" browsers
 tap_id btn_pause
 sleep 1
 [ "$(pause_state)" = false ] || fail "resume button didn't resume the stream"
-pass "and resumes"
+pass "and resumes" browsers
 
 # Settings changed during the stream, sent the way the app sends them
 change() {
@@ -390,7 +395,7 @@ curl -s -N -m 5 "$BASE/events" > "$TMP/shared.txt" || true
 wait $WATCHER 2>/dev/null || true
 grep -q '"watching":\[[^]]*"device":"curl"' "$TMP/shared.txt" || fail "a viewer isn't listed with diagnostics shared"
 change --ez EXTRA_SHARE_DIAGNOSTICS false
-pass "with diagnostics shared, the heartbeat lists who watches"
+pass "with diagnostics shared, the heartbeat lists who watches" browsers
 # Waits up to 10s for the event stream to contain $1
 wait_event() {
     for _ in $(seq 1 10); do
@@ -437,7 +442,7 @@ change
 sleep 2
 code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' -H 'X-Miroir-Probe: 1' "$BASE/ping") || true
 [ "$code" = 204 ] || fail "the password is still asked for after turning it off ($code)"
-pass "settings change during the stream"
+pass "settings change during the stream" screen
 
 # RTSP, as an NVR or VLC reads it: H.264, and the sound of what plays as PCM (the pcm module)
 command -v ffmpeg >/dev/null || fail "ffmpeg is needed to read RTSP"
@@ -458,9 +463,9 @@ peak=$(sed -n 's/.*max_volume: \(-*[0-9.]*\) dB.*/\1/p' "$TMP/rtsp.txt" | tail -
 if [ "$sdk" -ge 29 ]; then
     python3 -c "import sys; sys.exit(0 if float('${peak:--99}') > -30 else 1)" \
         || fail "the tone didn't come through RTSP's PCM (peak ${peak:-none} dB)"
-    pass "RTSP plays: $frames H.264 frames, and the tone as PCM (peak $peak dB)"
+    pass "RTSP plays: $frames H.264 frames, and the tone as PCM (peak $peak dB)" rtsp rtp h264 pcm sound
 else
-    pass "RTSP plays: $frames H.264 frames, with PCM sound (API $sdk can't record what plays)"
+    pass "RTSP plays: $frames H.264 frames, with PCM sound (API $sdk can't record what plays)" rtsp rtp h264 pcm
 fi
 change
 wait_event '"video":"mjpeg"' || fail "the stream didn't go back to MJPEG with RTSP off"
@@ -472,7 +477,7 @@ sleep 1
 curl -s -m 3 "$BASE/stream" -o "$TMP/exact.bin" || true
 first_jpeg "$TMP/exact.bin" "$TMP/exact.jpg" || fail "no frame at an exact size"
 [ "$(jpeg_dims "$TMP/exact.jpg")" = "640 360" ] || fail "an exact size of 640x360 sends $(jpeg_dims "$TMP/exact.jpg")"
-pass "an exact size is streamed as is"
+pass "an exact size is streamed as is" screen
 
 # A share of the screen: half of it here, whatever the screen's size. The phone's own size is the default
 change --ei EXTRA_SIZE_PERCENT 50
@@ -481,7 +486,7 @@ half_w=$(( (phys_w * 50 + 50) / 100 / 2 * 2 )); half_h=$(( (phys_h * 50 + 50) / 
 wait_event "\"w\":$half_w,\"h\":$half_h" || fail "50% of a ${phys_w}x$phys_h screen isn't ${half_w}x$half_h"
 change
 wait_event "\"w\":$phys_w,\"h\":$phys_h" || fail "the phone's own size isn't the default"
-pass "a share of the screen (${half_w}x$half_h at 50%)"
+pass "a share of the screen (${half_w}x$half_h at 50%)" screen
 
 # HTTPS and back on the same port, which Android can keep busy for a moment, then to another port
 answers() {
@@ -508,7 +513,7 @@ change
 # Longer than that, so that only a stream that came back answers
 sleep 3
 answers "$BASE" || fail "the stream didn't move back to its port"
-pass "HTTPS and the port change during the stream"
+pass "HTTPS and the port change during the stream" browsers
 
 # What launcher shortcuts and adb can start
 action() { adb shell am start -W -n "$PKG/$ACT" -a "com.miroir.$1" "${@:2}" >/dev/null; }
@@ -557,11 +562,11 @@ SLOW=$!
 ( for _ in $(seq 1 60); do scroll_around; done ) >/dev/null 2>&1 &
 MOVING=$!
 wait_log 'Auto quality [0-9]*%, size [0-9]*%, [0-9]* fps (slowest viewer' 30 || fail "a slow viewer didn't bring the quality down"
-pass "auto quality follows a slow viewer ($(adb logcat -d -s ErrorReporter | grep -o 'Auto quality [0-9]*%' | tail -1))"
+pass "auto quality follows a slow viewer ($(adb logcat -d -s ErrorReporter | grep -o 'Auto quality [0-9]*%' | tail -1))" mjpeg jpeg
 wait_log 'size 75%' 60 || fail "a viewer still behind at the lowest quality didn't bring the size down"
 three_q=$(( (phys_w * 75 + 50) / 100 / 2 * 2 ))
 wait_event "\"w\":$three_q," || fail "the stream didn't get smaller with the size auto quality picked"
-pass "and then the size (${three_q} wide at 75%)"
+pass "and then the size (${three_q} wide at 75%)" mjpeg jpeg
 # Locked, the size goes back to the setting and stays there
 change $AUTO --ei EXTRA_AUTO_LOCKS 2
 wait_event "\"w\":$phys_w,\"h\":$phys_h" || fail "a locked size didn't go back to the setting"
@@ -574,7 +579,7 @@ pkill -P $SLOW curl 2>/dev/null || true
 kill $SLOW $MOVING 2>/dev/null || true
 wait $SLOW $MOVING 2>/dev/null || true
 adb shell input keyevent KEYCODE_BACK
-pass "a locked size stays as set"
+pass "a locked size stays as set" screen
 action AUTO_QUALITY --ez on false
 change
 
@@ -595,7 +600,7 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     changed=$(python3 -c "import sys; a=[int(x) for x in sys.argv[1].split()]; b=[int(x) for x in sys.argv[2].split()]; print(round(sum(abs(x-y) for x,y in zip(a,b))/max(1,len(a))))" "$before" "$after")
     [ "${changed:-0}" -ge 8 ] || fail "the camera's bubble isn't in the top left (changed by ${changed:-0} grey levels)"
     shot 4d-camera-over
-    pass "camera on top of the screen, from adb, in its bubble (changed by $changed grey levels)"
+    pass "camera on top of the screen, from adb, in its bubble (changed by $changed grey levels)" camera bubble
     # Turning the phone rebuilds the stream under the camera, which must let go of it at once
     mark_log
     rotate 1
@@ -606,7 +611,7 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     if since_mark | grep -q 'Compositor busy'; then
         fail "the camera held up turning the phone"
     fi
-    pass "and it turns with the phone"
+    pass "and it turns with the phone" camera bubble
     mark_log
     action CAMERA_INSTEAD --es lens back
     wait_log 'Camera instead of the screen' || fail "CAMERA_INSTEAD didn't take the screen's place"
@@ -614,7 +619,7 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     curl -s -m 3 "$BASE/stream" -o "$TMP/instead.bin" || true
     first_jpeg "$TMP/instead.bin" "$TMP/instead.jpg" || fail "no frame with the camera instead of the screen"
     keep "$TMP/instead.jpg" frame-camera-instead.jpg
-    pass "camera instead of the screen"
+    pass "camera instead of the screen" camera
     # Upright phone, picture left as the camera hands it over: turning it by the lens's angle again
     # put it on its side
     adb logcat -d -s ErrorReporter | grep -q 'Camera turned to 0° with the phone at 0°' \
@@ -629,7 +634,7 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     fi
     rotate 0
     action CAMERA_INSTEAD --es turn auto
-    pass "and its turn can be fixed"
+    pass "and its turn can be fixed" camera
     # Both cameras at once, where the emulator has a front and a back one
     if [ "$(adb shell dumpsys media.camera 2>/dev/null | grep -c 'Facing: ')" -ge 2 ]; then
         mark_log
@@ -639,17 +644,17 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
             curl -s -m 3 "$BASE/stream" -o "$TMP/two.bin" || true
             first_jpeg "$TMP/two.bin" "$TMP/two.jpg" || fail "no frame with two cameras"
             keep "$TMP/two.jpg" frame-two-cameras.jpg
-            pass "two cameras side by side, from adb"
+            pass "two cameras side by side, from adb" camera
             mark_log
             action SET --es camera_swap true
             wait_log 'Second camera picture in the stream' 20 || fail "the cameras didn't come back after a swap"
-            pass "and they swap"
+            pass "and they swap" camera
         else
             # A phone that can't run both must still stream the main camera, and say so
             since_mark | grep -q "can't run both cameras" || fail "the second camera neither showed nor said why"
             curl -s -m 3 "$BASE/stream" -o "$TMP/one.bin" || true
             first_jpeg "$TMP/one.bin" - || fail "the main camera stopped when the second failed"
-            pass "this emulator can't run two cameras: the main one carries on and says so"
+            pass "this emulator can't run two cameras: the main one carries on and says so" camera
         fi
         action SET --es camera_second false --es camera_swap true
         mark_log
@@ -659,7 +664,7 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     wait_log 'Camera off' || fail "CAMERA_OFF left the camera on"
     curl -s -m 3 "$BASE/stream" -o "$TMP/after-camera.bin" || true
     first_jpeg "$TMP/after-camera.bin" - || fail "no frame after the camera went off"
-    pass "and off again"
+    pass "and off again" camera
 else
     echo "     no camera on this emulator, camera not tested"
 fi
@@ -799,7 +804,7 @@ grep -q 'name="pin"' "$TMP/login.html" || fail "no PIN form on the page"
 keep "$TMP/login.html" login.html
 code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$BASE/?pin=123456") || true
 [ "$code" = 200 ] || fail "page with the right PIN returned $code"
-pass "PIN page asks for the PIN and the right one opens the stream"
+pass "PIN page asks for the PIN and the right one opens the stream" browsers
 curl -s -N -m 4 "$BASE/events?pin=123456" > "$TMP/events-h264.txt" || true
 if grep -q '"video":"h264"' "$TMP/events-h264.txt"; then
     curl -s -m 6 "$BASE/video.mp4?pin=123456" -o "$TMP/video.mp4" || true
@@ -834,10 +839,10 @@ print(n)
 PY
 ) || fail "raw H.264 stream is malformed"
     [ "${records:-0}" -ge 2 ] || fail "raw H.264 stream sent ${records:-0} frames, expected at least 2"
-    pass "raw H.264 starts with a keyframe ($records frames)"
+    pass "raw H.264 starts with a keyframe ($records frames)" h264 annexb
     code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/stream?pin=123456") || true
     [ "$code" = 503 ] || fail "/stream returned $code in H.264 mode, expected 503"
-    pass "H.264 session sends fragmented MP4 ($boxes)"
+    pass "H.264 session sends fragmented MP4 ($boxes)" h264 mp4
 else
     # The phone's encoder refused: the session must have fallen back to MJPEG
     grep -q '"video":"mjpeg"' "$TMP/events-h264.txt" || fail "no session after asking for H.264"
@@ -846,7 +851,7 @@ fi
 if grep -q '"audio":"opus"' "$TMP/events-h264.txt"; then
     curl -s -m 3 "$BASE/audio.webm?pin=123456" -o "$TMP/audio.webm" || true
     [ "$(head -c 4 "$TMP/audio.webm" | od -An -tx1 | tr -d ' ')" = 1a45dfa3 ] || fail "Opus stream isn't WebM"
-    pass "Opus session sends WebM"
+    pass "Opus session sends WebM" opus webm sound
 else
     echo "     Opus not active (no encoder or no audio capture on this device)"
 fi
@@ -858,7 +863,7 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then
     grep -aq MIROIR-HELPER "$TMP/helper.txt" || fail "the control helper didn't start"
     grep -aq 'touch,text,keys' "$TMP/helper.txt" || fail "the control helper can't control"
     if adb shell ps -A -o ARGS | grep -q '[C]ontrolHelper'; then fail "the control helper is still running"; fi
-    pass "control helper starts, and ends with its connection"
+    pass "control helper starts, and ends with its connection" browsers
 fi
 
 # Found first: Android 9 can't list what's on screen while an accessibility service is on
@@ -887,18 +892,18 @@ wait_control
 read -r down up <<<"$(tap_at "$x" "$y")"
 control "/control?pin=123456" "$down" "$up" "sleep 1" >"$TMP/control.txt" || fail "no control: $(cat "$TMP/control.txt")"
 [ "$(pause_state '?pin=123456')" = true ] || fail "a remote tap on Pause did nothing"
-pass "a remote tap reaches the phone"
+pass "a remote tap reaches the phone" browsers
 # Ignored while paused, as the viewer can't see what it would hit
 control "/control?pin=123456" "$down" "$up" "sleep 1" >/dev/null || fail "lost control while paused"
 [ "$(pause_state '?pin=123456')" = true ] || fail "remote input got through while paused"
-pass "and is ignored while paused"
+pass "and is ignored while paused" browsers
 size=$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')
 # shellcheck disable=SC2046 # two numbers
 adb shell input tap $(python3 -c 'import sys; x, y, s = sys.argv[1:]; w, h = map(int, s.split("x")); print(int(float(x) * w), int(float(y) * h))' "$x" "$y" "$size")
 wait_control
 control "/control?pin=123456" '{"t":"button","name":"home"}' "sleep 1" >/dev/null || fail "no control for the Home button"
 if adb shell dumpsys window displays | grep mCurrentFocus | grep -q "$PKG"; then fail "the remote Home button did nothing"; fi
-pass "remote Home button works"
+pass "remote Home button works" browsers
 # Last, as it locks this computer out of the session
 for i in 0 1 2 3 4 5 6 7 8 9; do
     code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$BASE/ping?pin=00000$i") || true
@@ -906,7 +911,7 @@ done
 [ "$code" = 429 ] || fail "10th wrong PIN returned $code, expected 429"
 code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$BASE/?pin=123456") || true
 [ "$code" = 429 ] || fail "right PIN returned $code while blocked, expected 429"
-pass "ten wrong PINs block further tries"
+pass "ten wrong PINs block further tries" browsers
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
 sleep 2
 

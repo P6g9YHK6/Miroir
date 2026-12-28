@@ -17,7 +17,8 @@ on:
         required: false
 
 permissions:
-  contents: read
+  # contents: the site's map marks, on the perf-history branch
+  contents: write
   actions: read
 
 jobs:
@@ -88,3 +89,16 @@ jobs:
           name: apps
           path: apps-out
           retention-days: 30
+
+      # The site's map: each app's box, for main's commit
+      - name: Mark the boxes
+        if: always() && github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs' > jobs.json
+          python3 scripts/ci-marks.py --jobs jobs.json --apps apps-out/apps.json \
+            --sha "${{ github.event.workflow_run.head_sha }}" \
+            --run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --source apps > marks.json
+          scripts/ci-marks-push.sh marks.json
