@@ -18,8 +18,6 @@ final class AppParts {
     static List<Part> all(Context c, boolean light) {
         List<Part> p = new ArrayList<>();
         p.add(Part.source("screen", "Screen", Part.PICTURE));
-        // The camera's place in the picture: the compositor's, with the camera module
-        if (com.miroir.core.Modules.find("camera") != null) p.add(Part.mod("bubble", "Camera bubble"));
 
         return p;
     }

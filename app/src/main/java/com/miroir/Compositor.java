@@ -35,13 +35,12 @@ import java.util.concurrent.TimeUnit;
  */
 final class Compositor {
 
-    static final int INSTEAD = 1, OVER = 2;
-    static final int TOP_LEFT = 0, TOP_RIGHT = 1, BOTTOM_LEFT = 2, BOTTOM_RIGHT = 3;
-    static final int SMALL = 0, MEDIUM = 1, LARGE = 2;
+    static final int INSTEAD = com.miroir.core.CameraLayout.INSTEAD, OVER = com.miroir.core.CameraLayout.OVER;
+    static final int TOP_LEFT = com.miroir.core.CameraLayout.TOP_LEFT, TOP_RIGHT = com.miroir.core.CameraLayout.TOP_RIGHT,
+        BOTTOM_LEFT = com.miroir.core.CameraLayout.BOTTOM_LEFT, BOTTOM_RIGHT = com.miroir.core.CameraLayout.BOTTOM_RIGHT;
+    static final int SMALL = com.miroir.core.CameraLayout.SMALL, MEDIUM = com.miroir.core.CameraLayout.MEDIUM, LARGE = com.miroir.core.CameraLayout.LARGE;
     /** With a second camera, the camera alone: one big and the other in a corner, side by side, or one above the other. */
-    static final int BUBBLE = 0, SIDE = 1, STACK = 2;
-    /** The bubble's width as a share of the stream's short side, for each size. */
-    private static final float[] SIZES = {.22f, .3f, .4f};
+    static final int BUBBLE = com.miroir.core.CameraLayout.BUBBLE, SIDE = com.miroir.core.CameraLayout.SIDE, STACK = com.miroir.core.CameraLayout.STACK;
 
     private static final int EGL_RECORDABLE_ANDROID = 0x3142;
 
@@ -663,22 +662,16 @@ final class Compositor {
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
     }
 
-    /** The bubble's place in a {@code w} by {@code h} stream: left, top, width, height in pixels. */
-    static float[] bubble(int w, int h, int corner, int size) {
-        float shortSide = Math.min(w, h);
-        float bw = shortSide * SIZES[size];
-        // Upright in an upright stream, lying down in a wide one
-        float bh = h > w ? bw * 4 / 3 : bw * 3 / 4;
-        float margin = shortSide * .04f;
-        boolean left = corner == TOP_LEFT || corner == BOTTOM_LEFT, top = corner == TOP_LEFT || corner == TOP_RIGHT;
-        return new float[]{left ? margin : w - bw - margin, top ? margin : h - bh - margin, bw, bh};
-    }
-
-    /** The camera, and the second one once it sends pictures, where {@link #place} puts them. */
+    /** The camera, and the second one once it sends pictures, where the bubble module puts them. */
     private void drawCameras(int m, boolean round) {
-        boolean two = haveCamera2;
-        float[][] r = place(m, layout, two, outW, outH, corner, size,
-            upright(cameraRotation, cameraW, cameraH), upright(camera2Rotation, camera2W, camera2H));
+        com.miroir.core.Module found = com.miroir.core.Modules.find("bubble");
+        com.miroir.core.CameraLayout l = found instanceof com.miroir.core.CameraLayout ? (com.miroir.core.CameraLayout) found : null;
+        // Without the bubble module: the camera alone, full frame, and nothing over the screen
+        if (l == null && m != INSTEAD) return;
+        boolean two = haveCamera2 && l != null;
+        float[][] r = l != null ? l.place(m, layout, two, outW, outH, corner, size,
+            upright(cameraRotation, cameraW, cameraH), upright(camera2Rotation, camera2W, camera2H))
+            : new float[][]{{0, 0, outW, outH, 0}, null};
         fit(r[0][2] / r[0][3], cameraRotation, cameraW, cameraH, cameraMatrix);
         quad(cameraTex, mixed, r[0][0], r[0][1], r[0][2], r[0][3], round ? r[0][4] : 0);
         if (!two) return;
@@ -689,35 +682,6 @@ final class Compositor {
     /** The shape of a camera's picture once it stands up. */
     static float upright(int rotation, int w, int h) {
         return rotation % 180 == 0 ? w / (float) h : h / (float) w;
-    }
-
-    /**
-     * Where the camera goes, and the second one when {@code two}: left, top, width, height and the
-     * corner radius, in a {@code w} by {@code h} stream. Bubbles and the camera alone are filled
-     * (cropped); side by side and one above the other, each camera shows whole at its own shape
-     * {@code a1} and {@code a2}, with bars.
-     */
-    static float[][] place(int mode, int layout, boolean two, int w, int h, int corner, int size, float a1, float a2) {
-        if (mode != INSTEAD) {
-            float[] b = round(bubble(w, h, corner, size));
-            // The second bubble goes across from the first, on the same edge
-            int across = corner == TOP_LEFT ? TOP_RIGHT : corner == TOP_RIGHT ? TOP_LEFT : corner == BOTTOM_LEFT ? BOTTOM_RIGHT : BOTTOM_LEFT;
-            return new float[][]{b, two ? round(bubble(w, h, across, size)) : null};
-        }
-        float[] full = {0, 0, w, h, 0};
-        if (!two) return new float[][]{full, null};
-        if (layout == SIDE) return new float[][]{within(0, 0, w / 2f, h, a1), within(w / 2f, 0, w / 2f, h, a2)};
-        if (layout == STACK) return new float[][]{within(0, 0, w, h / 2f, a1), within(0, h / 2f, w, h / 2f, a2)};
-        return new float[][]{full, round(bubble(w, h, corner, size))};
-    }
-
-    private static float[] round(float[] r) { return new float[]{r[0], r[1], r[2], r[3], r[2] * .12f}; }
-
-    /** The biggest box of shape {@code aspect} centred in the given one. */
-    private static float[] within(float x, float y, float w, float h, float aspect) {
-        if (w / h > aspect) { float bw = h * aspect; return new float[]{x + (w - bw) / 2, y, bw, h, 0}; }
-        float bh = w / aspect;
-        return new float[]{x, y + (h - bh) / 2, w, bh, 0};
     }
 
     /** Turns a camera upright and crops it to fill a box of shape {@code boxAspect}, into {@link #mixed}. */

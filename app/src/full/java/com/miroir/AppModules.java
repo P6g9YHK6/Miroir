@@ -13,6 +13,7 @@ import com.miroir.mic.MicSound;
 import com.miroir.h264.H264Codec;
 import com.miroir.jpeg.JpegCodec;
 import com.miroir.links.LinksTarget;
+import com.miroir.bubble.BubbleLayout;
 import com.miroir.pcm.PcmCodec;
 import com.miroir.rtp.RtpFormat;
 import com.miroir.mjpeg.MjpegFormat;
@@ -53,6 +54,7 @@ final class AppModules {
             new LinksTarget(R.string.direct_links_label),
             new PcmCodec(),
             new RtpFormat(),
+            new BubbleLayout(),
             new PlaybackSound(),
             new MicSound(),
             new Equalizer(),

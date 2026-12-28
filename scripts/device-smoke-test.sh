@@ -581,13 +581,21 @@ change
 # The camera, where the emulator has one
 if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera devices: [1-9]'; then
     adb shell pm grant "$PKG" android.permission.CAMERA
+    # The top left of the picture, where a large bubble lands, as 64 grey levels
+    bubble_area() { ffmpeg -v error -i "$1" -vf "crop=iw*0.28:ih*0.18:iw*0.08:ih*0.04,scale=8:8,format=gray" -f rawvideo - | od -An -tu1 -v; }
+    check_frame frame-before-camera portrait
+    before=$(bubble_area "$TMP/shape.jpg")
     mark_log
     action CAMERA_OVER --es corner top_left --es size large
     wait_log 'Camera picture in the stream' || fail "CAMERA_OVER didn't put the camera in the stream"
     sleep 1
     check_frame frame-camera-over portrait
+    after=$(bubble_area "$TMP/shape.jpg")
+    # The bubble module draws the camera there: the area must look clearly different
+    changed=$(python3 -c "import sys; a=[int(x) for x in sys.argv[1].split()]; b=[int(x) for x in sys.argv[2].split()]; print(round(sum(abs(x-y) for x,y in zip(a,b))/max(1,len(a))))" "$before" "$after")
+    [ "${changed:-0}" -ge 12 ] || fail "the camera's bubble isn't in the top left (changed by ${changed:-0} grey levels)"
     shot 4d-camera-over
-    pass "camera on top of the screen, from adb"
+    pass "camera on top of the screen, from adb, in its bubble (changed by $changed grey levels)"
     # Turning the phone rebuilds the stream under the camera, which must let go of it at once
     mark_log
     rotate 1
