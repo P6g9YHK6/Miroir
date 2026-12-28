@@ -1,5 +1,7 @@
 package com.miroir;
 
+import com.miroir.access.UserCertificate;
+
 import android.content.Context;
 
 import org.junit.After;

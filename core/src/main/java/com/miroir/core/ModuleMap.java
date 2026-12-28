@@ -522,8 +522,10 @@ public final class ModuleMap {
         for (int i = 0; i < paced.size(); i++) {
             Box f = paced.get(i);
             double lane = f.x - 10 - i * 8, entry = x + bw - 21 - i * 12;
+            // A format just under the box: the line bends where it is, never climbing past and back
+            double bend = Math.min(yb + 44, f.y - 20);
             s.append(line("q", "map-aq", f("M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f",
-                f.x + 8, f.y, lane, f.y, lane, f.y - 20, lane, yb + 44, lane, yb + 19, entry, yb + 24, entry, yb + 1)));
+                f.x + 8, f.y, lane, f.y, lane, f.y - 20, lane, bend, lane, Math.min(yb + 19, bend), entry, yb + 24, entry, yb + 1)));
         }
         if (codec != null) {
             double sx = x + bw * 0.66, ex = codec.x + 15;

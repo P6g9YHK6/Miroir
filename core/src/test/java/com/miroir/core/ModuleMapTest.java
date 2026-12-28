@@ -18,6 +18,12 @@ public class ModuleMapTest {
             @Override public String id() { return "access"; }
             @Override public String label() { return "PIN, login"; }
             @Override public String note() { return "lockout, HTTPS"; }
+            @Override public Answer check(Login l, String c, boolean p, String path, String q, java.util.Map<String, String> h) { return null; }
+            @Override public boolean authorized(Login l, String q, java.util.Map<String, String> h) { return false; }
+            @Override public AuthLimiter limiter() { return null; }
+            @Override public boolean https() { return true; }
+            @Override public javax.net.ssl.SSLSocketFactory selfSigned(boolean fresh) { return null; }
+            @Override public javax.net.ssl.SSLSocketFactory imported(android.content.Context c) { return null; }
         };
     }
 

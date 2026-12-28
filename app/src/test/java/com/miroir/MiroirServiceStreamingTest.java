@@ -329,7 +329,7 @@ public class MiroirServiceStreamingTest {
     public void onvifAnswersPlainHttpWhileHttpsIsOn() throws Exception {
         android.content.Context ctx = org.robolectric.RuntimeEnvironment.getApplication();
         // A certificate of its own: the built-in one needs the phone's key store
-        UserCertificate.install(ctx, getClass().getClassLoader().getResourceAsStream("certs/modern.p12"), "test-pass");
+        com.miroir.access.UserCertificate.install(ctx, getClass().getClassLoader().getResourceAsStream("certs/modern.p12"), "test-pass");
         service = org.robolectric.Robolectric.buildService(MiroirService.class).create().get();
         MiroirService.setHttpsEnabled(true);
         Field userCert = MiroirService.class.getDeclaredField("httpsUserCert");
@@ -357,7 +357,7 @@ public class MiroirServiceStreamingTest {
             onvif.set(false);
             MiroirService.setHttpsEnabled(false);
             ((java.util.concurrent.atomic.AtomicBoolean) userCert.get(null)).set(false);
-            UserCertificate.remove(ctx);
+            com.miroir.access.UserCertificate.remove(ctx);
         }
     }
 

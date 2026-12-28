@@ -26,6 +26,8 @@ final class AppModules {
 
     static List<Module> create() {
         return Arrays.asList(
+            // Who may watch: Light has no HTTPS
+            new com.miroir.access.AccessModule(false),
             // Measured in real browsers by scripts/live-mp4-test.mjs
             new BrowsersTarget(R.string.targets_browsers, Part.Use.list(
                 new Part.Use("Chrome, Edge, Firefox", "", true),

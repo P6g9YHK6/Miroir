@@ -166,6 +166,8 @@ tasks.matching { it.name == 'testFullDebugUnitTest' }.configureEach {
 dependencies {
     // The modules each build is made of (AppModules lists them for the service)
     implementation project(':core')
+    // Who may watch: PIN, login, lockout and HTTPS
+    implementation project(':modules:access')
     implementation project(':modules:browsers')
     implementation project(':modules:links')
     implementation project(':modules:pcm')

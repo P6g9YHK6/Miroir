@@ -324,12 +324,12 @@ public class MainActivityBindingTest {
         android.content.Context ctx = org.robolectric.RuntimeEnvironment.getApplication();
         assertEquals(true, httpsAfterReopening(true));
         assertEquals(false, httpsAfterReopening(false));
-        UserCertificate.install(ctx, getClass().getClassLoader().getResourceAsStream("certs/modern.p12"), "test-pass");
+        com.miroir.access.UserCertificate.install(ctx, getClass().getClassLoader().getResourceAsStream("certs/modern.p12"), "test-pass");
         try {
             assertEquals(true, httpsAfterReopening(true));
             assertEquals(false, httpsAfterReopening(false));
         } finally {
-            UserCertificate.remove(ctx);
+            com.miroir.access.UserCertificate.remove(ctx);
         }
     }
 

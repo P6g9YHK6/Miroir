@@ -1631,7 +1631,7 @@ public class MainActivity extends AppCompatActivity {
         btnCertRemove.setOnClickListener(v -> new AlertDialog.Builder(this)
             .setTitle(R.string.cert_remove_title)
             .setMessage(R.string.cert_remove_message)
-            .setPositiveButton(R.string.remove, (d, w) -> { UserCertificate.remove(this); refreshCertViews(); applyToStream(); })
+            .setPositiveButton(R.string.remove, (d, w) -> { com.miroir.access.UserCertificate.remove(this); refreshCertViews(); applyToStream(); })
             .setNegativeButton(android.R.string.cancel, null)
             .show());
         refreshCertViews();
@@ -1661,20 +1661,20 @@ public class MainActivity extends AppCompatActivity {
         // .p12 key derivation can take a moment
         new Thread(() -> {
             String error = null;
-            UserCertificate.Info info = null;
+            com.miroir.access.UserCertificate.Info info = null;
             try {
                 if (follow) {
-                    info = UserCertificate.follow(this, uri, password);
+                    info = com.miroir.access.UserCertificate.follow(this, uri, password);
                 } else try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
                     if (in == null) throw new java.io.IOException("Couldn't open the file");
-                    info = UserCertificate.install(this, in, password);
-                    UserCertificate.unfollow(this);
+                    info = com.miroir.access.UserCertificate.install(this, in, password);
+                    com.miroir.access.UserCertificate.unfollow(this);
                 }
             } catch (Exception e) {
                 error = e.getMessage() != null ? e.getMessage() : e.toString();
             }
             final String err = error;
-            final UserCertificate.Info result = info;
+            final com.miroir.access.UserCertificate.Info result = info;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (err != null) {
@@ -1694,7 +1694,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void refreshCertViews() {
         if (Light.ON) return;
-        UserCertificate.Info info = UserCertificate.installedInfo(this);
+        com.miroir.access.UserCertificate.Info info = com.miroir.access.UserCertificate.installedInfo(this);
         if (info == null) {
             tvCertStatus.setText(R.string.cert_self_signed);
             tvCertStatus.setTextColor(themeColor(R.attr.appTextMuted));
@@ -1708,7 +1708,7 @@ public class MainActivity extends AppCompatActivity {
         if (!info.names.isEmpty()) {
             text.append('\n').append(getString(R.string.cert_covers, android.text.TextUtils.join(", ", info.names)));
         }
-        String followed = UserCertificate.followedName(this), problem = UserCertificate.problem();
+        String followed = com.miroir.access.UserCertificate.followedName(this), problem = com.miroir.access.UserCertificate.problem();
         if (followed != null) {
             text.append('\n').append(problem == null ? getString(R.string.cert_following, followed)
                 : getString(R.string.cert_follow_problem, followed, problem));
@@ -1722,9 +1722,9 @@ public class MainActivity extends AppCompatActivity {
     /** A followed file can have changed while nothing was looking. */
     private void checkCertFile() {
         if (Light.ON) return;
-        if (UserCertificate.followedName(this) == null) return;
+        if (com.miroir.access.UserCertificate.followedName(this) == null) return;
         new Thread(() -> {
-            boolean changed = UserCertificate.refresh(this);
+            boolean changed = com.miroir.access.UserCertificate.refresh(this);
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 refreshCertViews();
@@ -1746,7 +1746,7 @@ public class MainActivity extends AppCompatActivity {
     private List<String> certHostNames() {
         List<String> names = new ArrayList<>();
         if (!httpsEnabled) return names;
-        UserCertificate.Info info = UserCertificate.installedInfo(this);
+        com.miroir.access.UserCertificate.Info info = com.miroir.access.UserCertificate.installedInfo(this);
         if (info == null) return names;
         for (String n : info.names) if (!n.startsWith("*")) names.add(n);
         return names;
@@ -3701,7 +3701,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_H264_PROFILE, h264Profile);
         svc.putExtra(MiroirService.EXTRA_AUDIO, audioEnabled);
         svc.putExtra(MiroirService.EXTRA_HTTPS, httpsEnabled);
-        svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, !Light.ON && httpsEnabled && UserCertificate.isInstalled(this));
+        svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, !Light.ON && httpsEnabled && com.miroir.access.UserCertificate.isInstalled(this));
         svc.putExtra(MiroirService.EXTRA_KEEP_AWAKE, keepAwake);
         svc.putExtra(MiroirService.EXTRA_MDNS, mdnsEnabled);
         svc.putExtra(MiroirService.EXTRA_NETWORKS, NetworkGate.toCsv(networks));

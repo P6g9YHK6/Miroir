@@ -235,7 +235,6 @@ public class MiroirService extends Service {
     public static final String EXTRA_EXACT_SIZE = "EXTRA_EXACT_SIZE";
 
     // Changed whenever the key spec changes, so existing installs get a new key
-    private static final String HTTPS_KEY_ALIAS = "airscreen_https_key_v6";
 
     public enum AuthMode { NONE, PIN, BASIC }
 
@@ -510,7 +509,7 @@ public class MiroirService extends Service {
             return sps != null && sps.length > 1 ? sps[1] & 0xff : 0;
         }
         @Override public com.miroir.core.Login login() { return rtspLogin(); }
-        @Override public AuthLimiter limiter() { return authLimiter; }
+        @Override public AuthLimiter limiter() { return access().limiter(); }
         @Override public String deviceId() { return new Settings(MiroirService.this).deviceId(); }
         @Override public String model() { return Build.MANUFACTURER + " " + Build.MODEL; }
         @Override public String version() { return BuildConfig.VERSION_NAME; }
@@ -583,7 +582,7 @@ public class MiroirService extends Service {
         @Override public FanOut videoFeed() { return rtspVideo; }
         @Override public FanOut audioFeed() { return rtspAudio; }
         @Override public com.miroir.core.Login login() { return rtspLogin(); }
-        @Override public AuthLimiter limiter() { return authLimiter; }
+        @Override public AuthLimiter limiter() { return access().limiter(); }
         @Override public int viewerIn(String address, Map<String, String> headers) { return Viewers.add(address, headers, Viewers.RTSP); }
         @Override public void viewerOut(int id) { Viewers.remove(id); }
         @Override public void viewersChanged() {
@@ -638,7 +637,6 @@ public class MiroirService extends Service {
     }
     private static volatile ControlRequest controlRequest;
     static ControlRequest controlRequest() { return controlRequest; }
-    private final AuthLimiter authLimiter = new AuthLimiter(android.os.SystemClock::elapsedRealtime);
 
     private int    capWidth, capHeight, capDpi;
     // The size the virtual display draws the whole screen at: the stream's own, unless it is cropped
@@ -1087,19 +1085,19 @@ public class MiroirService extends Service {
     /** Looks at the file the certificate follows, if any: not every app announces changes to its files. */
     private void checkCertificate() {
         if (Light.ON || !running || !httpsEnabled.get() || !httpsUserCert.get()) return;
-        String problem = UserCertificate.problem();
-        boolean changed = UserCertificate.refresh(this);
+        String problem = com.miroir.access.UserCertificate.problem();
+        boolean changed = com.miroir.access.UserCertificate.refresh(this);
         if (changed) {
             rebuildExecutor.execute(() -> {
                 if (running) moveServer(savedPort, httpsEnabled.get(), httpsUserCert.get());
             });
-        } else if (java.util.Objects.equals(problem, UserCertificate.problem())) {
+        } else if (java.util.Objects.equals(problem, com.miroir.access.UserCertificate.problem())) {
             return;
         }
         sendBroadcast(new Intent(ACTION_CERT_CHANGED).setPackage(getPackageName()));
     }
 
-    private long certStamp() { return !Light.ON && httpsUserCert.get() ? UserCertificate.file(this).lastModified() : 0; }
+    private long certStamp() { return !Light.ON && httpsUserCert.get() ? com.miroir.access.UserCertificate.file(this).lastModified() : 0; }
 
     /** Runs on rebuildExecutor. Only what changed is touched, so viewers notice as little as possible. */
     private void applySettings(Intent i) {
@@ -3000,74 +2998,6 @@ public class MiroirService extends Service {
         soundEnded("opus");
     }
 
-    private void ensureHttpsKeyExists() throws GeneralSecurityException, IOException {
-        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
-        ks.load(null);
-
-        // Remove keys left under older aliases
-        try {
-            java.util.Enumeration<String> aliases = ks.aliases();
-            while (aliases.hasMoreElements()) {
-                String alias = aliases.nextElement();
-                if (alias.startsWith("airscreen_https_key") && !alias.equals(HTTPS_KEY_ALIAS)) {
-                    ks.deleteEntry(alias);
-                }
-            }
-        } catch (GeneralSecurityException ignored) {}
-
-        if (ks.containsAlias(HTTPS_KEY_ALIAS)) return;
-
-        Calendar notBefore = Calendar.getInstance();
-        Calendar notAfter  = Calendar.getInstance();
-        notAfter.add(Calendar.YEAR, 30);
-
-        KeyPairGenerator kpg = KeyPairGenerator.getInstance(
-            KeyProperties.KEY_ALGORITHM_RSA, "AndroidKeyStore");
-        kpg.initialize(new KeyGenParameterSpec.Builder(HTTPS_KEY_ALIAS,
-                KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_DECRYPT)
-            .setKeySize(2048)
-            // Conscrypt hashes the TLS transcript itself and signs it raw (NONEwithRSA)
-            .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256)
-            // PKCS1 only: allowing PSS makes the self-signed cert use RSASSA-PSS, which some clients reject
-            .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1)
-            // Conscrypt's raw RSA signing goes through Cipher RSA/ECB/NoPadding
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE,
-                KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1)
-            .setCertificateSubject(new X500Principal("CN=Miroir self-signed"))
-            .setCertificateSerialNumber(BigInteger.ONE)
-            .setCertificateNotBefore(notBefore.getTime())
-            .setCertificateNotAfter(notAfter.getTime())
-            .build());
-        kpg.generateKeyPair();
-    }
-
-    private ServerSocket buildSslServerSocket(int port) throws GeneralSecurityException, IOException {
-        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
-        ks.load(null);
-        KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-        kmf.init(ks, null);
-        return buildSslServerSocket(port, kmf.getKeyManagers(), HTTPS_KEY_ALIAS);
-    }
-
-    /** TLS listener serving the user's imported certificate. */
-    private ServerSocket buildUserCertServerSocket(int port) throws GeneralSecurityException, IOException {
-        return buildSslServerSocket(port, UserCertificate.keyManagers(this), UserCertificate.alias(this));
-    }
-
-    private static ServerSocket buildSslServerSocket(int port, KeyManager[] managers, String alias)
-            throws GeneralSecurityException, IOException {
-        // The default key manager may pick another alias in the store, so force ours
-        for (int i = 0; i < managers.length; i++) {
-            if (managers[i] instanceof X509ExtendedKeyManager) {
-                managers[i] = new FixedAliasKeyManager((X509ExtendedKeyManager) managers[i], alias);
-            }
-        }
-
-        SSLContext ctx = SSLContext.getInstance("TLS");
-        ctx.init(managers, null, null);
-        return new TlsListener(port, ctx.getSocketFactory());
-    }
-
     /**
      * The HTTPS port. It takes plain connections and starts TLS on those that ask for it, so the
      * same port also takes RTSP, which NVRs speak without TLS.
@@ -3168,44 +3098,11 @@ public class MiroirService extends Service {
         return s;
     }
 
-    /** Always serves the given alias. */
-    private static class FixedAliasKeyManager extends X509ExtendedKeyManager {
-        private final X509ExtendedKeyManager delegate;
-        private final String alias;
-
-        FixedAliasKeyManager(X509ExtendedKeyManager delegate, String alias) {
-            this.delegate = delegate;
-            this.alias = alias;
-        }
-
-        @Override public String chooseServerAlias(String keyType, Principal[] issuers, Socket socket) {
-            return alias;
-        }
-        @Override public String chooseEngineServerAlias(String keyType, Principal[] issuers, SSLEngine engine) {
-            return alias;
-        }
-        @Override public X509Certificate[] getCertificateChain(String alias) {
-            return delegate.getCertificateChain(alias);
-        }
-        @Override public PrivateKey getPrivateKey(String alias) {
-            return delegate.getPrivateKey(alias);
-        }
-        @Override public String[] getServerAliases(String keyType, Principal[] issuers) {
-            return delegate.getServerAliases(keyType, issuers);
-        }
-        @Override public String chooseClientAlias(String[] keyTypes, Principal[] issuers, Socket socket) {
-            return delegate.chooseClientAlias(keyTypes, issuers, socket);
-        }
-        @Override public String[] getClientAliases(String keyType, Principal[] issuers) {
-            return delegate.getClientAliases(keyType, issuers);
-        }
-    }
-
     private void startHttpServer(int port) {
         // Making the HTTPS key takes a while the first time
         serverThread = new Thread(() -> {
             try {
-                if (!Light.ON && httpsEnabled.get() && httpsUserCert.get() && UserCertificate.refresh(this)) {
+                if (access().https() && httpsEnabled.get() && httpsUserCert.get() && com.miroir.access.UserCertificate.refresh(this)) {
                     servedCert = certStamp();
                     sendBroadcast(new Intent(ACTION_CERT_CHANGED).setPackage(getPackageName()));
                 }
@@ -3244,9 +3141,9 @@ public class MiroirService extends Service {
     private ServerSocket openServer(int port) throws GeneralSecurityException, IOException {
         ServerSocket socket = null;
         boolean servingUserCert = false;
-        if (!Light.ON && httpsEnabled.get() && httpsUserCert.get()) {
+        if (access().https() && httpsEnabled.get() && httpsUserCert.get()) {
             try {
-                socket = buildUserCertServerSocket(port);
+                socket = new TlsListener(port, access().imported(this));
                 servingUserCert = true;
             } catch (BindException e) {
                 throw e;
@@ -3255,13 +3152,11 @@ public class MiroirService extends Service {
                 ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER,
                     "Couldn't use your certificate (" + e.getMessage()
                         + "), falling back to the self-signed one", e);
-                ensureHttpsKeyExists();
-                socket = buildSslServerSocket(port);
+                socket = new TlsListener(port, access().selfSigned(false));
             }
-        } else if (!Light.ON && httpsEnabled.get()) {
+        } else if (access().https() && httpsEnabled.get()) {
             try {
-                ensureHttpsKeyExists();
-                socket = buildSslServerSocket(port);
+                socket = new TlsListener(port, access().selfSigned(false));
             } catch (BindException e) {
                 throw e;
             } catch (Exception e) {
@@ -3269,13 +3164,7 @@ public class MiroirService extends Service {
                 ErrorReporter.get().warn(ErrorReporter.Source.HTTP_SERVER,
                     "HTTPS key/socket setup failed, regenerating: " + e.getMessage());
                 try {
-                    KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
-                    ks.load(null);
-                    ks.deleteEntry(HTTPS_KEY_ALIAS);
-                } catch (Exception ignored) {}
-                try {
-                    ensureHttpsKeyExists();
-                    socket = buildSslServerSocket(port);
+                    socket = new TlsListener(port, access().selfSigned(true));
                 } catch (BindException again) {
                     throw again;
                 } catch (Exception again) {
@@ -3780,92 +3669,29 @@ public class MiroirService extends Service {
         return headers;
     }
 
-    boolean isAuthorized(String query, Map<String, String> headers) {
-        switch (authMode.get()) {
-            case NONE:
-                return true;
-            case PIN: {
-                String pin = requiredPin.get();
-                if (pin == null || pin.isEmpty()) return false;
-                // Cameras tools can't put it in the address: a password with any name does too
-                return constantTimeEquals(extractQueryParam(query, "pin"), pin)
-                    | constantTimeEquals(basicPassword(headers.get("authorization")), pin);
-            }
-            case BASIC: {
-                if (basicUser.get().isEmpty() && basicPass.get().isEmpty()) return false;
-                String authz = headers.get("authorization");
-                if (authz == null || !authz.regionMatches(true, 0, "Basic ", 0, 6)) return false;
-                try {
-                    byte[] decoded = Base64.decode(authz.substring(6), Base64.DEFAULT);
-                    String creds = new String(decoded, StandardCharsets.UTF_8);
-                    int sep = creds.indexOf(':');
-                    if (sep < 0) return false;
-                    boolean userOk = constantTimeEquals(creds.substring(0, sep), basicUser.get());
-                    boolean passOk = constantTimeEquals(creds.substring(sep + 1), basicPass.get());
-                    return userOk & passOk;
-                } catch (IllegalArgumentException e) {
-                    return false;
-                }
-            }
-            default:
-                return true;
-        }
-    }
+    boolean isAuthorized(String query, Map<String, String> headers) { return access().authorized(rtspLogin(), query, headers); }
 
-    /** The password of a Basic login, or null without one. */
-    static String basicPassword(String authorization) {
-        if (authorization == null || !authorization.regionMatches(true, 0, "Basic ", 0, 6)) return null;
-        try {
-            String creds = new String(Base64.decode(authorization.substring(6), Base64.DEFAULT), StandardCharsets.UTF_8);
-            int sep = creds.indexOf(':');
-            return sep >= 0 ? creds.substring(sep + 1) : null;
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+    /** Who may watch: the PIN, login, lockout and HTTPS. Every build has it. */
+    static com.miroir.core.Access access() {
+        java.util.List<com.miroir.core.Access> a = com.miroir.core.Modules.of(com.miroir.core.Access.class);
+        if (a.isEmpty()) throw new IllegalStateException("No access module in this build");
+        return a.get(0);
     }
 
     /** Lets an authorized request through, otherwise answers it and returns false. */
     private boolean checkAuth(Socket socket, String path, String query, Map<String, String> headers) throws IOException {
-        if (authMode.get() == AuthMode.NONE || isCast(path, query)) return true;
-        String client = AuthLimiter.keyFor(socket.getInetAddress());
-        boolean page = !STREAM_PATHS.contains(path);
-        long blocked = authLimiter.blockedMs(client);
-        String tried = null;
-        if (blocked == 0) {
-            if (isAuthorized(query, headers)) {
-                // Not for every request: a viewer's pings would keep wiping the count
-                // of someone guessing from the same address
-                if (page) authLimiter.right(client);
-                return true;
-            }
-            tried = triedCredential(query, headers);
-            if (tried != null) {
-                blocked = authLimiter.wrong(client, tried);
-                if (blocked > 0) {
-                    ErrorReporter.get().warn(ErrorReporter.Source.NETWORK,
-                        "Too many wrong PINs or logins from " + socket.getInetAddress().getHostAddress()
-                            + ", blocked for " + AuthLimiter.BLOCK_MS / 60_000 + " minutes");
-                }
-            }
-        }
-        if (page && authMode.get() == AuthMode.PIN) {
-            serveLogin(socket, query, headers, tried != null, blocked);
-        } else if (blocked > 0) {
-            sendHttpError(socket, 429, "Too Many Requests", "Retry-After: " + (blocked + 999) / 1000 + "\r\n");
-        } else if (authMode.get() == AuthMode.PIN && "/snapshot.jpg".equals(path)) {
-            // NVRs and Home Assistant only send their login when asked; the PIN is the password
-            sendHttpError(socket, 401, "Unauthorized", "WWW-Authenticate: Basic realm=\"Miroir\"\r\n");
-        } else {
-            sendAuthChallenge(socket, headers.containsKey("x-miroir-probe"));
+        // A TV's one-time link: Cast and DLNA don't go through Access (TvTarget)
+        if (isCast(path, query)) return true;
+        com.miroir.core.Access.Answer a = access().check(rtspLogin(), AuthLimiter.keyFor(socket.getInetAddress()),
+            !STREAM_PATHS.contains(path), path, query, headers);
+        switch (a.verdict) {
+            case LET:        return true;
+            case LOGIN_PAGE: serveLogin(socket, query, headers, a.wrong, a.blockedMs); break;
+            case BLOCKED:    sendHttpError(socket, 429, "Too Many Requests", "Retry-After: " + (a.blockedMs + 999) / 1000 + "\r\n"); break;
+            case ASK_LOGIN:  sendHttpError(socket, 401, "Unauthorized", "WWW-Authenticate: Basic realm=\"Miroir\"\r\n"); break;
+            default:         sendAuthChallenge(socket, headers.containsKey("x-miroir-probe")); break;
         }
         return false;
-    }
-
-    /** The PIN or login a request came with, or null if it had none. */
-    static String triedCredential(String query, Map<String, String> headers) {
-        String tried = authMode.get() == AuthMode.PIN ? extractQueryParam(query, "pin") : null;
-        if (tried == null || tried.isEmpty()) tried = headers.get("authorization");
-        return tried == null || tried.isEmpty() ? null : tried;
     }
 
     private void serveLogin(Socket socket, String query, Map<String, String> headers, boolean wrongPin, long blockedMs)

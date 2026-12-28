@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.access;
 
 import com.miroir.core.ErrorReporter;
 
@@ -38,6 +38,16 @@ import javax.security.auth.x500.X500Principal;
  * updates the copy kept here, which stays in use whenever that file can't be read.
  */
 public final class UserCertificate {
+    // Kept with the app's settings, under the names they always had
+    private static final String PREFS = "miroir_settings", KEY_PASS = "https_cert_pass",
+        KEY_LINK = "https_cert_link", KEY_LINK_NAME = "https_cert_link_name";
+
+    private static android.content.SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private static void put(Context c, String key, String value) { prefs(c).edit().putString(key, value).apply(); }
+
 
     private static final String FILE_NAME  = "https_cert.p12";
     private static final int    MAX_BYTES  = 1024 * 1024;
@@ -60,7 +70,7 @@ public final class UserCertificate {
 
     private UserCertificate() {}
 
-    static File file(Context ctx) {
+    public static File file(Context ctx) {
         return new File(ctx.getNoBackupFilesDir(), FILE_NAME);
     }
 
@@ -86,12 +96,12 @@ public final class UserCertificate {
             tmp.delete();
             throw new IOException("Couldn't save the certificate");
         }
-        new Settings(ctx).putString(Settings.KEY_HTTPS_CERT_PASS, password);
+        put(ctx, KEY_PASS, password);
         return info;
     }
 
     /** Installs the certificate in {@code uri} and keeps following that file. */
-    static synchronized Info follow(Context ctx, Uri uri, String password) throws IOException, GeneralSecurityException {
+    public static synchronized Info follow(Context ctx, Uri uri, String password) throws IOException, GeneralSecurityException {
         try {
             // Or the file could only be read until the app closes
             ctx.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -108,9 +118,8 @@ public final class UserCertificate {
         }
         Uri before = followed(ctx);
         if (before != null && !before.equals(uri)) release(ctx, before);
-        Settings settings = new Settings(ctx);
-        settings.putString(Settings.KEY_HTTPS_CERT_LINK, uri.toString());
-        settings.putString(Settings.KEY_HTTPS_CERT_LINK_NAME, nameOf(ctx, uri));
+        put(ctx, KEY_LINK, uri.toString());
+        put(ctx, KEY_LINK_NAME, nameOf(ctx, uri));
         problem = null;
         return info;
     }
@@ -119,7 +128,7 @@ public final class UserCertificate {
      * Takes over the followed file if it changed, and returns whether it did. Anything wrong with
      * it, such as being half written, is kept for {@link #problem} and the last version stays.
      */
-    static synchronized boolean refresh(Context ctx) {
+    public static synchronized boolean refresh(Context ctx) {
         Uri uri = followed(ctx);
         if (uri == null) return false;
         try {
@@ -141,25 +150,24 @@ public final class UserCertificate {
     }
 
     /** Why the followed file couldn't be used the last time, or null. */
-    static String problem() { return problem; }
+    public static String problem() { return problem; }
 
     /** The name of the followed file, or null if the certificate doesn't follow one. */
-    static String followedName(Context ctx) {
-        return followed(ctx) == null ? null : new Settings(ctx).getString(Settings.KEY_HTTPS_CERT_LINK_NAME, "");
+    public static String followedName(Context ctx) {
+        return followed(ctx) == null ? null : prefs(ctx).getString(KEY_LINK_NAME, "");
     }
 
-    static synchronized void unfollow(Context ctx) {
+    public static synchronized void unfollow(Context ctx) {
         Uri uri = followed(ctx);
         if (uri == null) return;
         release(ctx, uri);
-        Settings settings = new Settings(ctx);
-        settings.putString(Settings.KEY_HTTPS_CERT_LINK, null);
-        settings.putString(Settings.KEY_HTTPS_CERT_LINK_NAME, null);
+        put(ctx, KEY_LINK, null);
+        put(ctx, KEY_LINK_NAME, null);
         problem = null;
     }
 
     private static Uri followed(Context ctx) {
-        String uri = new Settings(ctx).getString(Settings.KEY_HTTPS_CERT_LINK, null);
+        String uri = prefs(ctx).getString(KEY_LINK, null);
         return uri != null ? Uri.parse(uri) : null;
     }
 
@@ -191,7 +199,7 @@ public final class UserCertificate {
     public static synchronized void remove(Context ctx) {
         unfollow(ctx);
         file(ctx).delete();
-        new Settings(ctx).putString(Settings.KEY_HTTPS_CERT_PASS, null);
+        put(ctx, KEY_PASS, null);
     }
 
     /** Details of the installed certificate, or null if none (or it can't be read any more). */
@@ -219,7 +227,7 @@ public final class UserCertificate {
     }
 
     private static String passwordOf(Context ctx) {
-        String p = new Settings(ctx).getString(Settings.KEY_HTTPS_CERT_PASS, "");
+        String p = prefs(ctx).getString(KEY_PASS, "");
         return p != null ? p : "";
     }
 
@@ -233,7 +241,7 @@ public final class UserCertificate {
         }
     }
 
-    static KeyStore load(byte[] data, String password) throws IOException, GeneralSecurityException {
+    public static KeyStore load(byte[] data, String password) throws IOException, GeneralSecurityException {
         KeyStore ks = KeyStore.getInstance("PKCS12");
         try {
             ks.load(new ByteArrayInputStream(data), password.toCharArray());
@@ -250,7 +258,7 @@ public final class UserCertificate {
         return ks;
     }
 
-    static Info inspect(KeyStore ks) throws GeneralSecurityException {
+    public static Info inspect(KeyStore ks) throws GeneralSecurityException {
         for (Enumeration<String> e = ks.aliases(); e.hasMoreElements(); ) {
             String alias = e.nextElement();
             if (!ks.isKeyEntry(alias)) continue;
