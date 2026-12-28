@@ -163,20 +163,25 @@ except Exception: print(0)' 2>/dev/null)
     docker rm -f miroir-frigate >/dev/null 2>&1 || true
 }
 
-# ---- Home Assistant: its MJPEG camera, set up the way a person does, and its picture ----
+# ---- Home Assistant: its MJPEG camera and its ONVIF camera, each set up the way a person does,
+# and a picture through each. ONVIF hands out addresses on Miroir's own port 8080, so this
+# computer's 8080 is forwarded to it too.
 HA_IMAGE=ghcr.io/home-assistant/home-assistant:stable
 test_homeassistant() {
     command -v docker >/dev/null || { result "Home Assistant" false "Docker isn't installed"; return; }
     mode mjpeg
+    adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET --ez onvif true >/dev/null
+    adb forward tcp:8080 tcp:8080 >/dev/null
     mkdir -p "$TMP/ha"
     docker run -d --name miroir-ha --network host -v "$TMP/ha:/config" "$HA_IMAGE" >/dev/null 2>"$TMP/ha.err" \
         || { result "Home Assistant" false "couldn't start Home Assistant: $(tail -n 1 "$TMP/ha.err")"; return; }
-    local ha=http://127.0.0.1:8123 cid=http://127.0.0.1:8123/
+    local ha=http://127.0.0.1:8123
     for _ in $(seq 1 90); do curl -s -m 2 -o /dev/null "$ha/api/onboarding" && break; sleep 2; done
-    local out
-    out=$(python3 - "$ha" "$cid" "$BASE" <<'PY'
+    python3 - "$ha" "$BASE" > "$TMP/ha.out" <<'PY'
 import json, sys, time, urllib.error, urllib.parse, urllib.request
-ha, cid, base = sys.argv[1:4]
+ha, base = sys.argv[1:3]
+cid = ha + "/"
+class Failed(Exception): pass
 def call(path, data=None, token=None, form=False):
     h = {}
     if token: h["Authorization"] = "Bearer " + token
@@ -185,9 +190,9 @@ def call(path, data=None, token=None, form=False):
         if form: body = urllib.parse.urlencode(data).encode(); h["Content-Type"] = "application/x-www-form-urlencoded"
         else: body = json.dumps(data).encode(); h["Content-Type"] = "application/json"
     try:
-        r = urllib.request.urlopen(urllib.request.Request(ha + path, body, h), timeout=30)
+        r = urllib.request.urlopen(urllib.request.Request(ha + path, body, h), timeout=60)
     except urllib.error.HTTPError as e:
-        print("%s answered %d: %s" % (path, e.code, e.read().decode(errors="replace")[:300])); sys.exit(1)
+        raise Failed("%s answered %d: %s" % (path, e.code, e.read().decode(errors="replace")[:300]))
     raw = r.read()
     return raw if path.startswith("/api/camera_proxy") else json.loads(raw or b"null")
 # Home Assistant answers before it's ready for onboarding: wait for the user step
@@ -199,25 +204,49 @@ for _ in range(60):
     time.sleep(2)
 code = call("/api/onboarding/users", {"client_id": cid, "name": "CI", "username": "ci", "password": "ci-password", "language": "en"})["auth_code"]
 token = call("/auth/token", {"grant_type": "authorization_code", "code": code, "client_id": cid}, form=True)["access_token"]
-flow = call("/api/config/config_entries/flow", {"handler": "mjpeg", "show_advanced_options": False}, token)
-# Only the fields its form asks for: they change between versions
-asked = [f["name"] for f in flow.get("data_schema", [])]
-fields = {"name": "Miroir", "mjpeg_url": base + "/stream", "still_image_url": base + "/snapshot.jpg",
-    "username": "", "password": "", "verify_ssl": False}
-done = call("/api/config/config_entries/flow/" + flow["flow_id"], {k: v for k, v in fields.items() if k in asked}, token)
-if done.get("type") != "create_entry": print("setup: " + json.dumps(done)[:300]); sys.exit(1)
-for _ in range(30):
-    states = call("/api/states", token=token)
-    cams = [s["entity_id"] for s in states if s["entity_id"].startswith("camera.")]
-    if cams: break
-    time.sleep(1)
-if not cams: print("no camera entity"); sys.exit(1)
-jpeg = call("/api/camera_proxy/" + cams[0], token=token)
-print("%s %d" % (cams[0], len(jpeg)) if jpeg[:2] == b"\xff\xd8" else "not a JPEG"); sys.exit(0 if jpeg[:2] == b"\xff\xd8" else 1)
+def cameras(): return {s["entity_id"] for s in call("/api/states", token=token) if s["entity_id"].startswith("camera.")}
+def integration(handler, answers):
+    """Fills each form of the integration's setup with the answers it asks for (they change
+    between versions), then fetches a picture from the camera it adds."""
+    before = cameras()
+    step = call("/api/config/config_entries/flow", {"handler": handler, "show_advanced_options": False}, token)
+    for _ in range(5):
+        if step.get("type") != "form": break
+        asked = [f["name"] for f in step.get("data_schema", [])]
+        step = call("/api/config/config_entries/flow/" + step["flow_id"], {k: v for k, v in answers.items() if k in asked}, token)
+    if step.get("type") != "create_entry": raise Failed("setup: " + json.dumps(step)[:300])
+    for _ in range(40):
+        new = cameras() - before
+        if new: break
+        time.sleep(1)
+    else: raise Failed("no camera entity")
+    cam = sorted(new)[0]
+    for _ in range(5):
+        try:
+            jpeg = call("/api/camera_proxy/" + cam, token=token)
+            if jpeg[:2] == b"\xff\xd8": return "%s, %d bytes" % (cam, len(jpeg))
+        except Failed: pass
+        time.sleep(2)
+    raise Failed("%s gives no picture" % cam)
+miroir = urllib.parse.urlsplit(base)
+for name, handler, answers in [
+        ("MJPEG", "mjpeg", {"name": "Miroir", "mjpeg_url": base + "/stream", "still_image_url": base + "/snapshot.jpg",
+            "username": "", "password": "", "verify_ssl": False}),
+        ("ONVIF", "onvif", {"auto": False, "name": "Miroir ONVIF", "host": "127.0.0.1", "port": 8080,
+            "username": "ci", "password": "ci"})]:
+    try: print("%s\tok\t%s" % (name, integration(handler, answers)))
+    except Exception as e: print("%s\tfail\t%s" % (name, e))
 PY
-) && result "Home Assistant" true "MJPEG camera set up, picture through Home Assistant (${out})" \
-      || { result "Home Assistant" false "${out:-no answer}"; docker logs --tail 30 miroir-ha 2>&1; }
+    local any=
+    while IFS=$'\t' read -r kind ok detail; do
+        any=1
+        if [ "$ok" = ok ]; then result "Home Assistant ($kind)" true "camera set up, picture through Home Assistant ($detail)"
+        else result "Home Assistant ($kind)" false "$detail"; fi
+    done < "$TMP/ha.out"
+    [ -n "$any" ] || result "Home Assistant" false "the setup script stopped: $(tail -n 3 "$TMP/ha.out")"
+    grep -q fail "$TMP/ha.out" && docker logs --tail 40 miroir-ha 2>&1 | grep -iE 'onvif|mjpeg|error' | tail -n 20
     docker rm -f miroir-ha >/dev/null 2>&1 || true
+    adb forward --remove tcp:8080 >/dev/null 2>&1 || true
 }
 
 # ---- OctoPrint: its webcam snapshot test fetches Miroir's picture, as its timelapses do ----
