@@ -10,5 +10,5 @@ android {
 apply from: rootProject.file('gradle/module.gradle')
 
 dependencies {
-    implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.core:core:1.20.0'
 }
