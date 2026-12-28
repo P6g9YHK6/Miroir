@@ -3,6 +3,8 @@ android {
     compileSdk = 36
     defaultConfig {
         minSdk = 23
+        // Vectors stay vectors, as in the app: otherwise each becomes six PNGs
+        vectorDrawables.useSupportLibrary = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

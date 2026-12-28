@@ -740,7 +740,7 @@ else
 fi
 
 # Seven quick taps on the version bring the mist; Back lets it go
-misted() { adb shell dumpsys activity top | grep -q 'com.miroir.Mist'; }
+misted() { adb shell dumpsys activity top | grep -q 'com.miroir.egg.Mist'; }
 adb shell am start -W -n "$PKG/$ACT" >/dev/null
 # The version is at the end of the settings list
 tap_id btn_settings
@@ -929,7 +929,7 @@ fi
 # say what it can do, and end when the connection does
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then
     apk=$(adb shell pm path "$PKG" | tr -d '\r' | sed 's/^package://')
-    sleep 3 | adb shell -T "CLASSPATH=$apk app_process /system/bin com.miroir.ControlHelper 2>/dev/null" > "$TMP/helper.txt" || true
+    sleep 3 | adb shell -T "CLASSPATH=$apk app_process /system/bin com.miroir.control.ControlHelper 2>/dev/null" > "$TMP/helper.txt" || true
     grep -aq MIROIR-HELPER "$TMP/helper.txt" || fail "the control helper didn't start"
     grep -aq 'touch,text,keys' "$TMP/helper.txt" || fail "the control helper can't control"
     if adb shell ps -A -o ARGS | grep -q '[C]ontrolHelper'; then fail "the control helper is still running"; fi
