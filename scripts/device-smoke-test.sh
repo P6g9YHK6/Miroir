@@ -599,7 +599,9 @@ import sys
 what, *frames = sys.argv[1:]
 px = [list(map(int, f.split())) for f in frames]
 rgb = [[p[i:i + 3] for i in range(0, len(p) - 2, 3)] for p in px]
-def colour(a): return round(sum(max(c) - min(c) for c in a) / len(a), 1)
+# The colour of the most colourful pixels (the top 2%): the app's screen is mostly neutral, with
+# a few coloured parts, like its buttons
+def colour(a): return sorted(max(c) - min(c) for c in a)[-max(1, len(a) // 50)]
 def grey(a): return [sum(c) / 3 for c in a]
 def dist(a, b): return round(sum(abs(x - y) for x, y in zip(a, b)) / len(a), 1)
 def mirror(a): return [v for row in range(40) for v in a[row * 24:(row + 1) * 24][::-1]]
@@ -620,7 +622,7 @@ base_colour=$(mods_measure colour "$base_rgb")
 set_mod --ez grayscale true
 check_frame frame-grayscale portrait
 grey_colour=$(mods_measure colour "$(frame_rgb "$TMP/shape.jpg")")
-python3 -c "import sys; b, g = map(float, sys.argv[1:]); sys.exit(0 if b >= 4 and g <= 1.5 else 1)" "$base_colour" "$grey_colour" \
+python3 -c "import sys; b, g = map(float, sys.argv[1:]); sys.exit(0 if b >= 15 and g <= 6 else 1)" "$base_colour" "$grey_colour" \
     || fail "grayscale took the colour from $base_colour to $grey_colour"
 pass "grayscale takes the colour out ($base_colour to $grey_colour)" gray
 set_mod --ez grayscale false
