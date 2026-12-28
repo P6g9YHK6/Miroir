@@ -597,7 +597,7 @@ public final class ModuleMap {
             s.append(line("c", "map-ctl", f("M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f", first.x, cy, lane, cy, lane, sy, first.x - 2, sy)));
             s.append(card(p.module ? "n m c" : "n c", p.id, first.x, y, cw, BOX_H, p.label, p.note));
         }
-        s.append(card("n c", "control", kx, ky, kw, BOX_H, "Control", "in core, a switch per source"));
+        s.append(card("n c", "control-switch", kx, ky, kw, BOX_H, "Control", "in core, a switch per source"));
     }
 
     private static String esc(String t) {

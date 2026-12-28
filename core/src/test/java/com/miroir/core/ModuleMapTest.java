@@ -105,8 +105,12 @@ public class ModuleMapTest {
     public void drawsTheLanesTheCodeDeclares() throws Exception {
         String svg = draw(true);
         assertTrue(svg.contains("data-k=\"auto-quality\""));
-        assertTrue(svg.contains("data-k=\"control\""));
+        assertTrue(svg.contains("data-k=\"control-switch\""));
         assertTrue(svg.contains("Remote control"));
+        // Each box once: the site puts a CI dot on it by its key
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("data-k=\"([^\"]+)\"").matcher(svg);
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        while (m.find()) assertTrue("twice: " + m.group(1), keys.add(m.group(1)));
         assertTrue(svg.contains("mDNS, presets"));
         // Each paced format climbs into auto quality: two here, RTP doesn't report pace
         assertEquals(2 + 1 + 2, count(svg, "marker-end=\"url(#map-aq)\""));
