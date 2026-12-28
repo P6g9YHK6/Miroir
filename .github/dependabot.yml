@@ -27,6 +27,9 @@ updates:
       # The Android Gradle Plugin's major versions are moved to by hand (see build.gradle)
       - dependency-name: "com.android.application"
         update-types: ["version-update:semver-major"]
+      # 1.20 needs minSdk 24; the app still supports Android 6 (minSdk 23)
+      - dependency-name: "androidx.core:*"
+        versions: [">=1.20.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
