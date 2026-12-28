@@ -45,7 +45,7 @@ jobs:
       - name: Install VLC, Kodi and ffmpeg
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq vlc-bin vlc-plugin-base ffmpeg kodi xvfb >/dev/null
+          sudo apt-get install -y -qq vlc ffmpeg kodi xvfb >/dev/null
 
       # Hardware acceleration for the emulator on GitHub's Linux runners
       - name: Enable KVM

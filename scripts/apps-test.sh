@@ -47,7 +47,6 @@ frames() { ffprobe -v error -count_packets -select_streams v:0 -show_entries str
 adb install -r -g "$APK" >/dev/null
 adb shell pm grant "$PKG" android.permission.RECORD_AUDIO
 adb shell appops set "$PKG" PROJECT_MEDIA allow
-adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET --ez rtsp true >/dev/null
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.START_STREAM >/dev/null
 adb forward tcp:$LOCAL tcp:8080 >/dev/null
 for _ in $(seq 1 30); do curl -s -m 2 -o /dev/null "$BASE/ping" && break; sleep 1; done
@@ -57,20 +56,34 @@ adb shell am start -a android.settings.SETTINGS >/dev/null
 MOVING=$!
 trap 'kill $MOVING 2>/dev/null; cleanup' EXIT
 
+# Miroir sends one picture codec at a time: H.264 (with RTSP on) or MJPEG
+mode() {
+    if [ "$1" = h264 ]; then adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET --ez rtsp true --es codec h264 >/dev/null
+    else adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET --ez rtsp false --es codec mjpeg >/dev/null; fi
+    adb shell am start -a android.settings.SETTINGS >/dev/null
+    for _ in $(seq 1 20); do
+        curl -s -N -m 1 "$BASE/events" 2>/dev/null | grep -q "\"video\":\"$1\"" && return 0
+        sleep .5
+    done
+    echo "Miroir didn't switch to $1"
+}
+
 # ---- VLC: RTSP, MP4 and MJPEG, recorded to a file as VLC reads them ----
 vlc_reads() {
-    local url=$1 name=$2
-    rm -f "$TMP/$name.mkv"
+    local url=$1 name=$2 mux=$3
+    rm -f "$TMP/$name.rec"
     timeout 30 cvlc -vv -I dummy --no-video-title-show "$url" --run-time 10 --play-and-exit \
-        --sout "#std{access=file,mux=mkv,dst=$TMP/$name.mkv}" vlc://quit >"$TMP/vlc-$name.log" 2>&1 || true
-    frames "$TMP/$name.mkv"
+        --sout "#std{access=file,mux=$mux,dst=$TMP/$name.rec}" vlc://quit >"$TMP/vlc-$name.log" 2>&1 || true
+    frames "$TMP/$name.rec"
 }
 test_vlc() {
     command -v cvlc >/dev/null || { result VLC false "VLC isn't installed"; return; }
     local r m j
-    r=$(vlc_reads "$RTSP" rtsp)
-    m=$(vlc_reads "$BASE/video.mp4" mp4)
-    j=$(vlc_reads "$BASE/stream" mjpeg)
+    mode h264
+    r=$(vlc_reads "$RTSP" rtsp ts)
+    m=$(vlc_reads "$BASE/video.mp4" mp4 ts)
+    mode mjpeg
+    j=$(vlc_reads "$BASE/stream" mjpeg mpjpeg)
     if [ "${r:-0}" -ge 10 ] && [ "${m:-0}" -ge 10 ] && [ "${j:-0}" -ge 5 ]; then
         result VLC true "RTSP ${r} frames, MP4 ${m}, MJPEG ${j} in 10 s"
     else
@@ -84,6 +97,7 @@ test_vlc() {
 GO2RTC_VERSION=1.9.9
 test_go2rtc() {
     local bin=$TMP/go2rtc
+    mode h264
     curl -sL -o "$bin" "https://github.com/AlexxIT/go2rtc/releases/download/v$GO2RTC_VERSION/go2rtc_linux_amd64" && chmod +x "$bin" \
         || { result go2rtc false "couldn't download go2rtc $GO2RTC_VERSION"; return; }
     printf 'api:\n  listen: "127.0.0.1:1984"\nrtsp:\n  listen: ""\nwebrtc:\n  listen: ""\nstreams:\n  miroir: %s\n' "$RTSP" > "$TMP/go2rtc.yaml"
@@ -101,6 +115,7 @@ test_go2rtc() {
 FRIGATE_IMAGE=ghcr.io/blakeblackshear/frigate:0.14.1
 test_frigate() {
     command -v docker >/dev/null || { result Frigate false "Docker isn't installed"; return; }
+    mode h264
     mkdir -p "$TMP/frigate"
     cat > "$TMP/frigate/config.yml" <<EOF
 mqtt:
@@ -141,6 +156,7 @@ except Exception: print(0)' 2>/dev/null)
 HA_IMAGE=ghcr.io/home-assistant/home-assistant:stable
 test_homeassistant() {
     command -v docker >/dev/null || { result "Home Assistant" false "Docker isn't installed"; return; }
+    mode mjpeg
     mkdir -p "$TMP/ha"
     docker run -d --name miroir-ha --network host -v "$TMP/ha:/config" "$HA_IMAGE" >/dev/null 2>"$TMP/ha.err" \
         || { result "Home Assistant" false "couldn't start Home Assistant: $(tail -n 1 "$TMP/ha.err")"; return; }
@@ -246,18 +262,23 @@ PY
 PREFS
     adb shell appops set "$PKG" PROJECT_MEDIA allow
     adb shell am start -W -n "$PKG/$ACT" -a com.miroir.CAST --es dlna "$desc" >/dev/null
-    local playing= time=
+    local player= time= props=
     for _ in $(seq 1 45); do
-        rpc '{"jsonrpc":"2.0","id":1,"method":"Player.GetActivePlayers"}' | grep -q '"type":"video"' && { playing=1; break; }
+        player=$(rpc '{"jsonrpc":"2.0","id":1,"method":"Player.GetActivePlayers"}' \
+            | python3 -c 'import json,sys; print(next((p["playerid"] for p in json.load(sys.stdin)["result"] if p["type"] in ("video","audio")), ""))' 2>/dev/null)
+        [ -n "$player" ] && break
         sleep 1
     done
-    if [ -n "$playing" ]; then
-        sleep 8
-        time=$(rpc '{"jsonrpc":"2.0","id":1,"method":"Player.GetProperties","params":{"playerid":1,"properties":["time"]}}' \
-            | python3 -c 'import json,sys; t=json.load(sys.stdin)["result"]["time"]; print(t["minutes"]*60+t["seconds"])' 2>/dev/null)
+    if [ -n "$player" ]; then
+        sleep 10
+        props=$(rpc '{"jsonrpc":"2.0","id":1,"method":"Player.GetProperties","params":{"playerid":'"$player"',"properties":["time","speed","currentvideostream"]}}')
+        time=$(echo "$props" | python3 -c 'import json,sys; t=json.load(sys.stdin)["result"]["time"]; print(t["hours"]*3600+t["minutes"]*60+t["seconds"])' 2>/dev/null)
     fi
-    if [ -n "$playing" ] && [ "${time:-0}" -ge 3 ]; then result Kodi true "Miroir casts to Kodi's DLNA player, playing ${time} s in"
-    else result Kodi false "Kodi ${playing:+plays but stays at ${time:-0} s}${playing:-never played}"; tail -n 20 "$TMP/kodi.log"; fi
+    cp "$home/.kodi/temp/kodi.log" "$OUT/kodi.log" 2>/dev/null || true
+    if [ -n "$player" ] && [ "${time:-0}" -ge 3 ]; then result Kodi true "Miroir casts to Kodi's DLNA player, playing ${time} s in"
+    elif [ -n "$player" ]; then result Kodi false "Kodi plays but stays at ${time:-0} s: ${props:0:200}"
+    else result Kodi false "Kodi never played"; fi
+    [ -n "$player" ] && [ "${time:-0}" -ge 3 ] || grep -iE 'error|failed|ffmpeg|upnp' "$home/.kodi/temp/kodi.log" | tail -n 25
     adb shell am start -W -n "$PKG/$ACT" -a com.miroir.CAST_STOP >/dev/null
     # shellcheck disable=SC2086
     sudo iptables -t nat -D OUTPUT $nat 2>/dev/null || true
