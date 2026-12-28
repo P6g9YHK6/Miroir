@@ -13,7 +13,7 @@ on:
         description: The CI run whose APK to test
         required: true
       apps:
-        description: Only these apps, space-separated (vlc go2rtc frigate homeassistant)
+        description: Only these apps, space-separated (vlc go2rtc frigate homeassistant kodi)
         required: false
 
 permissions:
@@ -42,10 +42,10 @@ jobs:
           run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
           github-token: ${{ github.token }}
 
-      - name: Install VLC and ffmpeg
+      - name: Install VLC, Kodi and ffmpeg
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq vlc-bin vlc-plugin-base ffmpeg >/dev/null
+          sudo apt-get install -y -qq vlc-bin vlc-plugin-base ffmpeg kodi xvfb >/dev/null
 
       # Hardware acceleration for the emulator on GitHub's Linux runners
       - name: Enable KVM

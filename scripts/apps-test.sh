@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The apps Miroir says it works with, each playing the stream from Miroir on the emulator: VLC,
-# go2rtc, Frigate, Home Assistant. Every app is tried even when one fails; the results also go to apps.json
+# go2rtc, Frigate, Home Assistant, Kodi. Every app is tried even when one fails; the results also go to apps.json
 # (app, ok, detail) for the site's map.
 #   scripts/apps-test.sh [apk]          (APPS="vlc go2rtc" to run some only)
 # Needs adb with the emulator, ffmpeg, and for each app what its function says.
@@ -14,7 +14,7 @@ BASE=http://127.0.0.1:$LOCAL
 RTSP=rtsp://127.0.0.1:$LOCAL/live
 TMP=$(mktemp -d)
 OUT=${SMOKE_OUT:-apps-out}
-APPS=${APPS:-vlc go2rtc frigate homeassistant}
+APPS=${APPS:-vlc go2rtc frigate homeassistant kodi}
 mkdir -p "$OUT"
 RESULTS="$OUT/apps.json"
 echo '[' > "$RESULTS"
@@ -26,7 +26,8 @@ cleanup() {
     [ -z "${GO2RTC:-}" ] || kill "$GO2RTC" 2>/dev/null || true
     adb shell am start -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null 2>&1 || true
     adb forward --remove tcp:$LOCAL >/dev/null 2>&1 || true
-    rm -rf "$TMP"
+    # Docker's files are root's
+    sudo rm -rf "$TMP" 2>/dev/null || rm -rf "$TMP"
 }
 trap cleanup EXIT
 
@@ -74,7 +75,7 @@ test_vlc() {
         result VLC true "RTSP ${r} frames, MP4 ${m}, MJPEG ${j} in 10 s"
     else
         result VLC false "RTSP ${r:-0} frames, MP4 ${m:-0}, MJPEG ${j:-0} in 10 s"
-        for f in "$TMP"/vlc-*.log; do echo "--- $f"; tail -n 15 "$f"; done
+        for f in "$TMP"/vlc-*.log; do echo "--- $f"; grep -iE ' (error|warning)|cannot|unable|failed|no .* module' "$f" | head -n 15; done
         cp "$TMP"/vlc-*.log "$OUT/" 2>/dev/null || true
     fi
 }
@@ -172,8 +173,11 @@ for _ in range(60):
 code = call("/api/onboarding/users", {"client_id": cid, "name": "CI", "username": "ci", "password": "ci-password", "language": "en"})["auth_code"]
 token = call("/auth/token", {"grant_type": "authorization_code", "code": code, "client_id": cid}, form=True)["access_token"]
 flow = call("/api/config/config_entries/flow", {"handler": "mjpeg", "show_advanced_options": False}, token)
-done = call("/api/config/config_entries/flow/" + flow["flow_id"], {"name": "Miroir", "mjpeg_url": base + "/stream",
-    "still_image_url": base + "/snapshot.jpg", "username": "", "password": "", "verify_ssl": False}, token)
+# Only the fields its form asks for: they change between versions
+asked = [f["name"] for f in flow.get("data_schema", [])]
+fields = {"name": "Miroir", "mjpeg_url": base + "/stream", "still_image_url": base + "/snapshot.jpg",
+    "username": "", "password": "", "verify_ssl": False}
+done = call("/api/config/config_entries/flow/" + flow["flow_id"], {k: v for k, v in fields.items() if k in asked}, token)
 if done.get("type") != "create_entry": print("setup: " + json.dumps(done)[:300]); sys.exit(1)
 for _ in range(30):
     states = call("/api/states", token=token)
@@ -187,6 +191,77 @@ PY
 ) && result "Home Assistant" true "MJPEG camera set up, picture through Home Assistant (${out})" \
       || { result "Home Assistant" false "${out:-no answer}"; docker logs --tail 30 miroir-ha 2>&1; }
     docker rm -f miroir-ha >/dev/null 2>&1 || true
+}
+
+# ---- Kodi: Miroir casts to it as a DLNA player (smart TVs take the same), and Kodi plays ----
+test_kodi() {
+    command -v kodi >/dev/null && command -v xvfb-run >/dev/null || { result Kodi false "Kodi or Xvfb isn't installed"; return; }
+    local home=$TMP/kodi
+    mkdir -p "$home/.kodi/userdata"
+    cat > "$home/.kodi/userdata/guisettings.xml" <<'XML'
+<settings version="2">
+    <setting id="services.upnp">true</setting>
+    <setting id="services.upnprenderer">true</setting>
+    <setting id="services.webserver">true</setting>
+    <setting id="services.webserverport">8081</setting>
+    <setting id="services.webserverauthentication">false</setting>
+</settings>
+XML
+    HOME=$home xvfb-run -a -s "-screen 0 1280x720x24" kodi --standalone >"$TMP/kodi.log" 2>&1 &
+    KODI=$!
+    rpc() { curl -s -m 3 -H 'Content-Type: application/json' -d "$1" http://127.0.0.1:8081/jsonrpc; }
+    for _ in $(seq 1 60); do rpc '{"jsonrpc":"2.0","id":1,"method":"JSONRPC.Ping"}' | grep -q pong && break; sleep 2; done
+    # Its DLNA player, found as a TV would be, by SSDP
+    local desc
+    desc=$(python3 - <<'PY'
+import socket, time
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(1)
+msg = ('M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: "ssdp:discover"\r\nMX: 1\r\n'
+       'ST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n').encode()
+end = time.time() + 20
+while time.time() < end:
+    s.sendto(msg, ('239.255.255.250', 1900))
+    try:
+        while True:
+            data = s.recv(4096).decode(errors='replace')
+            for line in data.split('\r\n'):
+                if line.lower().startswith('location:'): print(line.split(':', 1)[1].strip()); raise SystemExit
+    except socket.timeout: pass
+PY
+)
+    if [ -z "$desc" ]; then result Kodi false "Kodi's DLNA player didn't answer"; tail -n 20 "$TMP/kodi.log"; kill "$KODI"; return; fi
+    # The stream address Miroir gives is the emulator's own: sent to the adb forward
+    sudo sysctl -qw net.ipv4.conf.all.route_localnet=1
+    local nat="-d 10.0.2.0/24 -p tcp --dport 8080 -j DNAT --to-destination 127.0.0.1:$LOCAL"
+    # shellcheck disable=SC2086 # the rule is words
+    sudo iptables -t nat -A OUTPUT $nat
+    # Casting over adb is locked unless the app allows it
+    adb shell am force-stop "$PKG"
+    adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cat > shared_prefs/miroir_settings.xml'" <<'PREFS'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="adb_protection" value="true" />
+    <boolean name="audio_enabled" value="true" />
+</map>
+PREFS
+    adb shell appops set "$PKG" PROJECT_MEDIA allow
+    adb shell am start -W -n "$PKG/$ACT" -a com.miroir.CAST --es dlna "$desc" >/dev/null
+    local playing= time=
+    for _ in $(seq 1 45); do
+        rpc '{"jsonrpc":"2.0","id":1,"method":"Player.GetActivePlayers"}' | grep -q '"type":"video"' && { playing=1; break; }
+        sleep 1
+    done
+    if [ -n "$playing" ]; then
+        sleep 8
+        time=$(rpc '{"jsonrpc":"2.0","id":1,"method":"Player.GetProperties","params":{"playerid":1,"properties":["time"]}}' \
+            | python3 -c 'import json,sys; t=json.load(sys.stdin)["result"]["time"]; print(t["minutes"]*60+t["seconds"])' 2>/dev/null)
+    fi
+    if [ -n "$playing" ] && [ "${time:-0}" -ge 3 ]; then result Kodi true "Miroir casts to Kodi's DLNA player, playing ${time} s in"
+    else result Kodi false "Kodi ${playing:+plays but stays at ${time:-0} s}${playing:-never played}"; tail -n 20 "$TMP/kodi.log"; fi
+    adb shell am start -W -n "$PKG/$ACT" -a com.miroir.CAST_STOP >/dev/null
+    # shellcheck disable=SC2086
+    sudo iptables -t nat -D OUTPUT $nat 2>/dev/null || true
+    kill "$KODI" 2>/dev/null; pkill -f 'kodi' 2>/dev/null || true
 }
 
 for app in $APPS; do "test_$app"; done
