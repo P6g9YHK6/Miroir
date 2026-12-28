@@ -82,6 +82,12 @@
 <g class="n u" data-k="use-home-assistant"><rect x="963.0" y="294.0" width="182.0" height="44.0" rx="9"/><text x="1054.0" y="312.0" text-anchor="middle">Home Assistant</text><text class="s" x="1054.0" y="328.0" text-anchor="middle">MJPEG or MP4</text></g>
 <g class="n u" data-k="use-chrome-edge-firefox"><rect x="963.0" y="352.0" width="182.0" height="44.0" rx="9"/><text x="1054.0" y="378.5" text-anchor="middle">Chrome, Edge, Firefox</text></g>
 <g class="n u" data-k="use-safari"><rect x="963.0" y="410.0" width="182.0" height="44.0" rx="9"/><text x="1054.0" y="436.5" text-anchor="middle">Safari</text></g>
+<path class="in" data-a="browsers" data-b="use-chrome-edge-firefox" d="M801.0 316.0C849.0 316.0 849.0 324.0 897.0 324.0"/>
+<path class="in" data-a="browsers" data-b="use-safari" d="M801.0 316.0C849.0 316.0 849.0 324.0 897.0 324.0"/>
+<path class="in" data-a="links" data-b="use-octoprint" d="M801.0 258.0C849.0 258.0 849.0 250.0 897.0 250.0"/>
+<path class="in d" data-a="links" data-b="use-mainsail-fluidd" d="M801.0 258.0C849.0 258.0 849.0 250.0 897.0 250.0"/>
+<path class="in" data-a="links" data-b="use-vlc" d="M801.0 258.0C849.0 258.0 849.0 258.0 897.0 258.0"/>
+<path class="in" data-a="links" data-b="use-home-assistant" d="M801.0 258.0C849.0 258.0 849.0 316.0 897.0 316.0"/>
 </g>
 <g class="n m"><rect x="20" y="513.0" width="26" height="14" rx="4"/></g><text class="s" x="54" y="524.0">a module</text>
 <path class="d" d="M140 520.0H166"/><text class="s" x="174" y="524.0">no automated test plays it yet</text>

@@ -155,6 +155,18 @@
 <g class="n u" data-k="use-vlc"><rect x="1191.0" y="642.0" width="182.0" height="44.0" rx="9"/><text x="1282.0" y="668.5" text-anchor="middle">VLC</text></g>
 <g class="n u" data-k="use-frigate-go2rtc"><rect x="1191.0" y="700.0" width="182.0" height="44.0" rx="9"/><text x="1282.0" y="726.5" text-anchor="middle">Frigate, go2rtc</text></g>
 <g class="n u" data-k="use-scrypted"><rect x="1191.0" y="758.0" width="182.0" height="44.0" rx="9"/><text x="1282.0" y="784.5" text-anchor="middle">Scrypted</text></g>
+<path class="in" data-a="browsers" data-b="use-chrome-edge-firefox" d="M1017.0 490.0C1071.0 490.0 1071.0 424.0 1125.0 424.0"/>
+<path class="in" data-a="browsers" data-b="use-safari" d="M1017.0 490.0C1071.0 490.0 1071.0 432.0 1125.0 432.0"/>
+<path class="in" data-a="rtsp" data-b="use-vlc" d="M1017.0 606.0C1071.0 606.0 1071.0 614.0 1125.0 614.0"/>
+<path class="in" data-a="rtsp" data-b="use-frigate-go2rtc" d="M1017.0 606.0C1071.0 606.0 1071.0 614.0 1125.0 614.0"/>
+<path class="in" data-a="rtsp" data-b="use-scrypted" d="M1017.0 606.0C1071.0 606.0 1071.0 614.0 1125.0 614.0"/>
+<path class="in" data-a="onvif" data-b="use-agent-dvr" d="M1017.0 432.0C1071.0 432.0 1071.0 424.0 1125.0 424.0"/>
+<path class="in d" data-a="onvif" data-b="use-blue-iris" d="M1017.0 432.0C1071.0 432.0 1071.0 424.0 1125.0 424.0"/>
+<path class="in" data-a="onvif" data-b="use-home-assistant" d="M1017.0 432.0C1071.0 432.0 1071.0 490.0 1125.0 490.0"/>
+<path class="in" data-a="links" data-b="use-octoprint" d="M1017.0 548.0C1071.0 548.0 1071.0 548.0 1125.0 548.0"/>
+<path class="in d" data-a="links" data-b="use-mainsail-fluidd" d="M1017.0 548.0C1071.0 548.0 1071.0 606.0 1125.0 606.0"/>
+<path class="in" data-a="links" data-b="use-vlc" d="M1017.0 548.0C1071.0 548.0 1071.0 614.0 1125.0 614.0"/>
+<path class="in" data-a="links" data-b="use-home-assistant" d="M1017.0 548.0C1071.0 548.0 1071.0 490.0 1125.0 490.0"/>
 </g>
 <g class="n m"><rect x="20" y="1007.0" width="26" height="14" rx="4"/></g><text class="s" x="54" y="1018.0">a module</text>
 <path class="d" d="M140 1014.0H166"/><text class="s" x="174" y="1018.0">no automated test plays it yet</text>

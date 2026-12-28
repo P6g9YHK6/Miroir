@@ -60,6 +60,8 @@ public final class ModuleMap {
     private final List<Edge> edges = new ArrayList<>();
     /** Drawn as they are: Access's edges, which skip their crossings count */
     private final List<String> accessEdges = new ArrayList<>();
+    /** Over the Access box: each target's way through it to the exit of each of its apps. */
+    private final List<String> accessInside = new ArrayList<>();
     private final Map<String, Part> byId = new LinkedHashMap<>();
     /** The formats that report pace, the targets that control, the controllers, the app's modules */
     private final List<Box> paced = new ArrayList<>(), controlling = new ArrayList<>();
@@ -227,11 +229,13 @@ public final class ModuleMap {
         access.h = bottom - top;
         Map<Box, Boolean> tested = new LinkedHashMap<>();
         List<Box> into = new ArrayList<>();
+        List<Edge> through = new ArrayList<>();
         for (int i = edges.size() - 1; i >= 0; i--) {
             Edge e = edges.get(i);
             if (e.b.col != USES || !byId.get(e.a.id).access) continue;
             edges.remove(i);
             if (!into.contains(e.a)) into.add(0, e.a);
+            through.add(0, e);
             tested.put(e.b, Boolean.TRUE.equals(tested.get(e.b)) || !e.dotted);
         }
         for (Box t : into) {
@@ -243,6 +247,12 @@ public final class ModuleMap {
         for (Box u : apps) {
             double y2 = u.y + BOX_H / 2.0, y1 = Math.max(access.y + 14, Math.min(access.y + access.h - 14, y2));
             accessEdges.add(path(tested.get(u) ? "" : "d", access.id, u.id, access.x + access.w, y1, u.x - 2, y2));
+        }
+        for (Edge e : through) {
+            double y1 = e.a.y + BOX_H / 2.0, y2 = Math.max(access.y + 14, Math.min(access.y + access.h - 14, e.b.y + BOX_H / 2.0));
+            double x1 = access.x + 2, x2 = access.x + access.w - 2, mx = (x1 + x2) / 2;
+            accessInside.add(String.format(Locale.ROOT, "<path class=\"in%s\" data-a=\"%s\" data-b=\"%s\" d=\"M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f\"/>\n",
+                e.dotted ? " d" : "", e.a.id, e.b.id, x1, y1, mx, y1, mx, y2, x2, y2));
         }
     }
 
@@ -470,6 +480,7 @@ public final class ModuleMap {
                 s.append(card(("n " + cls).trim(), b.id, b.x, b.y, b.w, b.h, b.label, b.note, b.path));
             }
         }
+        for (String a : accessInside) s.append(a);
         if (dx != 0 || dy != 0) s.append("</g>\n");
         // Legend
         double ly = legendY;

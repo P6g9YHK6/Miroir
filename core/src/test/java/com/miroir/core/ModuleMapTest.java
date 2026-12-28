@@ -98,7 +98,10 @@ public class ModuleMapTest {
         assertFalse("Cast has its own way in", svg.contains("data-a=\"cast\" data-b=\"access\""));
         assertTrue(svg.contains("data-a=\"cast\" data-b=\"use-google-cast-app\""));
         assertTrue(svg.contains("data-a=\"access\" data-b=\"use-browsers-app\""));
-        assertFalse(svg.contains("data-a=\"browsers\" data-b=\"use-browsers-app\""));
+        // Straight to its app only across the Access box, on top of it, so a target still shows its apps
+        assertFalse(svg.contains("<path data-a=\"browsers\" data-b=\"use-browsers-app\""));
+        assertTrue(svg.contains("class=\"in\" data-a=\"browsers\" data-b=\"use-browsers-app\""));
+        assertTrue(svg.lastIndexOf("class=\"in\"") > svg.indexOf("data-k=\"access\""));
     }
 
     @Test
