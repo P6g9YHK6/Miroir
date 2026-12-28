@@ -241,9 +241,12 @@ test_octoprint() {
     out=$(python3 - "$op" "$BASE" <<'PY'
 import http.cookiejar, json, sys, urllib.error, urllib.request
 op, base = sys.argv[1:3]
-jar = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+cookies = http.cookiejar.CookieJar()
+jar = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
+jar.open(op + "/", timeout=30).read()  # sets the CSRF cookie that every POST repeats in a header
+csrf = next((c.value for c in cookies if c.name.startswith("csrf_token")), "")
 def post(path, data, extra=None):
-    h = {"Content-Type": "application/json"}; h.update(extra or {})
+    h = {"Content-Type": "application/json", "X-CSRF-Token": csrf}; h.update(extra or {})
     try: return json.loads(jar.open(urllib.request.Request(op + path, json.dumps(data).encode(), h), timeout=30).read() or b"null")
     except urllib.error.HTTPError as e: print("%s answered %d: %s" % (path, e.code, e.read()[:200])); sys.exit(1)
 me = post("/api/login", {"user": "ci", "pass": "ci-password", "remember": False})
