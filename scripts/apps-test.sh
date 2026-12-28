@@ -22,6 +22,7 @@ FIRST=1
 FAILED=0
 
 cleanup() {
+    adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
     docker rm -f miroir-frigate miroir-ha >/dev/null 2>&1 || true
     [ -z "${GO2RTC:-}" ] || kill "$GO2RTC" 2>/dev/null || true
     adb shell am start -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null 2>&1 || true
@@ -49,6 +50,7 @@ adb shell pm grant "$PKG" android.permission.RECORD_AUDIO
 adb shell appops set "$PKG" PROJECT_MEDIA allow
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.START_STREAM >/dev/null
 adb forward tcp:$LOCAL tcp:8080 >/dev/null
+adb logcat -c
 for _ in $(seq 1 30); do curl -s -m 2 -o /dev/null "$BASE/ping" && break; sleep 1; done
 # Something moving on the phone, so every player has new pictures to show
 adb shell am start -a android.settings.SETTINGS >/dev/null
@@ -61,23 +63,29 @@ mode() {
     if [ "$1" = h264 ]; then adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET --ez rtsp true --es codec h264 >/dev/null
     else adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET --ez rtsp false --es codec mjpeg >/dev/null; fi
     adb shell am start -a android.settings.SETTINGS >/dev/null
-    for _ in $(seq 1 20); do
-        curl -s -N -m 1 "$BASE/events" 2>/dev/null | grep -q "\"video\":\"$1\"" && return 0
+    # Each codec's own address answers only in its mode
+    local path=/stream; [ "$1" = h264 ] && path=/video.mp4
+    for _ in $(seq 1 30); do
+        [ "$(curl -s -m 2 -o /dev/null -w '%{http_code}' "$BASE$path")" = 200 ] && { sleep 2; return 0; }
         sleep .5
     done
     echo "Miroir didn't switch to $1"
 }
 
 # ---- VLC: RTSP, MP4 and MJPEG, recorded to a file as VLC reads them ----
+# VLC as people get it from videolan.org: the snap (Ubuntu's own build has no RTSP). The
+# snap has its own /tmp, so it records under the results folder.
+VLC=${VLC:-$(command -v /snap/bin/vlc || command -v vlc)}
 vlc_reads() {
-    local url=$1 name=$2 mux=$3
-    rm -f "$TMP/$name.rec"
-    timeout 30 cvlc -vv -I dummy --no-video-title-show "$url" --run-time 10 --play-and-exit \
-        --sout "#std{access=file,mux=$mux,dst=$TMP/$name.rec}" vlc://quit >"$TMP/vlc-$name.log" 2>&1 || true
-    frames "$TMP/$name.rec"
+    local url=$1 name=$2 mux=$3 rec
+    rec=$(realpath "$OUT")/vlc-$name.rec
+    rm -f "$rec"
+    timeout 30 "$VLC" -vv -I dummy --no-video-title-show "$url" --run-time 10 --play-and-exit \
+        --sout "#std{access=file,mux=$mux,dst=$rec}" vlc://quit >"$TMP/vlc-$name.log" 2>&1 || true
+    frames "$rec"
 }
 test_vlc() {
-    command -v cvlc >/dev/null || { result VLC false "VLC isn't installed"; return; }
+    [ -n "$VLC" ] || { result VLC false "VLC isn't installed"; return; }
     local r m j
     mode h264
     r=$(vlc_reads "$RTSP" rtsp ts)
@@ -90,6 +98,7 @@ test_vlc() {
         result VLC false "RTSP ${r:-0} frames, MP4 ${m:-0}, MJPEG ${j:-0} in 10 s"
         for f in "$TMP"/vlc-*.log; do echo "--- $f"; grep -iE ' (error|warning)|cannot|unable|failed|no .* module' "$f" | head -n 15; done
         cp "$TMP"/vlc-*.log "$OUT/" 2>/dev/null || true
+        "$VLC" --version 2>/dev/null | head -n 1
     fi
 }
 
@@ -223,7 +232,10 @@ test_kodi() {
     <setting id="services.webserverauthentication">false</setting>
 </settings>
 XML
-    HOME=$home xvfb-run -a -s "-screen 0 1280x720x24" kodi --standalone >"$TMP/kodi.log" 2>&1 &
+    # Its own home, with the runner's sound server (a silent PulseAudio sink on CI)
+    local pulse; pulse=$(pactl info 2>/dev/null | sed -n 's/^Server String: //p')
+    HOME=$home KODI_AE_SINK=PULSE ${pulse:+PULSE_SERVER=$pulse} PULSE_COOKIE=$HOME/.config/pulse/cookie \
+        xvfb-run -a -s "-screen 0 1280x720x24" kodi --standalone >"$TMP/kodi.log" 2>&1 &
     KODI=$!
     rpc() { curl -s -m 3 -H 'Content-Type: application/json' -d "$1" http://127.0.0.1:8081/jsonrpc; }
     for _ in $(seq 1 60); do rpc '{"jsonrpc":"2.0","id":1,"method":"JSONRPC.Ping"}' | grep -q pong && break; sleep 2; done

@@ -45,7 +45,12 @@ jobs:
       - name: Install VLC, Kodi and ffmpeg
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq vlc ffmpeg kodi xvfb >/dev/null
+          sudo apt-get install -y -qq ffmpeg kodi xvfb pulseaudio >/dev/null
+          sudo snap install vlc
+          # Kodi's clock runs on its sound output: a silent one
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=silent
+          pactl set-default-sink silent
 
       # Hardware acceleration for the emulator on GitHub's Linux runners
       - name: Enable KVM
