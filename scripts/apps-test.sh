@@ -80,8 +80,10 @@ vlc_reads() {
     local url=$1 name=$2 mux=$3 rec
     rec=$(realpath "$OUT")/vlc-$name.rec
     rm -f "$rec"
-    timeout 30 "$VLC" -vv -I dummy --no-video-title-show "$url" --run-time 10 --play-and-exit \
-        --sout "#std{access=file,mux=$mux,dst=$rec}" vlc://quit >"$TMP/vlc-$name.log" 2>&1 || true
+    # Stopped after 10 s by a signal: --run-time counts the stream's own clock, which in a live
+    # stream is already past 10 s. RTSP over TCP: its UDP doesn't pass the adb forward.
+    timeout -s INT 10 "$VLC" -vv -I dummy --no-video-title-show $([ "${url%%://*}" = rtsp ] && echo --rtsp-tcp) "$url" \
+        --sout "#std{access=file,mux=$mux,dst=$rec}" >"$TMP/vlc-$name.log" 2>&1 || true
     frames "$rec"
 }
 test_vlc() {
