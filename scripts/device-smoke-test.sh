@@ -560,12 +560,14 @@ change $AUTO
 sleep 2
 # Miroir hangs up on a viewer whose write stalls 10 s, at times just before the size step: it comes
 # back then. The adb forward still holds data for curl after the hang-up, so the log says when
-hung_ups() { adb logcat -d -s ErrorReporter | grep -c 'Hung up on'; }
+# (only the lines since that connection, every 2 s: reading the whole log every second slowed adb)
 ( end=$(( $(date +%s) + 75 )); while [ "$(date +%s)" -lt "$end" ]; do
-    n=$(hung_ups)
+    since=$(adb shell date +%m-%d\\ %H:%M:%S.000 | tr -d '\r')
     curl -s -N --limit-rate 30k -m $(( end - $(date +%s) )) "$BASE/stream" -o /dev/null & c=$!
-    while kill -0 $c 2>/dev/null && [ "$(hung_ups)" = "$n" ]; do sleep 1; done
-    kill $c 2>/dev/null; wait $c 2>/dev/null; done ) &
+    while kill -0 $c 2>/dev/null; do
+        sleep 2
+        adb logcat -d -T "$since" -s ErrorReporter | grep -q 'Hung up on' && kill $c 2>/dev/null
+    done; wait $c 2>/dev/null; done ) &
 SLOW=$!
 ( for _ in $(seq 1 60); do scroll_around; done ) >/dev/null 2>&1 &
 MOVING=$!
