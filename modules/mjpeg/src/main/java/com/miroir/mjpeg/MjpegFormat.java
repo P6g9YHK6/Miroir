@@ -67,7 +67,9 @@ public final class MjpegFormat implements Format {
             if (!"jpeg".equals(codec)) { hub.httpError(socket, 503, "Stream is in H.264 mode, see /video.mp4"); return; }
             os = new Viewer(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\n"
-                + "Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n"
+                // Each part starts with "--" and the boundary (RFC 2046): "--frame". Browsers forgive a
+                // boundary of "--frame", but Fluidd and other careful readers don't
+                + "Content-Type: multipart/x-mixed-replace; boundary=frame\r\n"
                 + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             os.flush();

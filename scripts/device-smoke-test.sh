@@ -296,9 +296,12 @@ grep -q "<title>Miroir</title>" "$TMP/page.html" || fail "viewer page has unexpe
 keep "$TMP/page.html" viewer.html
 pass "viewer page served" browsers
 
-curl -s -m 8 "$BASE/stream" -o "$TMP/stream.bin" || true
-frames=$(grep -a -c -- '--frame' "$TMP/stream.bin" || true)
-[ "${frames:-0}" -ge 2 ] || fail "expected MJPEG frames in 8s, got ${frames:-0}"
+curl -s -m 8 -D "$TMP/stream.hdr" "$BASE/stream" -o "$TMP/stream.bin" || true
+# Each part starts with "--" and the declared boundary (RFC 2046), as careful readers like Fluidd expect
+boundary=$(tr -d '\r' < "$TMP/stream.hdr" | sed -n 's/^Content-Type: multipart\/x-mixed-replace; *boundary=//Ip')
+[ -n "$boundary" ] || fail "the MJPEG stream declares no boundary"
+frames=$(grep -a -c -- "^--$boundary"$'\r'"\$" "$TMP/stream.bin" || true)
+[ "${frames:-0}" -ge 2 ] || fail "expected MJPEG parts starting with --$boundary in 8s, got ${frames:-0}"
 frame=${OUT:+$OUT/frame.jpg}
 first_jpeg "$TMP/stream.bin" "${frame:--}" || fail "first MJPEG part is not a JPEG"
 pass "MJPEG stream delivers frames ($frames in 8s, kept alive on a static screen)" screen mjpeg jpeg browsers
