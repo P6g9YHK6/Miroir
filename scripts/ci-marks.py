@@ -25,6 +25,10 @@ import xml.etree.ElementTree as ET
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
+# Boxes with no module of their own, vouched for by a test class in the module that holds them
+# (that module's box keeps the marks too)
+CLASS_BOXES = {'CameraControlsTest': 'camera-control'}
+
 
 def tagged_keys(script):
     """How many of the script's checks name each module key after their message."""
@@ -68,14 +72,19 @@ def main():
         job = 'Unit tests and lint'
         for d in sorted(glob.glob(os.path.join(a.units, 'modules', '*', 'build', 'test-results', '*'))):
             key = d.split(os.sep)[-4]
-            tests = bad = 0
+            counts = {}  # key: [tests, failed]
             for x in glob.glob(os.path.join(d, '*.xml')):
                 try: s = ET.parse(x).getroot()
                 except ET.ParseError: continue
-                tests += int(s.get('tests', 0))
-                bad += int(s.get('failures', 0)) + int(s.get('errors', 0))
-            if tests:
-                add(key, bad == 0, plural(tests, 'unit test') if not bad else '%d of %d unit tests failed' % (bad, tests), url(job))
+                n, f = int(s.get('tests', 0)), int(s.get('failures', 0)) + int(s.get('errors', 0))
+                box = CLASS_BOXES.get(s.get('name', '').rsplit('.', 1)[-1])
+                for k in [key] + ([box] if box else []):
+                    c = counts.setdefault(k, [0, 0])
+                    c[0] += n
+                    c[1] += f
+            for k, (tests, bad) in counts.items():
+                if tests:
+                    add(k, bad == 0, plural(tests, 'unit test') if not bad else '%d of %d unit tests failed' % (bad, tests), url(job))
 
     # Device tests: the checks that passed, and in a failed job what they didn't reach
     for d in a.device:

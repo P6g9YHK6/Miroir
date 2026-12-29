@@ -316,8 +316,7 @@ final class CameraFeed implements Camera.Feed {
                 if (r != null) b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, new android.util.Range<>(r[0], r[1]));
             }
             b.set(CaptureRequest.FLASH_MODE, torch ? CaptureRequest.FLASH_MODE_TORCH : CaptureRequest.FLASH_MODE_OFF);
-            b.set(CaptureRequest.CONTROL_AF_MODE, autoFocus && has(c.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES),
-                CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO) ? CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO : CaptureRequest.CONTROL_AF_MODE_OFF);
+            b.set(CaptureRequest.CONTROL_AF_MODE, afMode(autoFocus, c.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)));
             setZoom(b, c, zoom);
             s.setRepeatingRequest(b.build(), null, handler);
         } catch (Exception e) {
@@ -373,6 +372,12 @@ final class CameraFeed implements Camera.Feed {
         int cw = Math.round(w / Math.max(1f, ratio)), ch = Math.round(h / Math.max(1f, ratio));
         int x = (w - cw) / 2, y = (h - ch) / 2;
         return new Rect(x, y, x + cw, y + ch);
+    }
+
+    /** Continuous autofocus when asked and the lens has it, else none. */
+    static int afMode(boolean autoFocus, int[] modes) {
+        return autoFocus && has(modes, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
+            ? CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO : CaptureRequest.CONTROL_AF_MODE_OFF;
     }
 
     private static boolean has(int[] modes, int mode) {

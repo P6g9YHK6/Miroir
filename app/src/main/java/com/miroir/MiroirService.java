@@ -1869,10 +1869,7 @@ public class MiroirService extends Service {
     /** A viewer in control asked, on the main thread. The keys are checked by {@link RemoteControl}. */
     private void cameraFromViewer(JSONObject m) {
         if (!running) return;
-        com.miroir.core.CameraControl c = cameraControlFor("browsers");
-        if (c != null && m.has("torch")) c.setTorch(m.optBoolean("torch"));
-        if (c != null && m.has("focus")) c.setAutoFocus(m.optBoolean("focus"));
-        if (c != null && m.has("zoom")) c.setZoom((float) m.optDouble("zoom"));
+        com.miroir.core.CameraControl.fromViewer(cameraControlFor("browsers"), m);
         if (m.has("pause")) pauseAsked(m.optBoolean("pause"), "by a viewer");
         if (m.optBoolean("restart")) restartAsked("by a viewer");
         if (m.optBoolean("swap")) swapCameras();
@@ -1886,12 +1883,8 @@ public class MiroirService extends Service {
     private volatile String lastCameraJson;
 
     private String cameraJson() {
-        float[] range = cameraZoomRange;
-        return "{\"type\":\"camera\",\"on\":" + (cameraMode != 0 && camera != null) + ",\"two\":" + (camera2 != null)
-            + ",\"torch\":" + onvifDevice.torch() + ",\"light\":" + cameraLight + ",\"focus\":" + onvifDevice.autoFocus()
-            + ",\"zoom\":" + String.format(Locale.ROOT, "%.4f", onvifDevice.zoom())
-            + ",\"zmin\":" + String.format(Locale.ROOT, "%.2f", range[0])
-            + ",\"zmax\":" + String.format(Locale.ROOT, "%.2f", range[1]) + "}";
+        return com.miroir.core.CameraControl.json(cameraMode != 0 && camera != null, camera2 != null,
+            onvifDevice.torch(), cameraLight, onvifDevice.autoFocus(), onvifDevice.zoom(), cameraZoomRange);
     }
 
     /** Only when something changed: a zoom move calls this twenty times a second. */

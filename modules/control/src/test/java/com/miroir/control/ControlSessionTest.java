@@ -376,6 +376,35 @@ public class ControlSessionTest {
     }
 
     @Test
+    public void theCameraKeysAreWhatTheServiceReads() throws Exception {
+        assertEquals("[torch, focus, pause, restart, swap]", java.util.Arrays.toString(ControlSession.CAMERA_KEYS));
+        cameraOn = true;
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
+        Viewer v = new Viewer("a").start();
+        v.next();
+        v.send("{\"t\":\"camera\",\"zoom\":-3,\"focus\":true,\"swap\":false}");
+        settle();
+        assertEquals(1, cameraLog.size());
+        JSONObject got = new JSONObject(cameraLog.get(0));
+        assertEquals(0.0, got.getDouble("zoom"), 0);
+        assertTrue(got.getBoolean("focus"));
+        assertFalse(got.getBoolean("swap"));
+        assertEquals(3, got.length());
+    }
+
+    @Test
+    public void aCameraZoomThatIsNoNumberEndsTheConnection() throws Exception {
+        cameraOn = true;
+        session.open(com.miroir.core.RemoteControl.Rights.UNLIMITED);
+        Viewer v = new Viewer("a").start();
+        v.next();
+        v.send("{\"t\":\"camera\",\"zoom\":\"NaN\"}");
+        v.thread.join(3000);
+        assertTrue(v.closed || !v.thread.isAlive());
+        assertTrue(cameraLog.isEmpty());
+    }
+
+    @Test
     public void theCameraNeedsNoWayToTouchTheScreen() throws Exception {
         backend = null;
         cameraOn = true;
