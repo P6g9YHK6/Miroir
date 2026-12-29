@@ -548,9 +548,10 @@ public final class ModuleMap {
     }
 
     /**
-     * Auto quality, in core, above the mods and codecs: the formats that report their viewers'
-     * pace climb into it on their left; out of it, quality to the first picture codec, size and
-     * frame rate to the picture sources (the first on its top, the others on their right).
+     * Auto quality, in core, over the gap between the codecs and the formats: the formats that
+     * report their viewers' pace climb into it; out of it, quality and frame rate down to the first
+     * picture codec, and the size back to the picture sources (the first on its top, the others on
+     * their right), as a smaller size is a new capture.
      */
     /** Where an auto quality arrow lands on the top of {@code b}, or NaN if none does. */
     private double aqArrowInto(Box b) {
@@ -565,63 +566,48 @@ public final class ModuleMap {
     }
 
     private void autoQuality(StringBuilder s) {
-        Box codec = null, mods = col(1);
+        Box codec = null;
         for (List<Box> c : cols) for (Box b : c) if (b.col == 2 && !b.sound && codec == null) codec = b;
         List<Box> sources = new ArrayList<>();
         for (List<Box> c : cols) for (Box b : c) if (b.col == 0 && Part.PICTURE.equals(byId.get(b.id).media)) sources.add(b);
         double bw = 167, bh = BOX_H;
-        double right = codec != null ? codec.x + codec.w + 2 : paced.get(0).x - 20;
-        double x = mods != null ? Math.min(right - bw, (mods.x + mods.w + (codec != null ? codec.x : right)) / 2 - bw / 2 + 20) : right - bw;
-        // Clear of the sources, so the line to the first comes down on its top
-        Box src0 = col(0);
-        if (src0 != null) x = Math.max(x, src0.x + src0.w + 50);
-        // Clear of the lines climbing beside the formats, which come in on its right
-        double lanes = Double.MAX_VALUE;
-        for (int i = 0; i < paced.size(); i++) lanes = Math.min(lanes, paced.get(i).x - 10 - i * 8);
-        if (!paced.isEmpty()) x = Math.min(x, lanes - 30 - bw);
-        double y = TOP + 6, yb = y + bh;
-        // In on the right: what the formats measure
+        // Over the gap between the codecs and the formats: it reads the formats and sets the codecs
+        Box first = paced.get(0);
+        double gapLeft = codec != null ? codec.x + codec.w : first.x - COL_GAP;
+        double x = (gapLeft + first.x) / 2 - bw / 2, y = TOP + 6, yb = y + bh;
+        // In from below: each format that reports its viewers' pace climbs beside the formats
         for (int i = 0; i < paced.size(); i++) {
             Box f = paced.get(i);
-            double lane = f.x - 10 - i * 8, ey = y + 12 + i * 10;
-            s.append(line("q", "map-aq", f("M%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
-                f.x + 8, f.y, lane, f.y, lane, f.y - 14, lane, ey + 14, lane, ey, lane - 14, ey, x + bw + 2, ey)));
+            double lane = f.x - 10 - i * 8;
+            s.append(line("q", "map-aq", f("M%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
+                f.x + 8, f.y, lane, f.y, lane, f.y - 14, lane, yb + 2)));
         }
-        // Out on the left: the quality to the encoder, the size and frame rate to the capture
+        // Out: quality and frame rate down to the encoder
         if (codec != null) {
-            double qy = y + bh - 8, ex = codec.x + codec.w - 10, ry = yb + 24, ox = x - 24;
-            s.append(line("q", "map-aq", f("M%.1f %.1fQ%.1f %.1f %.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
-                x, qy, ox, qy, ox, qy + 14, ox, ry, ox + 24, ry, ex - 14, ry, ex, ry, ex, ry + 14, ex, codec.y - 2)));
-            s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\">quality</text>\n", ex - 20, ry - 6));
+            double ex = codec.x + codec.w - 10;
+            s.append(line("q", "map-aq", f("M%.1f %.1fL%.1f %.1f", ex, yb, ex, codec.y - 2)));
+            s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\">quality, frame rate</text>\n", ex - 6, (yb + codec.y) / 2));
         }
-        double[] mid = new double[4];
+        // Out: the size, back to the capture, which records fewer pixels: along the top, then down
+        // to the first source's top and beside the sources to the others' right
+        double down = 0;
         for (int i = 0; i < sources.size(); i++) {
             Box src = sources.get(i);
             double sy = y + 12 + i * 10;
             if (i == 0) {
-                double ex = src.x + src.w - 14, c1 = Math.max(x - 140, 8);
-                s.append(line("q", "map-aq", f("M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f", x, sy, c1, sy, ex, src.y - 81, ex, src.y - 2)));
-                mid[0] = (x + 3 * c1 + 3 * ex + ex) / 8;
-                mid[1] = (sy + 3 * sy + 3 * (src.y - 81) + src.y - 2) / 8;
-                mid[2] = mid[0];
-                mid[3] = mid[1];
+                double ex = src.x + src.w - 14;
+                down = ex;
+                s.append(line("q", "map-aq", f("M%.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
+                    x, sy, ex + 14, sy, ex, sy, ex, sy + 14, ex, src.y - 2)));
             } else {
-                double ex = src.x + src.w + 2, ty = src.y + BOX_H / 2.0, c1 = x - 60, c2 = ex + 60;
-                s.append(line("q", "map-aq", f("M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f", x, sy, c1, sy, c2, ty, ex, ty)));
-                if (i == 1) {
-                    mid[2] = (x + 3 * c1 + 3 * c2 + ex) / 8;
-                    mid[3] = (sy + 3 * sy + 3 * ty + ty) / 8;
-                }
+                double ex = src.x + src.w + 2, ty = src.y + BOX_H / 2.0, lane = src.x + src.w + 26 + (i - 1) * 8;
+                down = Math.max(down, lane);
+                s.append(line("q", "map-aq", f("M%.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
+                    x, sy, lane + 14, sy, lane, sy, lane, sy + 14, lane, ty - 14, lane, ty, lane - 14, ty, ex, ty)));
             }
         }
         if (!sources.isEmpty()) {
-            // Between the two lines out
-            if (sources.size() > 1) {
-                s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\">size, frame rate</text>\n", (mid[0] + mid[2]) / 2, (mid[1] + mid[3]) / 2 + 4));
-            } else {
-                // One line: the words on its right, under the line to the encoder
-                s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\">size, frame rate</text>\n", mid[0] + 10, Math.max(mid[1] + 4, yb + 42)));
-            }
+            s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\">size</text>\n", (down + x) / 2, y + 6));
         }
         s.append(card("n q", "auto-quality", x, y, bw, bh, "Auto quality", "in core"));
     }
