@@ -81,6 +81,7 @@ final class AppModules {
             new Mp4Format(),
             new WavFormat(),
             new WebmFormat(),
+            new com.miroir.hls.HlsFormat(),
             new AnnexbFormat(),
             new MjpegFormat(),
             new H264Codec(),

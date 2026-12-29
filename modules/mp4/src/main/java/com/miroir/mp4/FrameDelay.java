@@ -1,9 +1,9 @@
 package com.miroir.mp4;
 
 /** Holds each frame until the next one arrives, then emits it with the real gap as its duration. */
-final class FrameDelay {
+public final class FrameDelay {
     /** {@code frame} holds {@code length} bytes, and only until emit returns. */
-    interface Out { void emit(byte[] frame, int length, long ptsUs, long durationUs, boolean key); }
+    public interface Out { void emit(byte[] frame, int length, long ptsUs, long durationUs, boolean key); }
 
     private byte[] held;
     private int heldLength;
@@ -11,7 +11,7 @@ final class FrameDelay {
     private boolean heldKey;
 
     /** Keeps {@code frame}, unchanged, until the next offer: the caller mustn't write into it before. */
-    void offer(byte[] frame, int length, long ptsUs, boolean key, Out out) {
+    public void offer(byte[] frame, int length, long ptsUs, boolean key, Out out) {
         // 1 ms floor: a zero duration would make the browser drop the frame
         if (held != null) out.emit(held, heldLength, heldPts, Math.max(1000, ptsUs - heldPts), heldKey);
         held = frame;
@@ -21,5 +21,5 @@ final class FrameDelay {
     }
 
     /** Forgets the held frame without emitting it. */
-    void clear() { held = null; }
+    public void clear() { held = null; }
 }

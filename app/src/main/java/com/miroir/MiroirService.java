@@ -2322,7 +2322,8 @@ public class MiroirService extends Service {
 
     /** The paths that serve the picture, which sound only has none of. */
     static boolean isPicturePath(String path) {
-        return "/stream".equals(path) || "/video.mp4".equals(path) || "/video.h264".equals(path) || "/live.mp4".equals(path) || "/snapshot.jpg".equals(path);
+        return "/stream".equals(path) || "/video.mp4".equals(path) || "/video.h264".equals(path) || "/live.mp4".equals(path) || "/snapshot.jpg".equals(path)
+            || "/live.m3u8".equals(path);
     }
 
     static boolean isSoundOnly() { return soundOnly && streamActive; }

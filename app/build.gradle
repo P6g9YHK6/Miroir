@@ -201,6 +201,8 @@ dependencies {
     fullImplementation project(':modules:rtp')
     fullImplementation project(':modules:rtsp')
     fullImplementation project(':modules:onvif')
+    // HLS: the live MP4 in segments, for Safari and players
+    fullImplementation project(':modules:hls')
     // Remote control, with wireless debugging's libraries
     fullImplementation project(':modules:control')
     // miroir.local

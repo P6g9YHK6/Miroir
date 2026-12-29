@@ -14,7 +14,9 @@ import java.util.Set;
 /** The stream's own addresses, for apps that open them without the viewer page. */
 public final class LinksTarget implements DirectLinks {
     private static final Set<String> LINKS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-        "/stream", "/snapshot.jpg", "/video.mp4", "/live.mp4", "/audio")));
+        "/stream", "/snapshot.jpg", "/video.mp4", "/live.mp4", "/audio",
+        // HLS: the playlist, then what it lists
+        "/live.m3u8", "/live-init.mp4", "/live.m4s")));
     private final int title;
 
     /** {@code title}: its name in the app's settings, a string resource of the app's. */
@@ -30,6 +32,7 @@ public final class LinksTarget implements DirectLinks {
         m.put("mjpeg", Collections.singletonList("jpeg"));
         m.put("mp4", Arrays.asList("h264", "opus", "aac"));
         m.put("wav", Collections.singletonList("pcm"));
+        m.put("hls", Arrays.asList("h264", "aac"));
         return m;
     }
 

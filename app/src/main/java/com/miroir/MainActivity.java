@@ -2029,6 +2029,7 @@ public class MainActivity extends AppCompatActivity {
         for (String path : new String[]{"/stream", "/snapshot.jpg", "/video.mp4", "/live.mp4", "/audio"}) {
             b.append(b.length() == 0 ? base + path : "\n…" + path);
         }
+        if (com.miroir.core.Modules.find("hls") != null) b.append("\n…/live.m3u8");
         tvDirectLinks.setText(b);
     }
 
