@@ -52,6 +52,7 @@
     <string name="source_label">Source</string>
     <string name="source_screen">Screen</string>
     <string name="source_camera">Camera</string>
+    <string name="source_phone_sound">Phone sound</string>
     <string name="camera_instead_hint">Viewers see the camera alone. Remote control only reaches the camera meanwhile.</string>
     <string name="camera_lens">Lens</string>
     <string name="lens_back">Back</string>

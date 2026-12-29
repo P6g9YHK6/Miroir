@@ -407,6 +407,7 @@
     <string name="source_label">Sorgente</string>
     <string name="source_screen">Schermo</string>
     <string name="source_camera">Fotocamera</string>
+    <string name="source_phone_sound">Audio del telefono</string>
     <string name="camera_instead_hint">Chi guarda vede solo la fotocamera. Nel frattempo il controllo remoto comanda solo la fotocamera.</string>
     <string name="camera_lens">Obiettivo</string>
     <string name="lens_back">Posteriore</string>

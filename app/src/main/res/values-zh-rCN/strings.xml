@@ -405,6 +405,7 @@
     <string name="source_label">来源</string>
     <string name="source_screen">屏幕</string>
     <string name="source_camera">相机</string>
+    <string name="source_phone_sound">手机声音</string>
     <string name="camera_instead_hint">观看者只看到相机画面。在此期间远程控制只能操作相机。</string>
     <string name="camera_lens">镜头</string>
     <string name="lens_back">后置</string>
