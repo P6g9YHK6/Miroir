@@ -10,6 +10,7 @@ import org.robolectric.annotation.Config;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
@@ -97,6 +98,21 @@ public class ComposerTest {
         assertTrue(Composer.flips(c.on())[0]);
         c.add(flip);
         assertFalse(Composer.flips(c.on())[0]);
+    }
+
+    /** A turn is a swap and a flip: two quarter turns are upside down, unswapped. */
+    @Test
+    public void quarterTurnsAddUp() {
+        VideoStep quarter = new VideoStep() {
+            @Override public String value() { return ""; }
+            @Override public void set(String value) {}
+            @Override public String summary(android.content.Context c) { return ""; }
+            @Override public int turn() { return 90; }
+        };
+        assertArrayEquals(new boolean[]{true, false, true}, Composer.flips(Arrays.asList(quarter)));
+        assertArrayEquals(new boolean[]{true, true, false}, Composer.flips(Arrays.asList(quarter, quarter)));
+        assertArrayEquals(new boolean[]{false, true, true}, Composer.flips(Arrays.asList(quarter, quarter, quarter)));
+        assertArrayEquals(new boolean[]{false, false, false}, Composer.flips(Arrays.asList(quarter, quarter, quarter, quarter)));
     }
 
     @Test

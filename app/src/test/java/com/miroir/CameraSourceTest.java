@@ -18,72 +18,73 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/** The Camera page's settings reach the stream, and only with the permission. */
+/** The Picture page's source and lens reach the stream, and only with the permission. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
-public class CameraPageTest {
+public class CameraSourceTest {
 
     private static Settings settings() { return new Settings(RuntimeEnvironment.getApplication()); }
 
-    private static CameraPage page(MainActivity a) {
-        return new CameraPage(a, settings(), new CameraPage.Host() {
+    private static CameraSource source(MainActivity a) {
+        return new CameraSource(a, settings(), new CameraSource.Host() {
             @Override public void askCamera(androidx.core.util.Consumer<Boolean> then) { then.accept(true); }
             @Override public void changed() {}
             @Override public int color(int attr) { return 0; }
-            @Override public boolean bubbles() { return settings().getString(Settings.KEY_VIDEO_MODS, "").contains("\"bubble\""); }
-            @Override public void bubble(boolean on, String value, boolean second) {}
+            @Override public boolean bubbles() { return settings().getString(Settings.KEY_VIDEO_MODS, "").contains("\"bubble\",\"on\":true"); }
+            @Override public boolean secondBubble() { return false; }
+            @Override public void bubble(boolean on, String value) {}
+            @Override public void bubbleWords(String value) {}
+            @Override public void turn(int degrees) {}
         });
     }
 
     @Test
-    public void offByDefault() {
+    public void theScreenByDefault() {
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).create().start().resume();
         Intent i = new Intent();
-        page(c.get()).putExtras(i);
+        source(c.get()).putExtras(i);
         assertEquals(0, i.getIntExtra(MiroirService.EXTRA_CAMERA, -1));
-        assertEquals(View.GONE, c.get().findViewById(R.id.block_camera_options).getVisibility());
+        assertEquals("", i.getStringExtra(MiroirService.EXTRA_CAMERA_LENS2));
+        assertEquals(View.GONE, c.get().findViewById(R.id.block_lens).getVisibility());
+        assertTrue(c.get().findViewById(R.id.btn_source_screen).isSelected());
         c.destroy();
     }
 
     @Test
-    public void placementGoesToTheStream() {
+    public void aBubbleGoesToTheStreamAndShowsTheLens() {
         Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CAMERA);
         Settings s = settings();
-        s.putInt(CameraPage.KEY_MODE, Compositor.OVER);
-        s.putInt(CameraPage.KEY_CORNER, Compositor.TOP_LEFT);
-        s.putInt(CameraPage.KEY_SIZE, Compositor.LARGE);
-        s.putBoolean(CameraPage.KEY_FRONT, true);
+        s.putString(Settings.KEY_VIDEO_MODS, "[{\"kind\":\"bubble\",\"on\":true,\"set\":\"tl large main\"}]");
+        s.putBoolean(CameraSource.KEY_FRONT, true);
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).create().start().resume();
         Intent i = new Intent();
-        CameraPage p = page(c.get());
-        p.putExtras(i);
+        source(c.get()).putExtras(i);
         assertEquals(Compositor.OVER, i.getIntExtra(MiroirService.EXTRA_CAMERA, -1));
-        assertEquals(Compositor.TOP_LEFT, i.getIntExtra(MiroirService.EXTRA_CAMERA_CORNER, -1));
-        assertEquals(Compositor.LARGE, i.getIntExtra(MiroirService.EXTRA_CAMERA_SIZE, -1));
         assertTrue(i.getBooleanExtra(MiroirService.EXTRA_CAMERA_FRONT, false));
-        // Over the screen, the place is the bubble's, in the video composer
-        assertTrue(settings().getString(Settings.KEY_VIDEO_MODS, "").contains("tl large main"));
-        assertEquals(View.GONE, c.get().findViewById(R.id.block_camera_place).getVisibility());
+        // The screen stays the source; bubbles use the lens
+        assertTrue(c.get().findViewById(R.id.btn_source_screen).isSelected());
+        assertEquals(View.VISIBLE, c.get().findViewById(R.id.block_lens).getVisibility());
         c.destroy();
     }
 
     @Test
     public void withoutThePermissionTheStreamGetsNoCamera() {
-        settings().putInt(CameraPage.KEY_MODE, Compositor.INSTEAD);
+        settings().putInt(CameraSource.KEY_MODE, Compositor.INSTEAD);
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).create().start().resume();
         Intent i = new Intent();
-        page(c.get()).putExtras(i);
+        source(c.get()).putExtras(i);
         assertEquals(0, i.getIntExtra(MiroirService.EXTRA_CAMERA, -1));
         c.destroy();
     }
 
     @Test
-    public void insteadHidesThePlacement() {
-        settings().putInt(CameraPage.KEY_MODE, Compositor.INSTEAD);
+    public void theCameraAsTheSourceShowsItsLens() {
+        settings().putInt(CameraSource.KEY_MODE, Compositor.INSTEAD);
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).create().start().resume();
-        assertEquals(View.VISIBLE, c.get().findViewById(R.id.block_camera_options).getVisibility());
-        assertEquals(View.GONE, c.get().findViewById(R.id.block_camera_place).getVisibility());
-        assertFalse(((android.widget.RadioButton) c.get().findViewById(R.id.radio_camera_off)).isChecked());
+        assertEquals(View.VISIBLE, c.get().findViewById(R.id.block_lens).getVisibility());
+        assertEquals(View.VISIBLE, c.get().findViewById(R.id.tv_source_hint).getVisibility());
+        assertTrue(c.get().findViewById(R.id.btn_source_camera).isSelected());
+        assertFalse(c.get().findViewById(R.id.btn_source_screen).isSelected());
         c.destroy();
     }
 }

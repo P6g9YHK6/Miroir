@@ -254,7 +254,7 @@ public class MainActivity extends AppCompatActivity {
             }
             if (MiroirService.ACTION_CAMERA_SWAPPED.equals(intent.getAction())) {
                 // A viewer's Swap is in the settings already; a failed second camera is said once
-                if (cameraPage != null) cameraPage.refresh();
+                if (cameraSource != null) cameraSource.refresh();
                 if (intent.getBooleanExtra(MiroirService.EXTRA_SECOND_FAILED, false))
                     Toast.makeText(MainActivity.this, R.string.camera_second_failed, Toast.LENGTH_LONG).show();
                 return;
@@ -312,7 +312,7 @@ public class MainActivity extends AppCompatActivity {
             cameraAnswer = null;
             if (then != null) then.accept(granted);
         });
-    private CameraPage cameraPage;
+    private CameraSource cameraSource;
     /** Null in builds without the whip module. */
     private WhipPage whipPage;
     private TvPage castPage;
@@ -361,7 +361,7 @@ public class MainActivity extends AppCompatActivity {
         // Most TVs, and some phones, have no camera: nothing to set up then
         if (MiroirService.cameraModule() == null
                 || !getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
-            findViewById(R.id.header_camera).setVisibility(View.GONE);
+            findViewById(R.id.card_source).setVisibility(View.GONE);
         }
         if (com.miroir.core.Modules.of(com.miroir.core.SoundSource.class).isEmpty()) findViewById(R.id.header_sound).setVisibility(View.GONE);
         bindViewsAndListeners();
@@ -455,13 +455,13 @@ public class MainActivity extends AppCompatActivity {
                 else { qrWhenUp = true; startIfStopped(); }
                 break;
             case "CAMERA_INSTEAD":
-                if (!Light.ON) cameraPage.fromIntent(Compositor.INSTEAD, intent, this::startIfStopped);
+                if (!Light.ON) cameraSource.fromIntent(Compositor.INSTEAD, intent, this::startIfStopped);
                 break;
             case "CAMERA_OVER":
-                if (!Light.ON) cameraPage.fromIntent(Compositor.OVER, intent, this::startIfStopped);
+                if (!Light.ON) cameraSource.fromIntent(Compositor.OVER, intent, this::startIfStopped);
                 break;
             case "CAMERA_OFF":
-                if (!Light.ON) cameraPage.fromIntent(0, intent, null);
+                if (!Light.ON) cameraSource.fromIntent(0, intent, null);
                 break;
             case "AUTO_QUALITY":
                 switchAutoQuality.setChecked(intent.getBooleanExtra("on", true));
@@ -521,7 +521,7 @@ public class MainActivity extends AppCompatActivity {
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
         "browsers", "direct_links", "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
         "crop", "grayscale", "flip", "sound_only", "sound_source", "eq", "eq_bands", "video_mods", "audio_mods", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
-        "camera_second", "camera_layout", "camera_swap", "whip"};
+        "camera_swap", "whip"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
         "networks", "internet", "front_app", "rtmp", "rtmp_url", "rtmp_key", "whip_url", "whip_token"};
@@ -808,19 +808,15 @@ public class MainActivity extends AppCompatActivity {
                     break;
                 }
                 case "camera_lens": case "camera_corner": case "camera_size": case "camera_turn": {
-                    camera.putExtra(key.substring("camera_".length()), v);
-                    cameraChanged = true;
+                    // The turn is a turn step of the whole picture now
+                    ok = !key.equals("camera_turn") || Arrays.asList("auto", "0", "90", "180", "270").contains(v);
+                    if (ok) { camera.putExtra(key.substring("camera_".length()), v); cameraChanged = true; }
                     break;
                 }
-                case "camera_second": case "camera_swap": {
+                case "camera_swap": {
                     Boolean b = parseBool(v);
                     ok = b != null;
-                    if (ok) { camera.putExtra(key.substring("camera_".length()), String.valueOf(b)); cameraChanged = true; }
-                    break;
-                }
-                case "camera_layout": {
-                    ok = Arrays.asList(CameraPage.LAYOUTS).contains(v);
-                    if (ok) { camera.putExtra("layout", v); cameraChanged = true; }
+                    if (ok) { camera.putExtra("swap", String.valueOf(b)); cameraChanged = true; }
                     break;
                 }
                 case "auth": {
@@ -890,7 +886,7 @@ public class MainActivity extends AppCompatActivity {
             }
             if (!ok) refused.add(key + "=" + shown(key, raw));
         }
-        if (!Light.ON && (cameraChanged || cameraMode >= 0)) cameraPage.fromIntent(cameraMode >= 0 ? cameraMode : cameraPage.mode(), camera, null);
+        if (!Light.ON && (cameraChanged || cameraMode >= 0)) cameraSource.fromIntent(cameraMode >= 0 ? cameraMode : cameraSource.mode(), camera, null);
         if (!refused.isEmpty()) {
             String what = android.text.TextUtils.join(", ", refused);
             Toast.makeText(this, getString(R.string.adb_refused, what), Toast.LENGTH_LONG).show();
@@ -1106,10 +1102,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Camera bubbles on or off from the Camera page or adb. A new one goes first in the chain,
-     * right over the screen, so the looks after it change it too; the second camera's goes across.
+     * Camera bubbles on or off from adb. A new one goes first in the chain, right over the screen,
+     * so the looks after it change it too.
      */
-    private void bubble(boolean on, String value, boolean second) {
+    private void bubble(boolean on, String value) {
         com.miroir.core.Composer<com.miroir.core.VideoStep> c = videoPage.composer();
         com.miroir.core.ModKind<com.miroir.core.VideoStep> kind = c.kind("bubble");
         if (kind == null) return;
@@ -1117,18 +1113,39 @@ public class MainActivity extends AppCompatActivity {
         com.miroir.core.VideoStep first = c.first("bubble");
         if (first == null) c.insert(kind, 0, value);
         else c.turn("bubble", true, value == null ? null : first.value() + " " + value);
-        if (second) {
-            boolean has = false;
-            for (com.miroir.core.Composer.Entry<com.miroir.core.VideoStep> e : c.chain()) {
-                if (e.kind == kind && e.step.value().endsWith("second")) has = true;
-            }
-            if (!has) {
-                String main = c.first("bubble").value();
-                String corner = main.startsWith("tl") ? "tr" : main.startsWith("tr") ? "tl" : main.startsWith("bl") ? "br" : "bl";
-                int at = 0;
-                for (int i = 0; i < c.size(); i++) if (c.get(i).kind == kind) { at = i + 1; break; }
-                c.insert(kind, at, corner + " " + main.split(" ")[1] + " second");
-            }
+        videoPage.changedOutside();
+    }
+
+    /** The first bubble's corner or size from adb, whether it's on or not. */
+    private void bubbleWords(String value) {
+        for (com.miroir.core.Composer.Entry<com.miroir.core.VideoStep> e : videoPage.composer().chain()) {
+            if (!e.kind.id().equals("bubble")) continue;
+            e.step.set(e.step.value() + " " + value);
+            videoPage.changedOutside();
+            return;
+        }
+    }
+
+    /** An on bubble shows the second camera: the service opens it then. */
+    private boolean secondBubble() {
+        for (com.miroir.core.Composer.Entry<com.miroir.core.VideoStep> e : videoPage.composer().chain()) {
+            if (e.on && e.kind.id().equals("bubble") && Arrays.asList(e.step.value().split(" ")).contains("second")) return true;
+        }
+        return false;
+    }
+
+    /** The old camera turn from adb: a turn step, first in the chain when new; 0 takes every one away. */
+    private void turnStep(int degrees) {
+        com.miroir.core.Composer<com.miroir.core.VideoStep> c = videoPage.composer();
+        com.miroir.core.ModKind<com.miroir.core.VideoStep> kind = c.kind("turn");
+        if (kind == null) return;
+        if (degrees == 0) {
+            for (int i = c.size() - 1; i >= 0; i--) if (c.get(i).kind == kind) c.remove(i);
+        } else if (c.first("turn") == null) {
+            for (int i = c.size() - 1; i >= 0; i--) if (c.get(i).kind == kind) c.remove(i);
+            c.insert(kind, 0, String.valueOf(degrees));
+        } else {
+            c.turn("turn", true, String.valueOf(degrees));
         }
         videoPage.changedOutside();
     }
@@ -1338,7 +1355,7 @@ public class MainActivity extends AppCompatActivity {
         setupControl();
         setupKeepAwake();
         setupAutoQuality();
-        if (!Light.ON) cameraPage = new CameraPage(this, settings, new CameraPage.Host() {
+        if (!Light.ON) cameraSource = new CameraSource(this, settings, new CameraSource.Host() {
             @Override public void askCamera(androidx.core.util.Consumer<Boolean> then) {
                 if (ActivityCompat.checkSelfPermission(MainActivity.this, android.Manifest.permission.CAMERA)
                         == android.content.pm.PackageManager.PERMISSION_GRANTED) { then.accept(true); return; }
@@ -1350,11 +1367,14 @@ public class MainActivity extends AppCompatActivity {
                 applyToStream();
                 refreshBootHint();
                 // From the camera alone to anything with the screen: that needs screen capture now
-                if (isStreaming && MiroirService.isCameraOnly() && cameraPage.mode() != Compositor.INSTEAD) launchCapturePermission();
+                if (isStreaming && MiroirService.isCameraOnly() && cameraSource.mode() != Compositor.INSTEAD) launchCapturePermission();
             }
             @Override public int color(int attr) { return themeColor(attr); }
             @Override public boolean bubbles() { return videoPage.composer().on("bubble"); }
-            @Override public void bubble(boolean on, String value, boolean second) { MainActivity.this.bubble(on, value, second); }
+            @Override public boolean secondBubble() { return MainActivity.this.secondBubble(); }
+            @Override public void bubble(boolean on, String value) { MainActivity.this.bubble(on, value); }
+            @Override public void bubbleWords(String value) { MainActivity.this.bubbleWords(value); }
+            @Override public void turn(int degrees) { turnStep(degrees); }
         });
         if (!Light.ON) castPage = new TvPage(this, MiroirService.ACTION_CASTS_CHANGED, new TvPage.Caster() {
             @Override public void castTo(String kind, String host, int port, String name) { MainActivity.this.castTo(kind, host, port, name); }
@@ -3109,12 +3129,12 @@ public class MainActivity extends AppCompatActivity {
         ComposerPage.Host changed = () -> {
             applyToStream();
             refreshSummaries();
-            if (cameraPage != null) cameraPage.refresh();
+            if (cameraSource != null) cameraSource.refresh();
             if (btnSources != null) refreshSourceViews();
         };
         ComposerPage.Host videoChanged = () -> {
             // A bubble needs the camera: asked for once one is on
-            if (cameraPage != null && videoPage.composer().on("bubble") && ActivityCompat.checkSelfPermission(this,
+            if (cameraSource != null && videoPage.composer().on("bubble") && ActivityCompat.checkSelfPermission(this,
                     android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 cameraAnswer = granted -> {
                     if (!granted) android.widget.Toast.makeText(this, R.string.camera_denied, android.widget.Toast.LENGTH_LONG).show();
@@ -3502,6 +3522,9 @@ public class MainActivity extends AppCompatActivity {
         refreshProfileViews(h264Now());
         refreshHome();
         String picture = soundOnly ? getString(R.string.sound_only_summary) : getString(R.string.summary_pair, sizeName(), fpsText());
+        // Where the phone has a camera to pick, the source first
+        if (!soundOnly && cameraSource != null && findViewById(R.id.card_source).getVisibility() == View.VISIBLE)
+            picture = getString(R.string.summary_pair, cameraSource.summary(), picture);
         layout.setSummary(AdaptiveLayout.PICTURE, picture);
         refreshMods();
         String sound = getString(!audioEnabled ? R.string.sound_off
@@ -3533,7 +3556,6 @@ public class MainActivity extends AppCompatActivity {
         if (whipPage != null) layout.setSummary(AdaptiveLayout.WHIP, whipPage.summary(on, off));
         // Light serves browsers alone: its row says who may watch
         if (Light.ON) layout.setSummary(AdaptiveLayout.TARGETS, who);
-        if (cameraPage != null) layout.setSummary(AdaptiveLayout.CAMERA, cameraPage.summary());
         refreshBrowsersOff();
         if (castPage != null) {
             java.util.List<String> to = new java.util.ArrayList<>();
@@ -3681,7 +3703,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** The camera instead of the screen, with the camera allowed. */
     private boolean cameraAlone() {
-        return !Light.ON && cameraPage != null && cameraPage.mode() == Compositor.INSTEAD
+        return !Light.ON && cameraSource != null && cameraSource.mode() == Compositor.INSTEAD
             && ActivityCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA)
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
@@ -3752,7 +3774,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_QUALITY, selectedQuality);
         svc.putExtra(MiroirService.EXTRA_AUTO_QUALITY, autoQuality);
         svc.putExtra(MiroirService.EXTRA_AUTO_LOCKS, autoLocks);
-        if (cameraPage != null) cameraPage.putExtras(svc);
+        if (cameraSource != null) cameraSource.putExtras(svc);
         svc.putExtra(MiroirService.EXTRA_FPS, fpsNow());
         svc.putExtra(MiroirService.EXTRA_FRAME_MS, frameMs);
         svc.putExtra(MiroirService.EXTRA_H264_PROFILE, h264Profile);

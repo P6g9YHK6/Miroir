@@ -13,6 +13,7 @@ import java.util.Random;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 /**
  * The plan against the chain run step by step, on a small picture in plain Java: same pixels.
@@ -20,11 +21,13 @@ import static org.junit.Assert.assertEquals;
  */
 public class ChainPlanTest {
 
-    static final int SIZE = 64;
+    /** Wider than tall, so a quarter turn shows. */
+    static final int W = 64, H = 32;
 
-    /** A test step: a look, a crop and an overlay at a corner, as asked. */
+    /** A test step: a look, a turn, a crop and an overlay at a corner, as asked. */
     static final class S implements VideoStep {
         boolean gray, fx, fy, draws, right;
+        int turn;
         float[] crop;
 
         @Override public String value() { return ""; }
@@ -33,6 +36,7 @@ public class ChainPlanTest {
         @Override public boolean gray() { return gray; }
         @Override public boolean flipX() { return fx; }
         @Override public boolean flipY() { return fy; }
+        @Override public int turn() { return turn; }
         @Override public float[] crop() { return crop; }
         @Override public boolean draws() { return draws; }
     }
@@ -42,13 +46,14 @@ public class ChainPlanTest {
     static S flipY() { S s = new S(); s.fy = true; return s; }
     static S stamp() { S s = new S(); s.draws = true; return s; }
     static S bubble() { S s = new S(); s.draws = true; s.right = true; return s; }
+    static S turn(int degrees) { S s = new S(); s.turn = degrees; return s; }
     static S crop(float l, float t, float r, float b) { S s = new S(); s.crop = new float[]{l, t, r, b}; return s; }
 
     // Pictures: [height][width] of rgb, -1 for nothing (in an overlay's layer)
 
     static int[][] screen() {
-        int[][] p = new int[SIZE][SIZE];
-        for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) p[y][x] = (x * 4) << 16 | (y * 4) << 8 | (x * 7 + y * 3) & 0xff;
+        int[][] p = new int[H][W];
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) p[y][x] = (x * 4) << 16 | (y * 4) << 8 | (x * 7 + y * 3) & 0xff;
         return p;
     }
 
@@ -66,14 +71,24 @@ public class ChainPlanTest {
         return o;
     }
 
+    /** Swapped (x for y), then flipped: each pixel out comes from the flip undone, then the swap. */
     static int[][] look(int[][] p, int l) {
         if ((l & ChainPlan.GRAY) != 0) p = gray(p);
-        int h = p.length, w = p[0].length;
+        boolean swap = (l & ChainPlan.SWAP) != 0;
+        int h = swap ? p[0].length : p.length, w = swap ? p.length : p[0].length;
         int[][] o = new int[h][w];
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-            int sx = (l & ChainPlan.FLIP_X) != 0 ? w - 1 - x : x, sy = (l & ChainPlan.FLIP_Y) != 0 ? h - 1 - y : y;
-            o[y][x] = p[sy][sx];
+            int ux = (l & ChainPlan.FLIP_X) != 0 ? w - 1 - x : x, uy = (l & ChainPlan.FLIP_Y) != 0 ? h - 1 - y : y;
+            o[y][x] = swap ? p[ux][uy] : p[uy][ux];
         }
+        return o;
+    }
+
+    /** Turning a picture by hand, the plain way: a quarter clockwise. */
+    static int[][] quarter(int[][] p) {
+        int h = p.length, w = p[0].length;
+        int[][] o = new int[w][h];
+        for (int y = 0; y < w; y++) for (int x = 0; x < h; x++) o[y][x] = p[h - 1 - x][y];
         return o;
     }
 
@@ -111,16 +126,27 @@ public class ChainPlanTest {
         return p;
     }
 
-    /** As the compositor runs it: the screen cut and looked once, overlays through their looks, passes for crops. */
+    /** The size the plan starts drawing at: the screen once cut and looked. */
+    static int startW, startH;
+
+    /**
+     * As the compositor runs it: the screen cut and looked once, overlays laid out before their
+     * looks (a swap lays them out the other way round) and drawn through them, passes for crops.
+     */
     static int[][] planned(List<VideoStep> steps, ChainPlan c) {
         c.plan(steps);
         Crop k = c.crop;
         int[][] p = cut(screen(), new float[]{k.left / 100, k.top / 100, k.right / 100, k.bottom / 100});
         p = look(p, c.base);
+        startW = p[0].length;
+        startH = p.length;
         for (int i = c.first; i < steps.size(); i++) {
             S s = (S) steps.get(i);
             if (c.passLook[i] >= 0) p = look(cut(p, s.crop), c.passLook[i]);
-            if (s.draws) p = over(p, look(layer(s, p[0].length, p.length), c.drawLook[i]));
+            if (!s.draws) continue;
+            boolean swap = (c.drawLook[i] & ChainPlan.SWAP) != 0;
+            int w = p[0].length, h = p.length;
+            p = over(p, look(swap ? layer(s, h, w) : layer(s, w, h), c.drawLook[i]));
         }
         return p;
     }
@@ -129,6 +155,10 @@ public class ChainPlanTest {
         int[][] want = stepByStep(steps), got = planned(steps, c);
         assertEquals(want.length, got.length);
         for (int y = 0; y < want.length; y++) assertArrayEquals("row " + y, want[y], got[y]);
+        // The compositor sizes the start from the stream's size: it must come out as the plan says
+        int outW = want[0].length, outH = want.length;
+        assertEquals(startW, (c.swapped ? outH : outW) / c.keptX, .001);
+        assertEquals(startH, (c.swapped ? outW : outH) / c.keptY, .001);
     }
 
     static List<VideoStep> chain(VideoStep... s) { return Arrays.asList(s); }
@@ -170,22 +200,74 @@ public class ChainPlanTest {
         assertEquals(ChainPlan.FLIP_X | ChainPlan.GRAY, c.base);
     }
 
+    /** The look bits turn a picture the way it turns by hand. */
+    @Test
+    public void aTurnIsTheTurnByHand() {
+        int[][] p = screen();
+        assertSame2(quarter(p), look(p, ChainPlan.look(turn(90))));
+        assertSame2(quarter(quarter(p)), look(p, ChainPlan.look(turn(180))));
+        assertSame2(quarter(quarter(quarter(p))), look(p, ChainPlan.look(turn(270))));
+        assertEquals(ChainPlan.look(turn(180)), ChainPlan.combine(ChainPlan.look(turn(90)), ChainPlan.look(turn(90))));
+        assertEquals(0, ChainPlan.combine(ChainPlan.look(turn(90)), ChainPlan.look(turn(270))));
+    }
+
+    static void assertSame2(int[][] want, int[][] got) {
+        assertEquals(want.length, got.length);
+        for (int y = 0; y < want.length; y++) assertArrayEquals("row " + y, want[y], got[y]);
+    }
+
+    /** A turn needs no pass anywhere; a quarter one swaps the sides the start is sized by. */
+    @Test
+    public void turnsNeedNoPass() {
+        ChainPlan c = new ChainPlan();
+        List<VideoStep> l = chain(turn(90), stamp());
+        assertEquals(0, c.plan(l).passes);
+        assertEquals(ChainPlan.SWAP | ChainPlan.FLIP_X, c.base);
+        assertSame(l, c);
+        l = chain(stamp(), turn(90), bubble(), turn(180));
+        assertEquals(0, c.plan(l).passes);
+        assertEquals(ChainPlan.SWAP | ChainPlan.FLIP_Y, c.drawLook[0]);
+        assertSame(l, c);
+        // A quarter turn after a crop that needs a pass: the pass turns, the start is the other way round
+        l = chain(stamp(), crop(0, 0, .5f, 0), turn(270), bubble());
+        c.plan(l);
+        assertEquals(1, c.passes);
+        assertTrue(c.swapped && c.passSwaps);
+        assertEquals(.5f, c.keptX, 0);
+        assertEquals(1, c.keptY, 0);
+        assertSame(l, c);
+        // Before the crop, the turn is the screen's and the overlay's: the pass doesn't turn
+        l = chain(stamp(), turn(270), crop(0, 0, .5f, 0), bubble());
+        c.plan(l);
+        assertTrue(!c.swapped && !c.passSwaps);
+        assertSame(l, c);
+    }
+
+    /** A crop after a turn cuts the turned picture's edge: the screen's bottom after a quarter clockwise. */
+    @Test
+    public void aCropAfterATurnCutsWhatShows() {
+        ChainPlan c = new ChainPlan().plan(chain(turn(90), crop(.25f, 0, 0, 0)));
+        assertEquals(Crop.of(0, 0, 0, 25), c.crop);
+        assertSame(chain(turn(90), crop(.25f, 0, 0, 0)), c);
+    }
+
     @Test
     public void randomChainsMatchStepByStep() {
         Random r = new Random(7);
         ChainPlan c = new ChainPlan();
-        for (int n = 0; n < 3000; n++) {
+        for (int n = 0; n < 4000; n++) {
             List<VideoStep> l = new ArrayList<>();
             int len = r.nextInt(8), crops = 0;
             for (int i = 0; i < len; i++) {
-                switch (r.nextInt(6)) {
+                switch (r.nextInt(7)) {
                     case 0: l.add(gray()); break;
                     case 1: l.add(flipX()); break;
                     case 2: l.add(flipY()); break;
                     case 3: l.add(stamp()); break;
                     case 4: l.add(bubble()); break;
+                    case 5: l.add(turn(90 * (1 + r.nextInt(3)))); break;
                     default:
-                        // Dyadic shares, at most three: the 64 pixel picture cuts exactly
+                        // Dyadic shares, at most three: the 64 by 32 picture cuts exactly
                         if (crops++ < 3) {
                             float[] e = new float[4];
                             e[r.nextInt(4)] = r.nextBoolean() ? .25f : .5f;

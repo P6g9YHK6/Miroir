@@ -97,7 +97,7 @@ public class TvTest {
     @Test
     public void withoutACameraThereIsNothingToSetUp() {
         shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, false);
-        assertEquals(View.GONE, open().findViewById(R.id.header_camera).getVisibility());
+        assertEquals(View.GONE, open().findViewById(R.id.card_source).getVisibility());
     }
 
     /** The same screen on a phone held sideways keeps everything as it was. */

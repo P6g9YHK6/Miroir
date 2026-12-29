@@ -13,4 +13,6 @@
     <string name="bubble_camera">Camera</string>
     <string name="bubble_main">Hoofd</string>
     <string name="bubble_second">Tweede camera</string>
+    <string name="bubble_turn">Draaien</string>
+    <string name="bubble_turn_auto">Met de telefoon</string>
 </resources>

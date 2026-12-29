@@ -13,4 +13,6 @@
     <string name="bubble_camera">相机</string>
     <string name="bubble_main">主摄</string>
     <string name="bubble_second">第二个摄像头</string>
+    <string name="bubble_turn">旋转</string>
+    <string name="bubble_turn_auto">跟随手机</string>
 </resources>

@@ -73,6 +73,9 @@ public class Settings {
         OLD_EQ = "eq", OLD_EQ_BANDS = "eq_bands";
     /** What was cut off the screen's edges, "off" or "left,top,right,bottom": now a crop step first in the video chain */
     private static final String OLD_CROP = "crop";
+    /** The camera page's place, size, second camera, its layout and a fixed turn: now bubbles and a turn step */
+    private static final String OLD_CORNER = "camera_corner", OLD_SIZE = "camera_size", OLD_SECOND = "camera_second",
+        OLD_LAYOUT = "camera_layout", OLD_TURN = "camera_turn";
     public static final String KEY_SOUND_ONLY           = "sound_only";
     public static final String KEY_AV_MODE              = "av_mode";
     /** apps, mic or both: what the phone plays, its microphone, or the two mixed */
@@ -101,6 +104,7 @@ public class Settings {
     void moveModsIntoChains() {
         moveSwitchesIntoChains();
         moveBubbleIntoChain();
+        moveCameraIntoChain();
         moveMicIntoChain();
         moveCropIntoChain();
     }
@@ -143,10 +147,10 @@ public class Settings {
      * First, as it was drawn under the mods, and the second camera's across from it.
      */
     private void moveBubbleIntoChain() {
-        if (prefs.getInt(CameraPage.KEY_MODE, 0) != Compositor.OVER) return;
+        if (prefs.getInt(CameraSource.KEY_MODE, 0) != Compositor.OVER) return;
         try {
             String[] corners = {"tl", "tr", "bl", "br"}, sizes = {"small", "medium", "large"};
-            int corner = prefs.getInt(CameraPage.KEY_CORNER, Compositor.BOTTOM_RIGHT), size = prefs.getInt(CameraPage.KEY_SIZE, Compositor.MEDIUM);
+            int corner = prefs.getInt(OLD_CORNER, Compositor.BOTTOM_RIGHT), size = prefs.getInt(OLD_SIZE, Compositor.MEDIUM);
             corner = corner >= 0 && corner < 4 ? corner : Compositor.BOTTOM_RIGHT;
             size = size >= 0 && size < 3 ? size : Compositor.MEDIUM;
             org.json.JSONArray was = new org.json.JSONArray(prefs.getString(KEY_VIDEO_MODS, "[]")), now = new org.json.JSONArray();
@@ -159,9 +163,56 @@ public class Settings {
             String main = corners[corner] + " " + sizes[size] + " main", second = corners[corner ^ 1] + " " + sizes[size] + " second";
             if (!there.contains(main)) now.put(step("bubble", main));
             // Across, on the same edge, as the two bubbles were
-            if (prefs.getBoolean(CameraPage.KEY_SECOND, false) && !there.contains(second)) now.put(step("bubble", second));
+            if (prefs.getBoolean(OLD_SECOND, false) && !there.contains(second)) now.put(step("bubble", second));
             for (int i = 0; i < was.length(); i++) now.put(was.get(i));
-            prefs.edit().putString(KEY_VIDEO_MODS, now.toString()).putInt(CameraPage.KEY_MODE, 0).apply();
+            prefs.edit().putString(KEY_VIDEO_MODS, now.toString()).putInt(CameraSource.KEY_MODE, 0).apply();
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * The camera alone had a second camera and a fixed turn of its own; now the second camera is a
+     * bubble and the turn a step, first in the video chain. Bubbles over the screen keep the turn as
+     * their own. Once: the old keys go, and a step already there isn't added again.
+     */
+    private void moveCameraIntoChain() {
+        // The corner and size stay: an older build's camera over the screen is moved with them
+        String[] old = {OLD_SECOND, OLD_LAYOUT, OLD_TURN};
+        boolean any = false;
+        for (String k : old) any |= prefs.contains(k);
+        if (!any) return;
+        try {
+            boolean alone = prefs.getInt(CameraSource.KEY_MODE, 0) == Compositor.INSTEAD;
+            int turn = prefs.getInt(OLD_TURN, -1);
+            String fixed = turn == 0 || turn == 90 || turn == 180 || turn == 270 ? String.valueOf(turn) : null;
+            String[] corners = {"tl", "tr", "bl", "br"}, sizes = {"small", "medium", "large"};
+            int corner = prefs.getInt(OLD_CORNER, Compositor.BOTTOM_RIGHT), size = prefs.getInt(OLD_SIZE, Compositor.MEDIUM);
+            corner = corner >= 0 && corner < 4 ? corner : Compositor.BOTTOM_RIGHT;
+            size = size >= 0 && size < 3 ? size : Compositor.MEDIUM;
+            org.json.JSONArray was = new org.json.JSONArray(prefs.getString(KEY_VIDEO_MODS, "[]")), now = new org.json.JSONArray();
+            java.util.Set<String> there = new java.util.HashSet<>();
+            for (int i = 0; i < was.length(); i++) {
+                org.json.JSONObject o = was.optJSONObject(i);
+                if (o != null) there.add(o.optString("kind") + " " + o.optString("set"));
+            }
+            // Turned, the main camera is the turn step's; the second's bubble turns as much on its own
+            if (alone && fixed != null && turn != 0 && !there.contains("turn " + fixed)) now.put(step("turn", fixed));
+            String second = corners[corner] + " " + sizes[size] + " second" + (alone && fixed != null && turn != 0 ? " " + fixed : "");
+            if (alone && prefs.getBoolean(OLD_SECOND, false) && !there.contains("bubble " + second)) now.put(step("bubble", second));
+            for (int i = 0; i < was.length(); i++) {
+                org.json.JSONObject o = was.optJSONObject(i);
+                if (!alone && fixed != null && o != null && "bubble".equals(o.optString("kind"))) {
+                    String set = o.optString("set");
+                    boolean turned = false;
+                    for (String w : set.trim().split("\\s+")) turned |= w.matches("0|90|180|270|auto");
+                    if (!turned) o.put("set", (set + " " + fixed).trim());
+                }
+                now.put(was.get(i));
+            }
+            android.content.SharedPreferences.Editor e = prefs.edit().putString(KEY_VIDEO_MODS, now.toString());
+            for (String k : old) e.remove(k);
+            e.apply();
         } catch (org.json.JSONException e) {
             throw new IllegalStateException(e);
         }

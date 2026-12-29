@@ -269,15 +269,16 @@ class ControlSession implements RemoteControl.Session {
                 // A TV has no touch screen to act on
                 if (tv) break;
                 int action = m.getInt("a"), pointer = m.getInt("p");
-                float x = screenX(fraction(m, "x")), y = screenY(fraction(m, "y"));
+                float sx = fraction(m, "x"), sy = fraction(m, "y"), x = screenX(sx, sy), y = screenY(sx, sy);
                 if (action < InputBackend.DOWN || action > InputBackend.CANCEL) throw new JSONException("action");
                 input(c, b -> b.touch(action, pointer, x, y));
                 break;
             }
             case "scroll": {
-                float x = screenX(fraction(m, "x")), y = screenY(fraction(m, "y"));
-                // A mirrored picture scrolls the other way on the screen
-                float dx = flipX ? -number(m, "dx") : number(m, "dx"), dy = flipY ? -number(m, "dy") : number(m, "dy");
+                float sx = fraction(m, "x"), sy = fraction(m, "y"), x = screenX(sx, sy), y = screenY(sx, sy);
+                // A mirrored picture scrolls the other way on the screen, a turned one on the other axis
+                float mx = flipX ? -number(m, "dx") : number(m, "dx"), my = flipY ? -number(m, "dy") : number(m, "dy");
+                float dx = swap ? my : mx, dy = swap ? mx : my;
                 input(c, b -> b.scroll(x, y, dx, dy));
                 break;
             }
@@ -320,14 +321,15 @@ class ControlSession implements RemoteControl.Session {
     /** See {@link RemoteControl#setPicture}. */
     static void setPicture(float[] p) { picture = p != null && p.length == 8 ? p.clone() : new float[]{0, 1, 0, 1, 0, 1, 0, 1}; }
 
-    // The stream mirrored left to right, or upside down: a spot on it is on the other side of the screen
-    private static volatile boolean flipX, flipY;
+    // The stream mirrored left to right, or upside down: a spot on it is on the other side of the screen.
+    // Turned a quarter, its sides were swapped before
+    private static volatile boolean flipX, flipY, swap;
 
-    static void setFlip(boolean x, boolean y) { flipX = x; flipY = y; }
+    static void setFlip(boolean x, boolean y, boolean swapped) { flipX = x; flipY = y; swap = swapped; }
 
     /** A spot on the stream, as a share of it, as a share of the whole screen. */
-    static float screenX(float x) { return map(picture, 0, flipX ? 1 - x : x); }
-    static float screenY(float y) { return map(picture, 4, flipY ? 1 - y : y); }
+    static float screenX(float x, float y) { return map(picture, 0, swap ? (flipY ? 1 - y : y) : (flipX ? 1 - x : x)); }
+    static float screenY(float x, float y) { return map(picture, 4, swap ? (flipX ? 1 - x : x) : (flipY ? 1 - y : y)); }
 
     private static float map(float[] p, int at, float v) {
         return Math.max(p[at + 2], Math.min(p[at + 3], p[at] + v * p[at + 1]));

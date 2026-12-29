@@ -200,6 +200,7 @@ dependencies {
     fullImplementation project(':modules:gray')
     fullImplementation project(':modules:flip')
     fullImplementation project(':modules:crop')
+    fullImplementation project(':modules:turn')
     fullImplementation project(':modules:cast')
     fullImplementation project(':modules:dlna')
     fullImplementation project(':modules:bubble')

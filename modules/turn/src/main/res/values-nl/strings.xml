@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="turn_name">Draaien</string>
+    <string name="turn_hint">Draait alles erboven met de klok mee; 90° en 270° wisselen de breedte en hoogte van de stream. Bediening op afstand volgt</string>
+</resources>

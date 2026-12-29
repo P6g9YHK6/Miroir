@@ -13,4 +13,6 @@
     <string name="bubble_camera">Kamera</string>
     <string name="bubble_main">Ana</string>
     <string name="bubble_second">İkinci kamera</string>
+    <string name="bubble_turn">Döndür</string>
+    <string name="bubble_turn_auto">Telefonla birlikte</string>
 </resources>
