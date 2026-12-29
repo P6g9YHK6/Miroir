@@ -1558,6 +1558,13 @@ public class MiroirService extends Service {
                 screenDetached = false;
                 vd.setSurface(displaySurface());
                 if (s != null) s.setSuspended(false);
+                // What the compositor drew while the encoder rested never reached it: the first
+                // picture after a rest is drawn again, so a snapshot or new viewer starts from now
+                Compositor c = compositor;
+                if (c != null) {
+                    if (s != null) s.requestKeyframe();
+                    c.redrawSoon(200);
+                }
                 ErrorReporter.get().info(ErrorReporter.Source.SCREEN_CAPTURE, "Capture back on");
             }
         } catch (Exception e) {

@@ -6,6 +6,8 @@
             android:permission="android.permission.DUMP" />
         <receiver android:name="com.miroir.TestMotion" android:exported="true"
             android:permission="android.permission.DUMP" />
+        <receiver android:name="com.miroir.TestSettings" android:exported="true"
+            android:permission="android.permission.DUMP" />
         <activity android:name="com.miroir.TestPattern" android:exported="true"
             android:permission="android.permission.DUMP"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />

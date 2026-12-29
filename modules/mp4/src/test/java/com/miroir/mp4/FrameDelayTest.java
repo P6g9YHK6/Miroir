@@ -80,4 +80,13 @@ public class FrameDelayTest {
         assertArrayEquals(new byte[]{2}, out.get(0).frame);
         assertEquals(40_000, out.get(0).duration);
     }
+
+    @Test
+    public void aFrameHeldWhileNobodyWatchedLastsAtMostAFrame() {
+        // Held alone, then the capture rests 2.3 s; the first viewer's frame comes after it
+        delay.offer(new byte[]{1}, 1, 0, true, true, (f, len, pts, d, k) -> out.add(new Emitted(f, pts, d, k)));
+        delay.offer(new byte[]{2}, 1, 2_300_000, false, false, (f, len, pts, d, k) -> out.add(new Emitted(f, pts, d, k)));
+        assertEquals(FrameDelay.ALONE_MOST_US, out.get(0).duration);
+        assertEquals(2_300_000 - FrameDelay.ALONE_MOST_US, out.get(0).pts);
+    }
 }

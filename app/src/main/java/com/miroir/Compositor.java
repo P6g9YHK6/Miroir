@@ -280,6 +280,12 @@ final class Compositor {
         handler.post(this::draw);
     }
 
+    /** As {@link #redraw}, again after {@code ms}: an encoder just woken may drop what came at once. */
+    void redrawSoon(long ms) {
+        handler.post(this::draw);
+        handler.postDelayed(this::draw, ms);
+    }
+
     /** A mod was turned on or off: drawn again now, and kept drawn while it changes by itself. */
     void modsChanged() {
         handler.post(this::draw);

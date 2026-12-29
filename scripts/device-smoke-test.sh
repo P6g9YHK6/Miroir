@@ -431,9 +431,10 @@ sleep 1
 pass "and resumes" browsers
 
 # Settings changed during the stream, sent the way the app sends them
+# (through the debug build's TestSettings: run-as can't start am on Android 11 and older)
 change() {
-    adb shell run-as "$PKG" am startservice --user 0 -n "$PKG/com.miroir.MiroirService" \
-        -a com.miroir.ACTION_SETTINGS --ei EXTRA_PORT $PORT --es EXTRA_PIN 123456 "$@" >/dev/null
+    adb shell am broadcast -n "$PKG/com.miroir.TestSettings" --ei EXTRA_PORT $PORT --es EXTRA_PIN 123456 "$@" >/dev/null
+    sleep 0.5
 }
 
 # Shared, the heartbeat lists who watches, by what they are

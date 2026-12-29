@@ -108,7 +108,7 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
             dropHeld = false;
             delay.clear();
         }
-        delay.offer(frame, length, ptsUs, key, (f, len, pts, duration, k) -> {
+        delay.offer(frame, length, ptsUs, key, hub.paused() || viewers() == 0, (f, len, pts, duration, k) -> {
             // Nobody to send it to: not built
             if (hub.paused() || viewers() == 0) return;
             if (waitKey) {
