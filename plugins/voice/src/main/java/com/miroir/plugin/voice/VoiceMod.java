@@ -66,9 +66,19 @@ final class VoiceMod implements AudioMod {
             int size = encoding == AudioFormat.ENCODING_PCM_FLOAT ? 4 : encoding == AudioFormat.ENCODING_PCM_8BIT ? 1 : 2;
             int frames = bytes / (size * channels), n = frames * channels;
             if (block.length < n) block = new float[n];
-            for (int k = 0; k < n; k++) block[k] = read(pcm, k * size, encoding);
-            shifter.process(block, frames, Math.pow(2, st / 12.0));
-            for (int k = 0; k < n; k++) write(pcm, k * size, encoding, block[k]);
+            float[] x = block;
+            // 16-bit, nearly always, without a test per sample
+            if (size == 2) for (int k = 0, i = 0; k < n; k++, i += 2) x[k] = (short) ((pcm[i] & 0xff) | (pcm[i + 1] << 8)) * (1 / 32768f);
+            else for (int k = 0; k < n; k++) x[k] = read(pcm, k * size, encoding);
+            shifter.process(x, frames, Math.pow(2, st / 12.0));
+            if (size == 2) {
+                for (int k = 0, i = 0; k < n; k++, i += 2) {
+                    float y = x[k] * 32768f;
+                    int v = y >= 32767f ? 32767 : y <= -32768f ? -32768 : (int) (y + (y < 0 ? -.5f : .5f));
+                    pcm[i] = (byte) v;
+                    pcm[i + 1] = (byte) (v >> 8);
+                }
+            } else for (int k = 0; k < n; k++) write(pcm, k * size, encoding, x[k]);
         }
 
         static float read(byte[] p, int i, int encoding) {

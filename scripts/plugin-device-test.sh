@@ -327,6 +327,14 @@ pitch() {
     adb shell am broadcast -n "$PKG/com.miroir.TestTone" --ei seconds 5 >/dev/null
     wait $cpid || true
     keep "$TMP/pitch.raw" "sound-$1.raw"
+    # A step too slow for the sound sends only part of it: no pitch to trust in that
+    local secs
+    secs=$(python3 -c 'import os, sys; print(f"{os.path.getsize(sys.argv[1]) / (int(sys.argv[2]) * int(sys.argv[3]) * int(sys.argv[4]) / 8):.1f}")' \
+        "$TMP/pitch.raw" "$rate" "$ch" "$bits")
+    if python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) < 6 else 1)' "$secs"; then
+        echo "$1: /audio sent $secs s of sound in 9 s" > "$TMP/slow"
+        return 1
+    fi
     python3 - "$TMP/pitch.raw" "$rate" "$ch" "$bits" <<'PY'
 import array, math, sys
 path, rate, ch, bits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
@@ -359,13 +367,14 @@ print(f"{found[len(found) // 2]:.1f}")
 PY
 }
 if [ "$sdk" -ge 29 ]; then
+    rm -f "$TMP/slow"
     set_mod --es audio_mods "'[]'"
-    base=$(pitch plain) || base=$(pitch plain) || fail "no test tone on /audio to measure"
+    base=$(pitch plain) || base=$(pitch plain) || fail "$(cat "$TMP/slow" 2>/dev/null || echo "no test tone on /audio to measure")"
     set_mod --es audio_mods "'[{\"kind\":\"voice\",\"set\":\"12\"}]'"
     case $(pref audio_mods) in *voice*) ;; *) fail "the Sound composer left the voice step out: $(pref audio_mods)";; esac
     up=
     for _ in 1 2 3; do
-        up=$(pitch octave-up) || continue
+        up=$(pitch octave-up) || { [ -f "$TMP/slow" ] && fail "voice changer: $(cat "$TMP/slow")"; continue; }
         python3 -c 'import sys; b, u = map(float, sys.argv[1:]); sys.exit(0 if abs(u / b - 2) <= .06 else 1)' "$base" "$up" && break
     done
     set_mod --es audio_mods "'[]'"
