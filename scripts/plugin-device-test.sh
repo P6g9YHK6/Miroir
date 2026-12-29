@@ -396,7 +396,7 @@ for name in hevc:
     # As the app counts them: one that takes 1280x720 either way round (Android own software one stops at 512x512)
     w, h = sizes.get(name, (4096, 4096))
     if not ((w >= 1280 and h >= 720) or (w >= 720 and h >= 1280)): continue
-    kinds.add("software" if re.match(r"(c2\.android|OMX\.google|c2\.google)\.", name) else "hardware")
+    kinds.add("software" if re.match(r"(c2\.android|OMX\.google)\.", name) else "hardware")
 print("hardware" if "hardware" in kinds else "software" if kinds else "none")'
 }
 encoder=$(hevc_encoder)
