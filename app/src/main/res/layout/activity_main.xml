@@ -1214,7 +1214,7 @@
                                 </LinearLayout>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
-                        <!-- One block per TV target this build has (Google Cast, DLNA...), dividers between -->
+                        <!-- Play on a TV: one row over every TV target this build has (Cast, DLNA...) -->
                         <androidx.cardview.widget.CardView android:id="@+id/card_tv_targets" style="@style/Card">
                             <LinearLayout style="@style/SectionBody" android:paddingTop="12dp">
                                 <LinearLayout android:id="@+id/list_tv_targets" android:layout_width="match_parent"

@@ -631,6 +631,8 @@
     <string name="section_targets">Dokąd idzie transmisja</string>
     <string name="targets_browsers">Przeglądarki</string>
     <string name="cast_choose">Wybierz</string>
+    <string name="tv_label">Odtwórz na telewizorze</string>
+    <string name="tv_hint">Chromecast, Google TV, smart TV i Kodi w tej sieci. W H.264, z kilkusekundowym opóźnieniem</string>
     <string name="cast_looking">Szukanie telewizorów w tej sieci…</string>
     <string name="cast_none">Nie znaleziono telewizora. Czy jest włączony i w tej sieci?</string>
     <string name="cast_playing">Odtwarzanie</string>

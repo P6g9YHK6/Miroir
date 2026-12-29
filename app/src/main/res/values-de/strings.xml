@@ -627,6 +627,8 @@
     <string name="section_targets">Wohin der Stream geht</string>
     <string name="targets_browsers">Browser</string>
     <string name="cast_choose">Auswählen</string>
+    <string name="tv_label">Auf einem Fernseher abspielen</string>
+    <string name="tv_hint">Chromecast, Google TV, Smart-TVs und Kodi in diesem Netzwerk. In H.264, ein paar Sekunden verzögert</string>
     <string name="cast_looking">Suche nach Fernsehern in diesem Netzwerk…</string>
     <string name="cast_none">Kein Fernseher gefunden. Ist er an und in diesem Netzwerk?</string>
     <string name="cast_playing">Läuft</string>

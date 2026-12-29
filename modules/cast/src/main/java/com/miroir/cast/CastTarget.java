@@ -14,6 +14,7 @@ public final class CastTarget extends TvTarget {
     @Override public String id() { return "cast"; }
     @Override public int title() { return R.string.cast_label; }
     @Override public int hint() { return R.string.cast_hint; }
+    @Override public int tag() { return R.string.cast_tag; }
 
     @Override public java.util.List<com.miroir.core.Part.Use> worksWith() {
         return com.miroir.core.Part.Use.list(new com.miroir.core.Part.Use("Chromecast, Google TV", "", false));

@@ -627,6 +627,8 @@
     <string name="section_targets">Waar de stream heen gaat</string>
     <string name="targets_browsers">Browsers</string>
     <string name="cast_choose">Kiezen</string>
+    <string name="tv_label">Afspelen op een tv</string>
+    <string name="tv_hint">Chromecast, Google TV, smart-tv\'s en Kodi op dit netwerk. In H.264, een paar seconden later</string>
     <string name="cast_looking">Tv\'s zoeken op dit netwerk…</string>
     <string name="cast_none">Geen tv gevonden. Staat hij aan, op dit netwerk?</string>
     <string name="cast_playing">Speelt af</string>

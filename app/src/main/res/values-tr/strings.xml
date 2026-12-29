@@ -627,6 +627,8 @@
     <string name="section_targets">Yayının gittiği yer</string>
     <string name="targets_browsers">Tarayıcılar</string>
     <string name="cast_choose">Seç</string>
+    <string name="tv_label">TV\'de oynat</string>
+    <string name="tv_hint">Bu ağdaki Chromecast, Google TV, akıllı TV\'ler ve Kodi. H.264 ile, birkaç saniye geriden</string>
     <string name="cast_looking">Bu ağda TV aranıyor…</string>
     <string name="cast_none">TV bulunamadı. Açık ve bu ağda mı?</string>
     <string name="cast_playing">Oynatılıyor</string>

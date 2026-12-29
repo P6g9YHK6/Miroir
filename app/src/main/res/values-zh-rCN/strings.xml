@@ -625,6 +625,8 @@
     <string name="section_targets">推流去向</string>
     <string name="targets_browsers">浏览器</string>
     <string name="cast_choose">选择</string>
+    <string name="tv_label">在电视上播放</string>
+    <string name="tv_hint">此网络上的 Chromecast、Google TV、智能电视和 Kodi。使用 H.264，延迟几秒</string>
     <string name="cast_looking">正在此网络上查找电视…</string>
     <string name="cast_none">未找到电视。它是否已开机并在此网络上？</string>
     <string name="cast_playing">播放中</string>

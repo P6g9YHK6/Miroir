@@ -625,6 +625,8 @@
     <string name="section_targets">스트림 전송 대상</string>
     <string name="targets_browsers">브라우저</string>
     <string name="cast_choose">선택</string>
+    <string name="tv_label">TV에서 재생</string>
+    <string name="tv_hint">이 네트워크의 Chromecast, Google TV, 스마트 TV, Kodi. H.264로, 몇 초 늦습니다</string>
     <string name="cast_looking">이 네트워크에서 TV를 찾는 중…</string>
     <string name="cast_none">TV를 찾지 못했습니다. 켜져 있고 같은 네트워크에 있나요?</string>
     <string name="cast_playing">재생 중</string>

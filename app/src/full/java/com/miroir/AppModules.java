@@ -56,6 +56,7 @@ final class AppModules {
             new BrowsersTarget(R.string.targets_browsers, Part.Use.list(
                 new Part.Use("Chrome, Edge, Firefox", "Opus or AAC in MP4", true),
                 new Part.Use("Safari", "AAC only in MP4", true))),
+            // A TV that speaks both plays over Cast, the first
             new CastTarget(),
             new DlnaTarget(),
             new RtspTarget(R.string.rtsp_label),

@@ -628,6 +628,8 @@
     <string name="section_targets">Où va le flux</string>
     <string name="targets_browsers">Navigateurs</string>
     <string name="cast_choose">Choisir</string>
+    <string name="tv_label">Lire sur une TV</string>
+    <string name="tv_hint">Chromecast, Google TV, TV connectées et Kodi de ce réseau. En H.264, avec quelques secondes de retard</string>
     <string name="cast_looking">Recherche de TV sur ce réseau…</string>
     <string name="cast_none">Aucune TV trouvée. Est-elle allumée, sur ce réseau ?</string>
     <string name="cast_playing">En lecture</string>

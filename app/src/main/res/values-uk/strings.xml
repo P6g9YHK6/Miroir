@@ -631,6 +631,8 @@
     <string name="section_targets">Куди йде трансляція</string>
     <string name="targets_browsers">Браузери</string>
     <string name="cast_choose">Вибрати</string>
+    <string name="tv_label">Відтворити на телевізорі</string>
+    <string name="tv_hint">Chromecast, Google TV, смарт-телевізори та Kodi у цій мережі. У H.264, із затримкою в кілька секунд</string>
     <string name="cast_looking">Пошук телевізорів у цій мережі…</string>
     <string name="cast_none">Телевізор не знайдено. Він увімкнений і в цій мережі?</string>
     <string name="cast_playing">Відтворюється</string>

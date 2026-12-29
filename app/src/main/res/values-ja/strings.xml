@@ -625,6 +625,8 @@
     <string name="section_targets">配信先</string>
     <string name="targets_browsers">ブラウザ</string>
     <string name="cast_choose">選択</string>
+    <string name="tv_label">テレビで再生</string>
+    <string name="tv_hint">このネットワークの Chromecast、Google TV、スマートテレビ、Kodi。H.264 で、数秒遅れます</string>
     <string name="cast_looking">このネットワークでテレビを探しています…</string>
     <string name="cast_none">テレビが見つかりません。電源が入っていて、同じネットワークにありますか？</string>
     <string name="cast_playing">再生中</string>

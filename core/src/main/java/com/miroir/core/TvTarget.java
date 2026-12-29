@@ -8,8 +8,9 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A target that plays the stream on TVs: its row in "Where the stream goes", its picker, and the
- * TVs playing. They load the live MP4 by a one-time link and need H.264 while any plays.
+ * A target that plays the stream on TVs, listed with the others in one "Play on a TV" picker.
+ * A TV found by several plays over the first in the build's list. They load the live MP4 by a
+ * one-time link and need H.264 while any plays.
  */
 public abstract class TvTarget implements Target {
     /** The TV comes in with a one-time link ({@link Hub#liveUrl}), never the PIN. */
@@ -24,8 +25,11 @@ public abstract class TvTarget implements Target {
     private final ConcurrentHashMap<String, TvLink> links = new ConcurrentHashMap<>();
     private volatile Hub hub;
 
-    /** The row's hint, under its title */
+    /** The row's hint, under its title, when it's the build's only TV target */
     public abstract int hint();
+
+    /** How a TV plays, tagged beside it in the picker: its title unless shorter */
+    public int tag() { return title(); }
 
     /** Looks for TVs while the picker is open. */
     public abstract TvFinder finder(Context context, TvFinder.Listener listener);

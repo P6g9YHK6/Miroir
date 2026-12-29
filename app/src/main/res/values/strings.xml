@@ -664,6 +664,9 @@
     <string name="section_targets">Where the stream goes</string>
     <string name="targets_browsers">Browsers</string>
     <string name="cast_choose">Choose</string>
+    <string name="tv_label">Play on a TV</string>
+    <string name="tv_hint">Chromecast, Google TV, smart TVs and Kodi on this network. In H.264, a few seconds behind</string>
+    <string name="tv_state_over" translatable="false">%1$s · %2$s</string>
     <string name="cast_looking">Looking for TVs on this network…</string>
     <string name="cast_none">No TV found. Is it on, and on this network?</string>
     <string name="cast_playing">Playing</string>

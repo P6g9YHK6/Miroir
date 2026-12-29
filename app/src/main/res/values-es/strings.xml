@@ -628,6 +628,8 @@
     <string name="section_targets">Adónde va la transmisión</string>
     <string name="targets_browsers">Navegadores</string>
     <string name="cast_choose">Elegir</string>
+    <string name="tv_label">Reproducir en una TV</string>
+    <string name="tv_hint">Chromecast, Google TV, smart TV y Kodi de esta red. En H.264, unos segundos por detrás</string>
     <string name="cast_looking">Buscando TV en esta red…</string>
     <string name="cast_none">No se encontró ninguna TV. ¿Está encendida y en esta red?</string>
     <string name="cast_playing">Reproduciendo</string>

@@ -8,6 +8,11 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -25,7 +30,7 @@ import com.miroir.core.TvTarget;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The TV targets in "Where the stream goes": one block each, its picker, and the TVs playing. */
+/** "Play on a TV" in "Where the stream goes": one row and picker over every TV target, and the TVs playing. */
 public final class TvPage {
     public interface Caster {
         void castTo(String kind, String key, int port, String name);
@@ -35,15 +40,19 @@ public final class TvPage {
     private final Activity activity;
     private final Caster caster;
     private final Runnable onChange;
+    /** The preferred first: a TV found by several plays over the first */
     private final List<TvTarget> targets = Modules.of(TvTarget.class);
-    private final List<LinearLayout> playingLists = new ArrayList<>();
     private final Handler main = new Handler(Looper.getMainLooper());
-    private TvFinder finder;
-    private TvTarget picking;
+    private LinearLayout playingList;
+    private String title;
+    /** Each picker's finders; a late answer from a closed one is dropped */
+    private int round;
+    private final List<TvFinder> finders = new ArrayList<>();
+    private final List<List<TvFinder.Tv>> found = new ArrayList<>();
     private AlertDialog dialog;
     private ListView tvList;
     private TextView tvEmpty;
-    private final List<TvFinder.Tv> tvs = new ArrayList<>();
+    private List<TvList.Item> tvs = new ArrayList<>();
 
     private final BroadcastReceiver changed = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { refresh(); }
@@ -55,14 +64,16 @@ public final class TvPage {
         this.caster = caster;
         this.onChange = onChange;
         LinearLayout box = activity.findViewById(R.id.list_tv_targets);
-        for (TvTarget t : targets) {
+        if (!targets.isEmpty()) {
             View block = activity.getLayoutInflater().inflate(R.layout.item_tv_target, box, false);
-            ((TextView) block.findViewById(R.id.tv_target_title)).setText(t.title());
-            ((TextView) block.findViewById(R.id.tv_target_hint)).setText(t.hint());
-            block.findViewById(R.id.btn_tv_target).setOnClickListener(v -> choose(t));
-            playingLists.add(block.findViewById(R.id.list_tv_playing));
-            // Dividers go between targets: the first sits at the top of its card
-            if (box.getChildCount() == 0) ((LinearLayout) block).getChildAt(0).setVisibility(View.GONE);
+            // One target alone keeps its own name and hint
+            boolean one = targets.size() == 1;
+            title = activity.getString(one ? targets.get(0).title() : R.string.tv_label);
+            ((TextView) block.findViewById(R.id.tv_target_title)).setText(title);
+            ((TextView) block.findViewById(R.id.tv_target_hint)).setText(one ? targets.get(0).hint() : R.string.tv_hint);
+            block.findViewById(R.id.btn_tv_target).setOnClickListener(v -> choose());
+            playingList = block.findViewById(R.id.list_tv_playing);
+            ((LinearLayout) block).getChildAt(0).setVisibility(View.GONE);
             box.addView(block);
         }
         activity.findViewById(R.id.card_tv_targets).setVisibility(targets.isEmpty() ? View.GONE : View.VISIBLE);
@@ -83,20 +94,22 @@ public final class TvPage {
         return names;
     }
 
-    /** One row per TV: its name, how it's going, and Stop. */
+    /** One row per TV: its name, how it's going and over what, and Stop. */
     public void refresh() {
-        for (int i = 0; i < targets.size(); i++) {
-            LinearLayout list = playingLists.get(i);
-            list.removeAllViews();
-            for (TvLink l : targets.get(i).playing()) {
-                View row = activity.getLayoutInflater().inflate(R.layout.item_cast, list, false);
-                ((TextView) row.findViewById(R.id.cast_name)).setText(l.name());
-                ((TextView) row.findViewById(R.id.cast_state)).setText(stateText(l.state()));
-                Button stop = row.findViewById(R.id.cast_stop);
-                stop.setContentDescription(activity.getString(R.string.cast_stop_named, l.name()));
-                String key = l.key();
-                stop.setOnClickListener(v -> caster.stopCast(key));
-                list.addView(row);
+        if (playingList != null) {
+            playingList.removeAllViews();
+            for (TvTarget t : targets) {
+                for (TvLink l : t.playing()) {
+                    View row = activity.getLayoutInflater().inflate(R.layout.item_cast, playingList, false);
+                    ((TextView) row.findViewById(R.id.cast_name)).setText(l.name());
+                    ((TextView) row.findViewById(R.id.cast_state)).setText(activity.getString(R.string.tv_state_over,
+                        activity.getString(stateText(l.state())), activity.getString(t.tag())));
+                    Button stop = row.findViewById(R.id.cast_stop);
+                    stop.setContentDescription(activity.getString(R.string.cast_stop_named, l.name()));
+                    String key = l.key();
+                    stop.setOnClickListener(v -> caster.stopCast(key));
+                    playingList.addView(row);
+                }
             }
         }
         onChange.run();
@@ -111,8 +124,7 @@ public final class TvPage {
         }
     }
 
-    private void choose(TvTarget target) {
-        picking = target;
+    private void choose() {
         ListView view = tvList = new ListView(activity);
         TextView empty = tvEmpty = new TextView(activity);
         empty.setText(R.string.cast_looking);
@@ -125,45 +137,78 @@ public final class TvPage {
         view.setChoiceMode(ListView.CHOICE_MODE_MULTIPLE);
         view.setOnItemClickListener((parent, v, pos, id) -> {
             if (pos >= tvs.size()) return;
-            TvFinder.Tv tv = tvs.get(pos);
-            if (view.isItemChecked(pos)) caster.castTo(target.id(), tv.key, tv.port, tv.name);
-            else caster.stopCast(tv.key);
+            TvList.Item item = tvs.get(pos);
+            TvFinder.Tv tv = item.tv;
+            if (view.isItemChecked(pos)) caster.castTo(targets.get(item.target).id(), tv.key, tv.port, tv.name);
+            else for (String key : playingOn(TvList.hostOf(tv.key))) caster.stopCast(key);
         });
         dialog = new AlertDialog.Builder(activity)
-            .setTitle(target.title())
+            .setTitle(title)
             .setView(box)
             .setPositiveButton(R.string.done, null)
-            .setOnDismissListener(d -> { stopFinding(); dialog = null; tvList = null; tvEmpty = null; picking = null; })
+            .setOnDismissListener(d -> { stopFinding(); dialog = null; tvList = null; tvEmpty = null; })
             .create();
         dialog.show();
-        tvs.clear();
-        finder = target.finder(activity, found -> {
-            tvs.clear();
-            tvs.addAll(found);
-            showTvs();
-        });
-        finder.start();
+        stopFinding();
+        int mine = ++round;
+        for (int i = 0; i < targets.size(); i++) found.add(new ArrayList<>());
+        for (int i = 0; i < targets.size(); i++) {
+            int at = i;
+            TvFinder f = targets.get(i).finder(activity, list -> {
+                if (mine != round || at >= found.size()) return;
+                found.set(at, new ArrayList<>(list));
+                tvs = TvList.merge(found);
+                showTvs();
+            });
+            finders.add(f);
+            f.start();
+        }
+        tvs = new ArrayList<>();
         // Nothing after a while: most often the TV is off or on another network
         main.postDelayed(() -> { if (tvs.isEmpty()) empty.setText(R.string.cast_none); }, 8000);
         showTvs();
     }
 
+    /** The keys playing on a host, over any target */
+    private List<String> playingOn(String host) {
+        List<String> keys = new ArrayList<>();
+        for (TvTarget t : targets) for (TvLink l : t.playing()) if (TvList.hostOf(l.key()).equals(host)) keys.add(l.key());
+        return keys;
+    }
+
     private void showTvs() {
         ListView view = tvList;
-        TvTarget target = picking;
-        if (dialog == null || view == null || target == null) return;
-        List<String> names = new ArrayList<>();
-        for (TvFinder.Tv tv : tvs) names.add(tv.name);
+        if (dialog == null || view == null) return;
+        List<CharSequence> names = new ArrayList<>();
+        int dim = secondaryColor();
+        for (TvList.Item i : tvs) {
+            SpannableStringBuilder line = new SpannableStringBuilder(i.tv.name != null ? i.tv.name : i.tv.key);
+            line.append("  ");
+            int from = line.length();
+            line.append(activity.getString(targets.get(i.target).tag()));
+            line.setSpan(new RelativeSizeSpan(0.8f), from, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            line.setSpan(new ForegroundColorSpan(dim), from, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            names.add(line);
+        }
         view.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_list_item_multiple_choice, names));
-        List<String> playing = new ArrayList<>();
-        for (TvLink l : target.playing()) playing.add(l.key());
-        for (int i = 0; i < tvs.size(); i++) view.setItemChecked(i, playing.contains(tvs.get(i).key));
+        for (int i = 0; i < tvs.size(); i++) view.setItemChecked(i, !playingOn(TvList.hostOf(tvs.get(i).tv.key)).isEmpty());
         tvEmpty.setVisibility(tvs.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
+    private int secondaryColor() {
+        TypedValue v = new TypedValue();
+        if (activity.getTheme().resolveAttribute(android.R.attr.textColorSecondary, v, true)) {
+            if (v.resourceId != 0) return ContextCompat.getColor(activity, v.resourceId);
+            return v.data;
+        }
+        return 0xff808080;
+    }
+
     private void stopFinding() {
+        round++;
         main.removeCallbacksAndMessages(null);
-        if (finder != null) finder.stop();
-        finder = null;
+        for (TvFinder f : finders) f.stop();
+        finders.clear();
+        found.clear();
     }
 }
