@@ -88,9 +88,11 @@
 <path class="q" d="M673.0 410.0Q639.0 410.0 639.0 396.0L639.0 102.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M591.0 100.0L591.0 321.0" marker-end="url(#map-aq)"/>
 <text class="s qt" x="585.0" y="211.5" text-anchor="end">quality, frame rate</text>
+<path class="q" d="M611.0 100.0L611.0 385.0Q611.0 393.0 603.0 393.0L603.0 393.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M549.5 68.0L91.0 68.0Q77.0 68.0 77.0 82.0L77.0 379.0" marker-end="url(#map-aq)"/>
+<text class="s qt" x="71.0" y="224.5" text-anchor="end">frame rate</text>
 <path class="q" d="M549.5 78.0L131.0 78.0Q117.0 78.0 117.0 92.0L117.0 447.0Q117.0 461.0 103.0 461.0L93.0 461.0" marker-end="url(#map-aq)"/>
-<text class="s qt" x="333.3" y="62.0" text-anchor="middle">size</text>
+<text class="s qt" x="123.0" y="269.5">size</text>
 <g class="n q" data-k="auto-quality"><rect x="549.5" y="56.0" width="167.0" height="44.0" rx="9"/><text x="633.0" y="74.0" text-anchor="middle">Auto quality</text><text class="s" x="633.0" y="90.0" text-anchor="middle">in core</text></g>
 <text class="ct" x="20.0" y="826.0">Control</text><text class="s" x="80.0" y="826.0">from viewers and NVRs, back to the phone</text>
 <path class="c" d="M894.0 498.0C836.0 498.0 892.0 889.0 834.0 889.0" marker-end="url(#map-ctl)"/>

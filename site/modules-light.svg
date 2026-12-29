@@ -59,8 +59,9 @@
 <path class="q" d="M290.0 149.0Q256.0 149.0 256.0 135.0L256.0 102.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M208.0 100.0L208.0 176.0" marker-end="url(#map-aq)"/>
 <text class="s qt" x="202.0" y="139.0" text-anchor="end">quality, frame rate</text>
+<path class="q" d="M228.0 100.0L228.0 240.0Q228.0 248.0 220.0 248.0L220.0 248.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M166.5 68.0L91.0 68.0Q77.0 68.0 77.0 82.0L77.0 234.0" marker-end="url(#map-aq)"/>
-<text class="s qt" x="121.8" y="62.0" text-anchor="middle">size</text>
+<text class="s qt" x="71.0" y="152.0" text-anchor="end">size</text>
 <g class="n q" data-k="auto-quality"><rect x="166.5" y="56.0" width="167.0" height="44.0" rx="9"/><text x="250.0" y="74.0" text-anchor="middle">Auto quality</text><text class="s" x="250.0" y="90.0" text-anchor="middle">in core</text></g>
 <g class="n m" data-k="screen"><rect x="20.0" y="236.0" width="71.0" height="44.0" rx="9"/><text x="55.5" y="262.5" text-anchor="middle">Screen</text></g>
 <g class="n m" data-k="sound"><rect x="20.0" y="294.0" width="71.0" height="44.0" rx="9"/><text x="55.5" y="320.5" text-anchor="middle">Sound</text></g>

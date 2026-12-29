@@ -5,6 +5,8 @@ import com.miroir.core.VideoCodec;
 /** H.264 in the phone's hardware encoder, for MP4, raw H.264, RTSP and the TVs. */
 public final class H264Codec implements VideoCodec {
     @Override public String id() { return "h264"; }
+    /** Its bitrate, from the quality, and its frames a second */
+    @Override public int tuned() { return com.miroir.core.Tuned.QUALITY | com.miroir.core.Tuned.FRAME_RATE; }
     @Override public String label() { return "H.264"; }
     @Override public String name() { return "h264"; }
 

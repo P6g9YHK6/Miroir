@@ -13,6 +13,8 @@ public interface Module {
 
     /** The ids of the modules it can't work without, such as the formats a target plays. */
     default java.util.List<String> needs() { return java.util.Collections.emptyList(); }
+    /** What auto quality changes in it, from {@link Tuned}; 0 for nothing. */
+    default int tuned() { return 0; }
 
     /** The service is up: what the module may ask of it from now on. */
     default void attach(Hub hub) {}

@@ -14,6 +14,8 @@ import com.miroir.core.Screen;
 /** What the phone shows, through Android's screen capture (MediaProjection). */
 public final class ScreenSource implements Screen {
     @Override public String id() { return "screen"; }
+    /** A smaller size is a new capture: fewer pixels recorded */
+    @Override public int tuned() { return com.miroir.core.Tuned.SIZE; }
     @Override public String label() { return "Screen"; }
 
     @Override

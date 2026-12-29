@@ -549,27 +549,28 @@ public final class ModuleMap {
 
     /**
      * Auto quality, in core, over the gap between the codecs and the formats: the formats that
-     * report their viewers' pace climb into it; out of it, quality and frame rate down to the first
-     * picture codec, and the size back to the picture sources (the first on its top, the others on
-     * their right), as a smaller size is a new capture.
+     * report their viewers' pace climb into it; out of it, to every codec and source that declares
+     * what it takes ({@link Module#tuned}), with those words: the codecs below it, the sources back
+     * along the top (the first on its top, the others on their right).
      */
     /** Where an auto quality arrow lands on the top of {@code b}, or NaN if none does. */
     private double aqArrowInto(Box b) {
-        Box codec = null, source = null;
-        for (List<Box> c : cols) for (Box x : c) {
-            if (x.col == 2 && !x.sound && codec == null) codec = x;
-            if (x.col == 0 && Part.PICTURE.equals(byId.get(x.id).media) && source == null) source = x;
-        }
-        if (b == codec) return b.x + b.w - 10;
-        if (b == source) return b.x + b.w - 14;
+        List<Box> codecs = tuned(2), sources = tuned(0);
+        if (!codecs.isEmpty() && b == codecs.get(0)) return b.x + b.w - 10;
+        if (!sources.isEmpty() && b == sources.get(0)) return b.x + b.w - 14;
         return Double.NaN;
     }
 
+    /** The boxes of column {@code col} that auto quality changes, as their modules declare it. */
+    private List<Box> tuned(int col) {
+        List<Box> out = new ArrayList<>();
+        for (List<Box> c : cols) for (Box x : c) if (x.col == col && byId.get(x.id).tuned != 0) out.add(x);
+        return out;
+    }
+
     private void autoQuality(StringBuilder s) {
-        Box codec = null;
-        for (List<Box> c : cols) for (Box b : c) if (b.col == 2 && !b.sound && codec == null) codec = b;
-        List<Box> sources = new ArrayList<>();
-        for (List<Box> c : cols) for (Box b : c) if (b.col == 0 && Part.PICTURE.equals(byId.get(b.id).media)) sources.add(b);
+        List<Box> codecs = tuned(2), sources = tuned(0);
+        Box codec = codecs.isEmpty() ? null : codecs.get(0);
         double bw = 167, bh = BOX_H;
         // Over the gap between the codecs and the formats: it reads the formats and sets the codecs
         Box first = paced.get(0);
@@ -582,32 +583,39 @@ public final class ModuleMap {
             s.append(line("q", "map-aq", f("M%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
                 f.x + 8, f.y, lane, f.y, lane, f.y - 14, lane, yb + 2)));
         }
-        // Out: quality and frame rate down to the encoder
-        if (codec != null) {
-            double ex = codec.x + codec.w - 10;
-            s.append(line("q", "map-aq", f("M%.1f %.1fL%.1f %.1f", ex, yb, ex, codec.y - 2)));
-            s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\">quality, frame rate</text>\n", ex - 6, (yb + codec.y) / 2));
-        }
-        // Out: the size, back to the capture, which records fewer pixels: along the top, then down
-        // to the first source's top and beside the sources to the others' right
-        double down = 0;
-        for (int i = 0; i < sources.size(); i++) {
-            Box src = sources.get(i);
-            double sy = y + 12 + i * 10;
+        // Out to the codecs that take it: down into the first, beside the column into the others
+        for (int i = 0; i < codecs.size(); i++) {
+            Box c = codecs.get(i);
             if (i == 0) {
-                double ex = src.x + src.w - 14;
-                down = ex;
-                s.append(line("q", "map-aq", f("M%.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
-                    x, sy, ex + 14, sy, ex, sy, ex, sy + 14, ex, src.y - 2)));
+                double ex = c.x + c.w - 10;
+                s.append(line("q", "map-aq", f("M%.1f %.1fL%.1f %.1f", ex, yb, ex, c.y - 2)));
+                s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\">%s</text>\n", ex - 6, (yb + c.y) / 2,
+                    esc(Tuned.words(byId.get(c.id).tuned))));
             } else {
-                double ex = src.x + src.w + 2, ty = src.y + BOX_H / 2.0, lane = src.x + src.w + 26 + (i - 1) * 8;
-                down = Math.max(down, lane);
-                s.append(line("q", "map-aq", f("M%.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
-                    x, sy, lane + 14, sy, lane, sy, lane, sy + 14, lane, ty - 14, lane, ty, lane - 14, ty, ex, ty)));
+                double lane = c.x + c.w + 10 + (i - 1) * 6, ty = c.y + 12;
+                s.append(line("q", "map-aq", f("M%.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
+                    lane, yb, lane, ty - 8, lane, ty, lane - 8, ty, c.x + c.w + 2, ty)));
             }
         }
-        if (!sources.isEmpty()) {
-            s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\">size</text>\n", (down + x) / 2, y + 6));
+        // Out to the sources that take it: along the top, then down to the first one's top and
+        // beside the sources to the others' right, each with what it takes
+        for (int i = 0; i < sources.size(); i++) {
+            Box src = sources.get(i);
+            double sy = y + 12 + i * 10, mid;
+            String words = esc(Tuned.words(byId.get(src.id).tuned));
+            if (i == 0) {
+                double ex = src.x + src.w - 14;
+                s.append(line("q", "map-aq", f("M%.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
+                    x, sy, ex + 14, sy, ex, sy, ex, sy + 14, ex, src.y - 2)));
+                mid = (sy + src.y) / 2;
+                s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\">%s</text>\n", ex - 6, mid, words));
+            } else {
+                double ex = src.x + src.w + 2, ty = src.y + BOX_H / 2.0, lane = src.x + src.w + 26 + (i - 1) * 8;
+                s.append(line("q", "map-aq", f("M%.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
+                    x, sy, lane + 14, sy, lane, sy, lane, sy + 14, lane, ty - 14, lane, ty, lane - 14, ty, ex, ty)));
+                mid = (sy + ty) / 2;
+                s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\">%s</text>\n", lane + 6, mid, words));
+            }
         }
         s.append(card("n q", "auto-quality", x, y, bw, bh, "Auto quality", "in core"));
     }

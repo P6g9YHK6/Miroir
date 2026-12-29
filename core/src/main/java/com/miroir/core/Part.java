@@ -32,6 +32,8 @@ public final class Part {
     public boolean access, controls, pace;
     /** Mods: a kind its media's composer adds, drawn inside the composer's box */
     public boolean composer;
+    /** Sources and codecs: what auto quality changes in it, from {@link Tuned} */
+    public int tuned;
     /** Controllers: the source acted on. Access and controllers: the second line of the box. */
     public String drives, note = "";
 
@@ -90,6 +92,12 @@ public final class Part {
 
     /** The same facts, as a module declares them; null for a hidden one. */
     public static Part of(Module m, String targetLabel) {
+        Part p = part(m, targetLabel);
+        if (p != null) p.tuned = m.tuned();
+        return p;
+    }
+
+    private static Part part(Module m, String targetLabel) {
         if (!m.onMap()) return null;
         if (m instanceof Access) { Part p = simple(Kind.ACCESS, m); p.note = ((Access) m).note(); return p; }
         if (m instanceof Controller) {

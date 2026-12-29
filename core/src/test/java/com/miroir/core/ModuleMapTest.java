@@ -59,12 +59,12 @@ public class ModuleMapTest {
 
     private static List<Part> build(boolean lanes) {
         List<Part> parts = new ArrayList<>();
-        parts.add(Part.source("camera", "Camera", Part.PICTURE));
-        parts.add(Part.source("screen", "Screen", Part.PICTURE));
+        parts.add(tuned(Part.source("camera", "Camera", Part.PICTURE), Tuned.FRAME_RATE));
+        parts.add(tuned(Part.source("screen", "Screen", Part.PICTURE), Tuned.SIZE));
         parts.add(Part.source("sound", "Sound", Part.SOUND));
         parts.add(Part.mod("gray", "Grayscale"));
-        parts.add(Part.codec("h264", "H.264", Part.PICTURE));
-        parts.add(Part.codec("jpeg", "JPEG", Part.PICTURE));
+        parts.add(tuned(Part.codec("h264", "H.264", Part.PICTURE), Tuned.QUALITY | Tuned.FRAME_RATE));
+        parts.add(tuned(Part.codec("jpeg", "JPEG", Part.PICTURE), Tuned.QUALITY | Tuned.FRAME_RATE));
         parts.add(Part.codec("aac", "AAC", Part.SOUND));
         parts.add(format("mp4", "MP4", true, "/live.mp4", "h264,aac"));
         parts.add(format("mjpeg", "MJPEG", true, "/stream", "jpeg"));
@@ -115,8 +115,11 @@ public class ModuleMapTest {
         java.util.Set<String> keys = new java.util.HashSet<>();
         while (m.find()) assertTrue("twice: " + m.group(1), keys.add(m.group(1)));
         assertTrue(svg.contains("mDNS, presets"));
-        // Each paced format climbs into auto quality: two here, RTP doesn't report pace
-        assertEquals(2 + 1 + 2, count(svg, "marker-end=\"url(#map-aq)\""));
+        // Each paced format climbs into auto quality (two here, RTP doesn't report pace); out of it,
+        // one line to each codec and source that declares what it takes, with those words
+        assertEquals(2 + 2 + 2, count(svg, "marker-end=\"url(#map-aq)\""));
+        assertTrue(svg.contains(">quality, frame rate<"));
+        assertTrue(svg.contains(">size<") && svg.contains(">frame rate<"));
         // Two targets into Control, one split to each controller, each into its source
         assertEquals(2 + 2 + 2, count(svg, "marker-end=\"url(#map-ctl)\""));
     }
@@ -132,6 +135,11 @@ public class ModuleMapTest {
         assertFalse(svg.contains("data-k=\"control\""));
         assertFalse(svg.contains(">Access<"));
         assertFalse(svg.contains("class=\"app\""));
+    }
+
+    private static Part tuned(Part p, int what) {
+        p.tuned = what;
+        return p;
     }
 
     private static int count(String s, String what) {

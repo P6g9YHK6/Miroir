@@ -778,8 +778,17 @@ public class MiroirService extends Service {
         com.miroir.core.VideoCodec.Encoder s = m != null && streamActive ? m.h264 : null;
         return s != null ? s.profileNow() : null;
     }
-    private static int quality()                    { return autoQuality.get() ? liveQuality.get() : jpegQuality.get(); }
-    private static int fps()                        { return autoQuality.get() ? liveFps.get() : targetFps.get(); }
+    // Auto quality changes only what each module says it takes (Module.tuned): the map draws the same
+    private static int quality()                    { return autoQuality.get() && tunes(pictureCodec(), com.miroir.core.Tuned.QUALITY) ? liveQuality.get() : jpegQuality.get(); }
+    private static int fps()                        { return autoQuality.get() && tunes(pictureCodec(), com.miroir.core.Tuned.FRAME_RATE) ? liveFps.get() : targetFps.get(); }
+    /** A camera's own frames a second */
+    private static int cameraFps()                  { return autoQuality.get() && tunes("camera", com.miroir.core.Tuned.FRAME_RATE) ? liveFps.get() : targetFps.get(); }
+    private static String pictureCodec()            { return CODEC_H264.equals(videoCodec.get()) ? "h264" : "jpeg"; }
+
+    static boolean tunes(String module, int what) {
+        com.miroir.core.Module m = com.miroir.core.Modules.find(module);
+        return m != null && (m.tuned() & what) != 0;
+    }
     /**
      * The time between frames: the one typed below a frame a second, or the frame rate's. Below
      * one a second is MJPEG's: H.264 stays at 1, as players and NVRs take a silent stream for a dead one
@@ -788,7 +797,7 @@ public class MiroirService extends Service {
 
     static long frameMs(int slow, boolean h264, int fps) { return slow > 0 && !h264 ? slow : 1000L / Math.max(1, fps); }
     /** The share of the screen streamed now, auto quality's or the setting. */
-    private static int percentNow()                 { return autoQuality.get() ? Math.min(sizePercent, livePercent.get()) : sizePercent; }
+    private static int percentNow()                 { return autoQuality.get() && tunes("screen", com.miroir.core.Tuned.SIZE) ? Math.min(sizePercent, livePercent.get()) : sizePercent; }
 
     /**
      * What auto quality can't change whatever the locks say: a size in pixels was asked for as it
@@ -1117,7 +1126,7 @@ public class MiroirService extends Service {
             c.setLayout(cameraMode, cameraCorner, cameraSize, cameraLayout);
             c.setFrameMs(frameMs());
             com.miroir.core.Camera.Feed cam = camera;
-            if (cam != null) cam.setFps(fps());
+            if (cam != null) cam.setFps(cameraFps());
             turnCamera();
         }
         if (oldCamera != cameraMode) {
@@ -1602,7 +1611,7 @@ public class MiroirService extends Service {
             Compositor c = compositor;
             if (c != null) c.setFrameMs(frameMs());
             com.miroir.core.Camera.Feed cam = camera;
-            if (cam != null) cam.setFps(fps());
+            if (cam != null) cam.setFps(cameraFps());
         }
         if (sessionH264 && (changed & AutoQuality.QUALITY) != 0) setBitrate();
         sendBroadcast(new Intent(ACTION_VIEWERS_CHANGED).setPackage(getPackageName()));
@@ -1948,7 +1957,7 @@ public class MiroirService extends Service {
         }
         android.util.Size size = cameraModule().feed(this, lens, null, c.handler()).size(1280);
         com.miroir.core.Camera.Feed feed = cameraModule().feed(this, lens, c.cameraInput(size.getWidth(), size.getHeight()), c.handler());
-        feed.setFps(fps());
+        feed.setFps(cameraFps());
         feed.setOnFail(() -> mainHandler.post(() -> cameraFailed(feed)));
         cameraLight = feed.hasTorch();
         cameraZoomRange = feed.zoomRange();
@@ -1980,7 +1989,7 @@ public class MiroirService extends Service {
             "This phone doesn't list " + main.cameraId + " and " + lens.cameraId + " as running together: trying anyway");
         android.util.Size size = cameraModule().feed(this, lens, null, c.handler()).size(1280);
         com.miroir.core.Camera.Feed feed = cameraModule().feed(this, lens, c.camera2Input(size.getWidth(), size.getHeight()), c.handler());
-        feed.setFps(fps());
+        feed.setFps(cameraFps());
         feed.setOnFail(() -> mainHandler.post(() -> cameraFailed(feed)));
         camera2 = feed;
         camera2W = size.getWidth();
