@@ -368,6 +368,8 @@ check_sound_place
 none_set() { adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET "$@" >/dev/null; sleep 3; }
 pref() { adb shell "run-as $PKG sh -c 'cat shared_prefs/miroir_settings.xml'" | grep "name=\"$1\"" | grep -o 'value="[a-z]*"'; }
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 29 ]; then
+    # With the sound's None, the picture's would be refused: sound on first
+    none_set --es audio true
     none_set --es sound_only true
     curl -s -N -m 3 "$BASE/events" | grep -q '"video":"none"' || fail "Picture None still sends a picture"
     code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/stream") || true
