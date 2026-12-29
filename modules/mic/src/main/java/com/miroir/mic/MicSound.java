@@ -17,6 +17,7 @@ import com.miroir.core.SoundSource;
  * of the audio composer, added in where it sits: after a volume at 0, it's the microphone alone.
  */
 public final class MicSound implements SoundSource, AudioMod {
+    @Override public boolean microphone() { return true; }
     @Override public String id() { return "mic"; }
     @Override public String label() { return "Microphone"; }
     @Override public String name(Context c) { return c.getString(R.string.mic_name); }

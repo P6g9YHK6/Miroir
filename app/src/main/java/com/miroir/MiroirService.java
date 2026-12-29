@@ -441,8 +441,7 @@ public class MiroirService extends Service {
     private volatile boolean rtspOn;
 
     private static com.miroir.core.OnvifCamera onvifModule() {
-        com.miroir.core.Module m = com.miroir.core.Modules.find("onvif");
-        return m instanceof com.miroir.core.OnvifCamera ? (com.miroir.core.OnvifCamera) m : null;
+        return com.miroir.core.Modules.first(com.miroir.core.OnvifCamera.class);
     }
 
     /** Motion started or ended, for the NVRs subscribed over ONVIF. */
@@ -454,8 +453,7 @@ public class MiroirService extends Service {
     /** A zoom, 0 (widest) to 1 (closest). */
 
     private static com.miroir.core.Rtsp rtspModule() {
-        com.miroir.core.Module m = com.miroir.core.Modules.find("rtsp");
-        return m instanceof com.miroir.core.Rtsp ? (com.miroir.core.Rtsp) m : null;
+        return com.miroir.core.Modules.first(com.miroir.core.Rtsp.class);
     }
     // The onvif module, null in builds without it; discoveryOn while it answers discovery
     private volatile com.miroir.core.OnvifCamera onvif;
@@ -753,8 +751,7 @@ public class MiroirService extends Service {
     static int autoFpsNow()                         { return streamActive && autoQuality.get() ? liveFps.get() : -1; }
     /** The cameras, when this build has them. */
     static com.miroir.core.Camera cameraModule() {
-        com.miroir.core.Module m = com.miroir.core.Modules.find("camera");
-        return m instanceof com.miroir.core.Camera ? (com.miroir.core.Camera) m : null;
+        return com.miroir.core.Modules.first(com.miroir.core.Camera.class);
     }
 
     /** The lenses an app may use; none in a build without the cameras. */
@@ -1399,9 +1396,9 @@ public class MiroirService extends Service {
         }
 
         if (!noScreen()) try {
-            com.miroir.core.Module found = com.miroir.core.Modules.find("screen");
-            if (!(found instanceof com.miroir.core.Screen)) throw new IllegalStateException("this build has no screen capture");
-            screen = ((com.miroir.core.Screen) found).open(this, resultCode, data, () -> {
+            com.miroir.core.Screen found = com.miroir.core.Modules.first(com.miroir.core.Screen.class);
+            if (found == null) throw new IllegalStateException("this build has no screen capture");
+            screen = found.open(this, resultCode, data, () -> {
                 ErrorReporter.get().warn(ErrorReporter.Source.SCREEN_CAPTURE,
                     "MediaProjection stopped by system");
                 stopCapture();
@@ -1606,9 +1603,9 @@ public class MiroirService extends Service {
             if (d >= 0) delivered = delivered < 0 ? d : Math.min(delivered, d);
         }
         // RTSP viewers, by the rtp module that cuts their tracks
-        com.miroir.core.Module rtp = com.miroir.core.Modules.find("rtp");
-        if (rtp instanceof com.miroir.core.Rtp && ((com.miroir.core.Rtp) rtp).reportsPace()) {
-            float d = ((com.miroir.core.Rtp) rtp).worstDelivered();
+        com.miroir.core.Rtp rtp = com.miroir.core.Modules.first(com.miroir.core.Rtp.class);
+        if (rtp != null && rtp.reportsPace()) {
+            float d = rtp.worstDelivered();
             if (d >= 0) delivered = delivered < 0 ? d : Math.min(delivered, d);
         }
         if (!sessionH264) {
@@ -2390,10 +2387,16 @@ public class MiroirService extends Service {
     /** Some sound can be recorded: the phone's (Android 10+), or the microphone's where the build has it. */
     static boolean canRecordSound() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q || hasMic(); }
 
-    static boolean hasMic() { return com.miroir.core.Modules.find(SoundEnds.MIC) != null; }
+    static boolean hasMic() { return soundSource(true) != null; }
+
+    /** The microphone, or what the phone plays; null when the build has no such sound. */
+    static com.miroir.core.SoundSource soundSource(boolean microphone) {
+        for (com.miroir.core.SoundSource s : com.miroir.core.Modules.of(com.miroir.core.SoundSource.class)) if (s.microphone() == microphone) return s;
+        return null;
+    }
 
     /** What the phone plays can be recorded: Android 10+, with the screen capture. */
-    static boolean canRecordApps() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && com.miroir.core.Modules.find("sound") != null; }
+    static boolean canRecordApps() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && soundSource(false) != null; }
 
     /** The source asked for, as this phone and build can give it. */
     static String soundSourceNow() { return soundSourceFor(soundSource); }
@@ -2832,14 +2835,14 @@ public class MiroirService extends Service {
             if (capture == null) {
                 // The sound is what the phone plays, which only screen capture can record
                 if (cameraOnly) ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound with the camera alone");
-                else if (com.miroir.core.Modules.find("sound") == null) ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound in this build");
+                else if (soundSource(false) == null) ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound in this build");
                 else ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE,
                     "Cannot start audio: MediaProjection is null");
                 return;
             }
-            com.miroir.core.Module apps = com.miroir.core.Modules.find("sound"), mic = com.miroir.core.Modules.find(SoundEnds.MIC);
-            com.miroir.core.SoundSource first = (com.miroir.core.SoundSource) (SoundEnds.MIC.equals(capture.base) ? mic : apps);
-            com.miroir.core.SoundSource second = capture.micBeside ? (com.miroir.core.SoundSource) mic : null;
+            com.miroir.core.SoundSource apps = soundSource(false), mic = soundSource(true);
+            com.miroir.core.SoundSource first = SoundEnds.MIC.equals(capture.base) ? mic : apps;
+            com.miroir.core.SoundSource second = capture.micBeside ? mic : null;
             if (first == null) {
                 ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound in this build");
                 return;
@@ -3575,8 +3578,8 @@ public class MiroirService extends Service {
 
     /** The addresses apps open themselves (the links module's); the viewer page uses them too. */
     static java.util.Set<String> links() {
-        com.miroir.core.Module m = com.miroir.core.Modules.find("links");
-        return m instanceof com.miroir.core.DirectLinks ? ((com.miroir.core.DirectLinks) m).links() : java.util.Collections.emptySet();
+        com.miroir.core.DirectLinks m = com.miroir.core.Modules.first(com.miroir.core.DirectLinks.class);
+        return m != null ? m.links() : java.util.Collections.emptySet();
     }
 
     /** What an app may ask for directly in any build: turned away when links are left out. */

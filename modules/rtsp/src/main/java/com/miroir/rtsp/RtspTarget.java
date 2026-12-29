@@ -35,8 +35,8 @@ public final class RtspTarget implements Rtsp {
 
     @Override public synchronized void start(Feed feed) {
         if (server == null) {
-            com.miroir.core.Module rtp = com.miroir.core.Modules.find("rtp");
-            if (rtp instanceof com.miroir.core.Rtp) server = new RtspServer(feed, (com.miroir.core.Rtp) rtp);
+            com.miroir.core.Rtp rtp = com.miroir.core.Modules.first(com.miroir.core.Rtp.class);
+            if (rtp != null) server = new RtspServer(feed, rtp);
         }
     }
 

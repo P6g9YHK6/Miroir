@@ -28,6 +28,12 @@ public final class Modules {
         return out;
     }
 
+    /** The first module in that role, or null: for roles a build has one of (the screen, RTSP...). */
+    public static <T> T first(Class<T> type) {
+        for (Module m : all) if (type.isInstance(m)) return type.cast(m);
+        return null;
+    }
+
     public static Module find(String id) {
         for (Module m : all) if (m.id().equals(id)) return m;
         return null;

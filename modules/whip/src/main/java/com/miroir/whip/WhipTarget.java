@@ -259,7 +259,6 @@ public final class WhipTarget implements Push {
     }
 
     private static Rtp rtp() {
-        com.miroir.core.Module m = Modules.find("rtp");
-        return m instanceof Rtp ? (Rtp) m : null;
+        return Modules.first(Rtp.class);
     }
 }

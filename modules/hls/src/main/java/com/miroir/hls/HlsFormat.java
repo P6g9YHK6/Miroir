@@ -58,6 +58,7 @@ public final class HlsFormat implements Format, VideoListener, SoundListener {
     @Override public String label() { return "HLS"; }
     @Override public List<String> carries() { return Arrays.asList("h264", "aac"); }
     @Override public List<String> paths() { return Arrays.asList(PLAYLIST, INIT, SEGMENT); }
+    @Override public String link() { return PLAYLIST; }
     @Override public void attach(Hub hub) { this.hub = hub; }
 
     // ---- The encoders' output ------------------------------------------------------------

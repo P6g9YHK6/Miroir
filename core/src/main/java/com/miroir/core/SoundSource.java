@@ -11,4 +11,7 @@ public interface SoundSource extends Module {
      * null with the camera alone. Null when this source can't record now.
      */
     AudioRecord open(MediaProjection projection, AudioFormat format, int bufferBytes);
+
+    /** True for the microphone, false for what the phone plays. */
+    default boolean microphone() { return false; }
 }

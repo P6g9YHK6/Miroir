@@ -2198,7 +2198,7 @@ public class MainActivity extends AppCompatActivity {
         for (String path : new String[]{"/stream", "/snapshot.jpg", "/video.mp4", "/live.mp4", "/audio"}) {
             b.append(b.length() == 0 ? base + path : "\n…" + path);
         }
-        if (com.miroir.core.Modules.find("hls") != null) b.append("\n…/live.m3u8");
+        for (com.miroir.core.Format f : com.miroir.core.Modules.of(com.miroir.core.Format.class)) if (f.link() != null) b.append("\n…").append(f.link());
         tvDirectLinks.setText(b);
     }
 
@@ -3574,8 +3574,8 @@ public class MainActivity extends AppCompatActivity {
         // Tapping Start doesn't remove focus, so save a field that's still being edited
         saveFocusedField();
         // A build without screen capture streams the camera, or else the microphone
-        if (com.miroir.core.Modules.find("screen") == null) {
-            if (com.miroir.core.Modules.find("camera") != null) startCameraService();
+        if (com.miroir.core.Modules.first(com.miroir.core.Screen.class) == null) {
+            if (com.miroir.core.Modules.first(com.miroir.core.Camera.class) != null) startCameraService();
             else if (canRecordAudio()) startMicService();
             else audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO);
             return;

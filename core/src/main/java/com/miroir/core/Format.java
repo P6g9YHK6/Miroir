@@ -16,6 +16,9 @@ public interface Format extends Module {
     /** The paths it answers, such as "/live.mp4". */
     List<String> paths();
 
+    /** The path an app opens directly, listed under Direct links; null for none. */
+    default String link() { return null; }
+
     /** A viewer on one of its paths, let in already: keeps the connection until it ends. */
     void serve(String path, Socket socket, Map<String, String> headers, String query) throws IOException;
 
