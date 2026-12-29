@@ -211,6 +211,19 @@ tap_id() {
     read -r x1 y1 x2 y2 <<<"$(echo "$b" | tr -c '0-9' ' ')"
     adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
 }
+# The settings list: behind a button on a phone, beside the rest on a wide screen (two panes)
+open_settings() {
+    local b
+    for _ in 1 2 3; do
+        adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1 || true
+        b=$(adb shell "cat /sdcard/ui.xml 2>/dev/null") || true
+        grep -q "resource-id=\"$PKG:id/btn_settings\"" <<<"$b" && { tap_id btn_settings; return; }
+        # Two panes: the list shows already
+        grep -q "resource-id=\"$PKG:id/tv_version\"\|text=\"Network\"" <<<"$b" && return
+        sleep 1
+    done
+    fail "neither btn_settings nor the settings list is on screen"
+}
 pause_state() { curl -s -N -m 3 "$BASE/events${1:-}" | grep -o '"type":"pause","on":[a-z]*' | head -1 | sed 's/.*://'; }
 
 # Presses a button of the stream's notification, unfolding it first where Android folds it up
@@ -730,7 +743,7 @@ pass "pause and resume from adb"
 # screen, which gives the stream new pictures to send
 mark_log
 action AUTO_QUALITY
-tap_id btn_settings
+open_settings
 # The app sends its own settings as well: let those land first
 sleep 3
 # At 100% of the screen, since a step above left it at 50% and auto never goes below that
@@ -778,7 +791,7 @@ smooth "MJPEG after auto quality" "$BASE/stream" screen mjpeg
 # sends them over UDP only, which adb forward can't carry)
 mark_log
 action AUTO_QUALITY
-tap_id btn_settings
+open_settings
 sleep 3
 change $AUTO --ez EXTRA_RTSP true
 wait_event '"video":"h264"' || fail "turning RTSP on didn't switch the stream to H.264"
@@ -909,8 +922,9 @@ check_frame frame-stamp portrait
 stamped_rgb=$(frame_rgb "$TMP/shape.jpg")
 set_mod --ez timestamp false
 check_frame frame-unstamped portrait
+# A big screen (the tablet) makes the stamp a smaller part of the bottom band: 2.5, not 4
 read -r corner rest <<<"$(mods_measure stamp "$(frame_rgb "$TMP/shape.jpg")" "$stamped_rgb")"
-python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= 4 and c >= 3 * r else 1)" "$corner" "$rest" \
+python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= 2.5 and c >= 3 * r else 1)" "$corner" "$rest" \
     || fail "the date stamp isn't at the bottom (changed by $corner there, $rest elsewhere)"
 pass "the date stamp writes at the bottom (changed by $corner there, $rest elsewhere)" stamp
 
@@ -954,9 +968,10 @@ check_frame frame-no-text portrait
 plain_rgb=$(frame_rgb "$TMP/shape.jpg")
 chain '[{"kind":"text","set":"bl large MIROIR TEST"}]'
 check_frame frame-text portrait
+# A big screen (the tablet) makes the stamp a smaller part of the bottom band: 2.5, not 4
 read -r corner rest <<<"$(mods_measure stamp "$(frame_rgb "$TMP/shape.jpg")" "$plain_rgb")"
 chain '[]'
-python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= 4 and c >= 3 * r else 1)" "$corner" "$rest" \
+python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= 2.5 and c >= 3 * r else 1)" "$corner" "$rest" \
     || fail "the text mod isn't at the bottom (changed by $corner there, $rest elsewhere)"
 pass "the text mod writes its words at the bottom (changed by $corner there, $rest elsewhere)" text
 
@@ -1120,7 +1135,7 @@ fi
 misted() { adb shell dumpsys activity top | grep -q 'com.miroir.egg.Mist'; }
 adb shell am start -W -n "$PKG/$ACT" >/dev/null
 # The version is at the end of the settings list
-tap_id btn_settings
+open_settings
 sleep 1
 for _ in 1 2 3; do
     scroll_down
