@@ -40,4 +40,12 @@
     <string name="plugin_voice_hint">Maakt de stem hoger of lager, even snel</string>
     <string name="plugin_voice_pitch">Toonhoogte</string>
     <string name="plugin_voice_semitones">%1$s halve tonen</string>
+    <string name="plugin_pixelate_name">Pixeleren</string>
+    <string name="plugin_pixelate_hint">Verbergt een deel van het beeld achter grote blokken</string>
+    <string name="plugin_pixelate_summary">%1$s × %2$s, blokken %3$s</string>
+    <string name="plugin_pixelate_left">Links</string>
+    <string name="plugin_pixelate_top">Boven</string>
+    <string name="plugin_pixelate_right">Rechts</string>
+    <string name="plugin_pixelate_bottom">Onder</string>
+    <string name="plugin_pixelate_block">Blok</string>
 </resources>

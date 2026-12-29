@@ -40,4 +40,12 @@
     <string name="plugin_voice_hint">Робить голос вищим або нижчим без зміни швидкості</string>
     <string name="plugin_voice_pitch">Висота</string>
     <string name="plugin_voice_semitones">%1$s півтонів</string>
+    <string name="plugin_pixelate_name">Пікселізація</string>
+    <string name="plugin_pixelate_hint">Ховає частину зображення за великими блоками</string>
+    <string name="plugin_pixelate_summary">%1$s × %2$s, блоки %3$s</string>
+    <string name="plugin_pixelate_left">Ліворуч</string>
+    <string name="plugin_pixelate_top">Згори</string>
+    <string name="plugin_pixelate_right">Праворуч</string>
+    <string name="plugin_pixelate_bottom">Знизу</string>
+    <string name="plugin_pixelate_block">Блок</string>
 </resources>

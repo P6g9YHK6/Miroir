@@ -1,0 +1,9 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace = 'com.miroir.plugin.pixelate'
+}
+
+apply from: rootProject.file('gradle/plugin.gradle')

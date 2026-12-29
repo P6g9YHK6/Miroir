@@ -40,4 +40,12 @@
     <string name="plugin_voice_hint">Macht die Stimme höher oder tiefer, bei gleichem Tempo</string>
     <string name="plugin_voice_pitch">Tonhöhe</string>
     <string name="plugin_voice_semitones">%1$s Halbtöne</string>
+    <string name="plugin_pixelate_name">Verpixeln</string>
+    <string name="plugin_pixelate_hint">Verbirgt einen Bereich des Bildes hinter groben Blöcken</string>
+    <string name="plugin_pixelate_summary">%1$s × %2$s, Blöcke %3$s</string>
+    <string name="plugin_pixelate_left">Links</string>
+    <string name="plugin_pixelate_top">Oben</string>
+    <string name="plugin_pixelate_right">Rechts</string>
+    <string name="plugin_pixelate_bottom">Unten</string>
+    <string name="plugin_pixelate_block">Block</string>
 </resources>

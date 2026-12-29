@@ -40,4 +40,12 @@
     <string name="plugin_voice_hint">Moves the voice up or down, at the same speed</string>
     <string name="plugin_voice_pitch">Pitch</string>
     <string name="plugin_voice_semitones">%1$s semitones</string>
+    <string name="plugin_pixelate_name">Pixelate</string>
+    <string name="plugin_pixelate_hint">Hides an area of the picture behind big blocks</string>
+    <string name="plugin_pixelate_summary">%1$s by %2$s, blocks %3$s</string>
+    <string name="plugin_pixelate_left">Left</string>
+    <string name="plugin_pixelate_top">Top</string>
+    <string name="plugin_pixelate_right">Right</string>
+    <string name="plugin_pixelate_bottom">Bottom</string>
+    <string name="plugin_pixelate_block">Block</string>
 </resources>

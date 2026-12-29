@@ -40,4 +40,12 @@
     <string name="plugin_voice_hint">速さはそのままで声を高く・低くする</string>
     <string name="plugin_voice_pitch">ピッチ</string>
     <string name="plugin_voice_semitones">%1$s 半音</string>
+    <string name="plugin_pixelate_name">モザイク</string>
+    <string name="plugin_pixelate_hint">画像の一部を大きなブロックで隠す</string>
+    <string name="plugin_pixelate_summary">%1$s × %2$s、ブロック %3$s</string>
+    <string name="plugin_pixelate_left">左</string>
+    <string name="plugin_pixelate_top">上</string>
+    <string name="plugin_pixelate_right">右</string>
+    <string name="plugin_pixelate_bottom">下</string>
+    <string name="plugin_pixelate_block">ブロック</string>
 </resources>

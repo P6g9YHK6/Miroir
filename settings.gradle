@@ -27,7 +27,7 @@ include ':core'
 }
 // Plugins: each its own package, never built into the app; the tool packs and signs them
 include ':plugins:tool'
-gradle.ext.plugins = ['hello', 'srt', 'voice']
+gradle.ext.plugins = ['hello', 'srt', 'voice', 'pixelate']
 gradle.ext.plugins.each { p ->
     include ":plugins:$p"
 }

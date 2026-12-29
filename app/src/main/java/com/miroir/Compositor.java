@@ -102,6 +102,22 @@ final class Compositor {
         + "  gl_FragColor = c;\n"
         + "}\n";
 
+    /** Effects ({@link com.miroir.core.Effect}): their vertex shader, the area's corner to corner. */
+    private static final String EFFECT_VERTEX =
+        "attribute vec2 aPos;\n"
+        + "varying vec2 vUv;\n"
+        + "void main() {\n"
+        + "  vUv = aPos;\n"
+        + "  gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0);\n"
+        + "}\n";
+
+    /** Draws a smaller copy back up. */
+    private static final String EFFECT_COPY =
+        "precision mediump float;\n"
+        + "uniform sampler2D uPicture;\n"
+        + "varying vec2 vUv;\n"
+        + "void main() { gl_FragColor = texture2D(uPicture, vUv); }\n";
+
     private final HandlerThread thread = new HandlerThread("Compositor");
     private final Handler handler;
     private final Runnable draw = this::draw;
@@ -128,6 +144,9 @@ final class Compositor {
     private final ChainPlan chain = new ChainPlan();
     private int overlayLook;
     private final float[] flip = new float[16];
+    /** Effects' programs by their shader, 0 for one that failed; the area's copy, and the smaller one */
+    private final java.util.Map<String, Integer> effectPrograms = new java.util.HashMap<>();
+    private int effectTex, effectSmallTex, effectSmallFbo, effectSmallW, effectSmallH;
 
     // The video composer's chain, run top to bottom over the picture
     private volatile com.miroir.core.Composer<com.miroir.core.VideoStep> mods;
@@ -416,6 +435,8 @@ final class Compositor {
         spare = EGL14.eglCreatePbufferSurface(display, config, new int[]{EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE}, 0);
         EGL14.eglMakeCurrent(display, spare, spare, context);
 
+        effectPrograms.clear();
+        effectTex = effectSmallTex = effectSmallFbo = 0;
         program = GLES20.glCreateProgram();
         GLES20.glAttachShader(program, shader(GLES20.GL_VERTEX_SHADER, VERTEX));
         GLES20.glAttachShader(program, shader(GLES20.GL_FRAGMENT_SHADER, FRAGMENT));
@@ -832,7 +853,162 @@ final class Compositor {
                 quad(cameraTex, mixed, x, y, w, h, radius);
             }
         }
+
+        @Override
+        public boolean effect(com.miroir.core.Effect e, float x, float y, float w, float h) {
+            return runEffect(e, x, y, w, h);
+        }
     };
+
+    /**
+     * {@code e} over the area: what's drawn there so far copied, the shader run on the copy back
+     * into the area. When it can't run, the area goes black: an effect may be hiding something.
+     */
+    private boolean runEffect(com.miroir.core.Effect e, float x, float y, float w, float h) {
+        int[] v = new int[4];
+        GLES20.glGetIntegerv(GLES20.GL_VIEWPORT, v, 0);
+        layout(overlayLook);
+        int[] box = EffectArea.box(x, y, w, h, lw, lh, overlayLook, v[2], v[3]);
+        if (box == null) return true;
+        int bx = v[0] + box[0], by = v[1] + box[1], bw = box[2], bh = box[3];
+        int prog = effectProgram(e.shader);
+        if (prog == 0) {
+            black(bx, by, bw, bh);
+            return false;
+        }
+        // Errors from before aren't this effect's
+        while (GLES20.glGetError() != GLES20.GL_NO_ERROR) { /* drained */ }
+        int[] fbo = new int[1];
+        GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, fbo, 0);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        if (effectTex == 0) effectTex = effectTexture();
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, effectTex);
+        GLES20.glCopyTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGB, bx, by, bw, bh, 0);
+        float scale = e.scale();
+        int sw = Math.max(1, Math.round(bw * scale)), sh = Math.max(1, Math.round(bh * scale));
+        boolean small = sw < bw || sh < bh;
+        if (small) {
+            effectSmall(sw, sh);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, effectSmallFbo);
+            GLES20.glViewport(0, 0, sw, sh);
+        } else {
+            GLES20.glViewport(bx, by, bw, bh);
+        }
+        GLES20.glUseProgram(prog);
+        effectUniforms(prog, e, bw, bh);
+        drawEffectQuad(prog);
+        if (small) {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo[0]);
+            GLES20.glViewport(bx, by, bw, bh);
+            int copy = effectProgram(EFFECT_COPY);
+            GLES20.glUseProgram(copy);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, effectSmallTex);
+            GLES20.glUniform1i(GLES20.glGetUniformLocation(copy, "uPicture"), 0);
+            drawEffectQuad(copy);
+        }
+        GLES20.glViewport(v[0], v[1], v[2], v[3]);
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        int err = GLES20.glGetError();
+        if (err != GLES20.GL_NO_ERROR) {
+            ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "A picture effect failed, GL error 0x" + Integer.toHexString(err) + ": its area is black");
+            black(bx, by, bw, bh);
+            return false;
+        }
+        return true;
+    }
+
+    private void effectUniforms(int prog, com.miroir.core.Effect e, int bw, int bh) {
+        GLES20.glUniform1i(GLES20.glGetUniformLocation(prog, "uPicture"), 0);
+        GLES20.glUniform2f(GLES20.glGetUniformLocation(prog, "uSize"), bw, bh);
+        for (java.util.Map.Entry<String, float[]> u : e.floats().entrySet()) {
+            int at = GLES20.glGetUniformLocation(prog, u.getKey());
+            float[] f = u.getValue();
+            if (at < 0) continue;
+            if (f.length == 1) GLES20.glUniform1f(at, f[0]);
+            else if (f.length == 2) GLES20.glUniform2f(at, f[0], f[1]);
+            else if (f.length == 3) GLES20.glUniform3f(at, f[0], f[1], f[2]);
+            else if (f.length == 4) GLES20.glUniform4f(at, f[0], f[1], f[2], f[3]);
+        }
+        for (java.util.Map.Entry<String, int[]> u : e.ints().entrySet()) {
+            int at = GLES20.glGetUniformLocation(prog, u.getKey());
+            int[] i = u.getValue();
+            if (at < 0) continue;
+            if (i.length == 1) GLES20.glUniform1i(at, i[0]);
+            else if (i.length == 2) GLES20.glUniform2i(at, i[0], i[1]);
+            else if (i.length == 3) GLES20.glUniform3i(at, i[0], i[1], i[2]);
+            else if (i.length == 4) GLES20.glUniform4i(at, i[0], i[1], i[2], i[3]);
+        }
+    }
+
+    private void drawEffectQuad(int prog) {
+        int a = GLES20.glGetAttribLocation(prog, "aPos");
+        GLES20.glEnableVertexAttribArray(a);
+        GLES20.glVertexAttribPointer(a, 2, GLES20.GL_FLOAT, false, 0, quad);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+    }
+
+    /** The area black, in place of an effect that can't run. */
+    private static void black(int x, int y, int w, int h) {
+        GLES20.glEnable(GLES20.GL_SCISSOR_TEST);
+        GLES20.glScissor(x, y, w, h);
+        GLES20.glClearColor(0, 0, 0, 1);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+    }
+
+    /** The program for an effect's shader, built once; 0 when it doesn't build, said once. */
+    private int effectProgram(String source) {
+        Integer known = effectPrograms.get(source);
+        if (known != null) return known;
+        int p = 0;
+        try {
+            p = GLES20.glCreateProgram();
+            GLES20.glAttachShader(p, shader(GLES20.GL_VERTEX_SHADER, EFFECT_VERTEX));
+            GLES20.glAttachShader(p, shader(GLES20.GL_FRAGMENT_SHADER, source));
+            GLES20.glLinkProgram(p);
+            int[] ok = new int[1];
+            GLES20.glGetProgramiv(p, GLES20.GL_LINK_STATUS, ok, 0);
+            if (ok[0] == 0) throw new IllegalStateException("Shaders: " + GLES20.glGetProgramInfoLog(p));
+        } catch (RuntimeException x) {
+            if (p != 0) GLES20.glDeleteProgram(p);
+            p = 0;
+            ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "A picture effect's shader doesn't build, its area is black: " + x.getMessage());
+        }
+        effectPrograms.put(source, p);
+        return p;
+    }
+
+    private static int effectTexture() {
+        int[] t = new int[1];
+        GLES20.glGenTextures(1, t, 0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t[0]);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        return t[0];
+    }
+
+    /** The smaller copy an effect with a scale runs into, sw by sh. */
+    private void effectSmall(int sw, int sh) {
+        if (effectSmallFbo != 0 && effectSmallW == sw && effectSmallH == sh) return;
+        if (effectSmallTex == 0) effectSmallTex = effectTexture();
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, effectSmallTex);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, sw, sh, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+        if (effectSmallFbo == 0) {
+            int[] f = new int[1];
+            GLES20.glGenFramebuffers(1, f, 0);
+            effectSmallFbo = f[0];
+        }
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, effectSmallFbo);
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, effectSmallTex, 0);
+        effectSmallW = sw;
+        effectSmallH = sh;
+        // The copy of the area again, which binding the small one replaced
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, effectTex);
+    }
 
     /** The part of the screen that is kept, as big as fits in the stream. */
     private void drawScreen() {

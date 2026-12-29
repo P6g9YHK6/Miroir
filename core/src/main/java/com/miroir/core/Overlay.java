@@ -21,4 +21,11 @@ public interface Overlay {
      * main camera is the whole picture.
      */
     default void camera(int which, float x, float y, float w, float h, float radius, int turn) {}
+
+    /**
+     * Runs {@code e} over the area x, y, w by h of what's drawn so far, laid out as
+     * {@link #image}'s. False when it couldn't: the app then covers the area black; where it has
+     * no effects at all, the step must hide the area itself.
+     */
+    default boolean effect(Effect e, float x, float y, float w, float h) { return false; }
 }

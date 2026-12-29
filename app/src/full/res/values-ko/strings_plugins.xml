@@ -40,4 +40,12 @@
     <string name="plugin_voice_hint">속도는 그대로 두고 목소리를 높이거나 낮춤</string>
     <string name="plugin_voice_pitch">음높이</string>
     <string name="plugin_voice_semitones">%1$s 반음</string>
+    <string name="plugin_pixelate_name">모자이크</string>
+    <string name="plugin_pixelate_hint">화면의 한 부분을 큰 블록으로 가림</string>
+    <string name="plugin_pixelate_summary">%1$s × %2$s, 블록 %3$s</string>
+    <string name="plugin_pixelate_left">왼쪽</string>
+    <string name="plugin_pixelate_top">위</string>
+    <string name="plugin_pixelate_right">오른쪽</string>
+    <string name="plugin_pixelate_bottom">아래</string>
+    <string name="plugin_pixelate_block">블록</string>
 </resources>

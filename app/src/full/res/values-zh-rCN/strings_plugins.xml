@@ -40,4 +40,12 @@
     <string name="plugin_voice_hint">速度不变，升高或降低声音</string>
     <string name="plugin_voice_pitch">音高</string>
     <string name="plugin_voice_semitones">%1$s 个半音</string>
+    <string name="plugin_pixelate_name">马赛克</string>
+    <string name="plugin_pixelate_hint">用大色块遮住画面的一个区域</string>
+    <string name="plugin_pixelate_summary">%1$s × %2$s，色块 %3$s</string>
+    <string name="plugin_pixelate_left">左</string>
+    <string name="plugin_pixelate_top">上</string>
+    <string name="plugin_pixelate_right">右</string>
+    <string name="plugin_pixelate_bottom">下</string>
+    <string name="plugin_pixelate_block">色块</string>
 </resources>

@@ -40,4 +40,12 @@
     <string name="plugin_voice_hint">Podnosi lub obniża głos, bez zmiany tempa</string>
     <string name="plugin_voice_pitch">Wysokość</string>
     <string name="plugin_voice_semitones">%1$s półtonów</string>
+    <string name="plugin_pixelate_name">Pikseloza</string>
+    <string name="plugin_pixelate_hint">Ukrywa część obrazu za dużymi blokami</string>
+    <string name="plugin_pixelate_summary">%1$s × %2$s, bloki %3$s</string>
+    <string name="plugin_pixelate_left">Lewo</string>
+    <string name="plugin_pixelate_top">Góra</string>
+    <string name="plugin_pixelate_right">Prawo</string>
+    <string name="plugin_pixelate_bottom">Dół</string>
+    <string name="plugin_pixelate_block">Blok</string>
 </resources>
