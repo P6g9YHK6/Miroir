@@ -214,8 +214,8 @@ final class CameraSource {
         side(screen, !isCamera);
         side(camera, isCamera);
         activity.findViewById(R.id.tv_source_hint).setVisibility(isCamera ? View.VISIBLE : View.GONE);
-        // Bubbles use the lens too
-        activity.findViewById(R.id.block_lens).setVisibility(isCamera || host.bubbles() ? View.VISIBLE : View.GONE);
+        // The camera source's lens; bubbles keep the one picked last
+        activity.findViewById(R.id.block_lens).setVisibility(isCamera ? View.VISIBLE : View.GONE);
         boolean isFront = settings.getBoolean(KEY_FRONT, false);
         lensButton(back, R.string.lens_back, lens(false), !isFront);
         lensButton(front, R.string.lens_front, lens(true), isFront);
