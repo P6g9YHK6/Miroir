@@ -35,6 +35,22 @@ alive() {
     return 1
 }
 
+# Smoothness with the debug test pattern moving on screen (scripts/smooth.py); limits as the device test's
+if adb shell getprop ro.product.model | grep -q sdk_gphone; then
+    SMOOTH_FPS=${SMOOTH_FPS:-5}; SMOOTH_GAP=${SMOOTH_GAP:-700}
+else
+    SMOOTH_FPS=${SMOOTH_FPS:-15}; SMOOTH_GAP=${SMOOTH_GAP:-250}
+fi
+smooth() {
+    local tag=$1 url=$2 out
+    adb shell am start -W -n "$PKG/com.miroir.TestPattern" >/dev/null
+    sleep 2
+    if out=$(python3 "$(dirname "$0")/smooth.py" "$url" 5 --min-fps "$SMOOTH_FPS" --max-gap "$SMOOTH_GAP"); then ok "$tag smooth: $out"
+    else bad "$tag not smooth: $out"; fi
+    adb shell input keyevent KEYCODE_BACK
+    sleep 1
+}
+
 # One frame as the server makes it: JPEG in MJPEG, decoded from H.264 otherwise
 snap() { rm -f "$TMP/snap.jpg"; curl -s -m 6 "$BASE/snapshot.jpg" -o "$TMP/snap.jpg"; }
 dims() { ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$1" 2>/dev/null | head -1; }
@@ -71,6 +87,8 @@ video_chain() {
     done
     want_w=$(python3 -c "print(round($base_w * 0.8 ** $crops))")
     set_app --es video_mods "'[$json]'"
+    # An H.264 snapshot is the last keyframe, up to 1.5 s old: wait for one after the change
+    [ "$codec" = h264 ] && sleep 2
     # The size changes with a rebuild: give it time, then take the frame
     for _ in 1 2 3 4 5 6 7 8; do
         sleep 1
@@ -110,7 +128,10 @@ video_all() {
     bc=$(colour "$TMP/snap.jpg")
     [ -n "$d" ] || { bad "$codec: no frame with an empty chain"; return; }
     echo "     $codec, empty chain: ${bw}x${bh}, colour $bc"
-    for a in "${NAMES[@]}"; do video_chain "$codec" "$bw" "$bh" "$bc" "$a"; done
+    for a in "${NAMES[@]}"; do
+        video_chain "$codec" "$bw" "$bh" "$bc" "$a"
+        smooth "$codec [$a]" "$BASE/$([ "$codec" = h264 ] && echo live.mp4 || echo stream)"
+    done
     for a in "${NAMES[@]}"; do for b in "${NAMES[@]}"; do video_chain "$codec" "$bw" "$bh" "$bc" "$a" "$b"; done; done
     [ "$depth" -ge 3 ] || return
     for a in "${NAMES[@]}"; do for b in "${NAMES[@]}"; do for c in "${NAMES[@]}"; do
@@ -221,12 +242,15 @@ outputs() {
         for codec in mjpeg h264; do
             for acodec in pcm opus; do
                 tag="$codec/$acodec/auto=$auto"
-                set_app --es codec "$codec" --es audio_codec "$acodec" --ez auto_quality "$auto" --ez rtsp true --ez audio true \
+                # RTSP takes the whole stream to H.264: on with H.264 only
+                set_app --es codec "$codec" --es audio_codec "$acodec" --ez auto_quality "$auto" --ez rtsp "$([ "$codec" = h264 ] && echo true || echo false)" --ez audio true \
                     --es video_mods "'[{\"kind\":\"stamp\",\"set\":\"bl\"},{\"kind\":\"gray\"},{\"kind\":\"crop\",\"set\":\"0,0,20,0\"}]'"
                 sleep 5
                 alive "$tag" || continue
                 snap
                 [ -n "$(dims "$TMP/snap.jpg")" ] && ok "$tag: snapshot" || bad "$tag: no snapshot"
+                smooth "$tag" "$BASE/$([ "$codec" = h264 ] && echo live.mp4 || echo stream)"
+                [ "$codec" = h264 ] && smooth "$tag RTSP" "rtsp://127.0.0.1:$LOCAL/live"
                 if [ "$codec" = mjpeg ]; then
                     plays stream "$BASE/stream" mjpeg && ok "$tag: /stream" || bad "$tag: /stream"
                     code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/video.mp4") || true

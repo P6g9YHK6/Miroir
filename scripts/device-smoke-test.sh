@@ -81,6 +81,40 @@ pass() {
 
 # Evidence helpers, no-ops without SMOKE_OUT
 shot() { [ -z "$OUT" ] || adb exec-out screencap -p > "$OUT/$1.png" || true; }
+
+# Smoothness, as a viewer sees it: the debug build's test pattern moves on screen, and the stream
+# must bring fresh frames often and never hold a picture long (scripts/smooth.py). Limits fit a
+# real phone, looser on an emulator; SMOOTH_FPS, SMOOTH_GAP and SMOOTH_CUT (ms) set them.
+if [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || adb shell getprop ro.product.model | grep -q sdk_gphone; then
+    # An emulator shares a busy machine: only real stalls fail it
+    SMOOTH_FPS=${SMOOTH_FPS:-5}; SMOOTH_GAP=${SMOOTH_GAP:-700}
+else
+    SMOOTH_FPS=${SMOOTH_FPS:-15}; SMOOTH_GAP=${SMOOTH_GAP:-250}
+fi
+SMOOTH_CUT=${SMOOTH_CUT:-1500}
+pattern() { adb shell am start -W -n "$PKG/com.miroir.TestPattern" >/dev/null; sleep 2; }
+pattern_off() { adb shell input keyevent KEYCODE_BACK; sleep 1; }
+# smooth NAME URL MARKS...
+smooth() {
+    local name=$1 url=$2 out
+    shift 2
+    pattern
+    out=$(python3 "$(dirname "$0")/smooth.py" "$url" 6 --min-fps "$SMOOTH_FPS" --max-gap "$SMOOTH_GAP") || { pattern_off; fail "$name isn't smooth: $out"; }
+    pattern_off
+    pass "$name stays smooth: $out" "$@"
+}
+# smooth_across NAME URL CHANGE MARKS...: CHANGE runs 2 s in; one connection must last it all
+smooth_across() {
+    local name=$1 url=$2 change=$3 out cp
+    shift 3
+    pattern
+    ( sleep 2; eval "$change" ) &
+    cp=$!
+    out=$(python3 "$(dirname "$0")/smooth.py" "$url" 10 --whole --max-gap "$SMOOTH_CUT") || { wait $cp; pattern_off; fail "$name cuts the stream: $out"; }
+    wait $cp
+    pattern_off
+    pass "$name without a cut: $out" "$@"
+}
 keep() { [ -z "$OUT" ] || cp "$1" "$OUT/$2"; }
 . "$(dirname "$0")/sound-check.sh"
 # Writes the first JPEG of an MJPEG capture to $2, exits non-zero if there is none
@@ -314,6 +348,7 @@ frames=$(grep -a -c -- "^--$boundary"$'\r'"\$" "$TMP/stream.bin" || true)
 frame=${OUT:+$OUT/frame.jpg}
 first_jpeg "$TMP/stream.bin" "${frame:--}" || fail "first MJPEG part is not a JPEG"
 pass "MJPEG stream delivers frames ($frames in 8s, kept alive on a static screen)" screen mjpeg jpeg browsers
+smooth "MJPEG" "$BASE/stream" screen mjpeg jpeg
 
 curl -s -N -m 7 "$BASE/events" > "$TMP/events.txt" || true
 keep "$TMP/events.txt" events.txt
@@ -355,6 +390,8 @@ pass "stream follows rotation to landscape" screen
 rotate 0
 wait_shape portrait || fail "stream did not follow the rotation back to portrait"
 pass "and back to portrait" screen
+smooth_across "MJPEG, turned and back," "$BASE/stream" 'rotate 1; sleep 3; rotate 0' screen mjpeg
+wait_shape portrait || fail "stream did not come back to portrait after the smoothness check"
 
 # Unfolding is a display size change; a near-square screen stands in for an open foldable
 read -r phys_w phys_h <<<"$(adb shell wm size | grep -o 'Physical size: [0-9]*x[0-9]*' | tr -c '0-9\n' ' ')"
@@ -480,6 +517,8 @@ if [ "$sdk" -ge 29 ]; then
 else
     pass "RTSP plays: $frames H.264 frames, with PCM sound (API $sdk can't record what plays)" rtsp rtp h264 pcm
 fi
+smooth "RTSP" "rtsp://127.0.0.1:$LOCAL/live" rtsp rtp h264
+smooth "H.264 in fragmented MP4" "$BASE/live.mp4" h264 mp4
 change
 wait_event '"video":"mjpeg"' || fail "the stream didn't go back to MJPEG with RTSP off"
 
@@ -654,6 +693,7 @@ adb shell input keyevent KEYCODE_BACK
 pass "a locked size stays as set" screen
 action AUTO_QUALITY --ez on false
 change
+smooth "MJPEG after auto quality" "$BASE/stream" screen mjpeg
 
 # A slow RTSP viewer brings auto quality down too: it reads 20 KB/s, under the PCM sound alone, so
 # its queue overflows. It sends Receiver Reports in the connection as VLC and GStreamer do (ffmpeg
@@ -857,6 +897,10 @@ chain '[]'
 python3 -c "import sys; c, k = map(float, sys.argv[1:]); sys.exit(0 if k >= 4 and k >= 2 * c else 1)" "$cut_corner" "$kept_corner" \
     || fail "the crop's place didn't matter to the stamp (above it: $cut_corner at the bottom; below it: $kept_corner)"
 pass "a crop cuts what's above it: a stamp above it goes ($cut_corner), below it stays ($kept_corner)" crop stamp
+# The compositor's whole path: something drawn, a crop after it (a pass of its own), a look
+chain '[{"kind":"stamp","set":"tl"},{"kind":"crop","set":"0,0,20,0"},{"kind":"gray"}]'
+smooth "MJPEG with stamp, crop and gray" "$BASE/stream" crop stamp gray
+chain '[]'
 
 # An NVR setting the clock is only noted: the phone keeps its own time, and the mods are the app's alone
 chain '[{"kind":"stamp","set":"tl"}]'
@@ -892,6 +936,7 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     [ "${changed:-0}" -ge 8 ] || fail "the camera's bubble isn't in the top left (changed by ${changed:-0} grey levels)"
     shot 4d-camera-over
     pass "camera on top of the screen, from adb, in its bubble (changed by $changed grey levels)" camera bubble
+    smooth "MJPEG with the camera's bubble" "$BASE/stream" camera bubble
     # Turning the phone rebuilds the stream under the camera, which must let go of it at once
     mark_log
     rotate 1
@@ -1158,6 +1203,7 @@ PY
     code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/stream?pin=123456") || true
     [ "$code" = 503 ] || fail "/stream returned $code in H.264 mode, expected 503"
     pass "H.264 session sends fragmented MP4 ($boxes)" h264 mp4
+    smooth "H.264 behind a PIN" "$BASE/live.mp4?pin=123456" h264 mp4
 else
     # The phone's encoder refused: the session must have fallen back to MJPEG
     grep -q '"video":"mjpeg"' "$TMP/events-h264.txt" || fail "no session after asking for H.264"

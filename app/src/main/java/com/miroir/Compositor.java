@@ -264,6 +264,11 @@ final class Compositor {
         return m != null ? m.on() : java.util.Collections.emptyList();
     }
 
+    /** Drawn once more as it is: a keyframe asked for comes with the next picture, and a still screen sends none. */
+    void redraw() {
+        handler.post(this::draw);
+    }
+
     /** A mod was turned on or off: drawn again now, and kept drawn while it changes by itself. */
     void modsChanged() {
         handler.post(this::draw);

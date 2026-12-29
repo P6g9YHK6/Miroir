@@ -4209,6 +4209,12 @@ public class MiroirService extends Service {
             Handler h = imageHandler;
             if (h != null) h.post(this::requestH264Frame);
         }
+        // Drawn by the compositor, a still picture reaches the encoder only when it draws again
+        Compositor c = compositor;
+        if (c != null) {
+            s.requestKeyframe();
+            c.redraw();
+        }
         byte[] key = s.awaitKeyframe(1000, 1000);
         if (key == null) {
             // A still screen may send the encoder nothing, and a keyframe needs a frame to be
