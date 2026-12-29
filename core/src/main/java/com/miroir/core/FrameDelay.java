@@ -1,4 +1,4 @@
-package com.miroir.mp4;
+package com.miroir.core;
 
 /** Holds each frame until the next one arrives, then emits it with the real gap as its duration. */
 public final class FrameDelay {

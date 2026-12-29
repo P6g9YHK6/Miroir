@@ -6,9 +6,9 @@ import com.miroir.core.Hub;
 import com.miroir.core.SoundListener;
 import com.miroir.core.SoundTrack;
 import com.miroir.core.VideoListener;
-import com.miroir.mp4.Fmp4Muxer;
-import com.miroir.mp4.FrameDelay;
-import com.miroir.mp4.LiveSound;
+import com.miroir.core.Fmp4Muxer;
+import com.miroir.core.FrameDelay;
+import com.miroir.core.LiveSound;
 
 import java.io.IOException;
 import java.io.OutputStream;

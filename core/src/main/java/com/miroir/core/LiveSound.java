@@ -1,6 +1,5 @@
-package com.miroir.mp4;
+package com.miroir.core;
 
-import com.miroir.core.SoundTrack;
 
 import java.util.ArrayList;
 import java.util.List;

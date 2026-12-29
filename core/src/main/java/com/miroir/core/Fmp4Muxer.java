@@ -1,10 +1,9 @@
-package com.miroir.mp4;
+package com.miroir.core;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import com.miroir.core.Nals;
 
 import java.util.List;
 import java.util.Locale;

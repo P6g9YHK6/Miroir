@@ -1,4 +1,4 @@
-package com.miroir.mp4;
+package com.miroir.core;
 
 import org.junit.Test;
 

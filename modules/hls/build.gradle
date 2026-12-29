@@ -10,6 +10,4 @@ apply from: rootProject.file('gradle/module.gradle')
 
 dependencies {
     implementation project(':core')
-    // Its fragments, sound gathering and frame timing
-    implementation project(':modules:mp4')
 }
