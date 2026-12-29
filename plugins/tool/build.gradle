@@ -1,0 +1,15 @@
+plugins {
+    id 'java'
+}
+
+// Packs and signs plugins: run by the plugin builds, never shipped
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+dependencies {
+    implementation 'com.android.tools:r8:9.6.3'
+    implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
+    testImplementation 'junit:junit:4.13.2'
+}

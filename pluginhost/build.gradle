@@ -1,0 +1,62 @@
+plugins {
+    id 'com.android.library'
+}
+
+// Full only: installs, checks and loads plugin packages
+android {
+    namespace = 'com.miroir.pluginhost'
+}
+
+apply from: rootProject.file('gradle/module.gradle')
+
+dependencies {
+    implementation project(':core')
+    // Ed25519; Full has it already for remote control
+    implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
+}
+
+// The test repository: every plugin in plugins/, signed with a throwaway key that signs nothing else
+configurations {
+    pluginTool { canBeConsumed = false; canBeResolved = true }
+    testPlugins {
+        canBeConsumed = false
+        canBeResolved = true
+        attributes { attribute(Attribute.of('com.miroir.package', String), 'miroir') }
+    }
+}
+
+dependencies {
+    pluginTool project(':plugins:tool')
+    gradle.ext.plugins.each { testPlugins project(path: ":plugins:$it", configuration: 'miroirPackage') }
+}
+
+abstract class RepoArgs implements CommandLineArgumentProvider {
+    @InputFile @PathSensitive(PathSensitivity.NONE) abstract RegularFileProperty getKey()
+    @InputFiles @PathSensitive(PathSensitivity.NAME_ONLY) abstract ConfigurableFileCollection getPackages()
+    @OutputDirectory abstract DirectoryProperty getOut()
+
+    @Override
+    Iterable<String> asArguments() {
+        def args = ['repo', key.get().asFile.path, out.get().asFile.path, 'Miroir test plugins']
+        args.addAll(packages.files.collect { it.path }.sort())
+        return args
+    }
+}
+
+def repoArgs = objects.newInstance(RepoArgs)
+repoArgs.key.set(rootProject.layout.projectDirectory.file('plugins/test-key.txt'))
+repoArgs.packages.from(configurations.testPlugins)
+repoArgs.out.set(layout.buildDirectory.dir('test-repo'))
+
+def testRepo = tasks.register('testRepo', JavaExec) {
+    description = 'Signs every plugin into build/test-repo, for the tests'
+    classpath = configurations.pluginTool
+    mainClass = 'com.miroir.plugintool.Tool'
+    argumentProviders.add(repoArgs)
+}
+
+def repoDir = layout.buildDirectory.dir('test-repo').get().asFile.path
+tasks.withType(Test).configureEach {
+    dependsOn testRepo
+    systemProperty 'miroir.testRepo', repoDir
+}

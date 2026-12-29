@@ -25,3 +25,10 @@ include ':core'
 ['aac', 'access', 'annexb', 'balance', 'browsers', 'bubble', 'camera', 'cast', 'control', 'crop', 'delay', 'diagnostics', 'dlna', 'egg', 'eq', 'flip', 'gate', 'gray', 'h264', 'hls', 'jpeg', 'leveler', 'links', 'mdns', 'mic', 'mjpeg', 'mono', 'mp4', 'onvif', 'opus', 'pcm', 'presets', 'rtmp', 'rtp', 'rtsp', 'screen', 'sound', 'stamp', 'text', 'turn', 'volume', 'wav', 'webm', 'whip'].each { m ->
     include ":modules:$m"
 }
+// Plugins: each its own package, never built into the app; the tool packs and signs them
+include ':plugins:tool'
+gradle.ext.plugins = ['hello']
+gradle.ext.plugins.each { p ->
+    include ":plugins:$p"
+}
+include ':pluginhost'

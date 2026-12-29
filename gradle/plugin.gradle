@@ -1,0 +1,73 @@
+// What every plugin in plugins/ shares: the module's levels, the core it builds on (the app has
+// it), and the pack task that turns it into a package (.miroir) for a repository.
+//
+//   ./gradlew :plugins:hello:pack   ->  plugins/hello/build/miroir/<pluginId>.miroir
+//
+// The package holds plugin.json (next to build.gradle), classes.dex for the phone and the same
+// classes as a jar for tests on a computer. The app's minSdk, so the core's default methods are
+// called the way the app's own dex has them.
+
+apply from: rootProject.file('gradle/module.gradle')
+
+dependencies {
+    // Never bundled: the app has it
+    compileOnly project(':core')
+}
+
+configurations {
+    pluginTool { canBeConsumed = false; canBeResolved = true }
+    // The package, for the test repository to collect
+    miroirPackage {
+        canBeConsumed = true
+        canBeResolved = false
+        attributes { attribute(Attribute.of('com.miroir.package', String), 'miroir') }
+    }
+}
+
+dependencies {
+    pluginTool project(':plugins:tool')
+}
+
+abstract class PackArgs implements CommandLineArgumentProvider {
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) abstract ConfigurableFileCollection getClasses()
+    @InputFile @PathSensitive(PathSensitivity.NONE) abstract RegularFileProperty getManifest()
+    @Classpath abstract ConfigurableFileCollection getAndroidJar()
+    @Classpath abstract ConfigurableFileCollection getCompileClasspath()
+    @Input abstract Property<Integer> getMinApi()
+    @OutputFile abstract RegularFileProperty getOut()
+
+    @Override
+    Iterable<String> asArguments() {
+        def args = ['pack', classes.singleFile.path, manifest.get().asFile.path, androidJar.files.collect { it.path }.join(File.pathSeparator),
+                    minApi.get().toString(), out.get().asFile.path]
+        args.addAll(compileClasspath.files.collect { it.path })
+        return args
+    }
+}
+
+def packArgs = objects.newInstance(PackArgs)
+packArgs.manifest.set(layout.projectDirectory.file('plugin.json'))
+packArgs.minApi.set(23)
+def packageFile = 'miroir/' + new groovy.json.JsonSlurper().parse(file('plugin.json')).pluginId + '.miroir'
+packArgs.out.set(layout.buildDirectory.file(packageFile))
+packArgs.androidJar.from(androidComponents.sdkComponents.bootClasspath)
+configurations.matching { it.name == 'releaseCompileClasspath' }.configureEach {
+    packArgs.compileClasspath.from(it.incoming.artifactView {
+        attributes { attribute(Attribute.of('artifactType', String), 'android-classes-jar') }
+    }.files)
+}
+tasks.withType(JavaCompile).matching { it.name == 'compileReleaseJavaWithJavac' }.configureEach {
+    packArgs.classes.from(it.destinationDirectory)
+}
+
+def pack = tasks.register('pack', JavaExec) {
+    description = 'Packs this plugin into a .miroir'
+    classpath = configurations.pluginTool
+    mainClass = 'com.miroir.plugintool.Tool'
+    argumentProviders.add(packArgs)
+    dependsOn tasks.matching { it.name == 'compileReleaseJavaWithJavac' }
+}
+
+artifacts {
+    miroirPackage(layout.buildDirectory.file(packageFile)) { builtBy pack }
+}
