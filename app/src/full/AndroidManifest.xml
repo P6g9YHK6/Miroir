@@ -17,7 +17,9 @@
         </intent>
     </queries>
 
-    <application android:banner="@drawable/tv_banner">
+    <!-- Plain http for every module and plugin alike: servers on a home network often speak it
+         (MediaMTX for WHIP), and Android blocks it by default -->
+    <application android:banner="@drawable/tv_banner" android:usesCleartextTraffic="true">
         <!-- In the TV's launcher too -->
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
