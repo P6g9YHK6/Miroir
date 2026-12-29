@@ -1,7 +1,5 @@
 package com.miroir;
 
-import com.miroir.diagnostics.Spark;
-import com.miroir.diagnostics.SyncTest;
 
 import com.miroir.core.ErrorReporter;
 

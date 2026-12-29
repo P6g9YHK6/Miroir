@@ -58,7 +58,7 @@ public class UserCertificateTest {
     @Test
     public void importsModernAndLegacyFiles() throws Exception {
         for (String name : new String[]{"modern.p12", "legacy.p12"}) {
-            UserCertificate.Info info = UserCertificate.install(ctx, fixture(name), "test-pass");
+            com.miroir.core.ImportedCertificate info = UserCertificate.install(ctx, fixture(name), "test-pass");
             assertEquals(name, "miroir.test", info.subject);
             assertTrue(name, info.names.contains("miroir.test"));
             assertTrue(name, info.names.contains("127.0.0.1"));

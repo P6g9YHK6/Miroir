@@ -1,6 +1,6 @@
 package com.miroir;
 
-import com.miroir.presets.Preset;
+import com.miroir.core.Preset;
 
 import com.miroir.core.RemoteControl;
 import com.miroir.core.ErrorReporter;
@@ -137,7 +137,8 @@ public class MainActivity extends AppCompatActivity {
     private static final int[] MOTION_HOLD_STOPS = {2, 3, 5, 10, 15, 20, 30, 45, 60};
     /** Set while the service's own change is shown, so it isn't sent back. */
     private boolean showingServiceChange;
-    private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW, btnPresetEink, btnPresetMusic;
+    /** Each preset's card, by its id: those the layout places, then any other added at the end */
+    private final java.util.Map<String, View> presetCards = new java.util.LinkedHashMap<>();
     private RadioGroup groupAuth, groupControl;
     private View     btnIpDropdown;
     // The Sound page: the audio chain's source and codec
@@ -417,6 +418,15 @@ public class MainActivity extends AppCompatActivity {
         // Light does only what is on its list, and ignores the rest
         if (!Light.action(this, action.substring("com.miroir.".length()))) return;
 
+        // PRESET_ and a preset's id in capitals: whichever the presets module offers
+        Preset asked = presetFor(action.substring("com.miroir.".length()));
+        if (asked != null) {
+            if (asked.soundOnly && !MiroirService.canRecordSound()) return;
+            applyPreset(asked);
+            startIfStopped();
+            return;
+        }
+
         switch (action.substring("com.miroir.".length())) {
             case "SET":
                 set(intent.getExtras(), settings.getBoolean(Settings.KEY_ADB_PROTECTION, false));
@@ -457,31 +467,6 @@ public class MainActivity extends AppCompatActivity {
                 break;
             case "CONTROL_OFF":
                 setControlRights(RemoteControl.Rights.NONE);
-                break;
-            case "PRESET_PRESENTATION":
-                applyPreset(Preset.PRESENTATION);
-                startIfStopped();
-                break;
-            case "PRESET_GAMING":
-                applyPreset(Preset.GAMING);
-                startIfStopped();
-                break;
-            case "PRESET_DASHBOARD":
-                applyPreset(Preset.DASHBOARD);
-                startIfStopped();
-                break;
-            case "PRESET_LOW_BANDWIDTH":
-                applyPreset(Preset.LOW_BANDWIDTH);
-                startIfStopped();
-                break;
-            case "PRESET_EINK":
-                applyPreset(Preset.EINK);
-                startIfStopped();
-                break;
-            case "PRESET_MUSIC":
-                if (!MiroirService.canRecordSound()) break;
-                applyPreset(Preset.MUSIC);
-                startIfStopped();
                 break;
             case "CAST":
                 // It sends the stream to another device, like letting a viewer in
@@ -959,7 +944,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** The preset the settings now match, or null when they're someone's own. */
     private Preset currentPreset() {
-        for (Preset p : Preset.values()) {
+        for (Preset p : presets()) {
             if (p.soundOnly != soundOnly) continue;
             if (p.soundOnly) {
                 if (audioEnabled && MiroirService.CODEC_OPUS.equals(soundPage.ends().codec())) return p;
@@ -973,26 +958,17 @@ public class MainActivity extends AppCompatActivity {
         return null;
     }
 
-    private static int presetName(Preset p) {
-        switch (p) {
-            case GAMING:        return R.string.preset_gaming;
-            case DASHBOARD:     return R.string.preset_dashboard;
-            case LOW_BANDWIDTH: return R.string.preset_low_bw;
-            case EINK:          return R.string.preset_eink;
-            case MUSIC:         return R.string.preset_music;
-            default:            return R.string.preset_presentation;
-        }
+    /** The presets the build offers, in order. */
+    private static java.util.List<Preset> presets() {
+        com.miroir.core.Presets m = com.miroir.core.Modules.first(com.miroir.core.Presets.class);
+        return m != null ? m.presets() : java.util.Collections.emptyList();
     }
 
-    private static int presetHint(Preset p) {
-        switch (p) {
-            case GAMING:        return R.string.preset_gaming_hint;
-            case DASHBOARD:     return R.string.preset_dashboard_hint;
-            case LOW_BANDWIDTH: return R.string.preset_low_bw_hint;
-            case EINK:          return R.string.preset_eink_hint;
-            case MUSIC:         return R.string.preset_music_hint;
-            default:            return R.string.preset_presentation_hint;
-        }
+    /** The preset an adb action names ("PRESET_GAMING"), or null. */
+    private static Preset presetFor(String action) {
+        if (!action.startsWith("PRESET_")) return null;
+        for (Preset p : presets()) if (action.equals("PRESET_" + p.id.toUpperCase(Locale.ROOT))) return p;
+        return null;
     }
 
     /** Such as "75%, 15 fps, muted". */
@@ -1005,27 +981,34 @@ public class MainActivity extends AppCompatActivity {
         return audio ? s : getString(R.string.summary_pair, s, getString(R.string.muted));
     }
 
+    /** A preset's card: the layout's own spot for it, or a new one at the end. */
+    @android.annotation.SuppressLint("DiscouragedApi")
     private View presetCard(Preset p) {
-        switch (p) {
-            case GAMING:        return btnPresetGaming;
-            case DASHBOARD:     return btnPresetDashboard;
-            case LOW_BANDWIDTH: return btnPresetLowBW;
-            case EINK:          return btnPresetEink;
-            case MUSIC:         return btnPresetMusic;
-            default:            return btnPresetPres;
+        View card = presetCards.get(p.id);
+        if (card != null) return card;
+        int id = getResources().getIdentifier("btn_preset_" + p.id, "id", getPackageName());
+        card = id != 0 ? findViewById(id) : null;
+        if (card == null) {
+            ViewGroup list = findViewById(R.id.layout_presets);
+            card = getLayoutInflater().inflate(R.layout.item_preset, list, false);
+            ViewGroup.MarginLayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = Math.round(10 * getResources().getDisplayMetrics().density);
+            list.addView(card, lp);
         }
+        presetCards.put(p.id, card);
+        return card;
     }
 
     private void setupPresets() {
-        for (Preset p : Preset.values()) {
+        for (Preset p : presets()) {
             View card = presetCard(p);
-            ((TextView) card.findViewById(R.id.preset_name)).setText(presetName(p));
-            ((TextView) card.findViewById(R.id.preset_hint)).setText(presetHint(p));
+            ((TextView) card.findViewById(R.id.preset_name)).setText(com.miroir.core.Words.get(this, p.name));
+            ((TextView) card.findViewById(R.id.preset_hint)).setText(com.miroir.core.Words.get(this, p.hint));
             String fps = p.frameMs > 0 ? getString(R.string.fps_decimal, FrameRate.text(FrameRate.centi(p.frameMs), Locale.getDefault()))
                 : getString(R.string.fps_value, p.fps);
             String spec = spec(getString(R.string.percent, p.percent), fps, p.audio);
             if (p.gray) spec = getString(R.string.summary_pair, spec, getString(R.string.gray_summary));
-            if (p.soundOnly) spec = getString(R.string.preset_music_spec);
+            if (p.spec != null) spec = com.miroir.core.Words.get(this, p.spec);
             ((TextView) card.findViewById(R.id.preset_spec)).setText(spec);
             card.setOnClickListener(v -> applyPreset(p));
         }
@@ -1033,10 +1016,10 @@ public class MainActivity extends AppCompatActivity {
 
     /** The start page: what's being shared, who can watch and who controls. */
     private void refreshHome() {
-        if (layout == null || btnPresetPres == null) return;
+        if (layout == null || presetCards.isEmpty()) return;
         boolean tablet = layout.tablet();
         Preset now = currentPreset();
-        for (Preset p : Preset.values()) {
+        for (Preset p : presets()) {
             View card = presetCard(p);
             card.setSelected(p == now);
             card.findViewById(R.id.preset_check).setVisibility(p == now ? View.VISIBLE : View.INVISIBLE);
@@ -1047,7 +1030,7 @@ public class MainActivity extends AppCompatActivity {
         layoutPresets.setVisibility(!isStreaming || tablet ? View.VISIBLE : View.GONE);
         cardLivePreset.setVisibility(isStreaming && !tablet ? View.VISIBLE : View.GONE);
         cardHome.setVisibility(!isStreaming && !tablet ? View.VISIBLE : View.GONE);
-        tvLivePreset.setText(now != null ? getString(presetName(now)) : getString(R.string.own_settings));
+        tvLivePreset.setText(now != null ? com.miroir.core.Words.get(this, now.name) : getString(R.string.own_settings));
         tvLivePresetSummary.setText(spec(sizeName(), fpsText(), audioEnabled));
 
         boolean open = authMode == MiroirService.AuthMode.NONE;
@@ -1273,12 +1256,6 @@ public class MainActivity extends AppCompatActivity {
         barMotionHold      = findViewById(R.id.bar_motion_hold);
         switchShareDiagnostics = findViewById(R.id.switch_share_diagnostics);
         switchAdbProtection    = findViewById(R.id.switch_adb_protection);
-        btnPresetPres      = findViewById(R.id.btn_preset_presentation);
-        btnPresetGaming    = findViewById(R.id.btn_preset_gaming);
-        btnPresetDashboard = findViewById(R.id.btn_preset_dashboard);
-        btnPresetLowBW     = findViewById(R.id.btn_preset_low_bandwidth);
-        btnPresetEink      = findViewById(R.id.btn_preset_eink);
-        btnPresetMusic     = findViewById(R.id.btn_preset_music);
         tvQualityLabel     = findViewById(R.id.tv_quality_label);
         tvVideoCodecHint   = findViewById(R.id.tv_video_codec_hint);
         blockReady         = findViewById(R.id.block_ready);
@@ -1295,7 +1272,7 @@ public class MainActivity extends AppCompatActivity {
         // A debug build is named after its commit, which takes no "v"
         ((TextView) findViewById(R.id.tv_version)).setText(BuildConfig.DEBUG ? BuildConfig.VERSION_NAME
             : getString(R.string.version_label, BuildConfig.VERSION_NAME));
-        com.miroir.egg.Mist.hideIn(findViewById(R.id.tv_version));
+        for (com.miroir.core.AppFeature f : com.miroir.core.Modules.of(com.miroir.core.AppFeature.class)) f.decorate("version", findViewById(R.id.tv_version));
         findViewById(R.id.tv_github).setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/P6g9YHK6/Miroir")));
@@ -1733,7 +1710,7 @@ public class MainActivity extends AppCompatActivity {
         btnCertRemove.setOnClickListener(v -> new AlertDialog.Builder(this)
             .setTitle(R.string.cert_remove_title)
             .setMessage(R.string.cert_remove_message)
-            .setPositiveButton(R.string.remove, (d, w) -> { com.miroir.access.UserCertificate.remove(this); refreshCertViews(); applyToStream(); })
+            .setPositiveButton(R.string.remove, (d, w) -> { MiroirService.access().removeCertificate(this); refreshCertViews(); applyToStream(); })
             .setNegativeButton(android.R.string.cancel, null)
             .show());
         refreshCertViews();
@@ -1763,20 +1740,20 @@ public class MainActivity extends AppCompatActivity {
         // .p12 key derivation can take a moment
         new Thread(() -> {
             String error = null;
-            com.miroir.access.UserCertificate.Info info = null;
+            com.miroir.core.ImportedCertificate info = null;
             try {
                 if (follow) {
-                    info = com.miroir.access.UserCertificate.follow(this, uri, password);
+                    info = MiroirService.access().followCertificate(this, uri, password);
                 } else try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
                     if (in == null) throw new java.io.IOException("Couldn't open the file");
-                    info = com.miroir.access.UserCertificate.install(this, in, password);
-                    com.miroir.access.UserCertificate.unfollow(this);
+                    info = MiroirService.access().installCertificate(this, in, password);
+                    MiroirService.access().unfollowCertificate(this);
                 }
             } catch (Exception e) {
                 error = e.getMessage() != null ? e.getMessage() : e.toString();
             }
             final String err = error;
-            final com.miroir.access.UserCertificate.Info result = info;
+            final com.miroir.core.ImportedCertificate result = info;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (err != null) {
@@ -1796,7 +1773,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void refreshCertViews() {
         if (Light.ON) return;
-        com.miroir.access.UserCertificate.Info info = com.miroir.access.UserCertificate.installedInfo(this);
+        com.miroir.core.ImportedCertificate info = MiroirService.access().certificate(this);
         if (info == null) {
             tvCertStatus.setText(R.string.cert_self_signed);
             tvCertStatus.setTextColor(themeColor(R.attr.appTextMuted));
@@ -1810,7 +1787,7 @@ public class MainActivity extends AppCompatActivity {
         if (!info.names.isEmpty()) {
             text.append('\n').append(getString(R.string.cert_covers, android.text.TextUtils.join(", ", info.names)));
         }
-        String followed = com.miroir.access.UserCertificate.followedName(this), problem = com.miroir.access.UserCertificate.problem();
+        String followed = MiroirService.access().followedCertificate(this), problem = MiroirService.access().certificateProblem();
         if (followed != null) {
             text.append('\n').append(problem == null ? getString(R.string.cert_following, followed)
                 : getString(R.string.cert_follow_problem, followed, problem));
@@ -1824,9 +1801,9 @@ public class MainActivity extends AppCompatActivity {
     /** A followed file can have changed while nothing was looking. */
     private void checkCertFile() {
         if (Light.ON) return;
-        if (com.miroir.access.UserCertificate.followedName(this) == null) return;
+        if (MiroirService.access().followedCertificate(this) == null) return;
         new Thread(() -> {
-            boolean changed = com.miroir.access.UserCertificate.refresh(this);
+            boolean changed = MiroirService.access().refreshCertificate(this);
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 refreshCertViews();
@@ -1848,7 +1825,7 @@ public class MainActivity extends AppCompatActivity {
     private List<String> certHostNames() {
         List<String> names = new ArrayList<>();
         if (!httpsEnabled) return names;
-        com.miroir.access.UserCertificate.Info info = com.miroir.access.UserCertificate.installedInfo(this);
+        com.miroir.core.ImportedCertificate info = MiroirService.access().certificate(this);
         if (info == null) return names;
         for (String n : info.names) if (!n.startsWith("*")) names.add(n);
         return names;
@@ -3698,7 +3675,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_H264_PROFILE, h264Profile);
         svc.putExtra(MiroirService.EXTRA_AUDIO, audioEnabled);
         svc.putExtra(MiroirService.EXTRA_HTTPS, httpsEnabled);
-        svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, !Light.ON && httpsEnabled && com.miroir.access.UserCertificate.isInstalled(this));
+        svc.putExtra(MiroirService.EXTRA_HTTPS_USER_CERT, !Light.ON && httpsEnabled && MiroirService.access().certificateChanged(this) != 0);
         svc.putExtra(MiroirService.EXTRA_KEEP_AWAKE, keepAwake);
         svc.putExtra(MiroirService.EXTRA_MDNS, mdnsEnabled);
         svc.putExtra(MiroirService.EXTRA_NETWORKS, NetworkGate.toCsv(networks));

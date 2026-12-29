@@ -64,4 +64,35 @@ public interface Access extends Module {
 
     /** TLS with the certificate the user imported. */
     SSLSocketFactory imported(Context c) throws GeneralSecurityException, IOException;
+
+    // ---- The certificate the user imported: none where the build has no HTTPS ----
+
+    /** Imports one from a PKCS#12 file, in place of any before. */
+    default ImportedCertificate installCertificate(Context c, java.io.InputStream in, String password) throws IOException, GeneralSecurityException {
+        throw new IOException("No HTTPS in this build");
+    }
+
+    /** Imports one from a file the phone keeps up to date (a renewing certificate), and follows it. */
+    default ImportedCertificate followCertificate(Context c, android.net.Uri uri, String password) throws IOException, GeneralSecurityException {
+        throw new IOException("No HTTPS in this build");
+    }
+
+    /** Takes the followed file again when it changed; true when it did. */
+    default boolean refreshCertificate(Context c) { return false; }
+
+    /** Why the followed file couldn't be read last time, or null. */
+    default String certificateProblem() { return null; }
+
+    /** The followed file's name, or null when none is followed. */
+    default String followedCertificate(Context c) { return null; }
+
+    default void unfollowCertificate(Context c) {}
+
+    default void removeCertificate(Context c) {}
+
+    /** The one imported, or null. */
+    default ImportedCertificate certificate(Context c) { return null; }
+
+    /** When the one imported last changed, 0 for none. */
+    default long certificateChanged(Context c) { return 0; }
 }

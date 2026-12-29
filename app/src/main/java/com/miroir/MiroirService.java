@@ -1089,19 +1089,19 @@ public class MiroirService extends Service {
     /** Looks at the file the certificate follows, if any: not every app announces changes to its files. */
     private void checkCertificate() {
         if (Light.ON || !running || !httpsEnabled.get() || !httpsUserCert.get()) return;
-        String problem = com.miroir.access.UserCertificate.problem();
-        boolean changed = com.miroir.access.UserCertificate.refresh(this);
+        String problem = access().certificateProblem();
+        boolean changed = access().refreshCertificate(this);
         if (changed) {
             rebuildExecutor.execute(() -> {
                 if (running) moveServer(savedPort, httpsEnabled.get(), httpsUserCert.get());
             });
-        } else if (java.util.Objects.equals(problem, com.miroir.access.UserCertificate.problem())) {
+        } else if (java.util.Objects.equals(problem, access().certificateProblem())) {
             return;
         }
         sendBroadcast(new Intent(ACTION_CERT_CHANGED).setPackage(getPackageName()));
     }
 
-    private long certStamp() { return !Light.ON && httpsUserCert.get() ? com.miroir.access.UserCertificate.file(this).lastModified() : 0; }
+    private long certStamp() { return !Light.ON && httpsUserCert.get() ? access().certificateChanged(this) : 0; }
 
     /** Runs on rebuildExecutor. Only what changed is touched, so viewers notice as little as possible. */
     private void applySettings(Intent i) {
@@ -3185,7 +3185,7 @@ public class MiroirService extends Service {
         // Making the HTTPS key takes a while the first time
         serverThread = new Thread(() -> {
             try {
-                if (access().https() && httpsEnabled.get() && httpsUserCert.get() && com.miroir.access.UserCertificate.refresh(this)) {
+                if (access().https() && httpsEnabled.get() && httpsUserCert.get() && access().refreshCertificate(this)) {
                     servedCert = certStamp();
                     sendBroadcast(new Intent(ACTION_CERT_CHANGED).setPackage(getPackageName()));
                 }
@@ -4402,7 +4402,8 @@ public class MiroirService extends Service {
         String app = frontApp && controlRights != RemoteControl.Rights.NONE && !paused.get() ? (remoteControl() != null ? remoteControl().frontApp(this) : null) : "";
         if (!app.isEmpty()) b.append(",\"app\":").append(org.json.JSONObject.quote(app));
         if (shareDiagnostics) {
-            b.append(",\"phone\":").append(com.miroir.diagnostics.PhoneHealth.json(this, socket));
+            com.miroir.core.Health health = com.miroir.core.Modules.first(com.miroir.core.Health.class);
+            if (health != null) b.append(",\"phone\":").append(health.json(this, socket));
             b.append(",\"watching\":").append(watchingJson(you));
         }
         return b.append('}').toString();

@@ -1589,9 +1589,9 @@
                             <View style="@style/Divider"/>
                             <TextView style="@style/Label" android:text="@string/diag_last_minute"/>
                             <TextView android:id="@+id/tv_diag_fps" style="@style/Hint"/>
-                            <com.miroir.diagnostics.Spark android:id="@+id/spark_fps" android:layout_width="match_parent" android:layout_height="36dp"/>
+                            <com.miroir.Spark android:id="@+id/spark_fps" android:layout_width="match_parent" android:layout_height="36dp"/>
                             <TextView android:id="@+id/tv_diag_data" style="@style/Hint"/>
-                            <com.miroir.diagnostics.Spark android:id="@+id/spark_data" android:layout_width="match_parent" android:layout_height="36dp"/>
+                            <com.miroir.Spark android:id="@+id/spark_data" android:layout_width="match_parent" android:layout_height="36dp"/>
                             <View style="@style/Divider"/>
                             <TextView style="@style/Label" android:text="@string/diag_watching"/>
                             <TextView android:id="@+id/tv_diag_viewers" style="@style/Hint"/>

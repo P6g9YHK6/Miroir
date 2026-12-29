@@ -1,4 +1,4 @@
-package com.miroir.diagnostics;
+package com.miroir;
 
 import android.app.Activity;
 import android.graphics.Color;

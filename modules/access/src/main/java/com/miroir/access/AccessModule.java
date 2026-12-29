@@ -204,4 +204,20 @@ public final class AccessModule implements Access {
         @Override public String chooseClientAlias(String[] keyTypes, Principal[] issuers, Socket socket) { return delegate.chooseClientAlias(keyTypes, issuers, socket); }
         @Override public String[] getClientAliases(String keyType, Principal[] issuers) { return delegate.getClientAliases(keyType, issuers); }
     }
+
+    @Override public com.miroir.core.ImportedCertificate installCertificate(Context c, java.io.InputStream in, String password) throws IOException, GeneralSecurityException {
+        return UserCertificate.install(c, in, password);
+    }
+
+    @Override public com.miroir.core.ImportedCertificate followCertificate(Context c, android.net.Uri uri, String password) throws IOException, GeneralSecurityException {
+        return UserCertificate.follow(c, uri, password);
+    }
+
+    @Override public boolean refreshCertificate(Context c) { return UserCertificate.refresh(c); }
+    @Override public String certificateProblem() { return UserCertificate.problem(); }
+    @Override public String followedCertificate(Context c) { return UserCertificate.followedName(c); }
+    @Override public void unfollowCertificate(Context c) { UserCertificate.unfollow(c); }
+    @Override public void removeCertificate(Context c) { UserCertificate.remove(c); }
+    @Override public com.miroir.core.ImportedCertificate certificate(Context c) { return UserCertificate.installedInfo(c); }
+    @Override public long certificateChanged(Context c) { return UserCertificate.isInstalled(c) ? UserCertificate.file(c).lastModified() : 0; }
 }

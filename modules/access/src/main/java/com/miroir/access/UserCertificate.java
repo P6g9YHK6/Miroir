@@ -1,5 +1,7 @@
 package com.miroir.access;
 
+import com.miroir.core.ImportedCertificate;
+
 import com.miroir.core.ErrorReporter;
 
 import android.content.Context;
@@ -52,20 +54,6 @@ public final class UserCertificate {
     private static final String FILE_NAME  = "https_cert.p12";
     private static final int    MAX_BYTES  = 1024 * 1024;
 
-    /** What the UI shows about an imported certificate. */
-    public static final class Info {
-        public final String       alias;
-        public final String       subject;
-        public final Date         notAfter;
-        public final List<String> names; // DNS names and IPs it covers
-
-        Info(String alias, String subject, Date notAfter, List<String> names) {
-            this.alias = alias; this.subject = subject; this.notAfter = notAfter; this.names = names;
-        }
-
-        public boolean isExpired() { return notAfter.before(new Date()); }
-    }
-
     private static volatile String problem;
 
     private UserCertificate() {}
@@ -79,12 +67,12 @@ public final class UserCertificate {
     }
 
     /** Validates the PKCS#12 data and, if usable, stores it as the HTTPS certificate. */
-    public static synchronized Info install(Context ctx, InputStream in, String password) throws IOException, GeneralSecurityException {
+    public static synchronized ImportedCertificate install(Context ctx, InputStream in, String password) throws IOException, GeneralSecurityException {
         return install(ctx, readAll(in), password);
     }
 
-    private static Info install(Context ctx, byte[] data, String password) throws IOException, GeneralSecurityException {
-        Info info = inspect(load(data, password));
+    private static ImportedCertificate install(Context ctx, byte[] data, String password) throws IOException, GeneralSecurityException {
+        ImportedCertificate info = inspect(load(data, password));
 
         File target = file(ctx);
         File tmp = new File(target.getParentFile(), FILE_NAME + ".tmp");
@@ -101,7 +89,7 @@ public final class UserCertificate {
     }
 
     /** Installs the certificate in {@code uri} and keeps following that file. */
-    public static synchronized Info follow(Context ctx, Uri uri, String password) throws IOException, GeneralSecurityException {
+    public static synchronized ImportedCertificate follow(Context ctx, Uri uri, String password) throws IOException, GeneralSecurityException {
         try {
             // Or the file could only be read until the app closes
             ctx.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -109,7 +97,7 @@ public final class UserCertificate {
             throw new IOException("The app this file is in doesn't give lasting access to it. "
                 + "Choose one from the phone's storage.", e);
         }
-        Info info;
+        ImportedCertificate info;
         try {
             info = install(ctx, read(ctx, uri), password);
         } catch (IOException | GeneralSecurityException e) {
@@ -203,7 +191,7 @@ public final class UserCertificate {
     }
 
     /** Details of the installed certificate, or null if none (or it can't be read any more). */
-    public static Info installedInfo(Context ctx) {
+    public static ImportedCertificate installedInfo(Context ctx) {
         if (!isInstalled(ctx)) return null;
         try {
             return inspect(loadInstalled(ctx));
@@ -258,14 +246,14 @@ public final class UserCertificate {
         return ks;
     }
 
-    public static Info inspect(KeyStore ks) throws GeneralSecurityException {
+    public static ImportedCertificate inspect(KeyStore ks) throws GeneralSecurityException {
         for (Enumeration<String> e = ks.aliases(); e.hasMoreElements(); ) {
             String alias = e.nextElement();
             if (!ks.isKeyEntry(alias)) continue;
             Certificate[] chain = ks.getCertificateChain(alias);
             if (chain == null || chain.length == 0 || !(chain[0] instanceof X509Certificate)) continue;
             X509Certificate cert = (X509Certificate) chain[0];
-            return new Info(alias, commonName(cert), cert.getNotAfter(), subjectNames(cert));
+            return new ImportedCertificate(alias, commonName(cert), cert.getNotAfter(), subjectNames(cert));
         }
         throw new GeneralSecurityException("The file has no private key with a certificate. "
             + "Export the certificate together with its private key.");

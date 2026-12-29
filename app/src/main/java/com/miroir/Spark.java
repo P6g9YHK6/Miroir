@@ -1,4 +1,4 @@
-package com.miroir.diagnostics;
+package com.miroir;
 
 import android.content.Context;
 import android.graphics.Canvas;

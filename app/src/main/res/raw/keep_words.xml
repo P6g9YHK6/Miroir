@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words modules look up by name: the shrinker can't see them used -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/preset_*,@string/targets_browsers,@string/rtsp_label,@string/onvif_label,@string/rtmp_label,@string/whip_label,@string/direct_links_label" />
