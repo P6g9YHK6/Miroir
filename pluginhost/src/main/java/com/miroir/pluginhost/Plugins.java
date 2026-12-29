@@ -45,10 +45,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Plugins {
     private static final String TAG = "Plugins";
     /**
-     * PLACEHOLDER, nothing is hosted yet: the official repository, always listed and not removable.
-     * The .invalid domain never resolves. Set the real address once one is chosen.
+     * The official repository, always listed and not removable: the "plugins" release of the main
+     * repository, whose index.json and packages CI replaces on each update (.github/workflows/plugins.yml).
      */
-    public static final String OFFICIAL_REPOSITORY = "https://plugins.miroir.invalid/index.json";
+    public static final String OFFICIAL_REPOSITORY = "https://github.com/P6g9YHK6/Miroir/releases/download/plugins/index.json";
+
+    public static final String OFFICIAL_KEY = "";
+
+    /** {@link #OFFICIAL_KEY}, which tests change */
+    static String officialKey = OFFICIAL_KEY;
 
     private static final String STATE = "plugins", ENABLED = "enabled", INSTALLED = "installed",
         REPOSITORIES = "repositories", REVOKED = "revoked";
@@ -203,6 +208,10 @@ public final class Plugins {
     public static void install(Context c, String repository, PluginRepository.Entry e) throws IOException, PluginException {
         if (!enabled(c)) throw new PluginException("Plugins aren't allowed");
         if (!e.compatible()) throw new PluginException("Needs a newer Miroir (plugin API " + e.apiVersion + ")");
+        // The official repository's packages are all signed with the one key the app pins
+        if (OFFICIAL_REPOSITORY.equals(repository) && (officialKey.isEmpty() || !officialKey.equals(e.publicKey))) {
+            throw new PluginException("Not signed with the official repository's key");
+        }
         Installed before = installed(c, e.pluginId);
         if (before != null && !before.publicKey.equals(e.publicKey)) throw new PluginException(KEY_CHANGED);
         PluginRepository.Revoked r = revocation(c, repository, e.pluginId, e.versionCode);

@@ -34,10 +34,11 @@ abstract class RepoArgs implements CommandLineArgumentProvider {
     @InputFile @PathSensitive(PathSensitivity.NONE) abstract RegularFileProperty getKey()
     @InputFiles @PathSensitive(PathSensitivity.NAME_ONLY) abstract ConfigurableFileCollection getPackages()
     @OutputDirectory abstract DirectoryProperty getOut()
+    @Input abstract Property<String> getName()
 
     @Override
     Iterable<String> asArguments() {
-        def args = ['repo', key.get().asFile.path, out.get().asFile.path, 'Miroir test plugins']
+        def args = ['repo', key.get().asFile.path, out.get().asFile.path, name.get()]
         args.addAll(packages.files.collect { it.path }.sort())
         return args
     }
@@ -47,12 +48,27 @@ def repoArgs = objects.newInstance(RepoArgs)
 repoArgs.key.set(rootProject.layout.projectDirectory.file('plugins/test-key.txt'))
 repoArgs.packages.from(configurations.testPlugins)
 repoArgs.out.set(layout.buildDirectory.dir('test-repo'))
+repoArgs.name.set('Miroir test plugins')
 
 def testRepo = tasks.register('testRepo', JavaExec) {
     description = 'Signs every plugin into build/test-repo, for the tests'
     classpath = configurations.pluginTool
     mainClass = 'com.miroir.plugintool.Tool'
     argumentProviders.add(repoArgs)
+}
+
+// The official repository, for CI on main: ./gradlew :pluginhost:officialRepo -PpluginKey=FILE
+def officialArgs = objects.newInstance(RepoArgs)
+officialArgs.key.fileProvider(providers.gradleProperty('pluginKey').map { new File(it) })
+officialArgs.packages.from(configurations.testPlugins)
+officialArgs.out.set(layout.buildDirectory.dir('official-repo'))
+officialArgs.name.set('Miroir plugins')
+
+tasks.register('officialRepo', JavaExec) {
+    description = 'Signs every plugin with the key in -PpluginKey into build/official-repo'
+    classpath = configurations.pluginTool
+    mainClass = 'com.miroir.plugintool.Tool'
+    argumentProviders.add(officialArgs)
 }
 
 def repoDir = layout.buildDirectory.dir('test-repo').get().asFile.path

@@ -19,4 +19,15 @@ Areas are in the picture's pixels from the top left, `width()` by `height()`; th
 
 ## Building and signing
 
-`./gradlew :plugins:<name>:pack` builds `build/miroir/<pluginId>.miroir` (classes, dex, plugin.json). `:pluginhost:testRepo` signs every plugin with the throwaway `plugins/test-key.txt` into a test repository the unit tests install from. A real repository is made the same way with `plugins/tool` (`genkey`, `repo`) and a key kept off the repository.
+`./gradlew :plugins:<name>:pack` builds `build/miroir/<pluginId>.miroir` (classes, dex, plugin.json). `:pluginhost:testRepo` signs every plugin with the throwaway `plugins/test-key.txt` into a test repository the unit tests install from. A real repository is made the same way with `plugins/tool` and a key kept off the repository.
+
+## The official repository
+
+CI (`.github/workflows/plugins.yml`) packs and signs every plugin on each push to main and puts them with `index.json` on the `plugins` release, where the app reads it. It's skipped until the key exists. Once, by hand:
+
+```bash
+./gradlew :plugins:tool:genkey -PkeyFile=$HOME/miroir-plugin-key.txt   # prints the public key
+gh secret set MIROIR_PLUGIN_KEY < $HOME/miroir-plugin-key.txt
+```
+
+Then put the printed public key in `Plugins.OFFICIAL_KEY` (pluginhost): the app installs nothing from the official repository signed with another. Keep the key file safe and off the repository: a new key means every installed official plugin must be uninstalled first.

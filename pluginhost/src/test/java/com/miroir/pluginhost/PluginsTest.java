@@ -66,7 +66,10 @@ public class PluginsTest {
     }
 
     @After
-    public void tearDown() { Plugins.forget(); }
+    public void tearDown() {
+        Plugins.forget();
+        Plugins.officialKey = Plugins.OFFICIAL_KEY;
+    }
 
     private PluginRepository.Entry hello() throws Exception {
         for (PluginRepository.Entry e : Plugins.fetch(c, REPO).plugins) if (e.pluginId.equals("com.miroir.plugin.hello")) return e;
@@ -101,6 +104,29 @@ public class PluginsTest {
         assertTrue(Plugins.isLoaded("com.miroir.plugin.hello"));
         // Kept read-only, as Android 14 asks of code
         assertFalse(new File(new File(c.getFilesDir(), "plugins"), "com.miroir.plugin.hello-1.miroir").canWrite());
+    }
+
+    @Test
+    public void theOfficialRepositoryTakesOnlyItsPinnedKey() throws Exception {
+        Plugins.enable(c, true);
+        PluginRepository.Entry e = hello();
+        // No key pinned yet: nothing from it
+        try {
+            Plugins.install(c, Plugins.OFFICIAL_REPOSITORY, e);
+            fail("Installed with no official key");
+        } catch (PluginException expected) {
+            assertEquals("Not signed with the official repository's key", expected.getMessage());
+        }
+        Plugins.officialKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+        try {
+            Plugins.install(c, Plugins.OFFICIAL_REPOSITORY, e);
+            fail("Installed with another key");
+        } catch (PluginException expected) {
+            // Signed with the test key
+        }
+        Plugins.officialKey = e.publicKey;
+        Plugins.install(c, Plugins.OFFICIAL_REPOSITORY, e);
+        assertNotNull(Plugins.installed(c, "com.miroir.plugin.hello"));
     }
 
     @Test

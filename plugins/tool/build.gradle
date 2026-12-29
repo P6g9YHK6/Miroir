@@ -13,3 +13,13 @@ dependencies {
     implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
     testImplementation 'junit:junit:4.13.2'
 }
+
+// A signing key for a repository: ./gradlew :plugins:tool:genkey -PkeyFile=FILE
+// Prints the public key the app pins; refuses to overwrite a key.
+tasks.register('genkey', JavaExec) {
+    description = 'Makes an Ed25519 key for signing a plugin repository'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.miroir.plugintool.Tool'
+    def keyFile = providers.gradleProperty('keyFile')
+    argumentProviders.add({ ['genkey', keyFile.get()] } as CommandLineArgumentProvider)
+}

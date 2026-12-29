@@ -1,0 +1,70 @@
+name: Plugins
+
+# The official plugin repository: every plugin under plugins/ packed, signed with the key in the
+# MIROIR_PLUGIN_KEY secret, and put with index.json on the "plugins" release, which the app reads
+# at https://github.com/P6g9YHK6/Miroir/releases/download/plugins/index.json. Main only.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: plugins-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Sign and publish the plugins
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Is there a signing key
+        id: key
+        env:
+          KEY: ${{ secrets.MIROIR_PLUGIN_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice::No MIROIR_PLUGIN_KEY secret: plugins aren't published (see plugins/hello/README.md)"
+            echo "have=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.have == 'true'
+
+      - name: Set up JDK
+        if: steps.key.outputs.have == 'true'
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Android SDK
+        if: steps.key.outputs.have == 'true'
+        uses: android-actions/setup-android@v4
+
+      - name: Pack and sign
+        if: steps.key.outputs.have == 'true'
+        env:
+          KEY: ${{ secrets.MIROIR_PLUGIN_KEY }}
+        run: |
+          chmod +x gradlew
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/plugin-key.txt"
+          ./gradlew :pluginhost:officialRepo -PpluginKey="$RUNNER_TEMP/plugin-key.txt" --no-daemon
+          rm -f "$RUNNER_TEMP/plugin-key.txt"
+
+      - name: Upload to the plugins release
+        if: steps.key.outputs.have == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view plugins >/dev/null 2>&1 || \
+            gh release create plugins --prerelease --title "Plugins" --notes "The official plugin repository. Replaced by CI on each update of main."
+          gh release upload plugins pluginhost/build/official-repo/* --clobber
