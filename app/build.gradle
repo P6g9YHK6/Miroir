@@ -159,7 +159,7 @@ android {
 
 // The modules' own tests run with Miroir's
 tasks.matching { it.name == 'testFullDebugUnitTest' }.configureEach {
-    dependsOn rootProject.subprojects.findAll { it.path != ':app' && it.path != ':modules' }
+    dependsOn rootProject.subprojects.findAll { it.path != ':app' && it.path != ':modules' && it.path != ':plugins' && it.path != ':plugins:tool' }
         .collect { "${it.path}:testDebugUnitTest" }
 }
 
@@ -214,6 +214,8 @@ dependencies {
     fullImplementation project(':modules:hls')
     // Remote control, with wireless debugging's libraries
     fullImplementation project(':modules:control')
+    // Plugins: installed from repositories, checked, loaded at start
+    fullImplementation project(':pluginhost')
     // miroir.local
     fullImplementation project(':modules:mdns')
 
@@ -226,6 +228,13 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.18.1'
     testImplementation 'com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework:4.1.1'
+}
+
+// The plugins' tests install from the test repository, signed with a throwaway key
+def testRepo = rootProject.layout.projectDirectory.dir('pluginhost/build/test-repo').asFile.path
+tasks.withType(Test).matching { it.name.startsWith('testFull') }.configureEach {
+    dependsOn ':pluginhost:testRepo'
+    systemProperty 'miroir.testRepo', testRepo
 }
 
 // Light's tests are its own: the shared ones are about features it leaves out

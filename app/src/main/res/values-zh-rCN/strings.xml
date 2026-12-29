@@ -646,4 +646,7 @@
     <string name="no_picture">无画面</string>
     <string name="no_sound">无声音</string>
     <string name="both_none_refused">画面和声音不能都设为无</string>
+    <!-- Plugins (Full only) -->
+    <string name="plugins">插件</string>
+    <string name="plugins_hint">来自外部的部件，允许前保持关闭</string>
 </resources>

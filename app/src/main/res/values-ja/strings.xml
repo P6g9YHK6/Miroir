@@ -646,4 +646,7 @@
     <string name="no_picture">映像なし</string>
     <string name="no_sound">音声なし</string>
     <string name="both_none_refused">映像と音声を両方「なし」にはできません</string>
+    <!-- Plugins (Full only) -->
+    <string name="plugins">プラグイン</string>
+    <string name="plugins_hint">外部の部品。許可するまでオフ</string>
 </resources>

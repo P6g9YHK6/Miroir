@@ -646,4 +646,7 @@
     <string name="no_picture">화면 없음</string>
     <string name="no_sound">소리 없음</string>
     <string name="both_none_refused">화면과 소리를 모두 없음으로 할 수 없습니다</string>
+    <!-- Plugins (Full only) -->
+    <string name="plugins">플러그인</string>
+    <string name="plugins_hint">외부 구성 요소, 허용 전까지 꺼짐</string>
 </resources>

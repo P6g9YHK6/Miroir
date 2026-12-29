@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plugins look their words up by name: the shrinker can't see them used -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/plugin_*" />

@@ -334,7 +334,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // The sources, codecs, mods and targets this build has
-        com.miroir.core.Modules.install(AppModules.create());
+        com.miroir.core.Modules.install(AppModules.create(this));
         settings = new Settings(this);
         settings.moveModsIntoChains();
         prepareWindow(this, settings);
@@ -1284,6 +1284,12 @@ public class MainActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.tv_licenses).setOnClickListener(v -> Licenses.show(this));
+        if (!Light.ON) {
+            // Its page is in Full alone
+            View plugins = findViewById(R.id.row_plugins);
+            plugins.setVisibility(View.VISIBLE);
+            plugins.setOnClickListener(v -> startActivity(new Intent().setClassName(this, "com.miroir.PluginsActivity")));
+        }
 
         // Before the picture controls: RTSP holds the stream in H.264
         rtspEnabled = settings.getBoolean(Settings.KEY_RTSP, false);

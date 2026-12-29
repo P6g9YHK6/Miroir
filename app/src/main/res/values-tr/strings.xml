@@ -648,4 +648,7 @@
     <string name="no_picture">Görüntü yok</string>
     <string name="no_sound">Ses yok</string>
     <string name="both_none_refused">Görüntü ve ses aynı anda Yok olamaz</string>
+    <!-- Plugins (Full only) -->
+    <string name="plugins">Eklentiler</string>
+    <string name="plugins_hint">Dışarıdan parçalar, izin verilene dek kapalı</string>
 </resources>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The plugin page -->
+    <string name="plugins_restart_needed">Wijzigingen gelden zodra Miroir opnieuw start. Een lopende stream stopt.</string>
+    <string name="plugins_restart">Miroir herstarten</string>
+    <string name="plugins_allow">Plug-ins toestaan</string>
+    <string name="plugins_allow_hint">Plug-ins voegen mods, codecs en doelen toe uit de bronnen die hier staan</string>
+    <string name="plugins_warning_title">Plug-ins toestaan?</string>
+    <string name="plugins_warning">Plug-ins zijn code die wordt gedownload uit de bronnen die hier zijn toegevoegd. Miroir en de winkel waar het vandaan komt controleren ze niet. Ze draaien in Miroir met alles wat Miroir mag: het scherm zien, de microfoon horen, het netwerk gebruiken en de telefoon bedienen. Voeg alleen bronnen toe van vertrouwde mensen.</string>
+    <string name="plugins_allow_ok">Toestaan</string>
+    <string name="plugins_installed">Geïnstalleerd</string>
+    <string name="plugins_available">Beschikbaar</string>
+    <string name="plugins_repositories">Bronnen</string>
+    <string name="plugins_add_repository">Bron toevoegen</string>
+    <string name="plugins_official">Bron van Miroir</string>
+    <string name="plugins_remove">Verwijderen</string>
+    <string name="plugins_none">Geen geïnstalleerd</string>
+    <string name="plugins_looking">Zoeken in de bronnen…</string>
+    <string name="plugins_repository_failed">Kan %1$s niet lezen: %2$s</string>
+    <string name="plugins_by">%1$s, door %2$s</string>
+    <string name="plugins_newer_miroir">Vereist een nieuwere Miroir</string>
+    <string name="plugins_update">Bijwerken</string>
+    <string name="plugins_install">Installeren</string>
+    <string name="plugins_none_available">Niets te installeren</string>
+    <string name="plugins_install_ask">%1$s installeren uit %2$s? Het draait met alle rechten van Miroir.</string>
+    <string name="plugins_installing">%s installeren…</string>
+    <string name="plugins_install_failed">%1$s niet geïnstalleerd: %2$s</string>
+    <string name="plugins_uninstall">Verwijderen</string>
+    <string name="plugins_uninstall_ask">%s verwijderen? De instellingen blijven voor een nieuwe installatie.</string>
+    <string name="plugins_repository_hint">https://…/index.json</string>
+    <string name="plugins_https_only">Alleen https-adressen</string>
+    <string name="plugins_failed">%1$s, niet geladen: %2$s</string>
+    <string name="plugins_pending">%1$s, door %2$s: actief na een herstart</string>
+    <!-- Plugins' own words: each looks its strings up by name, plugin_<id>_... -->
+    <string name="plugin_hello_name">Hallo</string>
+    <string name="plugin_hello_hint">Zegt hallo linksboven: de kleinste plug-in</string>
+    <string name="plugin_hello_words">Hallo</string>
+</resources>

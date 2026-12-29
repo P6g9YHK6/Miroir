@@ -846,7 +846,7 @@ public class MiroirService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        com.miroir.core.Modules.install(AppModules.create());
+        com.miroir.core.Modules.install(AppModules.create(this));
         RemoteControl remote = remoteControl();
         if (remote != null) control = remote.session(controlHost);
         liveControl = control;
@@ -881,7 +881,7 @@ public class MiroirService extends Service {
 
     /** The build's modules, attached to this service. */
     void installModules() {
-        com.miroir.core.Modules.install(AppModules.create());
+        com.miroir.core.Modules.install(AppModules.create(this));
         for (com.miroir.core.Module m : com.miroir.core.Modules.all()) m.attach(hub);
         formats = com.miroir.core.Modules.of(com.miroir.core.Format.class);
         java.util.List<com.miroir.core.Browsers> pages = com.miroir.core.Modules.of(com.miroir.core.Browsers.class);

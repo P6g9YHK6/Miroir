@@ -648,4 +648,7 @@
     <string name="no_picture">Geen beeld</string>
     <string name="no_sound">Geen geluid</string>
     <string name="both_none_refused">Beeld en geluid kunnen niet allebei Geen zijn</string>
+    <!-- Plugins (Full only) -->
+    <string name="plugins">Plug-ins</string>
+    <string name="plugins_hint">Onderdelen van elders, uit tot ze zijn toegestaan</string>
 </resources>

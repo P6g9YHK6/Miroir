@@ -45,6 +45,11 @@
             android:name=".ControlSetupActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity" />
+        <!-- Plugins: allowed, installed and removed -->
+        <activity
+            android:name=".PluginsActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
         <service
             android:name=".PairingService"
             android:exported="false"

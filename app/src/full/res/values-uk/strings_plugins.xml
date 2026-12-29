@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The plugin page -->
+    <string name="plugins_restart_needed">Зміни набудуть чинності після перезапуску Miroir. Поточна трансляція зупиниться.</string>
+    <string name="plugins_restart">Перезапустити Miroir</string>
+    <string name="plugins_allow">Дозволити плагіни</string>
+    <string name="plugins_allow_hint">Плагіни додають моди, кодеки й цілі з репозиторіїв у цьому списку</string>
+    <string name="plugins_warning_title">Дозволити плагіни?</string>
+    <string name="plugins_warning">Плагіни — це код, завантажений із доданих тут репозиторіїв. Ні Miroir, ні магазин, звідки його встановлено, їх не перевіряє. Вони працюють усередині Miroir з усіма його можливостями: бачать екран, чують мікрофон, користуються мережею й керують телефоном. Додавати лише репозиторії довірених людей.</string>
+    <string name="plugins_allow_ok">Дозволити</string>
+    <string name="plugins_installed">Встановлені</string>
+    <string name="plugins_available">Доступні</string>
+    <string name="plugins_repositories">Репозиторії</string>
+    <string name="plugins_add_repository">Додати репозиторій</string>
+    <string name="plugins_official">Репозиторій Miroir</string>
+    <string name="plugins_remove">Прибрати</string>
+    <string name="plugins_none">Нічого не встановлено</string>
+    <string name="plugins_looking">Пошук у репозиторіях…</string>
+    <string name="plugins_repository_failed">Не вдається прочитати %1$s: %2$s</string>
+    <string name="plugins_by">%1$s, автор: %2$s</string>
+    <string name="plugins_newer_miroir">Потрібна новіша версія Miroir</string>
+    <string name="plugins_update">Оновити</string>
+    <string name="plugins_install">Встановити</string>
+    <string name="plugins_none_available">Нічого встановлювати</string>
+    <string name="plugins_install_ask">Встановити %1$s із %2$s? Плагін працює з усіма дозволами Miroir.</string>
+    <string name="plugins_installing">Встановлення %s…</string>
+    <string name="plugins_install_failed">%1$s не встановлено: %2$s</string>
+    <string name="plugins_uninstall">Видалити</string>
+    <string name="plugins_uninstall_ask">Видалити %s? Налаштування залишаться для нового встановлення.</string>
+    <string name="plugins_repository_hint">https://…/index.json</string>
+    <string name="plugins_https_only">Лише адреси https</string>
+    <string name="plugins_failed">%1$s, не завантажено: %2$s</string>
+    <string name="plugins_pending">%1$s, автор: %2$s: запрацює після перезапуску</string>
+    <!-- Plugins' own words: each looks its strings up by name, plugin_<id>_... -->
+    <string name="plugin_hello_name">Привіт</string>
+    <string name="plugin_hello_hint">Вітається в лівому верхньому куті: найменший плагін</string>
+    <string name="plugin_hello_words">Привіт</string>
+</resources>

@@ -24,6 +24,9 @@ import java.util.List;
 final class AppModules {
     private AppModules() {}
 
+    /** Light has no plugins: its own modules alone. */
+    static List<Module> create(android.content.Context c) { return create(); }
+
     static List<Module> create() {
         return Arrays.asList(
             // The app around the stream

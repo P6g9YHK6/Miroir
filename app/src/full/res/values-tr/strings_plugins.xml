@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The plugin page -->
+    <string name="plugins_restart_needed">Değişiklikler Miroir yeniden başlayınca geçerli olur. Süren yayın durur.</string>
+    <string name="plugins_restart">Miroir\'i yeniden başlat</string>
+    <string name="plugins_allow">Eklentilere izin ver</string>
+    <string name="plugins_allow_hint">Eklentiler buradaki depolardan mod, codec ve hedef ekler</string>
+    <string name="plugins_warning_title">Eklentilere izin verilsin mi?</string>
+    <string name="plugins_warning">Eklentiler, buraya eklenen depolardan indirilen koddur. Ne Miroir ne de geldiği mağaza onları denetler. Miroir\'in içinde, Miroir\'in yapabildiği her şeyle çalışırlar: ekranı görür, mikrofonu duyar, ağı kullanır ve telefonu kontrol eder. Yalnızca güvenilen kişilerin depolarını ekleyin.</string>
+    <string name="plugins_allow_ok">İzin ver</string>
+    <string name="plugins_installed">Yüklü</string>
+    <string name="plugins_available">Kullanılabilir</string>
+    <string name="plugins_repositories">Depolar</string>
+    <string name="plugins_add_repository">Depo ekle</string>
+    <string name="plugins_official">Miroir deposu</string>
+    <string name="plugins_remove">Kaldır</string>
+    <string name="plugins_none">Yüklü eklenti yok</string>
+    <string name="plugins_looking">Depolarda aranıyor…</string>
+    <string name="plugins_repository_failed">%1$s okunamadı: %2$s</string>
+    <string name="plugins_by">%1$s, yapan: %2$s</string>
+    <string name="plugins_newer_miroir">Daha yeni bir Miroir gerekir</string>
+    <string name="plugins_update">Güncelle</string>
+    <string name="plugins_install">Yükle</string>
+    <string name="plugins_none_available">Yüklenecek bir şey yok</string>
+    <string name="plugins_install_ask">%1$s, %2$s deposundan yüklensin mi? Miroir\'in tüm izinleriyle çalışır.</string>
+    <string name="plugins_installing">%s yükleniyor…</string>
+    <string name="plugins_install_failed">%1$s yüklenmedi: %2$s</string>
+    <string name="plugins_uninstall">Kaldır</string>
+    <string name="plugins_uninstall_ask">%s kaldırılsın mı? Ayarları yeni bir yükleme için kalır.</string>
+    <string name="plugins_repository_hint">https://…/index.json</string>
+    <string name="plugins_https_only">Yalnızca https adresleri</string>
+    <string name="plugins_failed">%1$s, yüklenemedi: %2$s</string>
+    <string name="plugins_pending">%1$s, yapan: %2$s: yeniden başlayınca açılır</string>
+    <!-- Plugins' own words: each looks its strings up by name, plugin_<id>_... -->
+    <string name="plugin_hello_name">Merhaba</string>
+    <string name="plugin_hello_hint">Sol üstte merhaba der: en küçük eklenti</string>
+    <string name="plugin_hello_words">Merhaba</string>
+</resources>

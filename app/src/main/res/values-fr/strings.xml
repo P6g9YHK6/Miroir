@@ -649,4 +649,7 @@
     <string name="no_picture">Pas d\'image</string>
     <string name="no_sound">Pas de son</string>
     <string name="both_none_refused">L\'image et le son ne peuvent pas être Aucune tous les deux</string>
+    <!-- Plugins (Full only) -->
+    <string name="plugins">Extensions</string>
+    <string name="plugins_hint">Des pièces d\'ailleurs, désactivées tant qu\'elles ne sont pas permises</string>
 </resources>

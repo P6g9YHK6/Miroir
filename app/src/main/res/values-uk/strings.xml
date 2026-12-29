@@ -652,4 +652,7 @@
     <string name="no_picture">Без зображення</string>
     <string name="no_sound">Без звуку</string>
     <string name="both_none_refused">Зображення і звук не можуть бути обидва «Немає»</string>
+    <!-- Plugins (Full only) -->
+    <string name="plugins">Плагіни</string>
+    <string name="plugins_hint">Частини ззовні, вимкнені до дозволу</string>
 </resources>

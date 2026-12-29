@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The plugin page -->
+    <string name="plugins_restart_needed">更改将在 Miroir 下次启动时生效。正在进行的串流会停止。</string>
+    <string name="plugins_restart">重启 Miroir</string>
+    <string name="plugins_allow">允许插件</string>
+    <string name="plugins_allow_hint">插件从此处列出的仓库添加效果、编解码器和目标</string>
+    <string name="plugins_warning_title">允许插件？</string>
+    <string name="plugins_warning">插件是从此处添加的仓库下载的代码。Miroir 和其来源的应用商店都不会检查它们。插件在 Miroir 内运行，拥有 Miroir 的全部能力：查看屏幕、收听麦克风、使用网络和控制手机。只添加可信之人的仓库。</string>
+    <string name="plugins_allow_ok">允许</string>
+    <string name="plugins_installed">已安装</string>
+    <string name="plugins_available">可安装</string>
+    <string name="plugins_repositories">仓库</string>
+    <string name="plugins_add_repository">添加仓库</string>
+    <string name="plugins_official">Miroir 仓库</string>
+    <string name="plugins_remove">移除</string>
+    <string name="plugins_none">未安装任何插件</string>
+    <string name="plugins_looking">正在搜索仓库…</string>
+    <string name="plugins_repository_failed">无法读取 %1$s：%2$s</string>
+    <string name="plugins_by">%1$s，作者 %2$s</string>
+    <string name="plugins_newer_miroir">需要更新版本的 Miroir</string>
+    <string name="plugins_update">更新</string>
+    <string name="plugins_install">安装</string>
+    <string name="plugins_none_available">没有可安装的插件</string>
+    <string name="plugins_install_ask">从 %2$s 安装 %1$s？它将以 Miroir 的全部权限运行。</string>
+    <string name="plugins_installing">正在安装 %s…</string>
+    <string name="plugins_install_failed">%1$s 未安装：%2$s</string>
+    <string name="plugins_uninstall">卸载</string>
+    <string name="plugins_uninstall_ask">卸载 %s？其设置会保留，供重新安装时使用。</string>
+    <string name="plugins_repository_hint">https://…/index.json</string>
+    <string name="plugins_https_only">仅支持 https 地址</string>
+    <string name="plugins_failed">%1$s，未加载：%2$s</string>
+    <string name="plugins_pending">%1$s，作者 %2$s：重启后生效</string>
+    <!-- Plugins' own words: each looks its strings up by name, plugin_<id>_... -->
+    <string name="plugin_hello_name">你好</string>
+    <string name="plugin_hello_hint">在左上角打招呼：最小的插件</string>
+    <string name="plugin_hello_words">你好</string>
+</resources>

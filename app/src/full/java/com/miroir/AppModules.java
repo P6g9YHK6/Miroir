@@ -44,6 +44,16 @@ import java.util.List;
 final class AppModules {
     private AppModules() {}
 
+    /** The built-in modules, then those of the plugins installed and allowed, loaded once per process. */
+    static List<Module> create(android.content.Context c) {
+        List<Module> all = new java.util.ArrayList<>(create());
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (Module m : all) ids.add(m.id());
+        all.addAll(com.miroir.pluginhost.Plugins.load(c, ids));
+        return all;
+    }
+
+    /** The built-in modules alone: what the map of the build draws. */
     static List<Module> create() {
         return Arrays.asList(
             // The app around the stream

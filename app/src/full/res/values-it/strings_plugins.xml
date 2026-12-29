@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The plugin page -->
+    <string name="plugins_restart_needed">Le modifiche valgono al prossimo avvio di Miroir. La trasmissione in corso si ferma.</string>
+    <string name="plugins_restart">Riavvia Miroir</string>
+    <string name="plugins_allow">Permetti i plugin</string>
+    <string name="plugins_allow_hint">I plugin aggiungono mod, codec e destinazioni dai repository elencati qui</string>
+    <string name="plugins_warning_title">Permettere i plugin?</string>
+    <string name="plugins_warning">I plugin sono codice scaricato dai repository aggiunti qui. Né Miroir né lo store da cui proviene li controlla. Girano dentro Miroir con tutto ciò che può fare: vedere lo schermo, sentire il microfono, usare la rete e controllare il telefono. Aggiungere solo repository di persone fidate.</string>
+    <string name="plugins_allow_ok">Permetti</string>
+    <string name="plugins_installed">Installati</string>
+    <string name="plugins_available">Disponibili</string>
+    <string name="plugins_repositories">Repository</string>
+    <string name="plugins_add_repository">Aggiungi un repository</string>
+    <string name="plugins_official">Repository di Miroir</string>
+    <string name="plugins_remove">Rimuovi</string>
+    <string name="plugins_none">Nessuno installato</string>
+    <string name="plugins_looking">Ricerca nei repository…</string>
+    <string name="plugins_repository_failed">Impossibile leggere %1$s: %2$s</string>
+    <string name="plugins_by">%1$s, di %2$s</string>
+    <string name="plugins_newer_miroir">Serve un Miroir più recente</string>
+    <string name="plugins_update">Aggiorna</string>
+    <string name="plugins_install">Installa</string>
+    <string name="plugins_none_available">Niente da installare</string>
+    <string name="plugins_install_ask">Installare %1$s da %2$s? Gira con tutti i permessi di Miroir.</string>
+    <string name="plugins_installing">Installazione di %s…</string>
+    <string name="plugins_install_failed">%1$s non installato: %2$s</string>
+    <string name="plugins_uninstall">Disinstalla</string>
+    <string name="plugins_uninstall_ask">Disinstallare %s? Le sue impostazioni restano per una nuova installazione.</string>
+    <string name="plugins_repository_hint">https://…/index.json</string>
+    <string name="plugins_https_only">Solo indirizzi https</string>
+    <string name="plugins_failed">%1$s, non caricato: %2$s</string>
+    <string name="plugins_pending">%1$s, di %2$s: attivo al prossimo avvio</string>
+    <!-- Plugins' own words: each looks its strings up by name, plugin_<id>_... -->
+    <string name="plugin_hello_name">Ciao</string>
+    <string name="plugin_hello_hint">Saluta in alto a sinistra: il plugin più piccolo</string>
+    <string name="plugin_hello_words">Ciao</string>
+</resources>

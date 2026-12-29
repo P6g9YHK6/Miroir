@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The plugin page -->
+    <string name="plugins_restart_needed">Changes apply once Miroir starts again. A stream running now stops.</string>
+    <string name="plugins_restart">Restart Miroir</string>
+    <string name="plugins_allow">Allow plugins</string>
+    <string name="plugins_allow_hint">Plugins add mods, codecs and targets from the repositories listed here</string>
+    <string name="plugins_warning_title">Allow plugins?</string>
+    <string name="plugins_warning">Plugins are code downloaded from the repositories added here. Neither Miroir nor the store it came from checks them. They run inside Miroir with everything it may do: see the screen, hear the microphone, use the network and control the phone. Only add repositories from people trusted.</string>
+    <string name="plugins_allow_ok">Allow</string>
+    <string name="plugins_installed">Installed</string>
+    <string name="plugins_available">Available</string>
+    <string name="plugins_repositories">Repositories</string>
+    <string name="plugins_add_repository">Add a repository</string>
+    <string name="plugins_official">Miroir\'s repository</string>
+    <string name="plugins_remove">Remove</string>
+    <string name="plugins_none">None installed</string>
+    <string name="plugins_looking">Looking in the repositories…</string>
+    <string name="plugins_repository_failed">Can\'t read %1$s: %2$s</string>
+    <string name="plugins_by">%1$s, by %2$s</string>
+    <string name="plugins_newer_miroir">Needs a newer Miroir</string>
+    <string name="plugins_update">Update</string>
+    <string name="plugins_install">Install</string>
+    <string name="plugins_none_available">Nothing to install</string>
+    <string name="plugins_install_ask">Install %1$s from %2$s? It runs with all of Miroir\'s permissions.</string>
+    <string name="plugins_installing">Installing %s…</string>
+    <string name="plugins_install_failed">%1$s isn\'t installed: %2$s</string>
+    <string name="plugins_uninstall">Uninstall</string>
+    <string name="plugins_uninstall_ask">Uninstall %s? Its settings stay, for a new install.</string>
+    <string name="plugins_repository_hint">https://…/index.json</string>
+    <string name="plugins_https_only">Only https addresses</string>
+    <string name="plugins_failed">%1$s, not loaded: %2$s</string>
+    <string name="plugins_pending">%1$s, by %2$s: on once Miroir starts again</string>
+    <!-- Plugins' own words: each looks its strings up by name, plugin_<id>_... -->
+    <string name="plugin_hello_name">Hello</string>
+    <string name="plugin_hello_hint">Says hello at the top left: the smallest plugin</string>
+    <string name="plugin_hello_words">Hello</string>
+</resources>

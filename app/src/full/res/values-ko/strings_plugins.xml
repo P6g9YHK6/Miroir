@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The plugin page -->
+    <string name="plugins_restart_needed">변경 사항은 Miroir를 다시 시작하면 적용됩니다. 진행 중인 스트림은 멈춥니다.</string>
+    <string name="plugins_restart">Miroir 다시 시작</string>
+    <string name="plugins_allow">플러그인 허용</string>
+    <string name="plugins_allow_hint">플러그인은 여기에 있는 저장소에서 모드, 코덱, 대상을 추가합니다</string>
+    <string name="plugins_warning_title">플러그인을 허용할까요?</string>
+    <string name="plugins_warning">플러그인은 여기에 추가한 저장소에서 내려받는 코드입니다. Miroir도, Miroir를 받은 스토어도 이를 검사하지 않습니다. 플러그인은 Miroir 안에서 Miroir가 할 수 있는 모든 일(화면 보기, 마이크 듣기, 네트워크 사용, 휴대전화 제어)을 할 수 있습니다. 믿을 수 있는 사람의 저장소만 추가하세요.</string>
+    <string name="plugins_allow_ok">허용</string>
+    <string name="plugins_installed">설치됨</string>
+    <string name="plugins_available">설치 가능</string>
+    <string name="plugins_repositories">저장소</string>
+    <string name="plugins_add_repository">저장소 추가</string>
+    <string name="plugins_official">Miroir 저장소</string>
+    <string name="plugins_remove">제거</string>
+    <string name="plugins_none">설치된 플러그인 없음</string>
+    <string name="plugins_looking">저장소를 찾는 중…</string>
+    <string name="plugins_repository_failed">%1$s 읽기 실패: %2$s</string>
+    <string name="plugins_by">%1$s, 만든 이 %2$s</string>
+    <string name="plugins_newer_miroir">최신 Miroir 필요</string>
+    <string name="plugins_update">업데이트</string>
+    <string name="plugins_install">설치</string>
+    <string name="plugins_none_available">설치할 항목 없음</string>
+    <string name="plugins_install_ask">%2$s에서 %1$s을(를) 설치할까요? Miroir의 모든 권한으로 실행됩니다.</string>
+    <string name="plugins_installing">%s 설치 중…</string>
+    <string name="plugins_install_failed">%1$s 설치 실패: %2$s</string>
+    <string name="plugins_uninstall">제거</string>
+    <string name="plugins_uninstall_ask">%s을(를) 제거할까요? 설정은 다시 설치할 때를 위해 남습니다.</string>
+    <string name="plugins_repository_hint">https://…/index.json</string>
+    <string name="plugins_https_only">https 주소만 가능</string>
+    <string name="plugins_failed">%1$s, 불러오지 못함: %2$s</string>
+    <string name="plugins_pending">%1$s, 만든 이 %2$s: 다시 시작하면 켜짐</string>
+    <!-- Plugins' own words: each looks its strings up by name, plugin_<id>_... -->
+    <string name="plugin_hello_name">안녕</string>
+    <string name="plugin_hello_hint">왼쪽 위에 인사: 가장 작은 플러그인</string>
+    <string name="plugin_hello_words">안녕</string>
+</resources>

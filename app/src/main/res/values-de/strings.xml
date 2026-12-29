@@ -648,4 +648,7 @@
     <string name="no_picture">Kein Bild</string>
     <string name="no_sound">Kein Ton</string>
     <string name="both_none_refused">Bild und Ton können nicht beide Keine sein</string>
+    <!-- Plugins (Full only) -->
+    <string name="plugins">Plugins</string>
+    <string name="plugins_hint">Teile von anderswo, aus bis erlaubt</string>
 </resources>

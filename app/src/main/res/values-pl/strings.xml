@@ -652,4 +652,7 @@
     <string name="no_picture">Bez obrazu</string>
     <string name="no_sound">Bez dźwięku</string>
     <string name="both_none_refused">Obraz i dźwięk nie mogą mieć jednocześnie Brak</string>
+    <!-- Plugins (Full only) -->
+    <string name="plugins">Wtyczki</string>
+    <string name="plugins_hint">Części z zewnątrz, wyłączone do czasu zezwolenia</string>
 </resources>

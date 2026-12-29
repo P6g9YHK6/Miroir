@@ -687,4 +687,7 @@
     <string name="no_picture">No picture</string>
     <string name="no_sound">No sound</string>
     <string name="both_none_refused">Picture and sound can\'t both be None</string>
+    <!-- Plugins (Full only) -->
+    <string name="plugins">Plugins</string>
+    <string name="plugins_hint">Parts from elsewhere, off until allowed</string>
 </resources>

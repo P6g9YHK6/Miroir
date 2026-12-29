@@ -542,6 +542,15 @@
                                 </LinearLayout>
                                 <ImageView style="@style/Chevron"/>
                             </LinearLayout>
+                            <!-- Full only -->
+                            <LinearLayout android:id="@+id/row_plugins" style="@style/SettingRow" android:visibility="gone">
+                                <ImageView style="@style/RowIcon" android:src="@drawable/ic_plugin"/>
+                                <LinearLayout style="@style/RowText">
+                                    <TextView style="@style/RowTitle" android:text="@string/plugins"/>
+                                    <TextView style="@style/RowSummary" android:text="@string/plugins_hint"/>
+                                </LinearLayout>
+                                <ImageView style="@style/Chevron"/>
+                            </LinearLayout>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>
                 </LinearLayout>

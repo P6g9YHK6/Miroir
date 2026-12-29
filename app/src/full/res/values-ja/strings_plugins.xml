@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The plugin page -->
+    <string name="plugins_restart_needed">変更は Miroir の次の起動から有効です。実行中の配信は止まります。</string>
+    <string name="plugins_restart">Miroir を再起動</string>
+    <string name="plugins_allow">プラグインを許可</string>
+    <string name="plugins_allow_hint">ここに並ぶリポジトリから、MOD・コーデック・配信先を追加します</string>
+    <string name="plugins_warning_title">プラグインを許可しますか？</string>
+    <string name="plugins_warning">プラグインは、ここに追加したリポジトリからダウンロードされるコードです。Miroir も入手元のストアも内容を確認していません。Miroir の中で、Miroir にできるすべてのこと（画面を見る、マイクを聞く、ネットワークを使う、スマートフォンを操作する）ができる状態で動きます。信頼できる人のリポジトリだけを追加してください。</string>
+    <string name="plugins_allow_ok">許可</string>
+    <string name="plugins_installed">インストール済み</string>
+    <string name="plugins_available">インストール可能</string>
+    <string name="plugins_repositories">リポジトリ</string>
+    <string name="plugins_add_repository">リポジトリを追加</string>
+    <string name="plugins_official">Miroir のリポジトリ</string>
+    <string name="plugins_remove">削除</string>
+    <string name="plugins_none">インストールされていません</string>
+    <string name="plugins_looking">リポジトリを検索中…</string>
+    <string name="plugins_repository_failed">%1$s を読み込めません: %2$s</string>
+    <string name="plugins_by">%1$s、作者 %2$s</string>
+    <string name="plugins_newer_miroir">新しい Miroir が必要です</string>
+    <string name="plugins_update">更新</string>
+    <string name="plugins_install">インストール</string>
+    <string name="plugins_none_available">インストールできるものはありません</string>
+    <string name="plugins_install_ask">%2$s から %1$s をインストールしますか？Miroir のすべての権限で動作します。</string>
+    <string name="plugins_installing">%s をインストール中…</string>
+    <string name="plugins_install_failed">%1$s をインストールできません: %2$s</string>
+    <string name="plugins_uninstall">アンインストール</string>
+    <string name="plugins_uninstall_ask">%s をアンインストールしますか？設定は再インストール用に残ります。</string>
+    <string name="plugins_repository_hint">https://…/index.json</string>
+    <string name="plugins_https_only">https のアドレスのみ</string>
+    <string name="plugins_failed">%1$s、読み込めません: %2$s</string>
+    <string name="plugins_pending">%1$s、作者 %2$s: 次の起動から有効</string>
+    <!-- Plugins' own words: each looks its strings up by name, plugin_<id>_... -->
+    <string name="plugin_hello_name">ハロー</string>
+    <string name="plugin_hello_hint">左上にあいさつを表示：いちばん小さなプラグイン</string>
+    <string name="plugin_hello_words">ハロー</string>
+</resources>
