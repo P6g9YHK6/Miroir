@@ -932,7 +932,7 @@ stamped_rgb=$(frame_rgb "$TMP/shape.jpg")
 set_mod --ez timestamp false
 check_frame frame-unstamped portrait
 read -r corner rest <<<"$(mods_measure stamp "$(frame_rgb "$TMP/shape.jpg")" "$stamped_rgb")"
-python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= float(sys.argv[3]) and c >= 3 * r else 1)" "$corner" "$rest" "$STAMP_MIN" \
+python3 -c "import sys; c, r = map(float, sys.argv[1:3]); sys.exit(0 if c >= float(sys.argv[3]) and c >= 3 * r else 1)" "$corner" "$rest" "$STAMP_MIN" \
     || fail "the date stamp isn't at the bottom (changed by $corner there, $rest elsewhere)"
 pass "the date stamp writes at the bottom (changed by $corner there, $rest elsewhere)" stamp
 
@@ -966,7 +966,7 @@ chain '[{"kind":"source"},{"kind":"stamp","set":"bl"}]'
 check_frame frame-source-then-stamp portrait
 read -r shown shown_rest <<<"$(mods_measure stamp "$plain_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
 chain '[]'
-python3 -c "import sys; c, s = map(float, sys.argv[1:]); sys.exit(0 if s >= float(sys.argv[3]) and c * 3 <= s else 1)" "$covered" "$shown" "$STAMP_MIN" \
+python3 -c "import sys; c, s = map(float, sys.argv[1:3]); sys.exit(0 if s >= float(sys.argv[3]) and c * 3 <= s else 1)" "$covered" "$shown" "$STAMP_MIN" \
     || fail "the source's place didn't matter to the stamp (above it: $covered at the bottom; below it: $shown)"
 pass "the source covers what's above it: a stamp above it is gone ($covered), below it shows ($shown)" stamp
 
@@ -978,7 +978,7 @@ chain '[{"kind":"text","set":"bl large MIROIR TEST"}]'
 check_frame frame-text portrait
 read -r corner rest <<<"$(mods_measure stamp "$(frame_rgb "$TMP/shape.jpg")" "$plain_rgb")"
 chain '[]'
-python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= float(sys.argv[3]) and c >= 3 * r else 1)" "$corner" "$rest" "$STAMP_MIN" \
+python3 -c "import sys; c, r = map(float, sys.argv[1:3]); sys.exit(0 if c >= float(sys.argv[3]) and c >= 3 * r else 1)" "$corner" "$rest" "$STAMP_MIN" \
     || fail "the text mod isn't at the bottom (changed by $corner there, $rest elsewhere)"
 pass "the text mod writes its words at the bottom (changed by $corner there, $rest elsewhere)" text
 
@@ -1009,7 +1009,7 @@ chain '[{"kind":"crop","set":"0,0,0,20"},{"kind":"stamp","set":"bl"}]'
 check_frame frame-crop-then-stamp portrait
 read -r kept_corner kept_rest <<<"$(mods_measure stamp "$crop_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
 chain '[]'
-python3 -c "import sys; c, k = map(float, sys.argv[1:]); sys.exit(0 if k >= float(sys.argv[3]) and k >= 2 * c else 1)" "$cut_corner" "$kept_corner" "$STAMP_MIN" \
+python3 -c "import sys; c, k = map(float, sys.argv[1:3]); sys.exit(0 if k >= float(sys.argv[3]) and k >= 2 * c else 1)" "$cut_corner" "$kept_corner" "$STAMP_MIN" \
     || fail "the crop's place didn't matter to the stamp (above it: $cut_corner at the bottom; below it: $kept_corner)"
 pass "a crop cuts what's above it: a stamp above it goes ($cut_corner), below it stays ($kept_corner)" crop stamp
 # The compositor's whole path: something drawn, a crop after it (a pass of its own), a look
