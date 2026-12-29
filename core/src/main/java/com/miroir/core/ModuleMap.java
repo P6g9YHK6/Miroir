@@ -62,8 +62,13 @@ public final class ModuleMap {
     private final List<Edge> edges = new ArrayList<>();
     /** Drawn as they are: Access's edges, which skip their crossings count */
     private final List<String> accessEdges = new ArrayList<>();
+    /** Each target's own colour (t0, t1...), so its way to its apps can be followed */
+    private final Map<Box, Integer> hue = new LinkedHashMap<>();
+    private static final String[][] HUES = {
+        {"#0f7b8a", "#4fc3cf"}, {"#c2185b", "#f06292"}, {"#2e7d32", "#7bc67e"}, {"#1565c0", "#64a8f0"},
+        {"#8d6e00", "#e0b84a"}, {"#283593", "#9fa8da"}, {"#6d4c41", "#c8a99a"}, {"#37474f", "#b0bec5"},
+        {"#827717", "#d4e157"}, {"#b71c1c", "#ef9a9a"}};
     /** Over the Access box: each target's way through it to the exit of each of its apps. */
-    private final List<String> accessInside = new ArrayList<>();
     private final Map<String, Part> byId = new LinkedHashMap<>();
     /** The formats that report pace, the targets that control, the controllers, the app's modules */
     private final List<Box> paced = new ArrayList<>(), controlling = new ArrayList<>();
@@ -237,9 +242,27 @@ public final class ModuleMap {
                 for (Box t : tcol) if (byId.get(t.id).access) sorted.add(t);
                 tcol.clear();
                 tcol.addAll(sorted);
+                // Their apps go first too, in their order, so their lines don't run behind Access
+                List<Box> ucol = null;
+                for (List<Box> c : cols) if (!c.isEmpty() && c.get(0).col == USES) ucol = c;
+                if (ucol != null) {
+                    Map<Box, Double> at = new HashMap<>();
+                    for (int i = 0; i < ucol.size(); i++) {
+                        Box u = ucol.get(i);
+                        double k = 1000 + i;
+                        for (Edge e : edges) if (e.b == u && !byId.get(e.a.id).access) k = Math.min(k, sorted.indexOf(e.a) + i / 1000.0);
+                        at.put(u, k);
+                    }
+                    Collections.sort(ucol, (x, y) -> Double.compare(at.get(x), at.get(y)));
+                }
             }
         }
         layout();
+        // Colours in the order the targets are drawn, top to bottom
+        List<Box> targets = new ArrayList<>();
+        for (List<Box> c : cols) for (Box b : c) if (b.col == ACCESS - 1) targets.add(b);
+        java.util.Collections.sort(targets, (x, y) -> Double.compare(x.y, y.y));
+        for (Box t : targets) hue.put(t, hue.size() % HUES.length);
         if (access != null) routeAccess();
     }
 
@@ -248,12 +271,13 @@ public final class ModuleMap {
         double top = Double.MAX_VALUE, bottom = 0;
         for (Edge e : edges) {
             if (e.b.col != USES || !byId.get(e.a.id).access) continue;
+            // From its first target down past its last app, so the lines out of it run straight
+            // and the targets above it keep a clear way over it
             top = Math.min(top, e.a.y);
-            bottom = Math.max(bottom, e.a.y + BOX_H);
+            bottom = Math.max(bottom, Math.max(e.a.y, e.b.y) + BOX_H);
         }
         access.y = top;
         access.h = bottom - top;
-        Map<Box, Boolean> tested = new LinkedHashMap<>();
         List<Box> into = new ArrayList<>();
         List<Edge> through = new ArrayList<>();
         for (int i = edges.size() - 1; i >= 0; i--) {
@@ -262,31 +286,36 @@ public final class ModuleMap {
             edges.remove(i);
             if (!into.contains(e.a)) into.add(0, e.a);
             through.add(0, e);
-            tested.put(e.b, Boolean.TRUE.equals(tested.get(e.b)) || !e.dotted);
         }
         for (Box t : into) {
             double y = t.y + BOX_H / 2.0;
-            accessEdges.add(path("", t.id, access.id, t.x + t.w, y, access.x - 2, y));
+            accessEdges.add(path(tone("", t), t.id, access.id, t.x + t.w, y, access.x - 2, y));
         }
-        List<Box> apps = new ArrayList<>(tested.keySet());
-        java.util.Collections.sort(apps, (x, y) -> Double.compare(x.y, y.y));
-        for (Box u : apps) {
-            double y2 = u.y + BOX_H / 2.0, y1 = Math.max(access.y + 14, Math.min(access.y + access.h - 14, y2));
-            accessEdges.add(path(tested.get(u) ? "" : "d", access.id, u.id, access.x + access.w, y1, u.x - 2, y2));
-        }
+        // Out of Access, one line per target and app in the target's colour, side by side where an
+        // app has several: the colour says which target it is, so nothing crosses the box
+        Map<Box, Integer> seen = new LinkedHashMap<>(), count = new LinkedHashMap<>();
+        for (Edge e : through) count.merge(e.b, 1, Integer::sum);
         for (Edge e : through) {
-            double y1 = e.a.y + BOX_H / 2.0, y2 = Math.max(access.y + 14, Math.min(access.y + access.h - 14, e.b.y + BOX_H / 2.0));
-            double x1 = access.x + 2, x2 = access.x + access.w - 2, mx = (x1 + x2) / 2;
-            accessInside.add(String.format(Locale.ROOT, "<path class=\"in%s\" data-a=\"%s\" data-b=\"%s\" d=\"M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f\"/>\n",
-                e.dotted ? " d" : "", e.a.id, e.b.id, x1, y1, mx, y1, mx, y2, x2, y2));
+            int k = seen.merge(e.b, 1, Integer::sum) - 1, n = count.get(e.b);
+            double off = (k - (n - 1) / 2.0) * 3;
+            double y1 = e.a.y + BOX_H / 2.0, y2 = Math.max(access.y + 14, Math.min(access.y + access.h - 14, e.b.y + BOX_H / 2.0)) + off;
+            accessEdges.add(path(tone(e.dotted ? "d" : "", e.a), e.a.id, e.b.id, access.x + access.w, y2, e.b.x - 2, e.b.y + BOX_H / 2.0 + off));
         }
+    }
+
+    /** The classes of a line that belongs to a target: its colour added, with its own arrow. */
+    private String tone(String cls, Box target) {
+        Integer h = hue.get(target);
+        return h == null ? cls : (cls + " t" + h).trim();
     }
 
     private static String path(String cls, String a, String b, double x1, double y1, double x2, double y2) {
         double mx = (x1 + x2) / 2;
+        java.util.regex.Matcher t = java.util.regex.Pattern.compile("\\bt(\\d+)").matcher(cls);
+        String arrow = t.find() ? "map-t" + t.group(1) : "map-arrow";
         return String.format(Locale.ROOT,
-            "<path%s data-a=\"%s\" data-b=\"%s\" d=\"M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f\" marker-end=\"url(#map-arrow)\"/>\n",
-            cls.isEmpty() ? "" : " class=\"" + cls + "\"", a, b, x1, y1, mx, y1, mx, y2, x2, y2);
+            "<path%s data-a=\"%s\" data-b=\"%s\" d=\"M%.1f %.1fC%.1f %.1f %.1f %.1f %.1f %.1f\" marker-end=\"url(#%s)\"/>\n",
+            cls.isEmpty() ? "" : " class=\"" + cls + "\"", a, b, x1, y1, mx, y1, mx, y2, x2, y2, arrow);
     }
 
     /** "MP4: H.264 + AAC" for one format, the formats' names for several */
@@ -470,8 +499,19 @@ public final class ModuleMap {
             .append(".module-map text.qt{fill:var(--aq)}\n");
         if (!app.isEmpty()) s.append(".module-map .app rect{fill:none;stroke:var(--mod);stroke-width:1.5;stroke-dasharray:none;stroke-opacity:1}\n")
             .append(".module-map .app rect.pill{fill:var(--card)}\n");
+        StringBuilder light = new StringBuilder(), dark = new StringBuilder();
+        java.util.Set<Integer> used = new java.util.TreeSet<>(hue.values());
+        for (int h : used) {
+            light.append("--t").append(h).append(":").append(HUES[h][0]).append(";");
+            dark.append("--t").append(h).append(":").append(HUES[h][1]).append(";");
+            s.append(".module-map path.t").append(h).append("{stroke:var(--t").append(h).append(");stroke-opacity:.9;stroke-width:1.4}")
+                .append(".module-map .ta").append(h).append("{fill:var(--t").append(h).append(")}\n");
+        }
+        if (!used.isEmpty()) s.append(".module-map{").append(light).append("}\n")
+            .append("@media (prefers-color-scheme:dark){.module-map{").append(dark).append("}}\n");
         s.append("</style>\n");
         s.append("<defs>").append(marker("map-arrow", "a"));
+        for (int h : used) s.append(marker("map-t" + h, "ta" + h));
         if (!controllers.isEmpty()) s.append(marker("map-ctl", "ca"));
         if (!paced.isEmpty()) s.append(marker("map-aq", "qa"));
         s.append("</defs>\n");
@@ -495,7 +535,9 @@ public final class ModuleMap {
             }
         }
         for (Edge e : edges) {
-            s.append(path(e.dotted ? "d" : "", e.a.id, e.b.id, e.a.x + e.a.w, e.a.y + BOX_H / 2.0, e.b.x - 2, e.b.y + BOX_H / 2.0));
+            String cls = e.dotted ? "d" : "";
+            if (e.b.col == USES) cls = tone(cls, e.a);
+            s.append(path(cls, e.a.id, e.b.id, e.a.x + e.a.w, e.a.y + BOX_H / 2.0, e.b.x - 2, e.b.y + BOX_H / 2.0));
         }
         for (String a : accessEdges) s.append(a);
         if (!paced.isEmpty()) autoQuality(s);
@@ -507,7 +549,6 @@ public final class ModuleMap {
                 s.append(b.has.isEmpty() ? c : c.replaceFirst(" data-k=\"([^\"]*)\"", " data-k=\"$1\" data-has=\"" + esc(b.has) + "\""));
             }
         }
-        for (String a : accessInside) s.append(a);
         if (dx != 0 || dy != 0) s.append("</g>\n");
         // Legend
         double ly = legendY;
@@ -518,7 +559,7 @@ public final class ModuleMap {
         boolean inApp = false, untested = false;
         for (List<Box> col : cols) for (Box b : col) if (b.col != USES && !b.module) inApp = true;
         for (Edge e : edges) if (e.dotted) untested = true;
-        for (String a : accessEdges) if (a.startsWith("<path class=\"d\"")) untested = true;
+        for (String a : accessEdges) if (a.startsWith("<path class=\"d\"") || a.startsWith("<path class=\"d ")) untested = true;
         if (inApp) {
             s.append(f("<g class=\"n\"><rect x=\"%d\" y=\"%.1f\" width=\"26\" height=\"14\" rx=\"4\"/></g><text class=\"s\" x=\"%d\" y=\"%.1f\">still inside the app</text>\n",
                 lx, ly - 11, lx + 34, ly));
@@ -592,7 +633,7 @@ public final class ModuleMap {
                 s.append(f("<text class=\"s qt\" x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\">%s</text>\n", ex - 6, (yb + c.y) / 2,
                     esc(Tuned.words(byId.get(c.id).tuned))));
             } else {
-                double lane = c.x + c.w + 10 + (i - 1) * 6, ty = c.y + 12;
+                double lane = c.x + c.w + 18 + (i - 1) * 6, ty = c.y + 12;
                 s.append(line("q", "map-aq", f("M%.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fL%.1f %.1f",
                     lane, yb, lane, ty - 8, lane, ty, lane - 8, ty, c.x + c.w + 2, ty)));
             }

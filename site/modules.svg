@@ -24,8 +24,18 @@
 .module-map text.qt{fill:var(--aq)}
 .module-map .app rect{fill:none;stroke:var(--mod);stroke-width:1.5;stroke-dasharray:none;stroke-opacity:1}
 .module-map .app rect.pill{fill:var(--card)}
+.module-map path.t0{stroke:var(--t0);stroke-opacity:.9;stroke-width:1.4}.module-map .ta0{fill:var(--t0)}
+.module-map path.t1{stroke:var(--t1);stroke-opacity:.9;stroke-width:1.4}.module-map .ta1{fill:var(--t1)}
+.module-map path.t2{stroke:var(--t2);stroke-opacity:.9;stroke-width:1.4}.module-map .ta2{fill:var(--t2)}
+.module-map path.t3{stroke:var(--t3);stroke-opacity:.9;stroke-width:1.4}.module-map .ta3{fill:var(--t3)}
+.module-map path.t4{stroke:var(--t4);stroke-opacity:.9;stroke-width:1.4}.module-map .ta4{fill:var(--t4)}
+.module-map path.t5{stroke:var(--t5);stroke-opacity:.9;stroke-width:1.4}.module-map .ta5{fill:var(--t5)}
+.module-map path.t6{stroke:var(--t6);stroke-opacity:.9;stroke-width:1.4}.module-map .ta6{fill:var(--t6)}
+.module-map path.t7{stroke:var(--t7);stroke-opacity:.9;stroke-width:1.4}.module-map .ta7{fill:var(--t7)}
+.module-map{--t0:#0f7b8a;--t1:#c2185b;--t2:#2e7d32;--t3:#1565c0;--t4:#8d6e00;--t5:#283593;--t6:#6d4c41;--t7:#37474f;}
+@media (prefers-color-scheme:dark){.module-map{--t0:#4fc3cf;--t1:#f06292;--t2:#7bc67e;--t3:#64a8f0;--t4:#e0b84a;--t5:#9fa8da;--t6:#c8a99a;--t7:#b0bec5;}}
 </style>
-<defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="a" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-ctl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ca" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-aq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="qa" d="M0 0L10 5L0 10z" style="stroke:none"/></marker></defs>
+<defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="a" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-t0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ta0" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-t1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ta1" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-t2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ta2" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-t3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ta3" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-t4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ta4" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-t5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ta5" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-t6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ta6" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-t7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ta7" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-ctl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ca" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-aq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="qa" d="M0 0L10 5L0 10z" style="stroke:none"/></marker></defs>
 <g class="app"><rect x="6" y="12" width="1808.0" height="1326.0" rx="16"/><rect class="pill" x="794.2" y="0" width="231.6" height="24" rx="12"/><text x="910.0" y="16.5" text-anchor="middle"><tspan style="font-weight:700">App</tspan>  ·  mDNS, presets, diagnostics</text></g>
 <g transform="translate(40 24)">
 <text class="h" x="69.0" y="543.0" text-anchor="end">Sources</text>
@@ -74,35 +84,37 @@
 <path data-a="mjpeg" data-b="browsers" d="M963.0 490.0C994.0 490.0 994.0 780.0 1025.0 780.0" marker-end="url(#map-arrow)"/>
 <path data-a="mjpeg" data-b="onvif" d="M963.0 490.0C994.0 490.0 994.0 664.0 1025.0 664.0" marker-end="url(#map-arrow)"/>
 <path data-a="mjpeg" data-b="links" d="M963.0 490.0C994.0 490.0 994.0 722.0 1025.0 722.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="cast" data-b="use-chromecast-google-tv" d="M1249.0 490.0C1368.0 490.0 1368.0 780.0 1487.0 780.0" marker-end="url(#map-arrow)"/>
-<path data-a="dlna" data-b="use-smart-tvs-kodi" d="M1249.0 548.0C1368.0 548.0 1368.0 896.0 1487.0 896.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="rtmp" data-b="use-youtube-twitch" d="M1249.0 432.0C1368.0 432.0 1368.0 142.0 1487.0 142.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="rtmp" data-b="use-mediamtx-nginx-rtmp" d="M1249.0 432.0C1368.0 432.0 1368.0 200.0 1487.0 200.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="rtmp" data-b="use-obs" d="M1249.0 432.0C1368.0 432.0 1368.0 258.0 1487.0 258.0" marker-end="url(#map-arrow)"/>
-<path data-a="rtmp" data-b="use-ffmpeg" d="M1249.0 432.0C1368.0 432.0 1368.0 316.0 1487.0 316.0" marker-end="url(#map-arrow)"/>
-<path data-a="whip" data-b="use-mediamtx" d="M1249.0 606.0C1368.0 606.0 1368.0 1070.0 1487.0 1070.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="whip" data-b="use-cloudflare-stream-livekit-janus" d="M1249.0 606.0C1368.0 606.0 1368.0 1128.0 1487.0 1128.0" marker-end="url(#map-arrow)"/>
-<path data-a="browsers" data-b="access" d="M1249.0 780.0C1280.0 780.0 1280.0 780.0 1311.0 780.0" marker-end="url(#map-arrow)"/>
-<path data-a="rtsp" data-b="access" d="M1249.0 838.0C1280.0 838.0 1280.0 838.0 1311.0 838.0" marker-end="url(#map-arrow)"/>
-<path data-a="onvif" data-b="access" d="M1249.0 664.0C1280.0 664.0 1280.0 664.0 1311.0 664.0" marker-end="url(#map-arrow)"/>
-<path data-a="links" data-b="access" d="M1249.0 722.0C1280.0 722.0 1280.0 722.0 1311.0 722.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-agent-dvr" d="M1425.0 656.0C1456.0 656.0 1456.0 374.0 1487.0 374.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="access" data-b="use-blue-iris" d="M1425.0 656.0C1456.0 656.0 1456.0 432.0 1487.0 432.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-home-assistant" d="M1425.0 656.0C1456.0 656.0 1456.0 490.0 1487.0 490.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-octoprint" d="M1425.0 656.0C1456.0 656.0 1456.0 548.0 1487.0 548.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="access" data-b="use-mainsail-fluidd" d="M1425.0 656.0C1456.0 656.0 1456.0 606.0 1487.0 606.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-chrome-edge-firefox" d="M1425.0 664.0C1456.0 664.0 1456.0 664.0 1487.0 664.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-safari" d="M1425.0 722.0C1456.0 722.0 1456.0 722.0 1487.0 722.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-vlc" d="M1425.0 838.0C1456.0 838.0 1456.0 838.0 1487.0 838.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-frigate-go2rtc" d="M1425.0 846.0C1456.0 846.0 1456.0 954.0 1487.0 954.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-scrypted" d="M1425.0 846.0C1456.0 846.0 1456.0 1012.0 1487.0 1012.0" marker-end="url(#map-arrow)"/>
+<path class="d t1" data-a="cast" data-b="use-chromecast-google-tv" d="M1249.0 490.0C1368.0 490.0 1368.0 374.0 1487.0 374.0" marker-end="url(#map-t1)"/>
+<path class="t2" data-a="dlna" data-b="use-smart-tvs-kodi" d="M1249.0 548.0C1368.0 548.0 1368.0 432.0 1487.0 432.0" marker-end="url(#map-t2)"/>
+<path class="d t0" data-a="rtmp" data-b="use-youtube-twitch" d="M1249.0 432.0C1368.0 432.0 1368.0 142.0 1487.0 142.0" marker-end="url(#map-t0)"/>
+<path class="d t0" data-a="rtmp" data-b="use-mediamtx-nginx-rtmp" d="M1249.0 432.0C1368.0 432.0 1368.0 200.0 1487.0 200.0" marker-end="url(#map-t0)"/>
+<path class="d t0" data-a="rtmp" data-b="use-obs" d="M1249.0 432.0C1368.0 432.0 1368.0 258.0 1487.0 258.0" marker-end="url(#map-t0)"/>
+<path class="t0" data-a="rtmp" data-b="use-ffmpeg" d="M1249.0 432.0C1368.0 432.0 1368.0 316.0 1487.0 316.0" marker-end="url(#map-t0)"/>
+<path class="t3" data-a="whip" data-b="use-mediamtx" d="M1249.0 606.0C1368.0 606.0 1368.0 490.0 1487.0 490.0" marker-end="url(#map-t3)"/>
+<path class="d t3" data-a="whip" data-b="use-cloudflare-stream-livekit-janus" d="M1249.0 606.0C1368.0 606.0 1368.0 548.0 1487.0 548.0" marker-end="url(#map-t3)"/>
+<path class="t6" data-a="browsers" data-b="access" d="M1249.0 780.0C1280.0 780.0 1280.0 780.0 1311.0 780.0" marker-end="url(#map-t6)"/>
+<path class="t7" data-a="rtsp" data-b="access" d="M1249.0 838.0C1280.0 838.0 1280.0 838.0 1311.0 838.0" marker-end="url(#map-t7)"/>
+<path class="t4" data-a="onvif" data-b="access" d="M1249.0 664.0C1280.0 664.0 1280.0 664.0 1311.0 664.0" marker-end="url(#map-t4)"/>
+<path class="t5" data-a="links" data-b="access" d="M1249.0 722.0C1280.0 722.0 1280.0 722.0 1311.0 722.0" marker-end="url(#map-t5)"/>
+<path class="t6" data-a="browsers" data-b="use-chrome-edge-firefox" d="M1425.0 896.0C1456.0 896.0 1456.0 896.0 1487.0 896.0" marker-end="url(#map-t6)"/>
+<path class="t6" data-a="browsers" data-b="use-safari" d="M1425.0 954.0C1456.0 954.0 1456.0 954.0 1487.0 954.0" marker-end="url(#map-t6)"/>
+<path class="t7" data-a="rtsp" data-b="use-vlc" d="M1425.0 1010.5C1456.0 1010.5 1456.0 1010.5 1487.0 1010.5" marker-end="url(#map-t7)"/>
+<path class="t7" data-a="rtsp" data-b="use-frigate-go2rtc" d="M1425.0 1070.0C1456.0 1070.0 1456.0 1070.0 1487.0 1070.0" marker-end="url(#map-t7)"/>
+<path class="t7" data-a="rtsp" data-b="use-scrypted" d="M1425.0 1128.0C1456.0 1128.0 1456.0 1128.0 1487.0 1128.0" marker-end="url(#map-t7)"/>
+<path class="t4" data-a="onvif" data-b="use-agent-dvr" d="M1425.0 656.0C1456.0 656.0 1456.0 606.0 1487.0 606.0" marker-end="url(#map-t4)"/>
+<path class="d t4" data-a="onvif" data-b="use-blue-iris" d="M1425.0 664.0C1456.0 664.0 1456.0 664.0 1487.0 664.0" marker-end="url(#map-t4)"/>
+<path class="t4" data-a="onvif" data-b="use-home-assistant" d="M1425.0 720.5C1456.0 720.5 1456.0 720.5 1487.0 720.5" marker-end="url(#map-t4)"/>
+<path class="t5" data-a="links" data-b="use-octoprint" d="M1425.0 780.0C1456.0 780.0 1456.0 780.0 1487.0 780.0" marker-end="url(#map-t5)"/>
+<path class="d t5" data-a="links" data-b="use-mainsail-fluidd" d="M1425.0 838.0C1456.0 838.0 1456.0 838.0 1487.0 838.0" marker-end="url(#map-t5)"/>
+<path class="t5" data-a="links" data-b="use-vlc" d="M1425.0 1013.5C1456.0 1013.5 1456.0 1013.5 1487.0 1013.5" marker-end="url(#map-t5)"/>
+<path class="t5" data-a="links" data-b="use-home-assistant" d="M1425.0 723.5C1456.0 723.5 1456.0 723.5 1487.0 723.5" marker-end="url(#map-t5)"/>
 <path class="q" d="M710.0 816.0Q692.0 816.0 692.0 802.0L692.0 102.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M710.0 700.0Q684.0 700.0 684.0 686.0L684.0 102.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M710.0 642.0Q676.0 642.0 676.0 628.0L676.0 102.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M710.0 468.0Q668.0 468.0 668.0 454.0L668.0 102.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M628.0 100.0L628.0 495.0" marker-end="url(#map-aq)"/>
 <text class="s qt" x="622.0" y="298.5" text-anchor="end">quality, frame rate</text>
-<path class="q" d="M648.0 100.0L648.0 559.0Q648.0 567.0 640.0 567.0L640.0 567.0" marker-end="url(#map-aq)"/>
+<path class="q" d="M656.0 100.0L656.0 559.0Q656.0 567.0 648.0 567.0L640.0 567.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M586.5 68.0L91.0 68.0Q77.0 68.0 77.0 82.0L77.0 553.0" marker-end="url(#map-aq)"/>
 <text class="s qt" x="71.0" y="311.5" text-anchor="end">frame rate</text>
 <path class="q" d="M586.5 78.0L131.0 78.0Q117.0 78.0 117.0 92.0L117.0 621.0Q117.0 635.0 103.0 635.0L93.0 635.0" marker-end="url(#map-aq)"/>
@@ -145,37 +157,25 @@
 <g class="n m" data-k="links"><rect x="1027.0" y="700.0" width="222.0" height="44.0" rx="9"/><text x="1138.0" y="718.0" text-anchor="middle">Direct links</text><text class="s" x="1138.0" y="734.0" text-anchor="middle">MJPEG, MP4, WAV, HLS</text></g>
 <g class="n m" data-k="browsers"><rect x="1027.0" y="758.0" width="222.0" height="44.0" rx="9"/><text x="1138.0" y="776.0" text-anchor="middle">Browsers</text><text class="s" x="1138.0" y="792.0" text-anchor="middle">MP4, Raw H.264, WebM, WAV, MJPEG</text></g>
 <g class="n m" data-k="rtsp"><rect x="1027.0" y="816.0" width="222.0" height="44.0" rx="9"/><text x="1138.0" y="834.0" text-anchor="middle">RTSP for NVRs</text><text class="s" x="1138.0" y="850.0" text-anchor="middle">RTP: H.264 + Opus or PCM</text></g>
-<g class="n m" data-k="access"><rect x="1313.0" y="642.0" width="112.0" height="218.0" rx="9"/><text x="1369.0" y="747.0" text-anchor="middle">PIN, login</text><text class="s" x="1369.0" y="763.0" text-anchor="middle">lockout, HTTPS</text></g>
+<g class="n m" data-k="access"><rect x="1313.0" y="642.0" width="112.0" height="508.0" rx="9"/><text x="1369.0" y="892.0" text-anchor="middle">PIN, login</text><text class="s" x="1369.0" y="908.0" text-anchor="middle">lockout, HTTPS</text></g>
 <g class="n u" data-k="use-youtube-twitch"><rect x="1489.0" y="120.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="146.5" text-anchor="middle">YouTube, Twitch</text></g>
 <g class="n u" data-k="use-mediamtx-nginx-rtmp"><rect x="1489.0" y="178.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="204.5" text-anchor="middle">MediaMTX, nginx-rtmp</text></g>
 <g class="n u" data-k="use-obs"><rect x="1489.0" y="236.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="254.0" text-anchor="middle">OBS</text><text class="s" x="1624.5" y="270.0" text-anchor="middle">through a server</text></g>
 <g class="n u" data-k="use-ffmpeg"><rect x="1489.0" y="294.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="320.5" text-anchor="middle">FFmpeg</text></g>
-<g class="n u" data-k="use-agent-dvr"><rect x="1489.0" y="352.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="378.5" text-anchor="middle">Agent DVR</text></g>
-<g class="n u" data-k="use-blue-iris"><rect x="1489.0" y="410.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="436.5" text-anchor="middle">Blue Iris</text></g>
-<g class="n u" data-k="use-home-assistant"><rect x="1489.0" y="468.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="486.0" text-anchor="middle">Home Assistant</text><text class="s" x="1624.5" y="502.0" text-anchor="middle">MJPEG or MP4</text></g>
-<g class="n u" data-k="use-octoprint"><rect x="1489.0" y="526.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="544.0" text-anchor="middle">OctoPrint</text><text class="s" x="1624.5" y="560.0" text-anchor="middle">MJPEG</text></g>
-<g class="n u" data-k="use-mainsail-fluidd"><rect x="1489.0" y="584.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="602.0" text-anchor="middle">Mainsail, Fluidd</text><text class="s" x="1624.5" y="618.0" text-anchor="middle">MJPEG</text></g>
-<g class="n u" data-k="use-chrome-edge-firefox"><rect x="1489.0" y="642.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="660.0" text-anchor="middle">Chrome, Edge, Firefox</text><text class="s" x="1624.5" y="676.0" text-anchor="middle">Opus or AAC in MP4</text></g>
-<g class="n u" data-k="use-safari"><rect x="1489.0" y="700.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="718.0" text-anchor="middle">Safari</text><text class="s" x="1624.5" y="734.0" text-anchor="middle">AAC only in MP4</text></g>
-<g class="n u" data-k="use-chromecast-google-tv"><rect x="1489.0" y="758.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="784.5" text-anchor="middle">Chromecast, Google TV</text></g>
-<g class="n u" data-k="use-vlc"><rect x="1489.0" y="816.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="842.5" text-anchor="middle">VLC</text></g>
-<g class="n u" data-k="use-smart-tvs-kodi"><rect x="1489.0" y="874.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="900.5" text-anchor="middle">Smart TVs, Kodi</text></g>
-<g class="n u" data-k="use-frigate-go2rtc"><rect x="1489.0" y="932.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="958.5" text-anchor="middle">Frigate, go2rtc</text></g>
-<g class="n u" data-k="use-scrypted"><rect x="1489.0" y="990.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="1016.5" text-anchor="middle">Scrypted</text></g>
-<g class="n u" data-k="use-mediamtx"><rect x="1489.0" y="1048.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="1074.5" text-anchor="middle">MediaMTX</text></g>
-<g class="n u" data-k="use-cloudflare-stream-livekit-janus"><rect x="1489.0" y="1106.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="1132.5" text-anchor="middle">Cloudflare Stream, LiveKit, Janus</text></g>
-<path class="in" data-a="browsers" data-b="use-chrome-edge-firefox" d="M1315.0 780.0C1369.0 780.0 1369.0 664.0 1423.0 664.0"/>
-<path class="in" data-a="browsers" data-b="use-safari" d="M1315.0 780.0C1369.0 780.0 1369.0 722.0 1423.0 722.0"/>
-<path class="in" data-a="rtsp" data-b="use-vlc" d="M1315.0 838.0C1369.0 838.0 1369.0 838.0 1423.0 838.0"/>
-<path class="in" data-a="rtsp" data-b="use-frigate-go2rtc" d="M1315.0 838.0C1369.0 838.0 1369.0 846.0 1423.0 846.0"/>
-<path class="in" data-a="rtsp" data-b="use-scrypted" d="M1315.0 838.0C1369.0 838.0 1369.0 846.0 1423.0 846.0"/>
-<path class="in" data-a="onvif" data-b="use-agent-dvr" d="M1315.0 664.0C1369.0 664.0 1369.0 656.0 1423.0 656.0"/>
-<path class="in d" data-a="onvif" data-b="use-blue-iris" d="M1315.0 664.0C1369.0 664.0 1369.0 656.0 1423.0 656.0"/>
-<path class="in" data-a="onvif" data-b="use-home-assistant" d="M1315.0 664.0C1369.0 664.0 1369.0 656.0 1423.0 656.0"/>
-<path class="in" data-a="links" data-b="use-octoprint" d="M1315.0 722.0C1369.0 722.0 1369.0 656.0 1423.0 656.0"/>
-<path class="in d" data-a="links" data-b="use-mainsail-fluidd" d="M1315.0 722.0C1369.0 722.0 1369.0 656.0 1423.0 656.0"/>
-<path class="in" data-a="links" data-b="use-vlc" d="M1315.0 722.0C1369.0 722.0 1369.0 838.0 1423.0 838.0"/>
-<path class="in" data-a="links" data-b="use-home-assistant" d="M1315.0 722.0C1369.0 722.0 1369.0 656.0 1423.0 656.0"/>
+<g class="n u" data-k="use-chromecast-google-tv"><rect x="1489.0" y="352.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="378.5" text-anchor="middle">Chromecast, Google TV</text></g>
+<g class="n u" data-k="use-smart-tvs-kodi"><rect x="1489.0" y="410.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="436.5" text-anchor="middle">Smart TVs, Kodi</text></g>
+<g class="n u" data-k="use-mediamtx"><rect x="1489.0" y="468.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="494.5" text-anchor="middle">MediaMTX</text></g>
+<g class="n u" data-k="use-cloudflare-stream-livekit-janus"><rect x="1489.0" y="526.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="552.5" text-anchor="middle">Cloudflare Stream, LiveKit, Janus</text></g>
+<g class="n u" data-k="use-agent-dvr"><rect x="1489.0" y="584.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="610.5" text-anchor="middle">Agent DVR</text></g>
+<g class="n u" data-k="use-blue-iris"><rect x="1489.0" y="642.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="668.5" text-anchor="middle">Blue Iris</text></g>
+<g class="n u" data-k="use-home-assistant"><rect x="1489.0" y="700.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="718.0" text-anchor="middle">Home Assistant</text><text class="s" x="1624.5" y="734.0" text-anchor="middle">MJPEG or MP4</text></g>
+<g class="n u" data-k="use-octoprint"><rect x="1489.0" y="758.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="776.0" text-anchor="middle">OctoPrint</text><text class="s" x="1624.5" y="792.0" text-anchor="middle">MJPEG</text></g>
+<g class="n u" data-k="use-mainsail-fluidd"><rect x="1489.0" y="816.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="834.0" text-anchor="middle">Mainsail, Fluidd</text><text class="s" x="1624.5" y="850.0" text-anchor="middle">MJPEG</text></g>
+<g class="n u" data-k="use-chrome-edge-firefox"><rect x="1489.0" y="874.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="892.0" text-anchor="middle">Chrome, Edge, Firefox</text><text class="s" x="1624.5" y="908.0" text-anchor="middle">Opus or AAC in MP4</text></g>
+<g class="n u" data-k="use-safari"><rect x="1489.0" y="932.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="950.0" text-anchor="middle">Safari</text><text class="s" x="1624.5" y="966.0" text-anchor="middle">AAC only in MP4</text></g>
+<g class="n u" data-k="use-vlc"><rect x="1489.0" y="990.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="1016.5" text-anchor="middle">VLC</text></g>
+<g class="n u" data-k="use-frigate-go2rtc"><rect x="1489.0" y="1048.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="1074.5" text-anchor="middle">Frigate, go2rtc</text></g>
+<g class="n u" data-k="use-scrypted"><rect x="1489.0" y="1106.0" width="271.0" height="44.0" rx="9"/><text x="1624.5" y="1132.5" text-anchor="middle">Scrypted</text></g>
 </g>
 <g class="n m"><rect x="20" y="1355.0" width="26" height="14" rx="4"/></g><text class="s" x="54" y="1366.0">a module</text>
 <path class="d" d="M140 1362.0H166"/><text class="s" x="174" y="1366.0">no automated test plays it yet</text>

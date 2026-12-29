@@ -19,8 +19,12 @@
 .module-map text.qt{fill:var(--aq)}
 .module-map .app rect{fill:none;stroke:var(--mod);stroke-width:1.5;stroke-dasharray:none;stroke-opacity:1}
 .module-map .app rect.pill{fill:var(--card)}
+.module-map path.t0{stroke:var(--t0);stroke-opacity:.9;stroke-width:1.4}.module-map .ta0{fill:var(--t0)}
+.module-map path.t1{stroke:var(--t1);stroke-opacity:.9;stroke-width:1.4}.module-map .ta1{fill:var(--t1)}
+.module-map{--t0:#0f7b8a;--t1:#c2185b;}
+@media (prefers-color-scheme:dark){.module-map{--t0:#4fc3cf;--t1:#f06292;}}
 </style>
-<defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="a" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-aq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="qa" d="M0 0L10 5L0 10z" style="stroke:none"/></marker></defs>
+<defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="a" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-t0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ta0" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-t1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ta1" d="M0 0L10 5L0 10z" style="stroke:none"/></marker><marker id="map-aq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="qa" d="M0 0L10 5L0 10z" style="stroke:none"/></marker></defs>
 <g class="app"><rect x="6" y="12" width="1153.0" height="484.0" rx="16"/><rect class="pill" x="486.5" y="0" width="192.0" height="24" rx="12"/><text x="582.5" y="16.5" text-anchor="middle"><tspan style="font-weight:700">App</tspan>  ·  presets, diagnostics</text></g>
 <g transform="translate(0 24)">
 <text class="h" x="69.0" y="224.0" text-anchor="end">Sources</text>
@@ -46,20 +50,20 @@
 <path data-a="annexb" data-b="browsers" d="M449.0 345.0C480.0 345.0 480.0 316.0 511.0 316.0" marker-end="url(#map-arrow)"/>
 <path data-a="mjpeg" data-b="browsers" d="M449.0 171.0C480.0 171.0 480.0 316.0 511.0 316.0" marker-end="url(#map-arrow)"/>
 <path data-a="mjpeg" data-b="links" d="M449.0 171.0C480.0 171.0 480.0 258.0 511.0 258.0" marker-end="url(#map-arrow)"/>
-<path data-a="browsers" data-b="access" d="M735.0 316.0C766.0 316.0 766.0 316.0 797.0 316.0" marker-end="url(#map-arrow)"/>
-<path data-a="links" data-b="access" d="M735.0 258.0C766.0 258.0 766.0 258.0 797.0 258.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-octoprint" d="M899.0 250.0C930.0 250.0 930.0 142.0 961.0 142.0" marker-end="url(#map-arrow)"/>
-<path class="d" data-a="access" data-b="use-mainsail-fluidd" d="M899.0 250.0C930.0 250.0 930.0 200.0 961.0 200.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-vlc" d="M899.0 258.0C930.0 258.0 930.0 258.0 961.0 258.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-home-assistant" d="M899.0 316.0C930.0 316.0 930.0 316.0 961.0 316.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-chrome-edge-firefox" d="M899.0 324.0C930.0 324.0 930.0 374.0 961.0 374.0" marker-end="url(#map-arrow)"/>
-<path data-a="access" data-b="use-safari" d="M899.0 324.0C930.0 324.0 930.0 432.0 961.0 432.0" marker-end="url(#map-arrow)"/>
+<path class="t1" data-a="browsers" data-b="access" d="M735.0 316.0C766.0 316.0 766.0 316.0 797.0 316.0" marker-end="url(#map-t1)"/>
+<path class="t0" data-a="links" data-b="access" d="M735.0 258.0C766.0 258.0 766.0 258.0 797.0 258.0" marker-end="url(#map-t0)"/>
+<path class="t1" data-a="browsers" data-b="use-chrome-edge-firefox" d="M899.0 374.0C930.0 374.0 930.0 374.0 961.0 374.0" marker-end="url(#map-t1)"/>
+<path class="t1" data-a="browsers" data-b="use-safari" d="M899.0 432.0C930.0 432.0 930.0 432.0 961.0 432.0" marker-end="url(#map-t1)"/>
+<path class="t0" data-a="links" data-b="use-octoprint" d="M899.0 250.0C930.0 250.0 930.0 142.0 961.0 142.0" marker-end="url(#map-t0)"/>
+<path class="d t0" data-a="links" data-b="use-mainsail-fluidd" d="M899.0 250.0C930.0 250.0 930.0 200.0 961.0 200.0" marker-end="url(#map-t0)"/>
+<path class="t0" data-a="links" data-b="use-vlc" d="M899.0 258.0C930.0 258.0 930.0 258.0 961.0 258.0" marker-end="url(#map-t0)"/>
+<path class="t0" data-a="links" data-b="use-home-assistant" d="M899.0 316.0C930.0 316.0 930.0 316.0 961.0 316.0" marker-end="url(#map-t0)"/>
 <path class="q" d="M290.0 207.0Q272.0 207.0 272.0 193.0L272.0 102.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M290.0 323.0Q264.0 323.0 264.0 309.0L264.0 102.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M290.0 149.0Q256.0 149.0 256.0 135.0L256.0 102.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M208.0 100.0L208.0 176.0" marker-end="url(#map-aq)"/>
 <text class="s qt" x="202.0" y="139.0" text-anchor="end">quality, frame rate</text>
-<path class="q" d="M228.0 100.0L228.0 240.0Q228.0 248.0 220.0 248.0L220.0 248.0" marker-end="url(#map-aq)"/>
+<path class="q" d="M236.0 100.0L236.0 240.0Q236.0 248.0 228.0 248.0L220.0 248.0" marker-end="url(#map-aq)"/>
 <path class="q" d="M166.5 68.0L91.0 68.0Q77.0 68.0 77.0 82.0L77.0 234.0" marker-end="url(#map-aq)"/>
 <text class="s qt" x="71.0" y="152.0" text-anchor="end">size</text>
 <g class="n q" data-k="auto-quality"><rect x="166.5" y="56.0" width="167.0" height="44.0" rx="9"/><text x="250.0" y="74.0" text-anchor="middle">Auto quality</text><text class="s" x="250.0" y="90.0" text-anchor="middle">in core</text></g>
@@ -76,19 +80,13 @@
 <g class="n m" data-k="webm"><rect x="282.0" y="381.0" width="167.0" height="44.0" rx="9"/><text x="365.5" y="399.0" text-anchor="middle">WebM</text><text class="s p" x="365.5" y="415.0" text-anchor="middle">/audio.webm</text></g>
 <g class="n m" data-k="links"><rect x="513.0" y="236.0" width="222.0" height="44.0" rx="9"/><text x="624.0" y="254.0" text-anchor="middle">Direct links</text><text class="s" x="624.0" y="270.0" text-anchor="middle">MJPEG, MP4, WAV</text></g>
 <g class="n m" data-k="browsers"><rect x="513.0" y="294.0" width="222.0" height="44.0" rx="9"/><text x="624.0" y="312.0" text-anchor="middle">Browsers</text><text class="s" x="624.0" y="328.0" text-anchor="middle">MP4, Raw H.264, WebM, WAV, MJPEG</text></g>
-<g class="n m" data-k="access"><rect x="799.0" y="236.0" width="100.0" height="102.0" rx="9"/><text x="849.0" y="283.0" text-anchor="middle">PIN, login</text><text class="s" x="849.0" y="299.0" text-anchor="middle">lockout</text></g>
+<g class="n m" data-k="access"><rect x="799.0" y="236.0" width="100.0" height="218.0" rx="9"/><text x="849.0" y="341.0" text-anchor="middle">PIN, login</text><text class="s" x="849.0" y="357.0" text-anchor="middle">lockout</text></g>
 <g class="n u" data-k="use-octoprint"><rect x="963.0" y="120.0" width="182.0" height="44.0" rx="9"/><text x="1054.0" y="138.0" text-anchor="middle">OctoPrint</text><text class="s" x="1054.0" y="154.0" text-anchor="middle">MJPEG</text></g>
 <g class="n u" data-k="use-mainsail-fluidd"><rect x="963.0" y="178.0" width="182.0" height="44.0" rx="9"/><text x="1054.0" y="196.0" text-anchor="middle">Mainsail, Fluidd</text><text class="s" x="1054.0" y="212.0" text-anchor="middle">MJPEG</text></g>
 <g class="n u" data-k="use-vlc"><rect x="963.0" y="236.0" width="182.0" height="44.0" rx="9"/><text x="1054.0" y="262.5" text-anchor="middle">VLC</text></g>
 <g class="n u" data-k="use-home-assistant"><rect x="963.0" y="294.0" width="182.0" height="44.0" rx="9"/><text x="1054.0" y="312.0" text-anchor="middle">Home Assistant</text><text class="s" x="1054.0" y="328.0" text-anchor="middle">MJPEG or MP4</text></g>
 <g class="n u" data-k="use-chrome-edge-firefox"><rect x="963.0" y="352.0" width="182.0" height="44.0" rx="9"/><text x="1054.0" y="378.5" text-anchor="middle">Chrome, Edge, Firefox</text></g>
 <g class="n u" data-k="use-safari"><rect x="963.0" y="410.0" width="182.0" height="44.0" rx="9"/><text x="1054.0" y="436.5" text-anchor="middle">Safari</text></g>
-<path class="in" data-a="browsers" data-b="use-chrome-edge-firefox" d="M801.0 316.0C849.0 316.0 849.0 324.0 897.0 324.0"/>
-<path class="in" data-a="browsers" data-b="use-safari" d="M801.0 316.0C849.0 316.0 849.0 324.0 897.0 324.0"/>
-<path class="in" data-a="links" data-b="use-octoprint" d="M801.0 258.0C849.0 258.0 849.0 250.0 897.0 250.0"/>
-<path class="in d" data-a="links" data-b="use-mainsail-fluidd" d="M801.0 258.0C849.0 258.0 849.0 250.0 897.0 250.0"/>
-<path class="in" data-a="links" data-b="use-vlc" d="M801.0 258.0C849.0 258.0 849.0 258.0 897.0 258.0"/>
-<path class="in" data-a="links" data-b="use-home-assistant" d="M801.0 258.0C849.0 258.0 849.0 316.0 897.0 316.0"/>
 </g>
 <g class="n m"><rect x="20" y="513.0" width="26" height="14" rx="4"/></g><text class="s" x="54" y="524.0">a module</text>
 <path class="d" d="M140 520.0H166"/><text class="s" x="174" y="524.0">no automated test plays it yet</text>
