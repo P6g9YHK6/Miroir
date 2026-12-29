@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_name">Texto</string>
+    <string name="text_hint">Palabras propias en una esquina, sobre lo anterior</string>
+    <string name="text_tl">Arriba a la izquierda</string>
+    <string name="text_tr">Arriba a la derecha</string>
+    <string name="text_bl">Abajo a la izquierda</string>
+    <string name="text_br">Abajo a la derecha</string>
+    <string name="text_size">Tamaño</string>
+    <string name="text_small">Pequeño</string>
+    <string name="text_medium">Mediano</string>
+    <string name="text_large">Grande</string>
+</resources>

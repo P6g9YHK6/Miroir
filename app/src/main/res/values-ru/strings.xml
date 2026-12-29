@@ -647,9 +647,6 @@
     <string name="browsers_off_to">Трансляция идёт: %1$s</string>
     <string name="browsers_turn_on">Включить</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">Пузырь камеры</string>
-    <string name="camera_bubble_on">Вкл. Настраивается в разделе Камера</string>
-    <string name="camera_bubble_off">Выкл. Настраивается в разделе Камера</string>
     <string name="mods_none">Ни один не включён</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Откуда звук</string>

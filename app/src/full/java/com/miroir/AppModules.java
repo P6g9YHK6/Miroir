@@ -11,6 +11,7 @@ import com.miroir.core.Module;
 import com.miroir.core.Part;
 import com.miroir.dlna.DlnaTarget;
 import com.miroir.eq.EqMod;
+import com.miroir.volume.VolumeMod;
 import com.miroir.mic.MicSound;
 import com.miroir.h264.H264Codec;
 import com.miroir.jpeg.JpegCodec;
@@ -30,6 +31,7 @@ import com.miroir.sound.PlaybackSound;
 import com.miroir.wav.WavFormat;
 import com.miroir.webm.WebmFormat;
 import com.miroir.stamp.StampMod;
+import com.miroir.text.TextMod;
 
 import java.util.Arrays;
 import java.util.List;
@@ -60,6 +62,7 @@ final class AppModules {
             new RemoteControlModule(AccessibilityInput.class, MiroirService::isStreamActive),
             new CameraControls(),
             new StampMod(),
+            new TextMod(),
             new GrayLook(),
             new FlipLook(),
             new OpusCodec(),
@@ -71,6 +74,7 @@ final class AppModules {
             new BubbleLayout(),
             new PlaybackSound(),
             new MicSound(),
+            new VolumeMod(),
             new EqMod(),
             new Mp4Format(),
             new WavFormat(),

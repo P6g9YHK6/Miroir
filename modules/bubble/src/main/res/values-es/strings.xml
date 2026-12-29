@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bubble_name">Burbuja de cámara</string>
+    <string name="bubble_hint">La imagen de la cámara en una esquina; los mods posteriores también la cambian</string>
+    <string name="bubble_tl">Arriba a la izquierda</string>
+    <string name="bubble_tr">Arriba a la derecha</string>
+    <string name="bubble_bl">Abajo a la izquierda</string>
+    <string name="bubble_br">Abajo a la derecha</string>
+    <string name="bubble_size">Tamaño</string>
+    <string name="bubble_small">Pequeño</string>
+    <string name="bubble_medium">Mediano</string>
+    <string name="bubble_large">Grande</string>
+    <string name="bubble_camera">Cámara</string>
+    <string name="bubble_main">Principal</string>
+    <string name="bubble_second">Segunda cámara</string>
+</resources>

@@ -644,9 +644,6 @@
     <string name="browsers_off_to">La transmisión va a: %1$s</string>
     <string name="browsers_turn_on">Activar</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">Burbuja de cámara</string>
-    <string name="camera_bubble_on">Activada. Se ajusta en Cámara</string>
-    <string name="camera_bubble_off">Desactivada. Se ajusta en Cámara</string>
     <string name="mods_none">Ninguno activado</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">De dónde viene el sonido</string>

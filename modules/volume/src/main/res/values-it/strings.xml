@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="volume_name">Volume</string>
+    <string name="volume_hint">Più alto o più basso, tutto ciò che c\'è prima; 0 lo silenzia</string>
+</resources>

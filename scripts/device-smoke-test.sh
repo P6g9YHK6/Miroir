@@ -659,7 +659,8 @@ python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= 4 an
 pass "the date stamp writes at the bottom (changed by $corner there, $rest elsewhere)" stamp
 
 # The video composer runs its chain in order: a stamp before a flip is mirrored with the picture,
-# into the bottom right; after it, it stays in the bottom left. Both against the flip alone
+# into the bottom right; after it, it stays in the bottom left. Both against the flip alone, and a
+# long stamp reaches past the middle: the side it starts from changes more
 chain() { set_mod --es video_mods "'$1'"; }
 chain '[{"kind":"flip","set":"horizontal"}]'
 check_frame frame-flip-alone portrait
@@ -671,10 +672,22 @@ chain '[{"kind":"flip","set":"horizontal"},{"kind":"stamp","set":"bl"}]'
 check_frame frame-flip-then-stamp portrait
 read -r after_left after_right <<<"$(mods_measure sides "$flip_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
 chain '[]'
-python3 -c "import sys; bl, br, al, ar = map(float, sys.argv[1:]); sys.exit(0 if br >= 3 and br >= 2 * bl and al >= 3 and al >= 2 * ar else 1)" \
+python3 -c "import sys; bl, br, al, ar = map(float, sys.argv[1:]); sys.exit(0 if br - bl >= 3 and al - ar >= 3 else 1)" \
     "$before_left" "$before_right" "$after_left" "$after_right" \
     || fail "the chain's order didn't move the stamp (before the flip: $before_left left, $before_right right; after: $after_left left, $after_right right)"
 pass "the chain runs in order: flipped after the stamp, the stamp moves to the right ($before_right right, $after_left left after)" stamp
+
+# Free text: its words at the bottom, nothing elsewhere
+chain '[]'
+check_frame frame-no-text portrait
+plain_rgb=$(frame_rgb "$TMP/shape.jpg")
+chain '[{"kind":"text","set":"bl large MIROIR TEST"}]'
+check_frame frame-text portrait
+read -r corner rest <<<"$(mods_measure stamp "$(frame_rgb "$TMP/shape.jpg")" "$plain_rgb")"
+chain '[]'
+python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= 4 and c >= 3 * r else 1)" "$corner" "$rest" \
+    || fail "the text mod isn't at the bottom (changed by $corner there, $rest elsewhere)"
+pass "the text mod writes its words at the bottom (changed by $corner there, $rest elsewhere)" text
 
 # An NVR setting the clock is only noted: the phone keeps its own time, and the mods are the app's alone
 chain '[{"kind":"stamp","set":"tl"}]'

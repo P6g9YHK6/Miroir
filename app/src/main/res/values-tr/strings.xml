@@ -643,9 +643,6 @@
     <string name="browsers_off_to">Yayının gittiği yer: %1$s</string>
     <string name="browsers_turn_on">Aç</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">Kamera balonu</string>
-    <string name="camera_bubble_on">Açık. Kamera\'dan ayarlanır</string>
-    <string name="camera_bubble_off">Kapalı. Kamera\'dan ayarlanır</string>
     <string name="mods_none">Hiçbiri açık değil</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Ses nereden gelir</string>

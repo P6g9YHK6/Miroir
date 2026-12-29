@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="volume_name">볼륨</string>
+    <string name="volume_hint">앞의 모든 소리를 크게 또는 작게, 0이면 무음</string>
+</resources>

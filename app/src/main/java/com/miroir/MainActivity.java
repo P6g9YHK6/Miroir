@@ -194,7 +194,6 @@ public class MainActivity extends AppCompatActivity {
     private Button  btnAvSync, btnAvLowDelay;
     private Button[] btnSources;
     private static final String[] SOURCES = {MiroirService.SOURCE_APPS, MiroirService.SOURCE_MIC, MiroirService.SOURCE_BOTH};
-    private String soundSource = MiroirService.SOURCE_APPS;
     private boolean httpsEnabled       = false;
     private boolean keepAwake          = true;
     private boolean autoQuality;
@@ -358,9 +357,7 @@ public class MainActivity extends AppCompatActivity {
         if (MiroirService.cameraModule() == null
                 || !getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
             findViewById(R.id.header_camera).setVisibility(View.GONE);
-            findViewById(R.id.card_camera_bubble).setVisibility(View.GONE);
         }
-        findViewById(R.id.row_camera_bubble).setOnClickListener(v -> layout.open(AdaptiveLayout.CAMERA));
         if (com.miroir.core.Modules.of(com.miroir.core.SoundSource.class).isEmpty()) findViewById(R.id.header_sound).setVisibility(View.GONE);
         bindViewsAndListeners();
         onPageChanged();
@@ -1062,14 +1059,38 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tv_home_control)).setText(controlLabel());
     }
 
-    /** The composers' rows: the mods that are on, by name; and the camera bubble's line on the video page. */
+    /** The composers' rows: the mods that are on, by name. */
     private void refreshMods() {
-        boolean bubble = cameraPage != null && cameraPage.mode() == Compositor.OVER;
-        String video = videoPage.summary();
-        if (bubble) video = getString(R.string.camera_bubble_label) + (videoPage.composer().anyOn() ? ", " + video : "");
-        layout.setSummary(AdaptiveLayout.MODS, video);
+        layout.setSummary(AdaptiveLayout.MODS, videoPage.summary());
         layout.setSummary(AdaptiveLayout.AUDIO_MODS, audioPage.summary());
-        ((TextView) findViewById(R.id.tv_camera_bubble)).setText(bubble ? R.string.camera_bubble_on : R.string.camera_bubble_off);
+    }
+
+    /**
+     * Camera bubbles on or off from the Camera page or adb. A new one goes first in the chain,
+     * right over the screen, so the looks after it change it too; the second camera's goes across.
+     */
+    private void bubble(boolean on, String value, boolean second) {
+        com.miroir.core.Composer<com.miroir.core.VideoStep> c = videoPage.composer();
+        com.miroir.core.ModKind<com.miroir.core.VideoStep> kind = c.kind("bubble");
+        if (kind == null) return;
+        if (!on) { turnMod(videoPage, "bubble", false, null); return; }
+        com.miroir.core.VideoStep first = c.first("bubble");
+        if (first == null) c.insert(kind, 0, value);
+        else c.turn("bubble", true, value == null ? null : first.value() + " " + value);
+        if (second) {
+            boolean has = false;
+            for (com.miroir.core.Composer.Entry<com.miroir.core.VideoStep> e : c.chain()) {
+                if (e.kind == kind && e.step.value().endsWith("second")) has = true;
+            }
+            if (!has) {
+                String main = c.first("bubble").value();
+                String corner = main.startsWith("tl") ? "tr" : main.startsWith("tr") ? "tl" : main.startsWith("bl") ? "br" : "bl";
+                int at = 0;
+                for (int i = 0; i < c.size(); i++) if (c.get(i).kind == kind) { at = i + 1; break; }
+                c.insert(kind, at, corner + " " + main.split(" ")[1] + " second");
+            }
+        }
+        videoPage.changedOutside();
     }
 
     /** Whether a gray step is on, as a preset has it. */
@@ -1281,6 +1302,8 @@ public class MainActivity extends AppCompatActivity {
                 if (isStreaming && MiroirService.isCameraOnly() && cameraPage.mode() != Compositor.INSTEAD) launchCapturePermission();
             }
             @Override public int color(int attr) { return themeColor(attr); }
+            @Override public boolean bubbles() { return videoPage.composer().on("bubble"); }
+            @Override public void bubble(boolean on, String value, boolean second) { MainActivity.this.bubble(on, value, second); }
         });
         if (!Light.ON) castPage = new TvPage(this, MiroirService.ACTION_CASTS_CHANGED, new TvPage.Caster() {
             @Override public void castTo(String kind, String host, int port, String name) { MainActivity.this.castTo(kind, host, port, name); }
@@ -1500,7 +1523,6 @@ public class MainActivity extends AppCompatActivity {
         switchAudio.setChecked(audioEnabled);
         soundOnly = MiroirService.canRecordSound() && settings.getBoolean(Settings.KEY_SOUND_ONLY, false);
         switchSoundOnly.setChecked(soundOnly);
-        soundSource = settings.getString(Settings.KEY_SOUND_SOURCE, MiroirService.SOURCE_APPS);
         for (int i = 0; i < SOURCES.length; i++) {
             String which = SOURCES[i];
             btnSources[i].setOnClickListener(v -> setSoundSource(which));
@@ -1534,20 +1556,42 @@ public class MainActivity extends AppCompatActivity {
         refreshAvViews();
     }
 
+    /** Where the sound comes from: read from the audio chain, as its microphone and volume steps make it. */
+    private String soundSource() {
+        return audioPage == null ? MiroirService.SOURCE_APPS : MiroirService.sourceOf(audioPage.composer());
+    }
+
+    /**
+     * The three buttons as edits of the audio chain. The phone's: no microphone, nothing silenced.
+     * Both: a microphone step on. The microphone alone: a volume at 0 before it.
+     */
     private void setSoundSource(String source) {
-        if (source.equals(soundSource)) return;
-        soundSource = source;
-        settings.putString(Settings.KEY_SOUND_SOURCE, source);
-        refreshSourceViews();
-        applyToStream();
-        refreshSummaries();
+        if (source.equals(soundSource())) return;
+        com.miroir.core.Composer<com.miroir.core.AudioStep> c = audioPage.composer();
+        com.miroir.core.ModKind<com.miroir.core.AudioStep> mic = c.kind("mic"), volume = c.kind("volume");
+        if (mic == null) return;
+        boolean wantMic = !MiroirService.SOURCE_APPS.equals(source), alone = MiroirService.SOURCE_MIC.equals(source);
+        if (wantMic && c.first("mic") == null) c.insert(mic, 0, null);
+        else if (wantMic) c.turn("mic", true, null);
+        // The first microphone step on, and what's on before it
+        int at = -1;
+        for (int i = 0; i < c.size(); i++) if (c.get(i).on && c.get(i).step.takesMic()) { at = i; break; }
+        for (int i = 0; i < c.size(); i++) {
+            com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> e = c.get(i);
+            if (!e.on) continue;
+            if (!wantMic && e.step.takesMic()) c.on(i, false);
+            // Silencing before the microphone makes it the microphone alone; anywhere else it's the person's own
+            else if (e.step.silences() && (!wantMic || (!alone && i < at))) c.on(i, false);
+        }
+        if (alone && !MiroirService.SOURCE_MIC.equals(MiroirService.sourceOf(c)) && volume != null) c.insert(volume, at, "0");
+        audioPage.changedOutside();
     }
 
     /** The choice shows where there is one: a microphone in this build, and Android 10+ for the phone's sound. */
     private void refreshSourceViews() {
         boolean choice = MiroirService.hasMic() && MiroirService.canRecordApps() && audioEnabled;
         findViewById(R.id.block_sound_source).setVisibility(choice ? View.VISIBLE : View.GONE);
-        String now = MiroirService.soundSourceFor(soundSource);
+        String now = MiroirService.soundSourceFor(soundSource());
         for (int i = 0; i < SOURCES.length; i++) highlight(btnSources[i], SOURCES[i].equals(now));
         if (MiroirService.canRecordSound()) ((TextView) findViewById(R.id.tv_sound_only_hint)).setText(
             MiroirService.SOURCE_MIC.equals(now) ? R.string.sound_only_hint_mic : R.string.sound_only_hint);
@@ -1557,7 +1601,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** Sound only from the microphone needs nothing of the screen. */
     private boolean micAlone() {
-        return soundOnly && audioEnabled && MiroirService.SOURCE_MIC.equals(MiroirService.soundSourceFor(soundSource));
+        return soundOnly && audioEnabled && MiroirService.SOURCE_MIC.equals(MiroirService.soundSourceFor(soundSource()));
     }
 
     private void setAvMode(String mode) {
@@ -2955,15 +2999,32 @@ public class MainActivity extends AppCompatActivity {
         ComposerPage.Host changed = () -> {
             applyToStream();
             refreshSummaries();
+            if (cameraPage != null) cameraPage.refresh();
+            if (btnSources != null) refreshSourceViews();
+        };
+        ComposerPage.Host videoChanged = () -> {
+            // A bubble needs the camera: asked for once one is on
+            if (cameraPage != null && videoPage.composer().on("bubble") && ActivityCompat.checkSelfPermission(this,
+                    android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                cameraAnswer = granted -> {
+                    if (!granted) android.widget.Toast.makeText(this, R.string.camera_denied, android.widget.Toast.LENGTH_LONG).show();
+                    changed.changed();
+                };
+                cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA);
+            }
+            changed.changed();
         };
         videoPage = new ComposerPage<>(this, settings, Settings.KEY_VIDEO_MODS, com.miroir.core.Composer.video(),
-            R.id.list_video_mods, R.id.btn_add_video_mod, changed);
+            R.id.list_video_mods, R.id.btn_add_video_mod, videoChanged);
         audioPage = new ComposerPage<>(this, settings, Settings.KEY_AUDIO_MODS, com.miroir.core.Composer.audio(),
             R.id.list_audio_mods, R.id.btn_add_audio_mod, changed);
+        // Most TVs, and some phones, have no camera to put in a bubble
+        if (MiroirService.cameraModule() == null
+                || !getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) videoPage.hide("bubble");
         // Two Add buttons: each says which composer it adds to
         findViewById(R.id.btn_add_video_mod).setContentDescription(getString(R.string.composer_add) + ", " + getString(R.string.video_composer));
         findViewById(R.id.btn_add_audio_mod).setContentDescription(getString(R.string.composer_add) + ", " + getString(R.string.audio_composer));
-        boolean video = videoPage.has() || com.miroir.core.Modules.find("bubble") != null, audio = audioPage.has();
+        boolean video = videoPage.has(), audio = audioPage.has();
         findViewById(R.id.header_mods).setVisibility(video ? View.VISIBLE : View.GONE);
         findViewById(R.id.card_video_mods).setVisibility(videoPage.has() ? View.VISIBLE : View.GONE);
         findViewById(R.id.tv_video_mods_hint).setVisibility(videoPage.has() ? View.VISIBLE : View.GONE);
@@ -3324,7 +3385,7 @@ public class MainActivity extends AppCompatActivity {
         refreshMods();
         String sound = getString(!audioEnabled ? R.string.sound_off
             : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm);
-        String from = MiroirService.soundSourceFor(soundSource);
+        String from = MiroirService.soundSourceFor(soundSource());
         if (audioEnabled && !MiroirService.SOURCE_APPS.equals(from)) sound = getString(R.string.summary_pair, sound,
             getString(MiroirService.SOURCE_MIC.equals(from) ? R.string.sound_from_mic : R.string.sound_from_both));
         layout.setSummary(AdaptiveLayout.SOUND, sound);
@@ -3596,7 +3657,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_AUDIO_SR, selectedSampleRate);
         svc.putExtra(MiroirService.EXTRA_AUDIO_CH, selectedChannels);
         svc.putExtra(MiroirService.EXTRA_AUDIO_ENC, selectedEncoding);
-        svc.putExtra(MiroirService.EXTRA_SOUND_SOURCE, soundSource);
+        svc.putExtra(MiroirService.EXTRA_SOUND_SOURCE, soundSource());
         svc.putExtra(MiroirService.EXTRA_AUDIO_MODS, settings.getString(Settings.KEY_AUDIO_MODS, "[]"));
         svc.putExtra(MiroirService.EXTRA_MAX_WIDTH, maxWidthPref);
         svc.putExtra(MiroirService.EXTRA_MAX_HEIGHT, maxHeightPref);

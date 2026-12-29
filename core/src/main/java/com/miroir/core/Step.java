@@ -26,6 +26,14 @@ public interface Step {
 
     default void pick(int i) {}
 
+    /** More rows of choices under {@link #picks}, each its title then its names (a size, a camera...). */
+    default List<List<String>> rows(Context c) { return Collections.emptyList(); }
+
+    /** Which of row {@code row}'s names it's set to. */
+    default int rowPicked(int row) { return -1; }
+
+    default void rowPick(int row, int i) {}
+
     /** Words it shows, or null when it shows none. */
     default String words() { return null; }
 
@@ -42,4 +50,13 @@ public interface Step {
     default int levelMin() { return -12; }
 
     default int levelMax() { return 12; }
+
+    /** How far apart the levels it takes are. */
+    default int levelStep() { return 1; }
+
+    /** A level in words: "+6 dB" by default. */
+    default String levelText(int v) { return (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v) + " dB"; }
+
+    /** A level as the bar's ends show it: "+12" by default. */
+    default String levelEnd(int v) { return (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v); }
 }

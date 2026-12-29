@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_name">Текст</string>
+    <string name="text_hint">Свої слова в куті, поверх того, що перед ними</string>
+    <string name="text_tl">Зліва вгорі</string>
+    <string name="text_tr">Справа вгорі</string>
+    <string name="text_bl">Зліва внизу</string>
+    <string name="text_br">Справа внизу</string>
+    <string name="text_size">Розмір</string>
+    <string name="text_small">Малий</string>
+    <string name="text_medium">Середній</string>
+    <string name="text_large">Великий</string>
+</resources>

@@ -644,9 +644,6 @@
     <string name="browsers_off_to">Le flux va vers : %1$s</string>
     <string name="browsers_turn_on">Activer</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">Bulle caméra</string>
-    <string name="camera_bubble_on">Activée. Se règle dans Caméra</string>
-    <string name="camera_bubble_off">Désactivée. Se règle dans Caméra</string>
     <string name="mods_none">Aucun activé</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">D\'où vient le son</string>

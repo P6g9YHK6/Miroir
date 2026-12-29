@@ -1220,19 +1220,6 @@
                                     android:text="@string/composer_add"/>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
-                        <!-- The camera over the screen: set in Camera, not a step of the chain -->
-                        <androidx.cardview.widget.CardView android:id="@+id/card_camera_bubble" style="@style/Card">
-                            <LinearLayout style="@style/SectionBody" android:paddingTop="6dp" android:paddingBottom="6dp">
-                                <LinearLayout android:id="@+id/row_camera_bubble" style="@style/SettingRow"
-                                    android:paddingStart="0dp" android:paddingEnd="0dp">
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:text="@string/camera_bubble_label"/>
-                                        <TextView android:id="@+id/tv_camera_bubble" style="@style/Hint"/>
-                                    </LinearLayout>
-                                    <ImageView style="@style/Chevron"/>
-                                </LinearLayout>
-                            </LinearLayout>
-                        </androidx.cardview.widget.CardView>
                     </LinearLayout>
                     <!-- Audio composer: the sound's mods, before any codec, so every listener hears the same -->
                     <LinearLayout

@@ -59,6 +59,8 @@ public class Settings {
     public static final String KEY_VIDEO_MODS           = "video_mods";
     public static final String KEY_AUDIO_MODS           = "audio_mods";
     // Before the composers: each mod had a switch of its own, moved into the chains once
+    /** The sound's source, now the audio chain's microphone and volume steps */
+    private static final String OLD_SOUND_SOURCE = "sound_source";
     private static final String OLD_TIMESTAMP = "timestamp", OLD_GRAYSCALE = "grayscale", OLD_FLIP = "flip",
         OLD_EQ = "eq", OLD_EQ_BANDS = "eq_bands";
     // What is cut off the screen's edges, in percent: "off" or "left,top,right,bottom"
@@ -66,7 +68,6 @@ public class Settings {
     public static final String KEY_SOUND_ONLY           = "sound_only";
     public static final String KEY_AV_MODE              = "av_mode";
     /** apps, mic or both: what the phone plays, its microphone, or the two mixed */
-    public static final String KEY_SOUND_SOURCE         = "sound_source";
     // Made once: how NVRs know the phone again after a restart or a new address
     static final String KEY_DEVICE_ID                   = "device_id";
     public static final String KEY_VIDEO_CODEC          = "video_codec";
@@ -90,6 +91,54 @@ public class Settings {
      * picture, the date stamp over it; the equalizer on the sound. Once: the old keys go.
      */
     void moveModsIntoChains() {
+        moveSwitchesIntoChains();
+        moveBubbleIntoChain();
+        moveMicIntoChain();
+    }
+
+    /**
+     * The sound's source was a choice of its own; now the microphone is a step of the audio chain,
+     * first as it was mixed in before the rest, after a volume at 0 for the microphone alone.
+     */
+    private void moveMicIntoChain() {
+        String source = prefs.getString(OLD_SOUND_SOURCE, null);
+        if (source == null) return;
+        try {
+            org.json.JSONArray was = new org.json.JSONArray(prefs.getString(KEY_AUDIO_MODS, "[]")), now = new org.json.JSONArray();
+            if ("mic".equals(source)) now.put(step("volume", "0"));
+            if ("mic".equals(source) || "both".equals(source)) now.put(step("mic", "100"));
+            for (int i = 0; i < was.length(); i++) now.put(was.get(i));
+            prefs.edit().putString(KEY_AUDIO_MODS, now.toString()).remove(OLD_SOUND_SOURCE).apply();
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * The camera over the screen was a mode of the camera; now it's a bubble in the video chain.
+     * First, as it was drawn under the mods, and the second camera's across from it.
+     */
+    private void moveBubbleIntoChain() {
+        if (prefs.getInt(CameraPage.KEY_MODE, 0) != Compositor.OVER) return;
+        try {
+            String[] corners = {"tl", "tr", "bl", "br"}, sizes = {"small", "medium", "large"};
+            int corner = prefs.getInt(CameraPage.KEY_CORNER, Compositor.BOTTOM_RIGHT), size = prefs.getInt(CameraPage.KEY_SIZE, Compositor.MEDIUM);
+            corner = corner >= 0 && corner < 4 ? corner : Compositor.BOTTOM_RIGHT;
+            size = size >= 0 && size < 3 ? size : Compositor.MEDIUM;
+            org.json.JSONArray was = new org.json.JSONArray(prefs.getString(KEY_VIDEO_MODS, "[]")), now = new org.json.JSONArray();
+            now.put(step("bubble", corners[corner] + " " + sizes[size] + " main"));
+            if (prefs.getBoolean(CameraPage.KEY_SECOND, false)) {
+                // Across, on the same edge, as the two bubbles were
+                now.put(step("bubble", corners[corner ^ 1] + " " + sizes[size] + " second"));
+            }
+            for (int i = 0; i < was.length(); i++) now.put(was.get(i));
+            prefs.edit().putString(KEY_VIDEO_MODS, now.toString()).putInt(CameraPage.KEY_MODE, 0).apply();
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void moveSwitchesIntoChains() {
         if (prefs.contains(KEY_VIDEO_MODS) && prefs.contains(KEY_AUDIO_MODS)) return;
         try {
             org.json.JSONArray video = new org.json.JSONArray(), audio = new org.json.JSONArray();

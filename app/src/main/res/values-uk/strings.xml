@@ -647,9 +647,6 @@
     <string name="browsers_off_to">Трансляція йде: %1$s</string>
     <string name="browsers_turn_on">Увімкнути</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">Бульбашка камери</string>
-    <string name="camera_bubble_on">Увімк. Налаштовується в розділі Камера</string>
-    <string name="camera_bubble_off">Вимк. Налаштовується в розділі Камера</string>
     <string name="mods_none">Жоден не ввімкнено</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Звідки звук</string>

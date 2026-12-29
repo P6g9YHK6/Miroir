@@ -100,13 +100,14 @@ public final class Part {
         }
         if (m instanceof AppFeature) return simple(Kind.APP, m);
         if (m instanceof Camera || m instanceof Screen) return new Part(Kind.SOURCE, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
-        if (m instanceof SoundSource) return new Part(Kind.SOURCE, m.id(), m.label(), SOUND, NONE, NONE, Collections.emptyList(), true);
-        if (m instanceof CameraLayout) return new Part(Kind.MOD, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
+        // A kind of mod sits in its composer, even one that also lays out the cameras or records the microphone
         if (m instanceof ModKind) {
             Part p = new Part(Kind.MOD, m.id(), m.label(), m instanceof AudioMod ? SOUND : PICTURE, NONE, NONE, Collections.emptyList(), true);
             p.composer = true;
             return p;
         }
+        if (m instanceof SoundSource) return new Part(Kind.SOURCE, m.id(), m.label(), SOUND, NONE, NONE, Collections.emptyList(), true);
+        if (m instanceof CameraLayout) return new Part(Kind.MOD, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
         if (m instanceof AudioCodec) return new Part(Kind.CODEC, m.id(), m.label(), SOUND, NONE, NONE, Collections.emptyList(), true);
         if (m instanceof VideoCodec || m instanceof ImageCodec) return new Part(Kind.CODEC, m.id(), m.label(), PICTURE, NONE, NONE, Collections.emptyList(), true);
         if (m instanceof Format) {

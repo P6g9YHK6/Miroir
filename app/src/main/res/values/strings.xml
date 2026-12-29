@@ -680,9 +680,6 @@
     <string name="browsers_off_to">The stream goes to: %1$s</string>
     <string name="browsers_turn_on">Turn on</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">Camera bubble</string>
-    <string name="camera_bubble_on">On. Set in Camera</string>
-    <string name="camera_bubble_off">Off. Set in Camera</string>
     <string name="mods_none">None on</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Where the sound comes from</string>

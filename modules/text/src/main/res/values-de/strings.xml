@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_name">Text</string>
+    <string name="text_hint">Eigene Worte in einer Ecke, über allem davor</string>
+    <string name="text_tl">Oben links</string>
+    <string name="text_tr">Oben rechts</string>
+    <string name="text_bl">Unten links</string>
+    <string name="text_br">Unten rechts</string>
+    <string name="text_size">Größe</string>
+    <string name="text_small">Klein</string>
+    <string name="text_medium">Mittel</string>
+    <string name="text_large">Groß</string>
+</resources>

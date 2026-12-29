@@ -106,6 +106,28 @@ check_sound_mods() {
     [ "${cut:-0}" -gt 0 ] && [ $((cut * 2)) -le "$base" ] && [ $((cut * 16)) -ge "$base" ] \
         || fail "the equalizer at -12 dB took the beeps from $base to ${cut:-none}"
     pass "the equalizer at -12 dB lowers the beeps from $base to $cut, before any codec" eq sound wav
+
+    # A volume at half takes the beeps to about half
+    local half quiet try
+    set_sound --es audio_mods "'[{\"kind\":\"volume\",\"set\":\"50\"}]'"
+    for try in 1 2 3 4; do
+        half=$(tone_level "$rate" "$ch" "$bits" half)
+        [ "${half:-0}" -gt 0 ] && [ $((half * 3)) -le $((base * 2)) ] && break
+    done
+    [ "${half:-0}" -gt 0 ] && [ $((half * 3)) -le $((base * 2)) ] && [ $((half * 3)) -ge "$base" ] \
+        || fail "a volume at 50% took the beeps from $base to ${half:-none}"
+    pass "a volume at 50% takes the beeps from $base to $half" volume sound wav
+    # The phone's sound, a volume at 0, then the microphone: only the microphone is left (silent here)
+    if adb shell pm has-feature android.hardware.microphone | grep -q true; then
+        set_sound --es audio_mods "'[{\"kind\":\"volume\",\"set\":\"0\"},{\"kind\":\"mic\",\"set\":\"100\"}]'"
+        for try in 1 2 3 4; do
+            quiet=$(tone_level "$rate" "$ch" "$bits" mic-alone)
+            [ "${quiet:-99}" -le 2 ] && break
+        done
+        [ "${quiet:-99}" -le 2 ] || fail "after a volume at 0, the phone's beeps still came through with the microphone (level ${quiet:-none})"
+        pass "a volume at 0 then the microphone leaves the microphone alone: the beeps are gone (level $quiet)" volume mic wav
+    fi
+    set_sound --es audio_mods "'[]'"
 }
 
 # tone_level up to three times until it reaches a least level: a switch of the sound source

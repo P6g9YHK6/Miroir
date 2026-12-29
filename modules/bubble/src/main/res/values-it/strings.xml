@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bubble_name">Bolla della fotocamera</string>
+    <string name="bubble_hint">L\'immagine della fotocamera in un angolo; i mod dopo la cambiano anche</string>
+    <string name="bubble_tl">In alto a sinistra</string>
+    <string name="bubble_tr">In alto a destra</string>
+    <string name="bubble_bl">In basso a sinistra</string>
+    <string name="bubble_br">In basso a destra</string>
+    <string name="bubble_size">Dimensione</string>
+    <string name="bubble_small">Piccola</string>
+    <string name="bubble_medium">Media</string>
+    <string name="bubble_large">Grande</string>
+    <string name="bubble_camera">Fotocamera</string>
+    <string name="bubble_main">Principale</string>
+    <string name="bubble_second">Seconda fotocamera</string>
+</resources>

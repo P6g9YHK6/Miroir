@@ -47,21 +47,21 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `channels` | `1`, `2` |
 | `encoding` | `16bit`, `8bit`, `float` |
 | `sound_only` | bool |
-| `sound_source` | `apps`, `mic`, `both` (full Miroir; before Android 10, the microphone only) |
-| `audio_mods` | the audio composer's whole chain, JSON: `[{"kind":"eq","on":true,"set":"voice"}]` (full Miroir) |
+| `sound_source` | `apps`, `mic`, `both`, as edits of the audio chain: `both` turns a `mic` step on, `mic` puts a `volume` at 0 before it, `apps` turns them off (full Miroir; before Android 10, the microphone only) |
+| `audio_mods` | the audio composer's whole chain, top to bottom, JSON: `[{"kind":"volume","set":"0"},{"kind":"mic","set":"100"}]` for the microphone alone. Kinds: `eq` (`voice`, `music`, `bass`, `custom a,b,c,d,e`), `volume` and `mic` (percent, 0 to 200) (full Miroir) |
 | `eq` | `off`, `voice`, `music`, `bass`, `custom`: the first equalizer of the chain, added if there's none; `off` turns them all off |
 | `eq_bands` | five dB from -12 to 12 for `custom`, 60 Hz to 14 kHz: `2,0,-1,3,1` |
 | `av_mode` | `sync`, `low_delay` |
-| `camera` | `off`, `instead`, `over` |
+| `camera` | `off`, `instead`, `over` (turns on the first camera bubble in the video composer, or adds one first; `off` turns the bubbles off) |
 | `camera_lens` | `front`, `back`, or a lens name |
-| `camera_corner` | `top_left`, `top_right`, `bottom_left`, `bottom_right` |
-| `camera_size` | `small`, `medium`, `large` |
+| `camera_corner` | `top_left`, `top_right`, `bottom_left`, `bottom_right`: the first bubble's, or the second camera's with the camera alone |
+| `camera_size` | `small`, `medium`, `large`, as `camera_corner` |
 | `camera_turn` | `auto`, `0`, `90`, `180`, `270` |
 | `camera_second` | bool |
 | `camera_layout` | `bubble`, `side`, `stack` |
 | `camera_swap` | `true` |
 | `crop` | `off`, or `LEFT,TOP,RIGHT,BOTTOM` in percent |
-| `video_mods` | the video composer's whole chain, top to bottom, JSON: `[{"kind":"flip","set":"horizontal"},{"kind":"stamp","set":"tl Front door"}]`. Kinds: `stamp` (`bl`, `br`, `tl`, `tr`, then words), `gray`, `flip` (`horizontal`, `vertical`) |
+| `video_mods` | the video composer's whole chain, top to bottom, JSON: `[{"kind":"flip","set":"horizontal"},{"kind":"stamp","set":"tl Front door"}]`. Kinds: `stamp` (`bl`, `br`, `tl`, `tr`, then words), `text` (`tl`, `tr`, `bl`, `br`, then `small`, `medium`, `large`, then words), `gray`, `flip` (`horizontal`, `vertical`), `bubble` (a corner, a size and `main` or `second`, in any order) |
 | `grayscale` | bool: the first gray step, as `eq` |
 | `flip` | `none`, `horizontal`, `vertical`: the first flip step, as `eq` |
 | `port` | `1` to `65535` |

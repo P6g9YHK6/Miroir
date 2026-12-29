@@ -65,4 +65,40 @@ public class SettingsTest {
         s.moveModsIntoChains();
         assertEquals("[]", s.getString(Settings.KEY_VIDEO_MODS, null));
     }
+
+    /** The camera over the screen becomes bubbles first in the chain: the second camera's across. */
+    @Test
+    public void theCameraOverTheScreenMovesIntoTheChain() {
+        Settings s = new Settings(RuntimeEnvironment.getApplication());
+        s.putString(Settings.KEY_VIDEO_MODS, "[{\"kind\":\"gray\",\"on\":true,\"set\":\"\"}]");
+        s.putString(Settings.KEY_AUDIO_MODS, "[]");
+        s.putInt(CameraPage.KEY_MODE, Compositor.OVER);
+        s.putInt(CameraPage.KEY_CORNER, Compositor.TOP_LEFT);
+        s.putInt(CameraPage.KEY_SIZE, Compositor.LARGE);
+        s.putBoolean(CameraPage.KEY_SECOND, true);
+        s.moveModsIntoChains();
+        assertEquals("[{\"kind\":\"bubble\",\"on\":true,\"set\":\"tl large main\"},{\"kind\":\"bubble\",\"on\":true,\"set\":\"tr large second\"},"
+            + "{\"kind\":\"gray\",\"on\":true,\"set\":\"\"}]", s.getString(Settings.KEY_VIDEO_MODS, null));
+        assertEquals(0, s.getInt(CameraPage.KEY_MODE, -1));
+        // The camera alone stays a mode of the camera
+        s.putInt(CameraPage.KEY_MODE, Compositor.INSTEAD);
+        s.moveModsIntoChains();
+        assertEquals(Compositor.INSTEAD, s.getInt(CameraPage.KEY_MODE, -1));
+    }
+
+    /** The microphone alone becomes a volume at 0, then the microphone, before the rest; both, the microphone first. */
+    @Test
+    public void theSoundSourceMovesIntoTheChain() {
+        Settings s = new Settings(RuntimeEnvironment.getApplication());
+        s.putString(Settings.KEY_VIDEO_MODS, "[]");
+        s.putString(Settings.KEY_AUDIO_MODS, "[{\"kind\":\"eq\",\"on\":true,\"set\":\"voice\"}]");
+        s.putString("sound_source", "mic");
+        s.moveModsIntoChains();
+        assertEquals("[{\"kind\":\"volume\",\"on\":true,\"set\":\"0\"},{\"kind\":\"mic\",\"on\":true,\"set\":\"100\"},"
+            + "{\"kind\":\"eq\",\"on\":true,\"set\":\"voice\"}]", s.getString(Settings.KEY_AUDIO_MODS, null));
+        assertEquals(null, s.getString("sound_source", null));
+        // Once
+        s.moveModsIntoChains();
+        assertEquals(3, s.getString(Settings.KEY_AUDIO_MODS, "").split("kind").length - 1);
+    }
 }

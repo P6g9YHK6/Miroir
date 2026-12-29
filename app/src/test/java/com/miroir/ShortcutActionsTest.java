@@ -211,16 +211,23 @@ public class ShortcutActionsTest {
         c.destroy();
     }
 
+    /** The three ways, as edits of the audio chain: the microphone alone is a volume at 0 before it. */
     @Test
-    public void soundSourceTakesItsThreeWays() {
-        ActivityController<MainActivity> c = launch(set().putExtra("sound_source", "both").putExtra("eq", "bass").putExtra("eq_bands", "1,2,-3,4,5"));
-        assertEquals(MiroirService.SOURCE_BOTH, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
+    public void soundSourceTakesItsThreeWays() throws Exception {
+        ActivityController<MainActivity> c = launch(set().putExtra("sound_source", "both"));
+        assertEquals("mic 100", chain(Settings.KEY_AUDIO_MODS));
         c.destroy();
         c = launch(set().putExtra("sound_source", "room"));
-        assertEquals(MiroirService.SOURCE_BOTH, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
+        assertEquals("mic 100", chain(Settings.KEY_AUDIO_MODS));
         c.destroy();
         c = launch(set().putExtra("sound_source", "mic"));
-        assertEquals(MiroirService.SOURCE_MIC, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
+        assertEquals("volume 0, mic 100", chain(Settings.KEY_AUDIO_MODS));
+        c.destroy();
+        c = launch(set().putExtra("sound_source", "both"));
+        assertEquals("mic 100", chain(Settings.KEY_AUDIO_MODS));
+        c.destroy();
+        c = launch(set().putExtra("sound_source", "apps"));
+        assertEquals("", chain(Settings.KEY_AUDIO_MODS));
         c.destroy();
     }
 

@@ -190,6 +190,8 @@ dependencies {
     implementation project(':modules:jpeg')
     fullImplementation project(':modules:camera')
     fullImplementation project(':modules:stamp')
+    fullImplementation project(':modules:text')
+    fullImplementation project(':modules:volume')
     fullImplementation project(':modules:gray')
     fullImplementation project(':modules:flip')
     fullImplementation project(':modules:cast')

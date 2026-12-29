@@ -7,6 +7,8 @@
         android:orientation="vertical" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="8dp">
         <TextView android:id="@+id/tv_mod_hint" style="@style/Hint" android:layout_marginBottom="8dp"/>
         <RadioGroup android:id="@+id/group_mod_picks" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        <LinearLayout android:id="@+id/list_mod_rows" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical"/>
         <TextView android:id="@+id/label_mod_words" style="@style/Label" android:layout_marginTop="12dp"
             android:labelFor="@+id/edit_mod_words" android:text="@string/composer_words"/>
         <EditText android:id="@+id/edit_mod_words" android:layout_width="match_parent" android:layout_height="wrap_content"

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bubble_name">Пузырь камеры</string>
+    <string name="bubble_hint">Изображение камеры в углу; моды после него тоже его меняют</string>
+    <string name="bubble_tl">Слева сверху</string>
+    <string name="bubble_tr">Справа сверху</string>
+    <string name="bubble_bl">Слева снизу</string>
+    <string name="bubble_br">Справа снизу</string>
+    <string name="bubble_size">Размер</string>
+    <string name="bubble_small">Маленький</string>
+    <string name="bubble_medium">Средний</string>
+    <string name="bubble_large">Большой</string>
+    <string name="bubble_camera">Камера</string>
+    <string name="bubble_main">Основной</string>
+    <string name="bubble_second">Вторая камера</string>
+</resources>

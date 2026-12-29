@@ -95,4 +95,16 @@ public class BubbleLayoutTest {
             assertTrue("other side", Math.abs(r[0][0] - r[1][0]) > r[0][2]);
         }
     }
+
+    /** A bubble step keeps its corner, size and camera as one line, its words in any order. */
+    @Test
+    public void aBubbleStepKeepsItsSettingAsOneLine() {
+        BubbleLayout.Bubble b = (BubbleLayout.Bubble) new BubbleLayout().step();
+        assertEquals("br medium main", b.value());
+        b.set("second tl");
+        assertEquals("tl medium second", b.value());
+        b.set("large nonsense");
+        assertEquals("br large main", b.value());
+        assertTrue(b.draws() && b.live());
+    }
 }

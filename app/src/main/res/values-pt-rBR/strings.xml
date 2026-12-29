@@ -644,9 +644,6 @@
     <string name="browsers_off_to">A transmissão vai para: %1$s</string>
     <string name="browsers_turn_on">Ligar</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">Bolha da câmera</string>
-    <string name="camera_bubble_on">Ligada. Ajuste em Câmera</string>
-    <string name="camera_bubble_off">Desligada. Ajuste em Câmera</string>
     <string name="mods_none">Nenhum ligado</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">De onde vem o som</string>

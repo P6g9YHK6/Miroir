@@ -16,6 +16,9 @@ public interface VideoStep extends Step {
     /** Whether it draws over the picture; a step that only changes its look doesn't. */
     default boolean draws() { return false; }
 
+    /** It draws a live picture (a camera): motion detection watches it, unlike a clock. */
+    default boolean live() { return false; }
+
     /** How often it may change on a still picture, in ms (a clock); 0 when it never does. */
     default long redrawMs() { return 0; }
 

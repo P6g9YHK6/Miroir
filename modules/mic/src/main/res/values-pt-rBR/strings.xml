@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mic_name">Microfone</string>
+    <string name="mic_hint">O microfone, somado aqui no seu próprio nível</string>
+</resources>

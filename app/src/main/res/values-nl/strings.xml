@@ -643,9 +643,6 @@
     <string name="browsers_off_to">De stream gaat naar: %1$s</string>
     <string name="browsers_turn_on">Aanzetten</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">Camerabel</string>
-    <string name="camera_bubble_on">Aan. In te stellen bij Camera</string>
-    <string name="camera_bubble_off">Uit. In te stellen bij Camera</string>
     <string name="mods_none">Geen aan</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Waar het geluid vandaan komt</string>

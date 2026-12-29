@@ -641,9 +641,6 @@
     <string name="browsers_off_to">配信先: %1$s</string>
     <string name="browsers_turn_on">オンにする</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">カメラの吹き出し</string>
-    <string name="camera_bubble_on">オン。カメラで設定</string>
-    <string name="camera_bubble_off">オフ。カメラで設定</string>
     <string name="mods_none">なし</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">音の出どころ</string>

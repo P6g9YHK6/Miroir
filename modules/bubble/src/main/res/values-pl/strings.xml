@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bubble_name">Dymek z kamery</string>
+    <string name="bubble_hint">Obraz z kamery w rogu; mody po nim też go zmieniają</string>
+    <string name="bubble_tl">Lewy górny</string>
+    <string name="bubble_tr">Prawy górny</string>
+    <string name="bubble_bl">Lewy dolny</string>
+    <string name="bubble_br">Prawy dolny</string>
+    <string name="bubble_size">Rozmiar</string>
+    <string name="bubble_small">Mały</string>
+    <string name="bubble_medium">Średni</string>
+    <string name="bubble_large">Duży</string>
+    <string name="bubble_camera">Aparat</string>
+    <string name="bubble_main">Główny</string>
+    <string name="bubble_second">Druga kamera</string>
+</resources>

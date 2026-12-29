@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mic_name">マイク</string>
+    <string name="mic_hint">マイクの音をここで、独自の音量で加えます</string>
+</resources>

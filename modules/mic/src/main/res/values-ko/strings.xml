@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mic_name">마이크</string>
+    <string name="mic_hint">마이크 소리를 여기서 자체 볼륨으로 더합니다</string>
+</resources>

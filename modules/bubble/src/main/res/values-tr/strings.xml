@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bubble_name">Kamera balonu</string>
+    <string name="bubble_hint">Kamera görüntüsü bir köşede; sonraki modlar onu da değiştirir</string>
+    <string name="bubble_tl">Sol üst</string>
+    <string name="bubble_tr">Sağ üst</string>
+    <string name="bubble_bl">Sol alt</string>
+    <string name="bubble_br">Sağ alt</string>
+    <string name="bubble_size">Boyut</string>
+    <string name="bubble_small">Küçük</string>
+    <string name="bubble_medium">Orta</string>
+    <string name="bubble_large">Büyük</string>
+    <string name="bubble_camera">Kamera</string>
+    <string name="bubble_main">Ana</string>
+    <string name="bubble_second">İkinci kamera</string>
+</resources>

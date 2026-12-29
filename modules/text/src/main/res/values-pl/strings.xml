@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_name">Tekst</string>
+    <string name="text_hint">Własny tekst w rogu, nad tym, co przed nim</string>
+    <string name="text_tl">Lewy górny</string>
+    <string name="text_tr">Prawy górny</string>
+    <string name="text_bl">Lewy dolny</string>
+    <string name="text_br">Prawy dolny</string>
+    <string name="text_size">Rozmiar</string>
+    <string name="text_small">Mały</string>
+    <string name="text_medium">Średni</string>
+    <string name="text_large">Duży</string>
+</resources>

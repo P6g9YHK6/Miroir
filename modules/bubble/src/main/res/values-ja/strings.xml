@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bubble_name">カメラの吹き出し</string>
+    <string name="bubble_hint">カメラの映像を隅に表示します。後の Mod はこれにもかかります</string>
+    <string name="bubble_tl">左上</string>
+    <string name="bubble_tr">右上</string>
+    <string name="bubble_bl">左下</string>
+    <string name="bubble_br">右下</string>
+    <string name="bubble_size">サイズ</string>
+    <string name="bubble_small">小</string>
+    <string name="bubble_medium">中</string>
+    <string name="bubble_large">大</string>
+    <string name="bubble_camera">カメラ</string>
+    <string name="bubble_main">メイン</string>
+    <string name="bubble_second">2台目のカメラ</string>
+</resources>

@@ -644,9 +644,6 @@
     <string name="browsers_off_to">Lo stream va a: %1$s</string>
     <string name="browsers_turn_on">Attiva</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">Bolla della fotocamera</string>
-    <string name="camera_bubble_on">Attiva. Si imposta in Fotocamera</string>
-    <string name="camera_bubble_off">Disattiva. Si imposta in Fotocamera</string>
     <string name="mods_none">Nessuna attiva</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Da dove viene il suono</string>

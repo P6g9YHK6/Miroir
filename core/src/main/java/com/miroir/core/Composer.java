@@ -133,6 +133,15 @@ public final class Composer<S extends Step> {
         return c.size() - 1;
     }
 
+    /** A new step of {@code kind}, on, at place {@code at}, set to {@code value} when given. */
+    public synchronized void insert(ModKind<S> kind, int at, String value) {
+        List<Entry<S>> c = new ArrayList<>(chain);
+        S step = kind.step();
+        if (value != null) step.set(value);
+        c.add(Math.max(0, Math.min(c.size(), at)), new Entry<>(kind, step, true));
+        chain = Collections.unmodifiableList(c);
+    }
+
     /** A copy of the step at {@code i}, set the same way, just under it. */
     public synchronized void duplicate(int i) {
         List<Entry<S>> c = new ArrayList<>(chain);

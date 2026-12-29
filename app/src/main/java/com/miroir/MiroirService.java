@@ -2340,6 +2340,20 @@ public class MiroirService extends Service {
         return SOURCE_MIC.equals(asked) || SOURCE_BOTH.equals(asked) ? asked : SOURCE_APPS;
     }
 
+    /**
+     * Where the sound comes from, as the audio chain has it: the phone's alone with no microphone
+     * step on, the microphone alone when something silences all before it, else both.
+     */
+    static String sourceOf(com.miroir.core.Composer<com.miroir.core.AudioStep> chain) {
+        boolean silenced = false;
+        for (com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> e : chain.chain()) {
+            if (!e.on) continue;
+            if (e.step.takesMic()) return silenced ? SOURCE_MIC : SOURCE_BOTH;
+            silenced |= e.step.silences();
+        }
+        return SOURCE_APPS;
+    }
+
     private static boolean usesMic() { return !SOURCE_APPS.equals(soundSourceNow()); }
 
     /** "none", "horizontal" or "vertical" for what was given, or null if it's none of them. */
@@ -2828,10 +2842,13 @@ public class MiroirService extends Service {
             // Own reference: other threads null the field on stop
             final AudioRecord rec = audioRecord;
             final AudioRecord mixIn = micRec;
+            // The microphone is the recording itself: the chain may still put it after other steps
+            final boolean micOnly = SOURCE_MIC.equals(source);
             audioThread = new Thread(() -> {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
                 byte[] buf = new byte[finalReadUnit];
                 byte[] micBuf = mixIn != null ? new byte[finalReadUnit] : null;
+                byte[] onlyMic = micOnly ? new byte[finalReadUnit] : null;
                 // The picture's clock, so players can line the sound up with it
                 AudioClock clock = new AudioClock(finalSr);
                 while (running && !Thread.currentThread().isInterrupted()) {
@@ -2876,11 +2893,25 @@ public class MiroirService extends Service {
                         continue;
                     }
                     consecutiveErrors.set(0);
+                    // The microphone goes to the chain's microphone steps, each where it sits
+                    boolean micSteps = false;
+                    for (com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> m : audioMods.chain()) micSteps |= m.on && m.step.takesMic();
+                    int micGot = 0;
                     if (mixIn != null && read > 0) {
                         // The same format at the same pace: as much as was just read; a short read is added in as far as it goes
-                        int got = 0, r;
-                        while (got < read && (r = mixIn.read(micBuf, got, read - got)) > 0) got += r;
-                        if (got > 0) SoundMix.add(buf, micBuf, got, finalEnc);
+                        int r;
+                        while (micGot < read && (r = mixIn.read(micBuf, micGot, read - micGot)) > 0) micGot += r;
+                        if (micGot > 0 && !micSteps) SoundMix.add(buf, micBuf, micGot, finalEnc);
+                    } else if (micOnly && micSteps && read > 0) {
+                        // The microphone alone was recorded: it comes in at its step, after the silence before it
+                        System.arraycopy(buf, 0, onlyMic, 0, read);
+                        micGot = read;
+                        SoundMix.silence(buf, read, finalEnc);
+                    }
+                    if (micSteps && micGot > 0) {
+                        byte[] from = mixIn != null ? micBuf : onlyMic;
+                        for (com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> m : audioMods.chain())
+                            if (m.on && m.step.takesMic()) m.step.mic(from, micGot);
                     }
                     if (read > 0) for (com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> m : audioMods.chain())
                         if (m.on) m.step.process(buf, read, finalEnc, finalSr, finalCh);

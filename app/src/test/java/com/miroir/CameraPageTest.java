@@ -30,6 +30,8 @@ public class CameraPageTest {
             @Override public void askCamera(androidx.core.util.Consumer<Boolean> then) { then.accept(true); }
             @Override public void changed() {}
             @Override public int color(int attr) { return 0; }
+            @Override public boolean bubbles() { return settings().getString(Settings.KEY_VIDEO_MODS, "").contains("\"bubble\""); }
+            @Override public void bubble(boolean on, String value, boolean second) {}
         });
     }
 
@@ -59,7 +61,9 @@ public class CameraPageTest {
         assertEquals(Compositor.TOP_LEFT, i.getIntExtra(MiroirService.EXTRA_CAMERA_CORNER, -1));
         assertEquals(Compositor.LARGE, i.getIntExtra(MiroirService.EXTRA_CAMERA_SIZE, -1));
         assertTrue(i.getBooleanExtra(MiroirService.EXTRA_CAMERA_FRONT, false));
-        assertEquals(View.VISIBLE, c.get().findViewById(R.id.block_camera_place).getVisibility());
+        // Over the screen, the place is the bubble's, in the video composer
+        assertTrue(settings().getString(Settings.KEY_VIDEO_MODS, "").contains("tl large main"));
+        assertEquals(View.GONE, c.get().findViewById(R.id.block_camera_place).getVisibility());
         c.destroy();
     }
 

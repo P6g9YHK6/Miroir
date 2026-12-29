@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bubble_name">Kamerablase</string>
+    <string name="bubble_hint">Das Bild der Kamera in einer Ecke; Mods danach verändern es mit</string>
+    <string name="bubble_tl">Oben links</string>
+    <string name="bubble_tr">Oben rechts</string>
+    <string name="bubble_bl">Unten links</string>
+    <string name="bubble_br">Unten rechts</string>
+    <string name="bubble_size">Größe</string>
+    <string name="bubble_small">Klein</string>
+    <string name="bubble_medium">Mittel</string>
+    <string name="bubble_large">Groß</string>
+    <string name="bubble_camera">Kamera</string>
+    <string name="bubble_main">Haupt</string>
+    <string name="bubble_second">Zweite Kamera</string>
+</resources>

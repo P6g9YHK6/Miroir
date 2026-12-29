@@ -32,6 +32,13 @@ final class CameraPage {
         /** Something changed: send it to a running stream and refresh the summaries. */
         void changed();
         int color(int attr);
+        /** A camera bubble is on in the video composer. */
+        boolean bubbles();
+        /**
+         * Bubbles on (the first one, or a new one first in the chain) or all off. {@code value}: the
+         * bubble's words to change ("tl", "large"), or null. {@code second}: one for the second camera too.
+         */
+        void bubble(boolean on, String value, boolean second);
     }
 
     static final String KEY_MODE = "camera_mode", KEY_FRONT = "camera_front", KEY_BACK_LENS = "camera_lens_back",
@@ -101,6 +108,8 @@ final class CameraPage {
             if (setting) return;
             if (on) MiroirService.tryBothAgain();
             settings.putBoolean(KEY_SECOND, on);
+            // Over the screen, the second camera gets its own bubble
+            if (on && mode() == Compositor.OVER) host.bubble(true, null, true);
             refresh();
             host.changed();
         });
@@ -147,13 +156,21 @@ final class CameraPage {
         return lenses;
     }
 
-    private void setMode(int mode) {
-        settings.putInt(KEY_MODE, mode);
+    private void setMode(int mode) { setMode(mode, null); }
+
+    /** Over the screen is a bubble in the video composer; the settings keep only the camera alone. */
+    private void setMode(int mode, String bubble) {
+        settings.putInt(KEY_MODE, mode == Compositor.INSTEAD ? Compositor.INSTEAD : 0);
+        if (mode == Compositor.OVER) host.bubble(true, bubble, settings.getBoolean(KEY_SECOND, false));
+        else if (mode == 0) host.bubble(false, null, false);
         refresh();
         host.changed();
     }
 
-    int mode() { return settings.getInt(KEY_MODE, 0); }
+    int mode() {
+        if (settings.getInt(KEY_MODE, 0) == Compositor.INSTEAD) return Compositor.INSTEAD;
+        return host.bubbles() ? Compositor.OVER : 0;
+    }
 
     /**
      * From a shortcut or adb: the mode, and optionally "lens" (back, front or a lens key from the
@@ -174,6 +191,9 @@ final class CameraPage {
         if (corner >= 0) settings.putInt(KEY_CORNER, corner);
         int size = indexOf(intent.getStringExtra("size"), "small", "medium", "large");
         if (size >= 0) settings.putInt(KEY_SIZE, size);
+        // Over the screen, they set the first bubble
+        String bubble = ((corner >= 0 ? new String[]{"tl", "tr", "bl", "br"}[corner] : "") + " "
+            + (size >= 0 ? new String[]{"small", "medium", "large"}[size] : "")).trim();
         String two = intent.getStringExtra("second");
         if ("true".equals(two)) MiroirService.tryBothAgain();
         if ("true".equals(two) || "false".equals(two)) settings.putBoolean(KEY_SECOND, "true".equals(two));
@@ -194,7 +214,7 @@ final class CameraPage {
                 android.widget.Toast.makeText(activity, R.string.camera_denied, android.widget.Toast.LENGTH_LONG).show();
                 return;
             }
-            setMode(mode);
+            setMode(mode, bubble.isEmpty() ? null : bubble);
             if (then != null) then.run();
         });
     }
@@ -277,7 +297,8 @@ final class CameraPage {
             pick(layouts[i], i == layout);
             layouts[i].setTextColor(host.color(i == layout ? R.attr.appOnPrimary : R.attr.appText));
         }
-        boolean bubbles = mode == Compositor.OVER || (two && layout == Compositor.BUBBLE);
+        // Over the screen, each bubble is placed in the video composer
+        boolean bubbles = mode == Compositor.INSTEAD && two && layout == Compositor.BUBBLE;
         activity.findViewById(R.id.block_camera_place).setVisibility(mode != 0 && bubbles ? View.VISIBLE : View.GONE);
         side(back, R.string.lens_back, lens(false), !isFront);
         side(front, R.string.lens_front, lens(true), isFront);

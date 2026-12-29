@@ -643,9 +643,6 @@
     <string name="browsers_off_to">Der Stream geht an: %1$s</string>
     <string name="browsers_turn_on">Einschalten</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">Kamerablase</string>
-    <string name="camera_bubble_on">An. Einstellbar unter Kamera</string>
-    <string name="camera_bubble_off">Aus. Einstellbar unter Kamera</string>
     <string name="mods_none">Keine an</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Woher der Ton kommt</string>

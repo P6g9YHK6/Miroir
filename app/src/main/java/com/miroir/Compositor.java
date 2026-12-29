@@ -591,6 +591,8 @@ final class Compositor {
         look();
         if (m != INSTEAD && haveScreen) drawScreen();
         if (camera) drawCameras(m, false);
+        // The bubbles too, but not a clock: it would look like movement
+        for (com.miroir.core.VideoStep s : steps()) if (s.live()) s.draw(overlay, now);
         sampleBuf.position(0);
         GLES20.glReadPixels(0, 0, SAMPLE_W, SAMPLE_H, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, sampleBuf);
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, target);
@@ -766,6 +768,26 @@ final class Compositor {
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
             GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         }
+
+        @Override
+        public void camera(int which, float x, float y, float w, float h, float radius) {
+            // The camera alone is the whole picture already; a second one shows once it sends
+            if (mode != OVER || !haveCamera || (which == 1 && !haveCamera2)) return;
+            GLES20.glUseProgram(program);
+            GLES20.glUniform2f(uOut, outW, outH);
+            // What's before it in the chain is already in the picture: it comes in as it is
+            GLES20.glUniform2f(uFlip, 1f, 1f);
+            GLES20.glUniform1f(uGray, 0f);
+            GLES20.glEnableVertexAttribArray(aPos);
+            GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad);
+            if (which == 1) {
+                fit(w / h, camera2Rotation, camera2W, camera2H, camera2Matrix);
+                quad(camera2Tex, mixed, x, y, w, h, radius);
+            } else {
+                fit(w / h, cameraRotation, cameraW, cameraH, cameraMatrix);
+                quad(cameraTex, mixed, x, y, w, h, radius);
+            }
+        }
     };
 
     /** The part of the screen that is kept, as big as fits in the stream. */
@@ -794,8 +816,12 @@ final class Compositor {
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
     }
 
-    /** The camera, and the second one once it sends pictures, where the bubble module puts them. */
+    /**
+     * The camera alone, and the second one once it sends pictures, where the bubble module puts
+     * them. Over the screen, the bubbles are steps of the video chain and draw themselves.
+     */
     private void drawCameras(int m, boolean round) {
+        if (m != INSTEAD) return;
         com.miroir.core.Module found = com.miroir.core.Modules.find("bubble");
         com.miroir.core.CameraLayout l = found instanceof com.miroir.core.CameraLayout ? (com.miroir.core.CameraLayout) found : null;
         // Without the bubble module: the camera alone, full frame, and nothing over the screen

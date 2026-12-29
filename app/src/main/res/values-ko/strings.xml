@@ -641,9 +641,6 @@
     <string name="browsers_off_to">스트림 전송 대상: %1$s</string>
     <string name="browsers_turn_on">켜기</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">카메라 말풍선</string>
-    <string name="camera_bubble_on">켜짐. 카메라에서 설정</string>
-    <string name="camera_bubble_off">꺼짐. 카메라에서 설정</string>
     <string name="mods_none">켜진 것 없음</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">소리를 가져올 곳</string>

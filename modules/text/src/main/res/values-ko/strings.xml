@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_name">텍스트</string>
+    <string name="text_hint">원하는 문구를 모서리에, 앞의 것 위에 표시합니다</string>
+    <string name="text_tl">왼쪽 위</string>
+    <string name="text_tr">오른쪽 위</string>
+    <string name="text_bl">왼쪽 아래</string>
+    <string name="text_br">오른쪽 아래</string>
+    <string name="text_size">크기</string>
+    <string name="text_small">작게</string>
+    <string name="text_medium">보통</string>
+    <string name="text_large">크게</string>
+</resources>

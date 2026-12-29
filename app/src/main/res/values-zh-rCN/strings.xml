@@ -641,9 +641,6 @@
     <string name="browsers_off_to">推流去向：%1$s</string>
     <string name="browsers_turn_on">打开</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">相机气泡</string>
-    <string name="camera_bubble_on">开。在相机中设置</string>
-    <string name="camera_bubble_off">关。在相机中设置</string>
     <string name="mods_none">均未开启</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">声音来源</string>

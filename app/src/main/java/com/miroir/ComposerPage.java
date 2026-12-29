@@ -119,7 +119,7 @@ final class ComposerPage<S extends Step> {
     }
 
     private boolean hasSettings(Step s) {
-        return s.words() != null || s.levels() != null || !s.picks(activity).isEmpty();
+        return s.words() != null || s.levels() != null || !s.picks(activity).isEmpty() || !s.rows(activity).isEmpty();
     }
 
     private void menu(View anchor, int at) {
@@ -195,8 +195,14 @@ final class ComposerPage<S extends Step> {
         });
     }
 
+    /** Kinds the Add list leaves out, such as the camera bubble on a phone with no camera. */
+    private final java.util.Set<String> hidden = new java.util.HashSet<>();
+
+    void hide(String kind) { hidden.add(kind); }
+
     private void showAdd() {
-        List<ModKind<S>> kinds = composer.kinds();
+        List<ModKind<S>> kinds = new ArrayList<>(composer.kinds());
+        for (java.util.Iterator<ModKind<S>> it = kinds.iterator(); it.hasNext(); ) if (hidden.contains(it.next().id())) it.remove();
         String[] names = new String[kinds.size()];
         for (int i = 0; i < names.length; i++) names[i] = kinds.get(i).name(activity);
         new AlertDialog.Builder(activity)
@@ -236,6 +242,30 @@ final class ComposerPage<S extends Step> {
             });
             picks.addView(b);
         }
+        // More rows of choices, each under its title
+        LinearLayout rows = v.findViewById(R.id.list_mod_rows);
+        List<List<String>> more = step.rows(activity);
+        for (int r = 0; r < more.size(); r++) {
+            TextView title = new TextView(activity, null, 0, R.style.Label);
+            title.setText(more.get(r).get(0));
+            title.setPadding(0, (int) (12 * activity.getResources().getDisplayMetrics().density), 0, 0);
+            rows.addView(title);
+            RadioGroup g = new RadioGroup(activity);
+            for (int i = 1; i < more.get(r).size(); i++) {
+                RadioButton b = new RadioButton(activity);
+                b.setId(View.generateViewId());
+                b.setText(more.get(r).get(i));
+                b.setMinHeight((int) (48 * activity.getResources().getDisplayMetrics().density));
+                b.setChecked(i - 1 == step.rowPicked(r));
+                int row = r, which = i - 1;
+                b.setOnClickListener(x -> {
+                    step.rowPick(row, which);
+                    save();
+                });
+                g.addView(b);
+            }
+            rows.addView(g);
+        }
         EditText words = v.findViewById(R.id.edit_mod_words);
         boolean hasWords = step.words() != null;
         words.setVisibility(hasWords ? View.VISIBLE : View.GONE);
@@ -265,16 +295,14 @@ final class ComposerPage<S extends Step> {
         int[] now = step.levels();
         if (now == null) return;
         String[] names = step.levelNames(activity);
-        int min = step.levelMin(), max = step.levelMax();
-        int[] stops = new int[max - min + 1];
+        int min = step.levelMin(), max = step.levelMax(), by = Math.max(1, step.levelStep());
+        int[] stops = new int[(max - min) / by + 1];
         String[] ends = new String[stops.length];
         for (int i = 0; i < stops.length; i++) {
-            stops[i] = min + i;
-            ends[i] = "";
+            stops[i] = min + i * by;
+            // The ends, and zero when it's between them
+            ends[i] = i == 0 || i == stops.length - 1 || (stops[i] == 0 && min < 0) ? step.levelEnd(stops[i]) : "";
         }
-        ends[0] = signed(min);
-        ends[-min] = "0";
-        ends[ends.length - 1] = signed(max);
         LayoutInflater in = LayoutInflater.from(activity);
         for (int i = 0; i < now.length; i++) {
             int band = i;
@@ -286,18 +314,16 @@ final class ComposerPage<S extends Step> {
             label.setLabelFor(bar.getId());
             bar.setStops(stops, ends);
             bar.setValue(now[i]);
-            value.setText(signed(now[i]) + " dB");
+            value.setText(step.levelText(now[i]));
             bar.setListener(x -> {
                 int[] l = step.levels();
                 if (l == null) return;
                 l[band] = x;
                 step.levels(l);
-                value.setText(signed(x) + " dB");
+                value.setText(step.levelText(x));
                 save();
             });
             into.addView(row);
         }
     }
-
-    private static String signed(int v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v); }
 }

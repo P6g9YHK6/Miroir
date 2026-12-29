@@ -647,9 +647,6 @@
     <string name="browsers_off_to">Transmisja idzie do: %1$s</string>
     <string name="browsers_turn_on">Włącz</string>
     <!-- Mods -->
-    <string name="camera_bubble_label">Dymek z kamery</string>
-    <string name="camera_bubble_on">Wł. Ustawiane w Aparat</string>
-    <string name="camera_bubble_off">Wył. Ustawiane w Aparat</string>
     <string name="mods_none">Żaden nie jest włączony</string>
     <!-- Where the sound comes from -->
     <string name="sound_source_label">Skąd pochodzi dźwięk</string>

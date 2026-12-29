@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_name">Tekst</string>
+    <string name="text_hint">Eigen woorden in een hoek, over wat ervoor komt</string>
+    <string name="text_tl">Linksboven</string>
+    <string name="text_tr">Rechtsboven</string>
+    <string name="text_bl">Linksonder</string>
+    <string name="text_br">Rechtsonder</string>
+    <string name="text_size">Grootte</string>
+    <string name="text_small">Klein</string>
+    <string name="text_medium">Middel</string>
+    <string name="text_large">Groot</string>
+</resources>
