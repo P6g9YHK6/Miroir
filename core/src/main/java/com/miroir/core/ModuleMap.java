@@ -294,9 +294,10 @@ public final class ModuleMap {
         // Out of Access, one line per target and app in the target's colour, side by side where an
         // app has several: the colour says which target it is, so nothing crosses the box
         Map<Box, Integer> seen = new LinkedHashMap<>(), count = new LinkedHashMap<>();
-        for (Edge e : through) count.merge(e.b, 1, Integer::sum);
+        for (Edge e : through) count.put(e.b, count.containsKey(e.b) ? count.get(e.b) + 1 : 1);
         for (Edge e : through) {
-            int k = seen.merge(e.b, 1, Integer::sum) - 1, n = count.get(e.b);
+            int k = seen.containsKey(e.b) ? seen.get(e.b) : 0, n = count.get(e.b);
+            seen.put(e.b, k + 1);
             double off = (k - (n - 1) / 2.0) * 3;
             double y1 = e.a.y + BOX_H / 2.0, y2 = Math.max(access.y + 14, Math.min(access.y + access.h - 14, e.b.y + BOX_H / 2.0)) + off;
             accessEdges.add(path(tone(e.dotted ? "d" : "", e.a), e.a.id, e.b.id, access.x + access.w, y2, e.b.x - 2, e.b.y + BOX_H / 2.0 + off));
