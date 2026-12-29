@@ -67,7 +67,7 @@ public class Settings {
     public static final String KEY_VIDEO_MODS           = "video_mods";
     public static final String KEY_AUDIO_MODS           = "audio_mods";
     // Before the composers: each mod had a switch of its own, moved into the chains once
-    /** The sound's source, now the audio chain's microphone and volume steps */
+    /** The sound's source before the composers: apps, mic or both. Now KEY_SOUND_SOURCE, both a microphone step */
     private static final String OLD_SOUND_SOURCE = "sound_source";
     private static final String OLD_TIMESTAMP = "timestamp", OLD_GRAYSCALE = "grayscale", OLD_FLIP = "flip",
         OLD_EQ = "eq", OLD_EQ_BANDS = "eq_bands";
@@ -78,7 +78,8 @@ public class Settings {
         OLD_LAYOUT = "camera_layout", OLD_TURN = "camera_turn";
     public static final String KEY_SOUND_ONLY           = "sound_only";
     public static final String KEY_AV_MODE              = "av_mode";
-    /** apps, mic or both: what the phone plays, its microphone, or the two mixed */
+    /** The audio chain's source: phone or mic, see {@link SoundEnds} */
+    public static final String KEY_SOUND_SOURCE         = "audio_source";
     // Made once: how NVRs know the phone again after a restart or a new address
     static final String KEY_DEVICE_ID                   = "device_id";
     public static final String KEY_VIDEO_CODEC          = "video_codec";
@@ -106,6 +107,7 @@ public class Settings {
         moveBubbleIntoChain();
         moveCameraIntoChain();
         moveMicIntoChain();
+        moveMicAloneIntoSource();
         moveCropIntoChain();
     }
 
@@ -125,21 +127,51 @@ public class Settings {
     }
 
     /**
-     * The sound's source was a choice of its own; now the microphone is a step of the audio chain,
-     * first as it was mixed in before the rest, after a volume at 0 for the microphone alone.
+     * The sound's source from before the composers: the microphone alone is the source again;
+     * both is a microphone step, first as it was mixed in before the rest.
      */
     private void moveMicIntoChain() {
         String source = prefs.getString(OLD_SOUND_SOURCE, null);
         if (source == null) return;
         try {
             org.json.JSONArray was = new org.json.JSONArray(prefs.getString(KEY_AUDIO_MODS, "[]")), now = new org.json.JSONArray();
-            if ("mic".equals(source)) now.put(step("volume", "0"));
-            if ("mic".equals(source) || "both".equals(source)) now.put(step("mic", "100"));
+            if ("both".equals(source)) now.put(step("mic", "100"));
             for (int i = 0; i < was.length(); i++) now.put(was.get(i));
-            prefs.edit().putString(KEY_AUDIO_MODS, now.toString()).remove(OLD_SOUND_SOURCE).apply();
+            android.content.SharedPreferences.Editor e = prefs.edit().putString(KEY_AUDIO_MODS, now.toString()).remove(OLD_SOUND_SOURCE);
+            if ("mic".equals(source)) e.putString(KEY_SOUND_SOURCE, SoundEnds.MIC);
+            e.apply();
         } catch (org.json.JSONException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /**
+     * Once, before the source was a setting: the microphone alone was a volume at 0 then a
+     * microphone at 100, first in the chain, the source above them. That exact pair becomes the Microphone source; any
+     * other chain stays as it is, with the phone's sound as the source.
+     */
+    private void moveMicAloneIntoSource() {
+        if (prefs.contains(KEY_SOUND_SOURCE)) return;
+        try {
+            org.json.JSONArray was = new org.json.JSONArray(prefs.getString(KEY_AUDIO_MODS, "[]"));
+            // With no source step the source is first: the pair silenced the phone's sound, then brought the microphone in
+            boolean alone = was.length() >= 2 && is(was.optJSONObject(0), "volume", "0") && is(was.optJSONObject(1), "mic", "100")
+                && !was.toString().contains("\"kind\":\"source\"");
+            android.content.SharedPreferences.Editor e = prefs.edit().putString(KEY_SOUND_SOURCE, alone ? SoundEnds.MIC : SoundEnds.PHONE);
+            if (alone) {
+                org.json.JSONArray now = new org.json.JSONArray();
+                for (int i = 2; i < was.length(); i++) now.put(was.get(i));
+                e.putString(KEY_AUDIO_MODS, now.toString());
+            }
+            e.apply();
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** A step that is exactly this kind, on, set to this value, and nothing more. */
+    private static boolean is(org.json.JSONObject o, String kind, String value) {
+        return o != null && o.length() == 3 && kind.equals(o.opt("kind")) && Boolean.TRUE.equals(o.opt("on")) && value.equals(o.opt("set"));
     }
 
     /**

@@ -635,10 +635,12 @@
                         <androidx.cardview.widget.CardView android:id="@+id/card_source" style="@style/Card">
                             <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
                                 <TextView style="@style/Label" android:text="@string/source_label"/>
-                                <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                <LinearLayout android:id="@+id/row_picture_source" style="@style/Row" android:layout_marginTop="8dp">
                                     <Button android:id="@+id/btn_source_screen" style="@style/FlatButton.Choice" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/source_screen"/>
-                                    <Button android:id="@+id/btn_source_camera" style="@style/FlatButton.Choice" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/source_camera"/>
+                                    <Button android:id="@+id/btn_source_camera" style="@style/FlatButton.Choice" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/source_camera"/>
+                                    <Button android:id="@+id/btn_source_none" style="@style/FlatButton.Choice" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/source_none"/>
                                 </LinearLayout>
+                                <TextView android:id="@+id/tv_picture_none_hint" style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/picture_none_hint"/>
                                 <TextView android:id="@+id/tv_source_hint" style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/camera_instead_hint"/>
                                 <LinearLayout
                                     android:id="@+id/block_lens"
@@ -655,7 +657,7 @@
                                 </LinearLayout>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
-                        <androidx.cardview.widget.CardView style="@style/Card">
+                        <androidx.cardview.widget.CardView android:id="@+id/card_picture_quality" style="@style/Card">
                             <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
                                 <LinearLayout style="@style/SettingRow" android:background="@null" android:paddingTop="0dp" android:paddingBottom="0dp">
                                     <ImageView style="@style/RowIcon" android:src="@drawable/ic_auto"/>
@@ -720,7 +722,7 @@
                                 <com.miroir.ValueBar android:id="@+id/bar_quality" style="@style/ValueBar"/>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
-                        <androidx.cardview.widget.CardView style="@style/Card">
+                        <androidx.cardview.widget.CardView android:id="@+id/card_picture_codec" style="@style/Card">
                             <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
                                 <TextView style="@style/Label" android:text="@string/video_codec_label"/>
                                 <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
@@ -776,91 +778,129 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Sound -->
-                    <androidx.cardview.widget.CardView android:id="@+id/section_sound" style="@style/Card">
-                        <LinearLayout android:id="@+id/body_sound" style="@style/SectionBody" android:paddingTop="14dp">
-                            <!-- The phone's sound without the picture, to listen on other devices -->
-                            <LinearLayout android:id="@+id/row_sound_only" style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/switch_sound_only" android:text="@string/sound_only_label"/>
-                                    <TextView android:id="@+id/tv_sound_only_hint" style="@style/Hint" android:text="@string/sound_only_hint"/>
+                    <!-- Sound: its source and its codec, the audio chain's two ends; the mods are the Audio composer's -->
+                    <LinearLayout
+                        android:id="@+id/section_sound"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <LinearLayout android:id="@+id/body_sound"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                        <androidx.cardview.widget.CardView style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
+                                <!-- What the phone plays (Android 10+), what it hears (full Miroir), or no sound -->
+                                <LinearLayout android:id="@+id/block_sound_source" android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" android:orientation="vertical">
+                                    <TextView style="@style/Label" android:text="@string/source_label"/>
+                                    <LinearLayout android:id="@+id/row_sound_source" android:layout_width="match_parent" android:layout_height="wrap_content"
+                                        android:orientation="vertical" android:layout_marginTop="4dp">
+                                        <Button android:id="@+id/btn_source_phone" style="@style/FlatButton.Choice" android:layout_width="match_parent" android:layout_weight="0" android:layout_height="wrap_content"
+                                            android:minHeight="64dp" android:layout_marginTop="4dp" android:gravity="start|center_vertical"
+                                            android:maxLines="6" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="8dp" android:paddingBottom="8dp"/>
+                                        <Button android:id="@+id/btn_source_mic" style="@style/FlatButton.Choice" android:layout_width="match_parent" android:layout_weight="0" android:layout_height="wrap_content"
+                                            android:minHeight="64dp" android:layout_marginTop="4dp" android:gravity="start|center_vertical"
+                                            android:maxLines="6" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="8dp" android:paddingBottom="8dp"/>
+                                        <Button android:id="@+id/btn_source_sound_none" style="@style/FlatButton.Choice" android:layout_width="match_parent" android:layout_weight="0" android:layout_height="wrap_content"
+                                            android:minHeight="64dp" android:layout_marginTop="4dp" android:gravity="start|center_vertical"
+                                            android:maxLines="6" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="8dp" android:paddingBottom="8dp"/>
+                                    </LinearLayout>
+                                    <TextView android:id="@+id/tv_sound_source_hint" style="@style/Hint" android:layout_marginTop="6dp"
+                                        android:text="@string/sound_capture_blocked"/>
                                 </LinearLayout>
-                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_sound_only" style="@style/Toggle"/>
-                            </LinearLayout>
-                            <View android:id="@+id/divider_sound_only" style="@style/Divider"/>
-                            <LinearLayout style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/switch_audio" android:text="@string/audio_label"/>
-                                    <TextView android:id="@+id/tv_audio_hint" style="@style/Hint" android:text="@string/audio_hint"/>
+                                <!-- Before Android 10, without a microphone: no sound to have -->
+                                <TextView android:id="@+id/tv_audio_hint" style="@style/Hint" android:text="@string/audio_hint"/>
+                                <!-- The source's level as recorded, before the Audio composer, and a tone to check it -->
+                                <LinearLayout android:id="@+id/block_sound_level" android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" android:orientation="vertical">
+                                    <View style="@style/Divider"/>
+                                    <ProgressBar android:id="@+id/bar_sound_level" style="?android:attr/progressBarStyleHorizontal"
+                                        android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="4dp"
+                                        android:max="1000" android:progressTint="?attr/appPrimary" android:importantForAccessibility="no"/>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="6dp">
+                                        <TextView android:id="@+id/tv_sound_level" style="@style/Hint" android:layout_width="0dp"
+                                            android:layout_weight="1" android:layout_marginTop="0dp" android:text="@string/sound_level_idle"/>
+                                        <Button android:id="@+id/btn_test_tone" style="@style/FlatButton" android:layout_marginStart="8dp"
+                                            android:text="@string/sound_test"/>
+                                    </LinearLayout>
                                 </LinearLayout>
-                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_audio" style="@style/Toggle"/>
                             </LinearLayout>
-                            <!-- What the phone plays, its microphone, or both mixed (full Miroir, Android 10+: before, the microphone only) -->
-                            <LinearLayout android:id="@+id/block_sound_source" android:layout_width="match_parent"
-                                android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:orientation="vertical">
+                        </androidx.cardview.widget.CardView>
+                        <androidx.cardview.widget.CardView android:id="@+id/card_sound_codec" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
+                                <TextView style="@style/Label" android:text="@string/audio_codec_label"/>
+                                <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                    <Button android:id="@+id/btn_audio_pcm" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/codec_pcm"/>
+                                    <Button android:id="@+id/btn_audio_opus" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:text="@string/codec_opus"/>
+                                </LinearLayout>
                                 <View style="@style/Divider"/>
-                                <TextView style="@style/Label" android:text="@string/sound_source_label"/>
-                                <LinearLayout android:id="@+id/row_sound_source" style="@style/Row" android:layout_marginTop="8dp">
-                                    <Button android:id="@+id/btn_source_apps" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/sound_source_apps"/>
-                                    <Button android:id="@+id/btn_source_mic" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/sound_source_mic"/>
-                                    <Button android:id="@+id/btn_source_both" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                        android:minHeight="48dp" android:text="@string/sound_source_both"/>
+                                <!-- Rate, channels and encoding together; Custom shows each -->
+                                <TextView style="@style/Label" android:text="@string/sound_quality_label"/>
+                                <LinearLayout android:id="@+id/row_sound_quality" style="@style/Row" android:layout_marginTop="8dp">
+                                    <Button android:id="@+id/btn_quality_speech" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/sound_quality_speech"/>
+                                    <Button android:id="@+id/btn_quality_music" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:text="@string/sound_quality_music"/>
                                 </LinearLayout>
-                                <TextView android:id="@+id/tv_sound_source_hint" style="@style/Hint" android:layout_marginTop="6dp"/>
-                            </LinearLayout>
-                            <View style="@style/Divider"/>
-                            <TextView style="@style/Label" android:labelFor="@+id/spinner_audio_codec" android:text="@string/audio_codec_label"/>
-                            <Spinner
-                                android:id="@+id/spinner_audio_codec"
-                                style="@style/Picker"
-                                android:layout_width="match_parent"
-                                android:layout_marginTop="4dp"/>
-                            <!-- With H.264: picture and sound in one player, or the fastest player for each -->
-                            <LinearLayout android:id="@+id/group_av" android:layout_width="match_parent"
-                                android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical">
-                                <TextView style="@style/Label" android:text="@string/av_label"/>
-                                <LinearLayout android:id="@+id/row_av" style="@style/Row" android:layout_marginTop="8dp">
-                                    <Button android:id="@+id/btn_av_sync" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/av_sync"/>
-                                    <Button android:id="@+id/btn_av_low_delay" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
-                                        android:minHeight="48dp" android:text="@string/av_low_delay"/>
+                                <LinearLayout android:id="@+id/row_sound_quality2" style="@style/Row" android:layout_marginTop="6dp">
+                                    <Button android:id="@+id/btn_quality_studio" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/sound_quality_studio"/>
+                                    <Button android:id="@+id/btn_quality_custom" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                        android:minHeight="48dp" android:text="@string/sound_quality_custom"/>
                                 </LinearLayout>
-                                <TextView android:id="@+id/tv_av_hint" style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/av_hint"/>
+                                <TextView android:id="@+id/tv_sound_quality" style="@style/Hint" android:layout_marginTop="6dp"/>
+                                <LinearLayout android:id="@+id/block_sound_custom" android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" android:orientation="vertical">
+                                    <TextView android:id="@+id/tv_sample_rate_label" style="@style/Label" android:layout_marginTop="14dp"
+                                        android:text="@string/sample_rate_label"/>
+                                    <LinearLayout android:id="@+id/row_sound_rate" style="@style/Row" android:layout_marginTop="8dp">
+                                        <Button android:id="@+id/btn_rate_16k" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/rate_16k"/>
+                                        <Button android:id="@+id/btn_rate_22k" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/rate_22k"/>
+                                        <Button android:id="@+id/btn_rate_44k" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/rate_44k"/>
+                                        <Button android:id="@+id/btn_rate_48k" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:text="@string/rate_48k"/>
+                                    </LinearLayout>
+                                    <TextView style="@style/Label" android:layout_marginTop="14dp" android:text="@string/channels_label"/>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                        <Button android:id="@+id/btn_channels_mono" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/channels_mono"/>
+                                        <Button android:id="@+id/btn_channels_stereo" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:text="@string/channels_stereo"/>
+                                    </LinearLayout>
+                                    <TextView android:id="@+id/tv_encoding_label" style="@style/Label" android:layout_marginTop="14dp"
+                                        android:text="@string/encoding_label"/>
+                                    <LinearLayout android:id="@+id/row_sound_encoding" style="@style/Row" android:layout_marginTop="8dp">
+                                        <Button android:id="@+id/btn_encoding_8bit" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/encoding_8bit"/>
+                                        <Button android:id="@+id/btn_encoding_16bit" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/encoding_16bit"/>
+                                        <Button android:id="@+id/btn_encoding_float" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:text="@string/encoding_float"/>
+                                    </LinearLayout>
+                                </LinearLayout>
+                                <!-- With H.264: picture and sound in one player, or the fastest player for each -->
+                                <LinearLayout android:id="@+id/group_av" android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" android:orientation="vertical">
+                                    <View style="@style/Divider"/>
+                                    <TextView style="@style/Label" android:text="@string/av_label"/>
+                                    <LinearLayout android:id="@+id/row_av" style="@style/Row" android:layout_marginTop="8dp">
+                                        <Button android:id="@+id/btn_av_sync" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/av_sync"/>
+                                        <Button android:id="@+id/btn_av_low_delay" style="@style/FlatButton.Choice" android:layout_height="wrap_content"
+                                            android:minHeight="48dp" android:text="@string/av_low_delay"/>
+                                    </LinearLayout>
+                                    <TextView android:id="@+id/tv_av_hint" style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/av_hint"/>
+                                </LinearLayout>
                             </LinearLayout>
-                            <TextView
-                                style="@style/Label"
-                                android:layout_marginTop="14dp"
-                                android:labelFor="@+id/spinner_sample_rate"
-                                android:text="@string/sample_rate_label"/>
-                            <Spinner
-                                android:id="@+id/spinner_sample_rate"
-                                style="@style/Picker"
-                                android:layout_width="match_parent"
-                                android:layout_marginTop="4dp"/>
-                            <TextView
-                                style="@style/Label"
-                                android:layout_marginTop="14dp"
-                                android:labelFor="@+id/spinner_channels"
-                                android:text="@string/channels_label"/>
-                            <Spinner
-                                android:id="@+id/spinner_channels"
-                                style="@style/Picker"
-                                android:layout_width="match_parent"
-                                android:layout_marginTop="4dp"/>
-                            <TextView
-                                style="@style/Label"
-                                android:layout_marginTop="14dp"
-                                android:labelFor="@+id/spinner_encoding"
-                                android:text="@string/encoding_label"/>
-                            <Spinner
-                                android:id="@+id/spinner_encoding"
-                                style="@style/Picker"
-                                android:layout_width="match_parent"
-                                android:layout_marginTop="4dp"/>
+                        </androidx.cardview.widget.CardView>
                         </LinearLayout>
-                    </androidx.cardview.widget.CardView>
+                    </LinearLayout>
 
                     <!-- Who can watch -->
                     <LinearLayout

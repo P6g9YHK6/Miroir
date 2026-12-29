@@ -178,7 +178,7 @@ public class AdaptiveLayoutTest {
         a.findViewById(R.id.btn_preset_gaming).performClick();
         assertEquals("100%, 60 fps", text(a, R.id.summary_picture));
         assertEquals("PCM", text(a, R.id.summary_sound));
-        a.findViewById(R.id.switch_audio).performClick();
+        a.findViewById(R.id.btn_source_sound_none).performClick();
         assertNotEquals("PCM", text(a, R.id.summary_sound));
         assertEquals("Port 8080, miroir.local", text(a, R.id.summary_network));
         a.findViewById(R.id.switch_https).performClick();

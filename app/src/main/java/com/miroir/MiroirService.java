@@ -154,11 +154,10 @@ public class MiroirService extends Service {
     public static final String EXTRA_AUDIO_SR    = "EXTRA_AUDIO_SR";
     public static final String EXTRA_AUDIO_CH    = "EXTRA_AUDIO_CH";
     public static final String EXTRA_AUDIO_ENC   = "EXTRA_AUDIO_ENC";
-    /** Where the sound comes from: {@link #SOURCE_APPS}, {@link #SOURCE_MIC} or {@link #SOURCE_BOTH}. */
+    /** The audio chain's source: {@link SoundEnds#PHONE} or {@link SoundEnds#MIC}. */
     public static final String EXTRA_SOUND_SOURCE = "EXTRA_SOUND_SOURCE";
     /** The audio composer's chain, as {@link com.miroir.core.Composer} keeps it. */
     public static final String EXTRA_AUDIO_MODS = "EXTRA_AUDIO_MODS";
-    static final String SOURCE_APPS = "apps", SOURCE_MIC = "mic", SOURCE_BOTH = "both";
     public static final String EXTRA_AUTH_MODE   = "EXTRA_AUTH_MODE";
     public static final String EXTRA_PIN         = "EXTRA_PIN";
     public static final String EXTRA_BASIC_USER  = "EXTRA_BASIC_USER";
@@ -308,7 +307,7 @@ public class MiroirService extends Service {
     // Opt-in codecs; /stream (MJPEG) and /audio (PCM) stay the defaults
     private static final AtomicReference<String> videoCodec = new AtomicReference<>(CODEC_MJPEG);
     private static final AtomicReference<String> audioCodec = new AtomicReference<>(CODEC_PCM);
-    private static volatile String soundSource = SOURCE_APPS;
+    private static volatile String soundSource = SoundEnds.PHONE;
     private static final AtomicInteger  audioSampleRate = new AtomicInteger(44100);
     private static final AtomicInteger  audioChannels   = new AtomicInteger(2);
     private static final AtomicInteger  audioEncoding   = new AtomicInteger(android.media.AudioFormat.ENCODING_PCM_16BIT);
@@ -1055,7 +1054,6 @@ public class MiroirService extends Service {
         audioChannels.set(i.getIntExtra(EXTRA_AUDIO_CH, 2));
         audioEncoding.set(i.getIntExtra(EXTRA_AUDIO_ENC, android.media.AudioFormat.ENCODING_PCM_16BIT));
         // Changed in place, the recording goes on
-        // Changed in place, the recording goes on
         String chain = i.getStringExtra(EXTRA_AUDIO_MODS);
         if (!java.util.Objects.equals(chain, audioModsSent)) {
             audioMods.load(chain);
@@ -1063,7 +1061,7 @@ public class MiroirService extends Service {
             ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "Audio mods: " + audioMods.describe());
         }
         String src = i.getStringExtra(EXTRA_SOUND_SOURCE);
-        soundSource = SOURCE_MIC.equals(src) || SOURCE_BOTH.equals(src) ? src : SOURCE_APPS;
+        soundSource = SoundEnds.MIC.equals(SoundEnds.parseSource(src)) ? SoundEnds.MIC : SoundEnds.PHONE;
     }
 
     private static String pictureShape() {
@@ -1073,7 +1071,9 @@ public class MiroirService extends Service {
 
     private static String sound() {
         return !audioEnabled.get() ? "off" : (CODEC_OPUS.equals(audioCodec.get()) ? "opus " + audioChannels
-            : audioSampleRate + " " + audioChannels + " " + audioEncoding) + " " + soundSource;
+            : audioSampleRate + " " + audioChannels + " " + audioEncoding) + " " + soundSource
+            // A microphone step on or off records the microphone beside the phone's sound, or stops
+            + (takesMic(audioMods) ? " mic steps" : "");
     }
 
     private static String logins() {
@@ -2385,7 +2385,7 @@ public class MiroirService extends Service {
     /** Some sound can be recorded: the phone's (Android 10+), or the microphone's where the build has it. */
     static boolean canRecordSound() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q || hasMic(); }
 
-    static boolean hasMic() { return com.miroir.core.Modules.find(SOURCE_MIC) != null; }
+    static boolean hasMic() { return com.miroir.core.Modules.find(SoundEnds.MIC) != null; }
 
     /** What the phone plays can be recorded: Android 10+, with the screen capture. */
     static boolean canRecordApps() { return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && com.miroir.core.Modules.find("sound") != null; }
@@ -2394,33 +2394,44 @@ public class MiroirService extends Service {
     static String soundSourceNow() { return soundSourceFor(soundSource); }
 
     static String soundSourceFor(String asked) {
-        if (!hasMic()) return SOURCE_APPS;
-        if (!canRecordApps()) return SOURCE_MIC;
-        return SOURCE_MIC.equals(asked) || SOURCE_BOTH.equals(asked) ? asked : SOURCE_APPS;
+        if (!hasMic()) return SoundEnds.PHONE;
+        if (!canRecordApps()) return SoundEnds.MIC;
+        return SoundEnds.MIC.equals(asked) ? SoundEnds.MIC : SoundEnds.PHONE;
+    }
+
+    /** A microphone step is on in the chain. */
+    static boolean takesMic(com.miroir.core.Composer<com.miroir.core.AudioStep> chain) {
+        for (com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> e : chain.chain()) if (e.on && e.step.takesMic()) return true;
+        return false;
     }
 
     /**
-     * Where the sound comes from, as the audio chain has it: the phone's alone with no microphone
-     * step on, the microphone alone when something silences the phone's sound before it, else
-     * both. A microphone above the source counts unless something silences it before the source.
+     * What is recorded for the sound: the base, from the source, and the microphone beside it for
+     * the chain's microphone steps. Without the screen capture the phone's sound can't be had: its
+     * microphone steps still get the microphone, over silence. Null when nothing can be recorded.
      */
-    static String sourceOf(com.miroir.core.Composer<com.miroir.core.AudioStep> chain) {
-        boolean silenced = false, past = false, micAbove = false;
-        for (com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> e : chain.chain()) {
-            if (e.source()) { past = true; continue; }
-            if (!e.on) continue;
-            if (!past) {
-                if (e.step.takesMic()) micAbove = true;
-                else if (e.step.silences()) micAbove = false;
-                continue;
-            }
-            if (e.step.takesMic()) return silenced ? SOURCE_MIC : SOURCE_BOTH;
-            silenced |= e.step.silences();
+    static final class Capture {
+        /** {@link SoundEnds#PHONE} or {@link SoundEnds#MIC} */
+        final String base;
+        /** The microphone recorded beside the phone's sound, for the microphone steps */
+        final boolean micBeside;
+        /** The base is the microphone standing in for the phone's sound: it reaches only the steps */
+        final boolean silentBase;
+
+        Capture(String base, boolean micBeside, boolean silentBase) {
+            this.base = base;
+            this.micBeside = micBeside;
+            this.silentBase = silentBase;
         }
-        return micAbove ? SOURCE_BOTH : SOURCE_APPS;
     }
 
-    private static boolean usesMic() { return !SOURCE_APPS.equals(soundSourceNow()); }
+    static Capture captureFor(String source, boolean micSteps, boolean projection, boolean hasMic) {
+        if (SoundEnds.MIC.equals(source)) return hasMic ? new Capture(SoundEnds.MIC, false, false) : null;
+        if (projection) return new Capture(SoundEnds.PHONE, micSteps && hasMic, false);
+        return micSteps && hasMic ? new Capture(SoundEnds.MIC, false, true) : null;
+    }
+
+    private static boolean usesMic() { return hasMic() && (SoundEnds.MIC.equals(soundSourceNow()) || takesMic(audioMods)); }
 
     /** "none", "horizontal" or "vertical" for what was given, or null if it's none of them. */
     static String parseFlip(String s) {
@@ -2811,21 +2822,21 @@ public class MiroirService extends Service {
                     "AudioRecord.getMinBufferSize failed for sr=" + sr + " ch=" + ch);
                 return;
             }
-            // The phone's sound needs the screen capture; with none, Both is the microphone alone
-            String source = soundSourceNow();
-            if (SOURCE_BOTH.equals(source) && mediaProjection == null) source = SOURCE_MIC;
-            com.miroir.core.Module apps = com.miroir.core.Modules.find("sound"), mic = com.miroir.core.Modules.find(SOURCE_MIC);
-            com.miroir.core.SoundSource first = (com.miroir.core.SoundSource) (SOURCE_MIC.equals(source) ? mic : apps);
-            com.miroir.core.SoundSource second = SOURCE_BOTH.equals(source) ? (com.miroir.core.SoundSource) mic : null;
-            if (first == null) {
-                ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound in this build");
-                return;
-            }
-            if (mediaProjection == null && !SOURCE_MIC.equals(source)) {
+            // The phone's sound needs the screen capture; the microphone needs nothing
+            final Capture capture = captureFor(soundSourceNow(), takesMic(audioMods), mediaProjection != null, hasMic());
+            if (capture == null) {
                 // The sound is what the phone plays, which only screen capture can record
                 if (cameraOnly) ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound with the camera alone");
+                else if (com.miroir.core.Modules.find("sound") == null) ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound in this build");
                 else ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE,
                     "Cannot start audio: MediaProjection is null");
+                return;
+            }
+            com.miroir.core.Module apps = com.miroir.core.Modules.find("sound"), mic = com.miroir.core.Modules.find(SoundEnds.MIC);
+            com.miroir.core.SoundSource first = (com.miroir.core.SoundSource) (SoundEnds.MIC.equals(capture.base) ? mic : apps);
+            com.miroir.core.SoundSource second = capture.micBeside ? (com.miroir.core.SoundSource) mic : null;
+            if (first == null) {
+                ErrorReporter.get().info(ErrorReporter.Source.AUDIO_CAPTURE, "No sound in this build");
                 return;
             }
 
@@ -2860,7 +2871,7 @@ public class MiroirService extends Service {
                 audioRecord = null;
                 return;
             }
-            // Both: the microphone is recorded beside it and added in; without it, the phone's sound goes on alone
+            // For the microphone steps, recorded beside the phone's sound; without it, the phone's sound goes on alone
             AudioRecord micRec = null;
             if (second != null) {
                 try {
@@ -2909,14 +2920,14 @@ public class MiroirService extends Service {
             // Own reference: other threads null the field on stop
             final AudioRecord rec = audioRecord;
             final AudioRecord mixIn = micRec;
-            // The microphone is the recording itself: the chain may still put it after other steps
-            final boolean micOnly = SOURCE_MIC.equals(source);
+            // The microphone is the recording itself: the microphone steps take it from there
+            final boolean micBase = SoundEnds.MIC.equals(capture.base), silentBase = capture.silentBase;
             audioThread = new Thread(() -> {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
                 byte[] buf = new byte[finalReadUnit];
                 byte[] micBuf = mixIn != null ? new byte[finalReadUnit] : null;
-                byte[] onlyMic = micOnly ? new byte[finalReadUnit] : null;
-                // The phone's sound while the steps above the source run
+                byte[] onlyMic = micBase ? new byte[finalReadUnit] : null;
+                // The source's sound while the steps above the source run
                 byte[] phone = new byte[finalReadUnit];
                 // The picture's clock, so players can line the sound up with it
                 AudioClock clock = new AudioClock(finalSr);
@@ -2973,12 +2984,12 @@ public class MiroirService extends Service {
                         // The same format at the same pace: as much as was just read; a short read is added in as far as it goes
                         int r;
                         while (micGot < read && (r = mixIn.read(micBuf, micGot, read - micGot)) > 0) micGot += r;
-                        if (micGot > 0 && !micSteps) SoundMix.add(buf, micBuf, micGot, finalEnc);
-                    } else if (micOnly && micSteps && read > 0) {
-                        // The microphone alone was recorded: it comes in at its step, after the silence before it
+                    } else if (micBase && micSteps && read > 0) {
+                        // The microphone is the base: each microphone step adds it again where it sits
                         System.arraycopy(buf, 0, onlyMic, 0, read);
                         micGot = read;
-                        SoundMix.silence(buf, read, finalEnc);
+                        // Standing in for the phone's sound, which can't be had: only the steps bring it in
+                        if (silentBase) SoundMix.silence(buf, read, finalEnc);
                     }
                     if (micSteps && micGot > 0) {
                         byte[] from = mixIn != null ? micBuf : onlyMic;
@@ -2987,6 +2998,8 @@ public class MiroirService extends Service {
                             if (m.on && m.step.takesMic()) m.step.mic(from, micGot);
                         }
                     }
+                    // The Sound page's meter: the source as recorded, before the chain
+                    if (read > 0 && SoundLevel.wanted) SoundLevel.add(buf, read, finalEnc);
                     if (read > 0) com.miroir.core.SoundChain.run(chain, buf, read, phone, finalEnc, finalSr, finalCh);
                     long ptsUs = read > 0 ? clock.start(AudioClock.nowUs(), read / (bitsPerSample / 8 * finalCh)) : 0;
                     if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read, ptsUs);

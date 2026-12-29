@@ -129,20 +129,71 @@ public class SettingsTest {
         assertFalse(s.getString(Settings.KEY_VIDEO_MODS, "").contains("auto"));
     }
 
-    /** The microphone alone becomes a volume at 0, then the microphone, before the rest; both, the microphone first. */
+    /** From before the composers: the microphone alone is the source again; both, a microphone step first. */
     @Test
-    public void theSoundSourceMovesIntoTheChain() {
+    public void theOldSoundSourceMoves() {
         Settings s = new Settings(RuntimeEnvironment.getApplication());
         s.putString(Settings.KEY_VIDEO_MODS, "[]");
         s.putString(Settings.KEY_AUDIO_MODS, "[{\"kind\":\"eq\",\"on\":true,\"set\":\"voice\"}]");
         s.putString("sound_source", "mic");
         s.moveModsIntoChains();
-        assertEquals("[{\"kind\":\"volume\",\"on\":true,\"set\":\"0\"},{\"kind\":\"mic\",\"on\":true,\"set\":\"100\"},"
-            + "{\"kind\":\"eq\",\"on\":true,\"set\":\"voice\"}]", s.getString(Settings.KEY_AUDIO_MODS, null));
+        assertEquals("[{\"kind\":\"eq\",\"on\":true,\"set\":\"voice\"}]", s.getString(Settings.KEY_AUDIO_MODS, null));
+        assertEquals(SoundEnds.MIC, s.getString(Settings.KEY_SOUND_SOURCE, null));
         assertEquals(null, s.getString("sound_source", null));
-        // Once
         s.moveModsIntoChains();
-        assertEquals(3, s.getString(Settings.KEY_AUDIO_MODS, "").split("kind").length - 1);
+        assertEquals(SoundEnds.MIC, s.getString(Settings.KEY_SOUND_SOURCE, null));
+
+        Settings t = fresh();
+        t.putString(Settings.KEY_AUDIO_MODS, "[{\"kind\":\"eq\",\"on\":true,\"set\":\"voice\"}]");
+        t.putString("sound_source", "both");
+        t.moveModsIntoChains();
+        assertEquals("[{\"kind\":\"mic\",\"on\":true,\"set\":\"100\"},{\"kind\":\"eq\",\"on\":true,\"set\":\"voice\"}]",
+            t.getString(Settings.KEY_AUDIO_MODS, null));
+        assertEquals(SoundEnds.PHONE, t.getString(Settings.KEY_SOUND_SOURCE, null));
+    }
+
+    /** The microphone alone as a chain, a volume at 0 then the microphone at 100 first: the Microphone source, once. */
+    @Test
+    public void theMicAlonePairBecomesTheSource() {
+        Settings s = fresh();
+        s.putString(Settings.KEY_AUDIO_MODS, "[{\"kind\":\"volume\",\"on\":true,\"set\":\"0\"},{\"kind\":\"mic\",\"on\":true,\"set\":\"100\"},"
+            + "{\"kind\":\"eq\",\"on\":true,\"set\":\"voice\"}]");
+        s.moveModsIntoChains();
+        assertEquals(SoundEnds.MIC, s.getString(Settings.KEY_SOUND_SOURCE, null));
+        assertEquals("[{\"kind\":\"eq\",\"on\":true,\"set\":\"voice\"}]", s.getString(Settings.KEY_AUDIO_MODS, null));
+        // Once: the same pair put back later stays
+        String again = "[{\"kind\":\"volume\",\"on\":true,\"set\":\"0\"},{\"kind\":\"mic\",\"on\":true,\"set\":\"100\"}]";
+        s.putString(Settings.KEY_AUDIO_MODS, again);
+        s.moveModsIntoChains();
+        assertEquals(again, s.getString(Settings.KEY_AUDIO_MODS, null));
+    }
+
+    /** Anything but that exact pair at the start stays as it is, with the phone's sound as the source. */
+    @Test
+    public void otherChainsStay() {
+        String[] chains = {
+            "[]",
+            "[{\"kind\":\"mic\",\"on\":true,\"set\":\"100\"}]",
+            "[{\"kind\":\"volume\",\"on\":true,\"set\":\"0\"},{\"kind\":\"mic\",\"on\":true,\"set\":\"80\"}]",
+            "[{\"kind\":\"volume\",\"on\":false,\"set\":\"0\"},{\"kind\":\"mic\",\"on\":true,\"set\":\"100\"}]",
+            "[{\"kind\":\"eq\",\"on\":true,\"set\":\"voice\"},{\"kind\":\"volume\",\"on\":true,\"set\":\"0\"},{\"kind\":\"mic\",\"on\":true,\"set\":\"100\"}]",
+            // Moved under the steps, the source is no longer above them
+            "[{\"kind\":\"volume\",\"on\":true,\"set\":\"0\"},{\"kind\":\"mic\",\"on\":true,\"set\":\"100\"},{\"kind\":\"source\"}]",
+        };
+        for (String chain : chains) {
+            Settings s = fresh();
+            s.putString(Settings.KEY_AUDIO_MODS, chain);
+            s.moveModsIntoChains();
+            assertEquals(chain, s.getString(Settings.KEY_AUDIO_MODS, null));
+            assertEquals(chain, SoundEnds.PHONE, s.getString(Settings.KEY_SOUND_SOURCE, null));
+        }
+    }
+
+    private static Settings fresh() {
+        RuntimeEnvironment.getApplication().getSharedPreferences("miroir_settings", 0).edit().clear().commit();
+        Settings s = new Settings(RuntimeEnvironment.getApplication());
+        s.putString(Settings.KEY_VIDEO_MODS, "[]");
+        return s;
     }
 
     /** The old crop becomes a crop step first in the chain, where it cut the screen alone; "off" adds none. */

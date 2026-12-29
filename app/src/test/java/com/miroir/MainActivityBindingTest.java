@@ -102,10 +102,10 @@ public class MainActivityBindingTest {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
         try {
             MainActivity activity = controller.get();
-            for (int id : new int[]{R.id.bar_fps, R.id.switch_audio, R.id.switch_https, R.id.btn_cert_import,
-                    R.id.switch_keep_awake, R.id.switch_mdns, R.id.switch_share_diagnostics, R.id.spinner_sample_rate, R.id.spinner_channels,
-                    R.id.spinner_encoding, R.id.edit_port, R.id.switch_auto_restart, R.id.radio_auth_pin,
-                    R.id.switch_control, R.id.bar_size, R.id.value_size, R.id.value_fps, R.id.btn_codec_h264, R.id.spinner_audio_codec, R.id.btn_pin_regen,
+            for (int id : new int[]{R.id.bar_fps, R.id.btn_source_sound_none, R.id.switch_https, R.id.btn_cert_import,
+                    R.id.switch_keep_awake, R.id.switch_mdns, R.id.switch_share_diagnostics, R.id.btn_quality_custom, R.id.btn_channels_mono,
+                    R.id.btn_quality_music, R.id.edit_port, R.id.switch_auto_restart, R.id.radio_auth_pin,
+                    R.id.switch_control, R.id.bar_size, R.id.value_size, R.id.value_fps, R.id.btn_codec_h264, R.id.btn_audio_opus, R.id.btn_pin_regen,
                     R.id.btn_basic_regen, R.id.edit_basic_user, R.id.edit_basic_pass, R.id.btn_preset_gaming}) {
                 assertTrue(activity.getResources().getResourceEntryName(id), activity.findViewById(id).isEnabled());
             }

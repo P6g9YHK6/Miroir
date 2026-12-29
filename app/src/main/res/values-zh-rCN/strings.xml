@@ -30,7 +30,6 @@
     <string name="section_access">谁可以观看</string>
     <string name="section_control">远程控制</string>
     <string name="section_network">网络</string>
-    <string name="sound_off">关闭</string>
     <string name="start_streaming">开始直播</string>
     <string name="stop_streaming">停止直播</string>
     <string name="pause">暂停</string>
@@ -61,26 +60,10 @@
     <string name="fps_invalid">帧率：0.01 到 %1$d。低于 1 适合墨水屏（0.2 即每 5 秒一帧）</string>
     <string name="quality_label">图像质量</string>
     <string name="percent">%1$d%%</string>
-    <string name="audio_label">发送声音</string>
     <string name="audio_hint">采集设备声音（Android 10+）</string>
     <string name="sample_rate_label">采样率</string>
-    <string-array name="sample_rate_labels">
-        <item>16 kHz（低带宽）</item>
-        <item>22 kHz（FM 音质）</item>
-        <item>44.1 kHz（CD 音质）</item>
-        <item>48 kHz（录音室）</item>
-    </string-array>
     <string name="channels_label">声道</string>
-    <string-array name="channel_labels">
-        <item>单声道</item>
-        <item>立体声</item>
-    </string-array>
     <string name="encoding_label">编码</string>
-    <string-array name="encoding_labels">
-        <item>PCM 16 位（标准）</item>
-        <item>PCM 8 位（小）</item>
-        <item>PCM 浮点（高音质）</item>
-    </string-array>
 
     <string name="video_codec_label">视频格式</string>
     <string name="video_codec_hint_mjpeg">可在任何浏览器以及读取 /stream 地址的工具中播放</string>
@@ -93,10 +76,6 @@
     <string name="bitrate_label">码率</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">声音格式</string>
-    <string-array name="audio_codec_labels">
-        <item>PCM（兼容所有设备）</item>
-        <item>Opus（更省流量）</item>
-    </string-array>
 
     <!-- Network and behavior -->
     <string name="port_label">端口</string>
@@ -554,14 +533,10 @@
     <string name="gray_summary">灰度</string>
     <string name="preset_eink">电子墨水阅读器</string>
     <string name="preset_eink_hint">灰度，每 2 秒一帧</string>
-    <string name="sound_only_label">仅声音，无画面</string>
-    <string name="sound_only_hint">在其他设备上收听。为了声音，Android 仍会请求录制屏幕</string>
     <string name="av_label">画面和声音</string>
     <string name="av_sync">同步</string>
     <string name="av_low_delay">低延迟</string>
     <string name="av_hint">同步：一个播放器，支持画中画。低延迟：更快，声音分开</string>
-    <string name="sound_only_needs_10">需要 Android 10 或更高版本，才能录制手机播放的声音</string>
-    <string name="sound_only_summary">仅声音</string>
     <string name="preset_music">音乐</string>
     <string name="preset_music_hint">仅声音，发到其他设备</string>
     <string name="preset_music_spec">Opus，48 kHz，立体声</string>
@@ -619,17 +594,8 @@
     <!-- Mods -->
     <string name="mods_none">均未开启</string>
     <!-- Where the sound comes from -->
-    <string name="sound_source_label">声音来源</string>
-    <string name="sound_source_apps">应用</string>
     <string name="sound_source_mic">麦克风</string>
-    <string name="sound_source_both">两者</string>
-    <string name="sound_source_hint_apps">应用播放的声音。Android 会询问是否录制屏幕</string>
-    <string name="sound_source_hint_mic">房间里的声音。只传它的声音时无需录制屏幕</string>
-    <string name="sound_source_hint_both">手机播放的声音，叠加麦克风</string>
-    <string name="sound_only_hint_mic">在其他设备上收听。只用麦克风时不会录制屏幕</string>
-    <string name="audio_hint_mic">手机播放或听到的声音</string>
     <string name="sound_from_mic">麦克风</string>
-    <string name="sound_from_both">应用和麦克风</string>
     <!-- Equalizer -->
     <!-- Settings, in the map's order -->
     <string name="settings_sent">发送的内容</string>
@@ -658,4 +624,26 @@
     <string name="rtmp_retrying">未连接：%1$s</string>
     <string name="rtmp_bad_url">需要 rtmp:// 或 rtmps:// 地址和推流密钥</string>
     <string name="video_codec_hint_rtmp">RTMP 开启时使用 H.264，这是它唯一能发送的格式</string>
+    <string name="sound_source_phone_line">播放的声音：视频、音乐、游戏</string>
+    <string name="sound_source_mic_line">手机听到的声音</string>
+    <string name="sound_capture_blocked">部分应用禁止录制（通话、部分流媒体应用）。</string>
+    <string name="sound_level_now">当前音量，音频编辑之前</string>
+    <string name="sound_level_idle">推流时显示音量</string>
+    <string name="sound_test">播放测试</string>
+    <string name="sound_quality_label">音质</string>
+    <string name="sound_quality_speech">语音</string>
+    <string name="sound_quality_music">音乐</string>
+    <string name="sound_quality_studio">录音室</string>
+    <string name="sound_quality_custom">自定义</string>
+    <string name="channels_mono">单声道</string>
+    <string name="channels_stereo">立体声</string>
+    <string name="encoding_8bit">8 位</string>
+    <string name="encoding_16bit">16 位</string>
+    <string name="encoding_float">浮点</string>
+    <string name="source_none">无</string>
+    <string name="sound_source_none_line">仅画面</string>
+    <string name="picture_none_hint">无画面：观众只收到声音。</string>
+    <string name="no_picture">无画面</string>
+    <string name="no_sound">无声音</string>
+    <string name="both_none_refused">画面和声音不能都设为无</string>
 </resources>

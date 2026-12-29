@@ -97,7 +97,10 @@ public class TvTest {
     @Test
     public void withoutACameraThereIsNothingToSetUp() {
         shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, false);
-        assertEquals(View.GONE, open().findViewById(R.id.card_source).getVisibility());
+        MainActivity a = open();
+        assertEquals(View.GONE, a.findViewById(R.id.btn_source_camera).getVisibility());
+        // The picture's None stays a choice
+        assertEquals(View.VISIBLE, a.findViewById(R.id.btn_source_none).getVisibility());
     }
 
     /** The same screen on a phone held sideways keeps everything as it was. */

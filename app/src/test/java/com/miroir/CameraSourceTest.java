@@ -35,6 +35,8 @@ public class CameraSourceTest {
             @Override public void bubble(boolean on, String value) {}
             @Override public void bubbleWords(String value) {}
             @Override public void turn(int degrees) {}
+            @Override public boolean noPicture() { return false; }
+            @Override public void pictureBack() {}
         });
     }
 

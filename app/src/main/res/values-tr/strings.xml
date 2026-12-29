@@ -30,7 +30,6 @@
     <string name="section_access">Kimler izleyebilir</string>
     <string name="section_control">Uzaktan kontrol</string>
     <string name="section_network">Ağ</string>
-    <string name="sound_off">Kapalı</string>
     <string name="start_streaming">Yayını başlat</string>
     <string name="stop_streaming">Yayını durdur</string>
     <string name="pause">Duraklat</string>
@@ -61,26 +60,10 @@
     <string name="fps_invalid">Kare hızı: 0,01 ile %1$d arası. 1\'in altı e-mürekkep içindir (0,2 her 5 sn\'de bir kare)</string>
     <string name="quality_label">Görüntü kalitesi</string>
     <string name="percent">%%%1$d</string>
-    <string name="audio_label">Sesi gönder</string>
     <string name="audio_hint">Cihazın sesini kaydeder (Android 10+)</string>
     <string name="sample_rate_label">Örnekleme hızı</string>
-    <string-array name="sample_rate_labels">
-        <item>16 kHz (düşük bant)</item>
-        <item>22 kHz (FM kalitesi)</item>
-        <item>44,1 kHz (CD kalitesi)</item>
-        <item>48 kHz (stüdyo)</item>
-    </string-array>
     <string name="channels_label">Kanallar</string>
-    <string-array name="channel_labels">
-        <item>Mono</item>
-        <item>Stereo</item>
-    </string-array>
     <string name="encoding_label">Kodlama</string>
-    <string-array name="encoding_labels">
-        <item>PCM 16 bit (standart)</item>
-        <item>PCM 8 bit (küçük)</item>
-        <item>PCM float (yüksek kalite)</item>
-    </string-array>
 
     <string name="video_codec_label">Video biçimi</string>
     <string name="video_codec_hint_mjpeg">Her tarayıcıda ve /stream adresini okuyan programlarda oynar</string>
@@ -93,10 +76,6 @@
     <string name="bitrate_label">Bit hızı</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">Ses biçimi</string>
-    <string-array name="audio_codec_labels">
-        <item>PCM (her yerde çalışır)</item>
-        <item>Opus (daha az veri)</item>
-    </string-array>
 
     <!-- Network and behavior -->
     <string name="port_label">Bağlantı noktası</string>
@@ -555,14 +534,10 @@
     <string name="gray_summary">gri</string>
     <string name="preset_eink">E-ink okuyucu</string>
     <string name="preset_eink_hint">Gri, 2 sn\'de bir kare</string>
-    <string name="sound_only_label">Yalnızca ses, görüntü yok</string>
-    <string name="sound_only_hint">Diğer cihazlarda dinleyin. Ses için Android yine de ekranı kaydetmeyi sorar</string>
     <string name="av_label">Görüntü ve ses</string>
     <string name="av_sync">Senkron</string>
     <string name="av_low_delay">Düşük gecikme</string>
     <string name="av_hint">Eşzamanlı: tek oynatıcı, pencere içinde pencere ile. Düşük gecikme: daha hızlı, ses ayrı</string>
-    <string name="sound_only_needs_10">Telefonun sesini kaydetmeye izin veren Android 10 veya üstü gerekir</string>
-    <string name="sound_only_summary">Yalnızca ses</string>
     <string name="preset_music">Müzik</string>
     <string name="preset_music_hint">Yalnızca ses, başka cihazlara</string>
     <string name="preset_music_spec">Opus, 48 kHz, stereo</string>
@@ -621,17 +596,8 @@
     <!-- Mods -->
     <string name="mods_none">Hiçbiri açık değil</string>
     <!-- Where the sound comes from -->
-    <string name="sound_source_label">Ses nereden gelir</string>
-    <string name="sound_source_apps">Uygulamalar</string>
     <string name="sound_source_mic">Mikrofon</string>
-    <string name="sound_source_both">İkisi</string>
-    <string name="sound_source_hint_apps">Uygulamaların çaldığı. Android ekranı kaydetmek için sorar</string>
-    <string name="sound_source_hint_mic">Oda. Yalnızca ondan ses, ekran kaydı gerektirmez</string>
-    <string name="sound_source_hint_both">Telefonun çaldığı, üzerine mikrofon</string>
-    <string name="sound_only_hint_mic">Başka cihazlarda dinleyin. Yalnızca mikrofonla ekrandan hiçbir şey kaydedilmez</string>
-    <string name="audio_hint_mic">Telefonun çaldığı ya da duyduğu</string>
     <string name="sound_from_mic">mikrofon</string>
-    <string name="sound_from_both">uygulamalar ve mikrofon</string>
     <!-- Equalizer -->
     <!-- Settings, in the map's order -->
     <string name="settings_sent">Ne gönderiliyor</string>
@@ -660,4 +626,26 @@
     <string name="rtmp_retrying">Bağlı değil: %1$s</string>
     <string name="rtmp_bad_url">rtmp:// veya rtmps:// adresi ve yayın anahtarı gerekir</string>
     <string name="video_codec_hint_rtmp">RTMP açıkken H.264, gönderebildiği tek biçim</string>
+    <string name="sound_source_phone_line">Çalan: videolar, müzik, oyunlar</string>
+    <string name="sound_source_mic_line">Telefonun duyduğu</string>
+    <string name="sound_capture_blocked">Bazı uygulamalar kaydı engeller (aramalar, bazı yayın uygulamaları).</string>
+    <string name="sound_level_now">Şu anki seviye, ses düzenleyiciden önce</string>
+    <string name="sound_level_idle">Seviye yayın sırasında görünür</string>
+    <string name="sound_test">Test çal</string>
+    <string name="sound_quality_label">Kalite</string>
+    <string name="sound_quality_speech">Konuşma</string>
+    <string name="sound_quality_music">Müzik</string>
+    <string name="sound_quality_studio">Stüdyo</string>
+    <string name="sound_quality_custom">Özel</string>
+    <string name="channels_mono">Mono</string>
+    <string name="channels_stereo">Stereo</string>
+    <string name="encoding_8bit">8 bit</string>
+    <string name="encoding_16bit">16 bit</string>
+    <string name="encoding_float">Float</string>
+    <string name="source_none">Yok</string>
+    <string name="sound_source_none_line">Yalnızca görüntü</string>
+    <string name="picture_none_hint">Görüntü yok: izleyiciler yalnızca sesi alır.</string>
+    <string name="no_picture">Görüntü yok</string>
+    <string name="no_sound">Ses yok</string>
+    <string name="both_none_refused">Görüntü ve ses aynı anda Yok olamaz</string>
 </resources>
