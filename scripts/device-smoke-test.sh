@@ -324,8 +324,15 @@ rotate() {
 }
 
 echo "Installing $APK"
-# Over Wi-Fi adb an install may hang: give it time once more, then stop
-timeout 300 adb install -r -g "$APK" >/dev/null || timeout 300 adb install -r -g "$APK" >/dev/null || fail "couldn't install $APK"
+# Over Wi-Fi adb an install may hang: give it time once more, then stop. A timed-out one would
+# still go on in the adb server and land later, mid-test: reconnecting a network device ends it
+install_once() {
+    timeout 300 adb install -r -g "$APK" >/dev/null && return
+    local s=${ANDROID_SERIAL:-}
+    if [[ $s == *:* ]]; then adb disconnect "$s" >/dev/null; sleep 2; adb connect "$s" >/dev/null; sleep 2; fi
+    return 1
+}
+install_once || install_once || fail "couldn't install $APK"
 adb shell pm clear "$PKG" >/dev/null
 # Fresh data means fresh defaults: auth off, port 8080, audio on
 adb shell pm grant "$PKG" android.permission.RECORD_AUDIO
