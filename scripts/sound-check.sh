@@ -81,13 +81,14 @@ check_sound_mods() {
     ch=$(printf '%s\n' "$hdr" | sed -n 's/^X-Audio-Channels: //Ip')
     bits=$(printf '%s\n' "$hdr" | sed -n 's/^X-Audio-Bits: //Ip')
 
-    set_sound --es sound_source both
+    # Mixing the microphone in is a step of the chain; the source stays the phone's sound
+    set_sound --es audio_mods "'[{\"kind\":\"mic\",\"set\":\"100\"}]'"
     if adb shell pm has-feature android.hardware.microphone | grep -q true; then
         base=$(tone_until 20 "$rate" "$ch" "$bits" mix)
         [ "${base:-0}" -ge 20 ] || fail "with the microphone mixed in, the beeps didn't come through (level ${base:-none})"
         pass "apps and microphone mixed: the beeps still come through (level $base)" sound mic wav
     fi
-    set_sound --es sound_source apps --es eq off
+    set_sound --es audio_mods "'[]'"
     base=$(tone_until 20 "$rate" "$ch" "$bits" flat)
     [ "${base:-0}" -ge 20 ] || fail "no beeps to measure the equalizer with (level ${base:-none})"
     eq_logged() { adb logcat -d -s ErrorReporter | grep -c 'Audio mods: eq custom -12,-12,-12,-12,-12' || true; }
@@ -161,6 +162,18 @@ check_sound_mods() {
         done
         [ "${quiet:-99}" -le "$most" ] || fail "after a volume at 0, the phone's beeps still came through with the microphone (level ${quiet:-none})"
         pass "a volume at 0 then the microphone leaves the microphone alone: the beeps are gone (level $quiet)" volume mic wav
+    fi
+    # The source alone: sound_source mic and back never touch the chain
+    if adb shell pm has-feature android.hardware.microphone | grep -q true; then
+        mods() { adb shell "run-as $PKG sh -c 'cat shared_prefs/miroir_settings.xml'" | grep 'name="audio_mods"'; }
+        local was now
+        set_sound --es audio_mods "'[{\"kind\":\"eq\",\"set\":\"voice\"}]'"
+        was=$(mods)
+        set_sound --es sound_source mic
+        now=$(mods)
+        set_sound --es sound_source apps
+        [ -n "$was" ] && [ "$now" = "$was" ] || fail "sound_source mic changed the audio chain: $was became $now"
+        pass "sound_source mic leaves the audio chain as it was" sound mic
     fi
     set_sound --es audio_mods "'[]'"
 }

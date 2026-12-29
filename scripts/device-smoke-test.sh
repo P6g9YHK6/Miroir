@@ -364,6 +364,22 @@ check_sound
 check_sound_mods
 check_sound_place
 
+# None as a source: the picture's None is sound only; the sound's None can't join it
+none_set() { adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET "$@" >/dev/null; sleep 3; }
+pref() { adb shell "run-as $PKG sh -c 'cat shared_prefs/miroir_settings.xml'" | grep "name=\"$1\"" | grep -o 'value="[a-z]*"'; }
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 29 ]; then
+    none_set --es sound_only true
+    curl -s -N -m 3 "$BASE/events" | grep -q '"video":"none"' || fail "Picture None still sends a picture"
+    code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/stream") || true
+    [ "$code" = 503 ] || fail "/stream answered $code with Picture None, expected 503"
+    none_set --es audio false
+    [ "$(pref audio_enabled)" != 'value="false"' ] || fail "the sound's None was taken with the picture's None"
+    pass "Picture None sends no picture; the sound's None is refused beside it" sound
+    none_set --es sound_only false
+    curl -s -N -m 3 "$BASE/events" | grep -q '"video":"none"' && fail "Screen again, still no picture"
+    pass "Screen again brings the picture back" sound
+fi
+
 # The new codecs are opt-in: a default session is MJPEG and PCM
 grep -q '"video":"mjpeg"' "$TMP/events.txt" || fail "default session isn't MJPEG"
 code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/video.mp4") || true
