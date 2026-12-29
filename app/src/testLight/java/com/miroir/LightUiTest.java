@@ -53,7 +53,7 @@ public class LightUiTest {
     public void isTheLightEdition() {
         assertTrue(BuildConfig.LIGHT);
         assertTrue(Light.ON);
-        assertEquals("Miroir Light", context.getString(R.string.app_name));
+        assertTrue(context.getString(R.string.app_name).startsWith("Miroir Light"));
     }
 
     @Test
@@ -120,6 +120,8 @@ public class LightUiTest {
             CharSequence t = ((TextView) v).getText();
             if (t != null && t.length() > 0) {
                 String text = id != null && CHANGING.contains(id) ? "..." : t.toString().replace('\n', ' ');
+                // The debug build's own name, the release's in the snapshot
+                if (text.equals("Miroir Light Debug")) text = "Miroir Light";
                 seen.add(where + " " + (id != null ? id : "-") + " \"" + text + "\"");
                 return;
             }
