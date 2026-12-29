@@ -858,6 +858,34 @@ python3 -c "import sys; c, k = map(float, sys.argv[1:]); sys.exit(0 if k >= 4 an
     || fail "the crop's place didn't matter to the stamp (above it: $cut_corner at the bottom; below it: $kept_corner)"
 pass "a crop cuts what's above it: a stamp above it goes ($cut_corner), below it stays ($kept_corner)" crop stamp
 
+# Turn: a quarter swaps the snapshot's width and height, a half keeps them
+snap_dims() { curl -s -m 5 "$BASE/snapshot.jpg" -o "$TMP/snap.jpg" && jpeg_dims "$TMP/snap.jpg"; }
+near() { [ -n "$1" ] && [ -n "$2" ] && [ $(( $1 > $2 ? $1 - $2 : $2 - $1 )) -le 16 ]; }
+chain '[]'
+sleep 2
+read -r up_w up_h <<<"$(snap_dims)"
+chain '[{"kind":"turn","set":"90"}]'
+turned_w=
+for _ in $(seq 1 10); do
+    read -r turned_w turned_h <<<"$(snap_dims)"
+    [ -n "$turned_h" ] && [ "$turned_w" -gt "$turned_h" ] && break
+    sleep 1
+done
+keep "$TMP/snap.jpg" frame-turn-90.jpg
+near "$turned_w" "$up_h" && near "$turned_h" "$up_w" \
+    || { chain '[]'; fail "a quarter turn left the snapshot ${turned_w:-?}x${turned_h:-?} (from ${up_w:-?}x${up_h:-?})"; }
+chain '[{"kind":"turn","set":"180"}]'
+half_w=
+for _ in $(seq 1 10); do
+    read -r half_w half_h <<<"$(snap_dims)"
+    [ -n "$half_h" ] && [ "$half_w" -lt "$half_h" ] && break
+    sleep 1
+done
+chain '[]'
+near "$half_w" "$up_w" && near "$half_h" "$up_h" \
+    || fail "a half turn left the snapshot ${half_w:-?}x${half_h:-?} (from ${up_w:-?}x${up_h:-?})"
+pass "a quarter turn swaps the snapshot's sides (${up_w}x${up_h} to ${turned_w}x${turned_h}), a half keeps them" turn
+
 # An NVR setting the clock is only noted: the phone keeps its own time, and the mods are the app's alone
 chain '[{"kind":"stamp","set":"tl"}]'
 set_mod --ez onvif true --ez nvr_control true
@@ -915,27 +943,16 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
     # put it on its side
     adb logcat -d -s ErrorReporter | grep -q 'Camera turned to 0° with the phone at 0°' \
         || fail "the camera's picture is turned with the phone upright"
-    mark_log
-    action CAMERA_INSTEAD --es turn 90
-    wait_log 'Camera turned to 90°, fixed' || fail "the camera's picture can't be fixed at 90°"
-    rotate 1
-    sleep 3
-    if since_mark | grep -q 'with the phone at'; then
-        fail "a fixed turn followed the phone"
-    fi
-    rotate 0
-    action CAMERA_INSTEAD --es turn auto
-    pass "and its turn can be fixed" camera
-    # Both cameras at once, where the emulator has a front and a back one
+    # Both cameras at once, where the emulator has a front and a back one: the second from a bubble
     if [ "$(adb shell dumpsys media.camera 2>/dev/null | grep -c 'Facing: ')" -ge 2 ]; then
         mark_log
-        action SET --es camera_second true --es camera_layout side
+        chain '[{"kind":"bubble","set":"tr large second"}]'
         if wait_log 'Second camera picture in the stream' 20; then
             sleep 1
             curl -s -m 3 "$BASE/stream" -o "$TMP/two.bin" || true
             first_jpeg "$TMP/two.bin" "$TMP/two.jpg" || fail "no frame with two cameras"
             keep "$TMP/two.jpg" frame-two-cameras.jpg
-            pass "two cameras side by side, from adb" camera
+            pass "two cameras, the second in a bubble" camera bubble
             mark_log
             action SET --es camera_swap true
             wait_log 'Second camera picture in the stream' 20 || fail "the cameras didn't come back after a swap"
@@ -947,7 +964,8 @@ if adb shell dumpsys media.camera 2>/dev/null | grep -q 'Number of camera device
             first_jpeg "$TMP/one.bin" - || fail "the main camera stopped when the second failed"
             pass "this emulator can't run two cameras: the main one carries on and says so" camera
         fi
-        action SET --es camera_second false --es camera_swap true
+        chain '[]'
+        action SET --es camera_swap true
         mark_log
     fi
     mark_log

@@ -15,7 +15,7 @@ Apps on the phone (Tasker, launcher shortcuts) can send the same actions. Settin
 | `START_STREAM`, `STOP_STREAM` | Start, stop |
 | `PAUSE_STREAM`, `RESUME_STREAM`, `TOGGLE_PAUSE` | Pause viewers, resume |
 | `SHOW_QR` | Show the QR code, starting if needed |
-| `CAMERA_INSTEAD`, `CAMERA_OVER`, `CAMERA_OFF` | Camera mode, and start; optional `--es lens`, `corner`, `size`, `turn` |
+| `CAMERA_INSTEAD`, `CAMERA_OVER`, `CAMERA_OFF` | Camera as the source, a bubble over the screen, or neither, and start; optional `--es lens`, `corner`, `size`, `turn` (as below) |
 | `AUTO_QUALITY` | Auto quality on (`--ez on false`: off) |
 | `CONTROL_OFF` | End remote control (always allowed) |
 | `PRESET_PRESENTATION`, `PRESET_GAMING`, `PRESET_DASHBOARD`, `PRESET_LOW_BANDWIDTH`, `PRESET_EINK`, `PRESET_MUSIC` | Apply a preset and start |
@@ -52,16 +52,14 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `eq` | `off`, `voice`, `music`, `bass`, `custom`: the first equalizer of the chain, added if there's none; `off` turns them all off |
 | `eq_bands` | five dB from -12 to 12 for `custom`, 60 Hz to 14 kHz: `2,0,-1,3,1` |
 | `av_mode` | `sync`, `low_delay` |
-| `camera` | `off`, `instead`, `over` (turns on the first camera bubble in the video composer, or adds one first; `off` turns the bubbles off) |
+| `camera` | `off`, `instead` (the camera as the source), `over` (turns on the first camera bubble in the video composer, or adds one first; `off` turns the bubbles off) |
 | `camera_lens` | `front`, `back`, or a lens name |
-| `camera_corner` | `top_left`, `top_right`, `bottom_left`, `bottom_right`: the first bubble's, or the second camera's with the camera alone |
+| `camera_corner` | `top_left`, `top_right`, `bottom_left`, `bottom_right`: the first bubble's |
 | `camera_size` | `small`, `medium`, `large`, as `camera_corner` |
-| `camera_turn` | `auto`, `0`, `90`, `180`, `270` |
-| `camera_second` | bool |
-| `camera_layout` | `bubble`, `side`, `stack` |
+| `camera_turn` | `90`, `180`, `270`: the first turn step, added first when there's none; `0` takes them away |
 | `camera_swap` | `true` |
 | `crop` | `off`, or `LEFT,TOP,RIGHT,BOTTOM` in percent: the first crop step, added first in the chain when there's none; `off` turns them off (full Miroir) |
-| `video_mods` | the video composer's whole chain, top to bottom, JSON: `[{"kind":"flip","set":"horizontal"},{"kind":"stamp","set":"tl Front door"}]`. Kinds: `stamp` (`bl`, `br`, `tl`, `tr`, then words), `text` (`tl`, `tr`, `bl`, `br`, then `small`, `medium`, `large`, then words), `gray`, `flip` (`horizontal`, `vertical`), `crop` (`LEFT,TOP,RIGHT,BOTTOM` percent, cuts everything above it), `bubble` (a corner, a size and `main` or `second`, in any order) |
+| `video_mods` | the video composer's whole chain, top to bottom, JSON: `[{"kind":"flip","set":"horizontal"},{"kind":"stamp","set":"tl Front door"}]`. Kinds: `stamp` (`bl`, `br`, `tl`, `tr`, then words), `text` (`tl`, `tr`, `bl`, `br`, then `small`, `medium`, `large`, then words), `gray`, `flip` (`horizontal`, `vertical`), `crop` (`LEFT,TOP,RIGHT,BOTTOM` percent, cuts everything above it), `turn` (`90`, `180`, `270` clockwise, turns everything above it), `bubble` (a corner, a size, `main` or `second`, and a turn `0` to `270` or none to follow the phone, in any order; a `second` one opens the second camera) |
 | `grayscale` | bool: the first gray step, as `eq` |
 | `flip` | `none`, `horizontal`, `vertical`: the first flip step, as `eq` |
 | `port` | `1` to `65535` |
