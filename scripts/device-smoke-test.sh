@@ -903,6 +903,21 @@ python3 -c "import sys; bl, br, al, ar = map(float, sys.argv[1:]); sys.exit(0 if
     || fail "the chain's order didn't move the stamp (before the flip: $before_left left, $before_right right; after: $after_left left, $after_right right)"
 pass "the chain runs in order: flipped after the stamp, the stamp moves to the right ($before_right right, $after_left left after)" stamp
 
+# The source is a step too: a stamp above it is covered by the screen, below it shows
+chain '[]'
+check_frame frame-source-alone portrait
+plain_rgb=$(frame_rgb "$TMP/shape.jpg")
+chain '[{"kind":"stamp","set":"bl"},{"kind":"source"}]'
+check_frame frame-stamp-then-source portrait
+read -r covered covered_rest <<<"$(mods_measure stamp "$plain_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
+chain '[{"kind":"source"},{"kind":"stamp","set":"bl"}]'
+check_frame frame-source-then-stamp portrait
+read -r shown shown_rest <<<"$(mods_measure stamp "$plain_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
+chain '[]'
+python3 -c "import sys; c, s = map(float, sys.argv[1:]); sys.exit(0 if s >= 4 and c * 3 <= s else 1)" "$covered" "$shown" \
+    || fail "the source's place didn't matter to the stamp (above it: $covered at the bottom; below it: $shown)"
+pass "the source covers what's above it: a stamp above it is gone ($covered), below it shows ($shown)" stamp
+
 # Free text: its words at the bottom, nothing elsewhere
 chain '[]'
 check_frame frame-no-text portrait
