@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="turn_name">Turn</string>
+    <string name="turn_hint">Turns everything above it clockwise; 90° and 270° swap the stream\'s width and height. Remote control follows it</string>
+</resources>

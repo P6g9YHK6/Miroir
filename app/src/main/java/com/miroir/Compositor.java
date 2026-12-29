@@ -47,14 +47,16 @@ final class Compositor {
     private static final String VERTEX =
         "attribute vec2 aPos;\n"
         + "uniform vec4 uRect;\n"     // x, y, width, height in pixels, from the top left
-        + "uniform vec2 uOut;\n"
+        + "uniform vec2 uOut;\n"     // the size it's laid out in: the picture's, before the look
         + "uniform mat4 uTex;\n"
-        + "uniform vec2 uFlip;\n"   // -1 to mirror an axis of the whole picture, 1 to leave it
+        + "uniform vec3 uLook;\n"   // x, y: -1 to mirror that axis of the whole picture; z: 1 to swap them first
         + "varying vec2 vUv;\n"
         + "varying vec2 vLocal;\n"
         + "void main() {\n"
         + "  vec2 p = uRect.xy + aPos * uRect.zw;\n"
-        + "  gl_Position = vec4((p.x / uOut.x * 2.0 - 1.0) * uFlip.x, (1.0 - p.y / uOut.y * 2.0) * uFlip.y, 0.0, 1.0);\n"
+        + "  vec2 n = p / uOut * 2.0 - 1.0;\n"
+        + "  n = mix(n, n.yx, uLook.z) * uLook.xy;\n"
+        + "  gl_Position = vec4(n.x, -n.y, 0.0, 1.0);\n"
         + "  vUv = (uTex * vec4(aPos.x, 1.0 - aPos.y, 0.0, 1.0)).xy;\n"
         + "  vLocal = aPos;\n"
         + "}\n";
@@ -116,11 +118,13 @@ final class Compositor {
      * after something drawn, so that what's left of it fills the stream.
      */
     private int cw, ch;
+    /** The size the drawing now is laid out in: {@link #cw} by {@link #ch}, the other way round through a swap. */
+    private int lw, lh;
     /** Biggest side a picture before a crop may have. */
     private int maxSide = 4096;
 
-    private int program, aPos, uRect, uOut, uTex, uSize, uRadius, uFlip, uGray;
-    private int program2d, aPos2d, uRect2d, uOut2d, uTex2d, uFlip2d, uGray2d;
+    private int program, aPos, uRect, uOut, uTex, uSize, uRadius, uLook, uGray;
+    private int program2d, aPos2d, uRect2d, uOut2d, uTex2d, uLook2d, uGray2d;
 
     // How the chain runs this frame, and the look the overlay draws through now
     private final ChainPlan chain = new ChainPlan();
@@ -414,7 +418,7 @@ final class Compositor {
         uTex = GLES20.glGetUniformLocation(program, "uTex");
         uSize = GLES20.glGetUniformLocation(program, "uSize");
         uRadius = GLES20.glGetUniformLocation(program, "uRadius");
-        uFlip = GLES20.glGetUniformLocation(program, "uFlip");
+        uLook = GLES20.glGetUniformLocation(program, "uLook");
         uGray = GLES20.glGetUniformLocation(program, "uGray");
         program2d = GLES20.glCreateProgram();
         GLES20.glAttachShader(program2d, shader(GLES20.GL_VERTEX_SHADER, VERTEX));
@@ -426,7 +430,7 @@ final class Compositor {
         uRect2d = GLES20.glGetUniformLocation(program2d, "uRect");
         uOut2d = GLES20.glGetUniformLocation(program2d, "uOut");
         uTex2d = GLES20.glGetUniformLocation(program2d, "uTex");
-        uFlip2d = GLES20.glGetUniformLocation(program2d, "uFlip");
+        uLook2d = GLES20.glGetUniformLocation(program2d, "uLook");
         uGray2d = GLES20.glGetUniformLocation(program2d, "uGray");
         int[] most = new int[1];
         GLES20.glGetIntegerv(GLES20.GL_MAX_TEXTURE_SIZE, most, 0);
@@ -542,7 +546,6 @@ final class Compositor {
             GLES20.glClearColor(0, 0, 0, 1);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
             GLES20.glUseProgram(program);
-            GLES20.glUniform2f(uOut, cw, ch);
             GLES20.glEnableVertexAttribArray(aPos);
             GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad);
             GLES20.glEnable(GLES20.GL_BLEND);
@@ -553,7 +556,6 @@ final class Compositor {
             int m = screenOff && camera ? INSTEAD : mode;
             sampleMotion(m, camera);
             GLES20.glUseProgram(program);
-            GLES20.glUniform2f(uOut, cw, ch);
             look(p.base);
             if (m != INSTEAD && haveScreen) drawScreen();
             if (camera) drawCameras(m, true);
@@ -593,7 +595,6 @@ final class Compositor {
         GLES20.glViewport(0, 0, SAMPLE_W, SAMPLE_H);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         GLES20.glUseProgram(program);
-        GLES20.glUniform2f(uOut, cw, ch);
         // The looks after the first drawing left out, the same for the screen and the bubbles
         look(chain.early);
         if (m != INSTEAD && haveScreen) drawScreen();
@@ -614,16 +615,30 @@ final class Compositor {
         if (l != null) l.motion(d.motion(), changed, d.level(), d.threshold());
     }
 
-    /** The look's uniforms for {@code program}, which must be in use. */
+    /**
+     * The look's uniforms for {@code program}, which must be in use, and the size what's drawn
+     * through it is laid out in, {@link #lw} by {@link #lh}.
+     */
     private void look(int l) {
-        GLES20.glUniform2f(uFlip, (l & ChainPlan.FLIP_X) != 0 ? -1f : 1f, (l & ChainPlan.FLIP_Y) != 0 ? -1f : 1f);
+        layout(l);
+        GLES20.glUniform2f(uOut, lw, lh);
+        GLES20.glUniform3f(uLook, (l & ChainPlan.FLIP_X) != 0 ? -1f : 1f, (l & ChainPlan.FLIP_Y) != 0 ? -1f : 1f, (l & ChainPlan.SWAP) != 0 ? 1f : 0f);
         GLES20.glUniform1f(uGray, (l & ChainPlan.GRAY) != 0 ? 1f : 0f);
     }
 
     /** As {@link #look}, for {@code program2d}. */
     private void look2d(int l) {
-        GLES20.glUniform2f(uFlip2d, (l & ChainPlan.FLIP_X) != 0 ? -1f : 1f, (l & ChainPlan.FLIP_Y) != 0 ? -1f : 1f);
+        layout(l);
+        GLES20.glUniform2f(uOut2d, lw, lh);
+        GLES20.glUniform3f(uLook2d, (l & ChainPlan.FLIP_X) != 0 ? -1f : 1f, (l & ChainPlan.FLIP_Y) != 0 ? -1f : 1f, (l & ChainPlan.SWAP) != 0 ? 1f : 0f);
         GLES20.glUniform1f(uGray2d, (l & ChainPlan.GRAY) != 0 ? 1f : 0f);
+    }
+
+    /** Through a swap, a drawing is laid out the other way round: the look turns it into place. */
+    private void layout(int l) {
+        boolean swap = (l & ChainPlan.SWAP) != 0;
+        lw = swap ? ch : cw;
+        lh = swap ? cw : ch;
     }
 
     /**
@@ -633,7 +648,9 @@ final class Compositor {
     private ChainPlan plan(java.util.List<com.miroir.core.VideoStep> steps) {
         ChainPlan p = chain.plan(steps);
         float kx = p.keptX, ky = p.keptY;
-        float w = outW / Math.max(.01f, kx), h = outH / Math.max(.01f, ky), most = Math.max(w, h);
+        // A pass that turns a quarter: what's left of the start is the stream the other way round
+        int ow = p.swapped ? outH : outW, oh = p.swapped ? outW : outH;
+        float w = ow / Math.max(.01f, kx), h = oh / Math.max(.01f, ky), most = Math.max(w, h);
         if ((kx < 1 || ky < 1) && most > maxSide) {
             w = w * maxSide / most;
             h = h * maxSide / most;
@@ -681,15 +698,19 @@ final class Compositor {
         }
     }
 
-    /** The two pictures the chain draws into, at the size it starts at; returns the first one's framebuffer. */
+    /**
+     * The two pictures the chain draws into, at the size it starts at (square when a pass turns, so
+     * the picture fits either way round); returns the first one's framebuffer.
+     */
     private int passes(int which) {
-        if (passFbo[0] == 0 || passW != cw || passH != ch) {
+        int tw = chain.passSwaps ? Math.max(cw, ch) : cw, th = chain.passSwaps ? Math.max(cw, ch) : ch;
+        if (passFbo[0] == 0 || passW != tw || passH != th) {
             freePasses();
             GLES20.glGenTextures(2, passTex, 0);
             GLES20.glGenFramebuffers(2, passFbo, 0);
             for (int i = 0; i < 2; i++) {
                 GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, passTex[i]);
-                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, cw, ch, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, tw, th, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
@@ -697,8 +718,8 @@ final class Compositor {
                 GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, passFbo[i]);
                 GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, passTex[i], 0);
             }
-            passW = cw;
-            passH = ch;
+            passW = tw;
+            passH = th;
         }
         return passFbo[which];
     }
@@ -713,7 +734,7 @@ final class Compositor {
     /**
      * The picture so far, in pass picture {@code from}, into pass picture {@code to} (-1: the
      * stream): {@code e} cut off it (left, top, right, bottom), then the look {@code l}. Cut, it's
-     * drawn bigger: what's left fills as much as the whole did.
+     * drawn bigger: what's left fills as much as the whole did. A swap turns it the other way round.
      */
     private void pass(int from, int to, float[] e, int l) {
         float lf = e[0], t = e[1], r = e[2], b = e[3];
@@ -723,8 +744,10 @@ final class Compositor {
         Matrix.translateM(passMatrix, 0, lf * sx, b * sy, 0);
         Matrix.scaleM(passMatrix, 0, (1 - lf - r) * sx, (1 - t - b) * sy, 1);
         int fbo = to < 0 ? 0 : passFbo[to];
-        int w = to < 0 ? outW : Math.max(1, Math.round(cw * (1 - lf - r)));
-        int h = to < 0 ? outH : Math.max(1, Math.round(ch * (1 - t - b)));
+        int kw = Math.max(1, Math.round(cw * (1 - lf - r))), kh = Math.max(1, Math.round(ch * (1 - t - b)));
+        boolean swap = (l & ChainPlan.SWAP) != 0;
+        int w = to < 0 ? outW : swap ? kh : kw;
+        int h = to < 0 ? outH : swap ? kw : kh;
         int tex = passTex[from];
         target = fbo;
         cw = w;
@@ -733,13 +756,12 @@ final class Compositor {
         GLES20.glViewport(0, 0, w, h);
         GLES20.glDisable(GLES20.GL_BLEND);
         GLES20.glUseProgram(program2d);
-        GLES20.glUniform2f(uOut2d, w, h);
         look2d(l);
         GLES20.glEnableVertexAttribArray(aPos2d);
         GLES20.glVertexAttribPointer(aPos2d, 2, GLES20.GL_FLOAT, false, 0, quad);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
-        GLES20.glUniform4f(uRect2d, 0, 0, w, h);
+        GLES20.glUniform4f(uRect2d, 0, 0, lw, lh);
         GLES20.glUniformMatrix4fv(uTex2d, 1, false, passMatrix, 0);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
         GLES20.glEnable(GLES20.GL_BLEND);
@@ -747,8 +769,9 @@ final class Compositor {
     }
 
     private final com.miroir.core.Overlay overlay = new com.miroir.core.Overlay() {
-        @Override public int width() { return cw; }
-        @Override public int height() { return ch; }
+        // Laid out before the looks after it: the other way round through a swap
+        @Override public int width() { return (overlayLook & ChainPlan.SWAP) != 0 ? ch : cw; }
+        @Override public int height() { return (overlayLook & ChainPlan.SWAP) != 0 ? cw : ch; }
 
         @Override
         public void image(Object owner, Bitmap b, boolean fresh, float x, float y) {
@@ -769,7 +792,6 @@ final class Compositor {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
             if (fresh) GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
             GLES20.glUseProgram(program2d);
-            GLES20.glUniform2f(uOut2d, cw, ch);
             look2d(overlayLook);
             GLES20.glEnableVertexAttribArray(aPos2d);
             GLES20.glVertexAttribPointer(aPos2d, 2, GLES20.GL_FLOAT, false, 0, quad);
@@ -785,7 +807,6 @@ final class Compositor {
             // The camera alone is the whole picture already; a second one shows once it sends
             if (mode != OVER || !haveCamera || (which == 1 && !haveCamera2)) return;
             GLES20.glUseProgram(program);
-            GLES20.glUniform2f(uOut, cw, ch);
             // Through the looks after it in the chain
             look(overlayLook);
             GLES20.glEnableVertexAttribArray(aPos);
@@ -804,7 +825,7 @@ final class Compositor {
     private void drawScreen() {
         Crop c = chain.crop;
         if (c.none()) {
-            quad(screenTex, screenMatrix, 0, 0, cw, ch, 0);
+            quad(screenTex, screenMatrix, 0, 0, lw, lh, 0);
             return;
         }
         // The texture's own coordinates have their origin at the bottom left
@@ -812,7 +833,7 @@ final class Compositor {
         Matrix.translateM(cut, 0, c.left / 100f, c.bottom / 100f, 0);
         Matrix.scaleM(cut, 0, (100 - c.left - c.right) / 100f, (100 - c.top - c.bottom) / 100f, 1);
         Matrix.multiplyMM(cropped, 0, screenMatrix, 0, cut, 0);
-        float[] r = c.place(cw, ch, screenW, screenH);
+        float[] r = c.place(lw, lh, screenW, screenH);
         quad(screenTex, cropped, r[0], r[1], r[2], r[3], 0);
     }
 
@@ -837,9 +858,9 @@ final class Compositor {
         // Without the bubble module: the camera alone, full frame, and nothing over the screen
         if (l == null && m != INSTEAD) return;
         boolean two = haveCamera2 && l != null;
-        float[][] r = l != null ? l.place(m, layout, two, cw, ch, corner, size,
+        float[][] r = l != null ? l.place(m, layout, two, lw, lh, corner, size,
             upright(cameraRotation, cameraW, cameraH), upright(camera2Rotation, camera2W, camera2H))
-            : new float[][]{{0, 0, cw, ch, 0}, null};
+            : new float[][]{{0, 0, lw, lh, 0}, null};
         fit(r[0][2] / r[0][3], cameraRotation, cameraW, cameraH, cameraMatrix);
         quad(cameraTex, mixed, r[0][0], r[0][1], r[0][2], r[0][3], round ? r[0][4] : 0);
         if (!two) return;

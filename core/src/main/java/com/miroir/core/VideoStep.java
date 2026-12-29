@@ -2,7 +2,7 @@ package com.miroir.core;
 
 /**
  * A step of the video composer. It changes how everything before it in the chain looks (gray,
- * flipped, cropped), draws over it, or both: the look first, then what it draws.
+ * flipped, turned, cropped), draws over it, or both: the look first, then what it draws.
  */
 public interface VideoStep extends Step {
     default boolean gray() { return false; }
@@ -12,6 +12,9 @@ public interface VideoStep extends Step {
 
     /** Upside down. */
     default boolean flipY() { return false; }
+
+    /** How far it turns everything before it, clockwise: 0, 90, 180 or 270. A quarter turn swaps width and height. */
+    default int turn() { return 0; }
 
     /**
      * What it cuts off everything before it, as shares of it from 0 to 1: left, top, right,

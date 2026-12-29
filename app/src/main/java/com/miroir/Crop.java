@@ -53,25 +53,34 @@ final class Crop {
 
     /**
      * The part of the screen the chain keeps: each crop step that's on cuts what's left before it,
-     * as the flips before it turned it. In the screen's own way round, as the remote control maps it.
+     * as the flips and turns before it showed it. In the screen's own way round, as the remote control maps it.
      */
     static Crop chain(List<VideoStep> on) {
         Crop c = NONE;
-        boolean x = false, y = false;
+        int look = 0;
         for (VideoStep s : on) {
             float[] e = s.crop();
-            if (e != null) c = c.then(e, x, y);
-            x ^= s.flipX();
-            y ^= s.flipY();
+            if (e != null) c = c.then(e, look);
+            look = ChainPlan.combine(look, ChainPlan.look(s));
         }
         return c;
     }
 
-    /** This, then {@code e} (shares of what's left: left, top, right, bottom) cut off it, mirrored as asked. */
-    Crop then(float[] e, boolean flipX, boolean flipY) {
-        float l = flipX ? e[2] : e[0], r = flipX ? e[0] : e[2], t = flipY ? e[3] : e[1], b = flipY ? e[1] : e[3];
+    /**
+     * This, then {@code e} (shares of what's left: left, top, right, bottom) cut off it as the
+     * look {@code look} ({@link ChainPlan}'s bits) shows it.
+     */
+    Crop then(float[] e, int look) {
+        boolean swap = (look & ChainPlan.SWAP) != 0, fx = (look & ChainPlan.FLIP_X) != 0, fy = (look & ChainPlan.FLIP_Y) != 0;
+        // The screen's edge (0 left, 1 top, 2 right, 3 bottom) the picture's left and top are on
+        int l = swap ? (fx ? 3 : 1) : (fx ? 2 : 0), t = swap ? (fy ? 2 : 0) : (fy ? 3 : 1);
+        float[] s = new float[4];
+        s[l] = e[0];
+        s[(l + 2) % 4] = e[2];
+        s[t] = e[1];
+        s[(t + 2) % 4] = e[3];
         float w = 100 - left - right, h = 100 - top - bottom;
-        Crop c = new Crop(left + l * w, top + t * h, right + r * w, bottom + b * h);
+        Crop c = new Crop(left + s[0] * w, top + s[1] * h, right + s[2] * w, bottom + s[3] * h);
         return c.none() ? NONE : c;
     }
 

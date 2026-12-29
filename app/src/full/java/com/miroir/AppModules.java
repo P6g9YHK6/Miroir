@@ -25,6 +25,7 @@ import com.miroir.mp4.Mp4Format;
 import com.miroir.onvif.OnvifTarget;
 import com.miroir.crop.CropMod;
 import com.miroir.flip.FlipLook;
+import com.miroir.turn.TurnMod;
 import com.miroir.gray.GrayLook;
 import com.miroir.opus.OpusCodec;
 import com.miroir.rtmp.FlvMuxer;
@@ -72,6 +73,7 @@ final class AppModules {
             new GrayLook(),
             new FlipLook(),
             new CropMod(),
+            new TurnMod(),
             new OpusCodec(),
             new AacCodec(),
             new LinksTarget(R.string.direct_links_label),

@@ -69,7 +69,7 @@ public final class RemoteControlModule implements RemoteControl {
     @Override public boolean sameSite(Map<String, String> headers, boolean anyHost) { return ControlSession.isSameSite(headers, anyHost); }
     @Override public String acceptKey(String key) { return WebSocketConnection.acceptKey(key); }
     @Override public void setPicture(float[] picture) { ControlSession.setPicture(picture); }
-    @Override public void setFlip(boolean x, boolean y) { ControlSession.setFlip(x, y); }
+    @Override public void setFlip(boolean x, boolean y, boolean swap) { ControlSession.setFlip(x, y, swap); }
     @Override public boolean hasInput() { return InputSources.active() != null; }
     @Override public boolean accessibilityEnabled(Context c) { return InputSources.accessibilityEnabled(c); }
     @Override public String accessibilityService(Context c) { return new ComponentName(c, InputSources.service).flattenToString(); }

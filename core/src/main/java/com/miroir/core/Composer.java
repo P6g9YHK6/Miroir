@@ -227,14 +227,22 @@ public final class Composer<S extends Step> {
         return null;
     }
 
-    /** What the whole chain does to the screen's place: mirrored left to right, and upside down. */
+    /**
+     * What the whole chain does to the screen's place: mirrored left to right, upside down, and
+     * whether its sides are swapped first (a quarter turn is a swap and a flip).
+     */
     public static boolean[] flips(List<VideoStep> on) {
-        boolean x = false, y = false;
+        boolean x = false, y = false, swap = false;
         for (VideoStep s : on) {
-            x ^= s.flipX();
-            y ^= s.flipY();
+            int t = ((s.turn() % 360) + 360) % 360;
+            boolean quarter = t == 90 || t == 270;
+            // Swapped, a flip before it is on the other axis now
+            if (quarter) { boolean k = x; x = y; y = k; }
+            x ^= s.flipX() ^ (t == 90 || t == 180);
+            y ^= s.flipY() ^ (t == 180 || t == 270);
+            swap ^= quarter;
         }
-        return new boolean[]{x, y};
+        return new boolean[]{x, y, swap};
     }
 
     /** "stamp br, gray" for the logs. */

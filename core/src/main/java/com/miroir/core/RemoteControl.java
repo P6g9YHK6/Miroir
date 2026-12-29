@@ -75,8 +75,8 @@ public interface RemoteControl extends Controller {
     /** How a spot on the stream maps to the screen: x start and size, the part's left and right, then the same for y. */
     void setPicture(float[] picture);
 
-    /** The stream mirrored left to right, or upside down. */
-    void setFlip(boolean x, boolean y);
+    /** The stream mirrored left to right, or upside down, after its sides were swapped when {@code swap}. */
+    void setFlip(boolean x, boolean y, boolean swap);
 
     /** A way to touch the screen is there now. */
     boolean hasInput();

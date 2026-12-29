@@ -309,6 +309,8 @@ public class MiroirService extends Service {
 
     private static volatile int         motionSensitivity = 50, motionHoldS = 5;
     private static volatile Crop        crop = Crop.NONE;
+    /** The chain turns the picture a quarter: the stream's width and height swap. */
+    private static volatile boolean     turned;
     private static volatile boolean     soundOnly;
     private static volatile String      avMode = AV_LOW_DELAY;
     // Privacy pause: viewers get a "Paused" card and no audio until resumed
@@ -1044,7 +1046,9 @@ public class MiroirService extends Service {
         crop = Light.ON ? Crop.NONE : Crop.chain(videoMods.on());
         RemoteControl remote = remoteControl();
         boolean[] flips = com.miroir.core.Composer.flips(videoMods.on());
-        if (remote != null) remote.setFlip(flips[0], flips[1]);
+        // A quarter turn swaps the stream's width and height
+        turned = !Light.ON && flips[2];
+        if (remote != null) remote.setFlip(flips[0], flips[1], flips[2]);
         rtspEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTSP, false));
         String url = i.getStringExtra(EXTRA_RTMP_URL), key = i.getStringExtra(EXTRA_RTMP_KEY);
         rtmpUrl = url != null ? url.trim() : "";
@@ -1078,7 +1082,7 @@ public class MiroirService extends Service {
 
     private static String pictureShape() {
         return (sizePx ? maxWidth + "x" + maxHeight : percentNow() + "%") + (exactSize ? " exact " : " ") + videoCodec
-            + " crop " + crop + (soundOnly ? " sound only" : "");
+            + " crop " + crop + (turned ? " turned" : "") + (soundOnly ? " sound only" : "");
     }
 
     private static String sound() {
@@ -2330,17 +2334,19 @@ public class MiroirService extends Service {
     /**
      * The stream's size, then the size the whole screen is drawn at. A crop's part is sized as the
      * whole screen would be, and the screen around it drawn at the same scale, never above its own.
+     * Turned a quarter, the stream is sized as the part would be the other way round.
      */
-    static int[] capSizes(int rawW, int rawH) { return capSizes(rawW, rawH, crop); }
+    static int[] capSizes(int rawW, int rawH) { return capSizes(rawW, rawH, crop, turned); }
 
-    static int[] capSizes(int rawW, int rawH, Crop c) {
-        if (c.none()) {
-            int[] s = computeCapSize(rawW, rawH);
-            return new int[]{s[0], s[1], s[0], s[1]};
-        }
+    static int[] capSizes(int rawW, int rawH, Crop c) { return capSizes(rawW, rawH, c, false); }
+
+    static int[] capSizes(int rawW, int rawH, Crop c, boolean turned) {
         int cw = c.width(rawW), ch = c.height(rawH);
-        int[] out = computeCapSize(cw, ch);
-        float scale = Math.min(1f, Math.min(out[0] / (float) cw, out[1] / (float) ch));
+        int[] out = turned ? computeCapSize(ch, cw) : computeCapSize(cw, ch);
+        // The stream as the screen is turned
+        int ow = turned ? out[1] : out[0], oh = turned ? out[0] : out[1];
+        if (c.none()) return new int[]{out[0], out[1], ow, oh};
+        float scale = Math.min(1f, Math.min(ow / (float) cw, oh / (float) ch));
         return new int[]{out[0], out[1],
             Math.max(2, Math.round(rawW * scale)) & ~1, Math.max(2, Math.round(rawH * scale)) & ~1};
     }
@@ -2348,7 +2354,7 @@ public class MiroirService extends Service {
     /** Remote control lands where the viewer touched, wherever that part of the screen is now. */
     private void pictureChanged() {
         RemoteControl remote = remoteControl();
-        if (remote != null) remote.setPicture(crop.picture(capWidth, capHeight, screenW, screenH));
+        if (remote != null) remote.setPicture(crop.picture(turned ? capHeight : capWidth, turned ? capWidth : capHeight, screenW, screenH));
     }
 
     /** The paths that serve the picture, which sound only has none of. */
