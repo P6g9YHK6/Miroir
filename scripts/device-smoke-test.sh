@@ -996,15 +996,17 @@ PY
     if [ "$PKG" = "${PKG%.light*}" ]; then
         # HLS: a playlist of short fMP4 segments; the first comes after a keyframe or two
         seg=
-        for _ in $(seq 1 12); do
-            curl -s -m 3 "$BASE/live.m3u8?pin=123456" -o "$TMP/live.m3u8" || true
-            seg=$(grep -v '^#' "$TMP/live.m3u8" | grep . | head -1)
+        # The playlist holds its answer until the first segment is cut (up to 8 s)
+        for _ in $(seq 1 4); do
+            : > "$TMP/live.m3u8"
+            curl -s -m 12 "$BASE/live.m3u8?pin=123456" -o "$TMP/live.m3u8" || true
+            seg=$(grep -v '^#' "$TMP/live.m3u8" | grep . | head -1 || true)
             [ -n "$seg" ] && break
             sleep 1
         done
         keep "$TMP/live.m3u8" live.m3u8
         grep -q '^#EXTM3U' "$TMP/live.m3u8" || fail "/live.m3u8 isn't a playlist: $(head -c 200 "$TMP/live.m3u8")"
-        [ -n "$seg" ] || fail "the HLS playlist got no segment in 12 s"
+        [ -n "$seg" ] || fail "the HLS playlist got no segment in four tries"
         init=$(grep -o 'EXT-X-MAP:URI="[^"]*"' "$TMP/live.m3u8" | head -1 | sed 's/.*URI="//; s/"$//')
         curl -s -m 4 "$BASE/${init#/}" -o "$TMP/hls-init.mp4" || true
         curl -s -m 4 "$BASE/${seg#/}" -o "$TMP/hls-seg.m4s" || true
