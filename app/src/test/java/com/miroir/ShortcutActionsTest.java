@@ -309,7 +309,7 @@ public class ShortcutActionsTest {
     public void everySettingHasAnAdbKey() throws Exception {
         Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO);
         java.util.Set<String> kept = new java.util.TreeSet<>();
-        for (Class<?> owner : new Class<?>[]{Settings.class, CameraPage.class})
+        for (Class<?> owner : new Class<?>[]{Settings.class, CameraSource.class})
             for (java.lang.reflect.Field f : owner.getDeclaredFields())
                 if (f.getName().startsWith("KEY_") && f.getType() == String.class) {
                     f.setAccessible(true);
@@ -317,7 +317,7 @@ public class ShortcutActionsTest {
                 }
         // Set by picking a file, by pairing, or a camera Robolectric doesn't have
         kept.removeAll(Arrays.asList(Settings.KEY_HTTPS_CERT_PASS, Settings.KEY_HTTPS_CERT_LINK, Settings.KEY_HTTPS_CERT_LINK_NAME,
-            Settings.KEY_WIRELESS_ACCEPTED, Settings.KEY_WIRELESS_AUTO, CameraPage.KEY_MODE, CameraPage.KEY_BACK_LENS, CameraPage.KEY_FRONT_LENS,
+            Settings.KEY_WIRELESS_ACCEPTED, Settings.KEY_WIRELESS_AUTO, CameraSource.KEY_MODE, CameraSource.KEY_BACK_LENS, CameraSource.KEY_FRONT_LENS,
             // Made by itself, never set
             Settings.KEY_DEVICE_ID));
         android.content.SharedPreferences prefs = RuntimeEnvironment.getApplication().getSharedPreferences("miroir_settings", 0);
@@ -340,7 +340,6 @@ public class ShortcutActionsTest {
             .putExtra("crop", "0,4,0,6").putExtra("networks", "wifi,mobile").putExtra("internet", "true").putExtra("boot", "true").putExtra("h264_profile", "baseline")
             .putExtra("grayscale", "true").putExtra("flip", "vertical").putExtra("sound_only", "true")
             .putExtra("av_mode", "sync").putExtra("front_app", "true")
-            .putExtra("camera_second", "true").putExtra("camera_layout", "side")
             .putExtra("rtmp", "true").putExtra("rtmp_url", "rtmp://example.com/live").putExtra("rtmp_key", "Key-1")
             .putExtra("whip", "true").putExtra("whip_url", "https://example.com/live/whip").putExtra("whip_token", "Secret")));
         java.util.Map<String, ?> after = prefs.getAll();
@@ -381,21 +380,26 @@ public class ShortcutActionsTest {
         ActivityController<MainActivity> c = launch("CAMERA_INSTEAD");
         // No camera in Robolectric: says so, leaves the setting alone and doesn't start
         assertEquals(c.get().getString(R.string.no_camera), org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
-        assertEquals(0, settings().getInt(CameraPage.KEY_MODE, 0));
+        assertEquals(0, settings().getInt(CameraSource.KEY_MODE, 0));
         assertFalse(asksForCapture(c.get()));
         c.destroy();
     }
 
+    /** The corner and size are the first bubble's; the turn, a turn step of the whole picture. */
     @Test
     public void cameraPlacementFromAdb() {
         Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CAMERA);
+        settings().putString(Settings.KEY_VIDEO_MODS, "[{\"kind\":\"bubble\",\"on\":true,\"set\":\"br medium main\"}]");
         ActivityController<MainActivity> c = launch(new Intent("com.miroir.CAMERA_OFF")
-            .putExtra("lens", "front").putExtra("corner", "top_right").putExtra("size", "large"));
+            .putExtra("lens", "front").putExtra("corner", "top_right").putExtra("size", "large").putExtra("turn", "270"));
         Settings s = settings();
-        assertEquals(0, s.getInt(CameraPage.KEY_MODE, -1));
-        assertTrue(s.getBoolean(CameraPage.KEY_FRONT, false));
-        assertEquals(Compositor.TOP_RIGHT, s.getInt(CameraPage.KEY_CORNER, -1));
-        assertEquals(Compositor.LARGE, s.getInt(CameraPage.KEY_SIZE, -1));
+        assertEquals(0, s.getInt(CameraSource.KEY_MODE, -1));
+        assertTrue(s.getBoolean(CameraSource.KEY_FRONT, false));
+        assertEquals("[{\"kind\":\"turn\",\"on\":true,\"set\":\"270\"},{\"kind\":\"bubble\",\"on\":false,\"set\":\"tr large main\"}]",
+            s.getString(Settings.KEY_VIDEO_MODS, ""));
+        c.destroy();
+        c = launch(new Intent("com.miroir.SET").putExtra("camera_turn", "0"));
+        assertFalse(settings().getString(Settings.KEY_VIDEO_MODS, "").contains("turn"));
         c.destroy();
     }
 

@@ -13,4 +13,6 @@
     <string name="bubble_camera">Aparat</string>
     <string name="bubble_main">Główny</string>
     <string name="bubble_second">Druga kamera</string>
+    <string name="bubble_turn">Obrót</string>
+    <string name="bubble_turn_auto">Razem z telefonem</string>
 </resources>

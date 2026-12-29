@@ -39,8 +39,6 @@ final class Compositor {
     static final int TOP_LEFT = com.miroir.core.CameraLayout.TOP_LEFT, TOP_RIGHT = com.miroir.core.CameraLayout.TOP_RIGHT,
         BOTTOM_LEFT = com.miroir.core.CameraLayout.BOTTOM_LEFT, BOTTOM_RIGHT = com.miroir.core.CameraLayout.BOTTOM_RIGHT;
     static final int SMALL = com.miroir.core.CameraLayout.SMALL, MEDIUM = com.miroir.core.CameraLayout.MEDIUM, LARGE = com.miroir.core.CameraLayout.LARGE;
-    /** With a second camera, the camera alone: one big and the other in a corner, side by side, or one above the other. */
-    static final int BUBBLE = com.miroir.core.CameraLayout.BUBBLE, SIDE = com.miroir.core.CameraLayout.SIDE, STACK = com.miroir.core.CameraLayout.STACK;
 
     private static final int EGL_RECORDABLE_ANDROID = 0x3142;
 
@@ -137,6 +135,8 @@ final class Compositor {
     // Two pictures the chain draws into when a crop comes after something drawn
     private final int[] passFbo = new int[2], passTex = new int[2];
     private int passW, passH, target;
+    /** How the camera shows this frame: 0, {@link #INSTEAD} (the screen's off, say) or {@link #OVER}. */
+    private int drawMode;
 
     private volatile MotionDetector detector;
     private volatile MotionListener motionListener;
@@ -158,9 +158,9 @@ final class Compositor {
     private boolean screenNew, cameraNew, camera2New, haveScreen, haveCamera, haveCamera2, drawPending;
     private long lastDraw;
 
-    private volatile int mode = OVER, corner = BOTTOM_RIGHT, size = MEDIUM, fps;
+    private volatile int mode = OVER, fps;
     private volatile int cameraRotation, cameraW = 1280, cameraH = 720;
-    private volatile int camera2Rotation, camera2W = 1280, camera2H = 720, layout = BUBBLE;
+    private volatile int camera2Rotation, camera2W = 1280, camera2H = 720;
     /** The stream surface stopped taking pictures, already reported. */
     private boolean lostOutput;
 
@@ -324,16 +324,9 @@ final class Compositor {
         if (ms > 0) handler.postDelayed(tick, ms);
     }
 
-    void setLayout(int mode, int corner, int size) {
-        setLayout(mode, corner, size, layout);
-    }
-
-    /** As {@link #setLayout(int, int, int)}, with how two cameras share the picture when the camera is alone. */
-    void setLayout(int mode, int corner, int size, int layout) {
+    /** The camera instead of the screen, bubbles of it over the screen, or none: 0. */
+    void setMode(int mode) {
         this.mode = mode;
-        this.corner = corner;
-        this.size = Math.max(SMALL, Math.min(LARGE, size));
-        this.layout = layout == SIDE || layout == STACK ? layout : BUBBLE;
         handler.post(draw);
     }
 
@@ -554,11 +547,12 @@ final class Compositor {
             // Without a camera there is nothing else to show with the screen off
             boolean camera = haveCamera && mode != 0;
             int m = screenOff && camera ? INSTEAD : mode;
+            drawMode = camera ? m : 0;
             sampleMotion(m, camera);
             GLES20.glUseProgram(program);
             look(p.base);
             if (m != INSTEAD && haveScreen) drawScreen();
-            if (camera) drawCameras(m, true);
+            if (camera && m == INSTEAD) drawCamera();
             drawMods(steps, p);
             EGLExt.eglPresentationTimeANDROID(display, out, System.nanoTime());
             EGL14.eglSwapBuffers(display, out);
@@ -598,7 +592,7 @@ final class Compositor {
         // The looks after the first drawing left out, the same for the screen and the bubbles
         look(chain.early);
         if (m != INSTEAD && haveScreen) drawScreen();
-        if (camera) drawCameras(m, false);
+        if (camera && m == INSTEAD) drawCamera();
         overlayLook = 0;
         // The bubbles too, but not a clock: it would look like movement
         for (com.miroir.core.VideoStep s : steps()) if (s.live()) s.draw(overlay, now);
@@ -803,19 +797,20 @@ final class Compositor {
         }
 
         @Override
-        public void camera(int which, float x, float y, float w, float h, float radius) {
-            // The camera alone is the whole picture already; a second one shows once it sends
-            if (mode != OVER || !haveCamera || (which == 1 && !haveCamera2)) return;
+        public void camera(int which, float x, float y, float w, float h, float radius, int turn) {
+            // The main camera alone is the whole picture already; a second one shows once it sends
+            if (drawMode == 0 || (which == 0 && drawMode == INSTEAD) || (which == 1 && !haveCamera2)) return;
             GLES20.glUseProgram(program);
             // Through the looks after it in the chain
             look(overlayLook);
             GLES20.glEnableVertexAttribArray(aPos);
             GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad);
+            // A fixed turn: that far from how the camera hands it over, upright for the phone upright
             if (which == 1) {
-                fit(w / h, camera2Rotation, camera2W, camera2H, camera2Matrix);
+                fit(w / h, turn >= 0 ? turn % 360 : camera2Rotation, camera2W, camera2H, camera2Matrix);
                 quad(camera2Tex, mixed, x, y, w, h, radius);
             } else {
-                fit(w / h, cameraRotation, cameraW, cameraH, cameraMatrix);
+                fit(w / h, turn >= 0 ? turn % 360 : cameraRotation, cameraW, cameraH, cameraMatrix);
                 quad(cameraTex, mixed, x, y, w, h, radius);
             }
         }
@@ -847,25 +842,10 @@ final class Compositor {
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
     }
 
-    /**
-     * The camera alone, and the second one once it sends pictures, where the bubble module puts
-     * them. Over the screen, the bubbles are steps of the video chain and draw themselves.
-     */
-    private void drawCameras(int m, boolean round) {
-        if (m != INSTEAD) return;
-        com.miroir.core.Module found = com.miroir.core.Modules.find("bubble");
-        com.miroir.core.CameraLayout l = found instanceof com.miroir.core.CameraLayout ? (com.miroir.core.CameraLayout) found : null;
-        // Without the bubble module: the camera alone, full frame, and nothing over the screen
-        if (l == null && m != INSTEAD) return;
-        boolean two = haveCamera2 && l != null;
-        float[][] r = l != null ? l.place(m, layout, two, lw, lh, corner, size,
-            upright(cameraRotation, cameraW, cameraH), upright(camera2Rotation, camera2W, camera2H))
-            : new float[][]{{0, 0, lw, lh, 0}, null};
-        fit(r[0][2] / r[0][3], cameraRotation, cameraW, cameraH, cameraMatrix);
-        quad(cameraTex, mixed, r[0][0], r[0][1], r[0][2], r[0][3], round ? r[0][4] : 0);
-        if (!two) return;
-        fit(r[1][2] / r[1][3], camera2Rotation, camera2W, camera2H, camera2Matrix);
-        quad(camera2Tex, mixed, r[1][0], r[1][1], r[1][2], r[1][3], round ? r[1][4] : 0);
+    /** The camera alone, filling the picture; bubbles are steps of the video chain and draw themselves. */
+    private void drawCamera() {
+        fit(lw / (float) lh, cameraRotation, cameraW, cameraH, cameraMatrix);
+        quad(cameraTex, mixed, 0, 0, lw, lh, 0);
     }
 
     /** The shape of a camera's picture once it stands up. */

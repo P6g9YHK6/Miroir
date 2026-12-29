@@ -13,4 +13,6 @@
     <string name="bubble_camera">Камера</string>
     <string name="bubble_main">Основной</string>
     <string name="bubble_second">Вторая камера</string>
+    <string name="bubble_turn">Поворот</string>
+    <string name="bubble_turn_auto">Вместе с телефоном</string>
 </resources>

@@ -20,11 +20,11 @@ public class CameraLensTest {
 
     @Test
     public void namesFollowTheFieldOfView() {
-        assertEquals(R.string.lens_ultra_wide, CameraPage.nameRes(lens("0", "2", false, .5f)));
-        assertEquals(R.string.lens_main, CameraPage.nameRes(lens("0", null, false, 1)));
-        assertEquals(R.string.lens_tele, CameraPage.nameRes(lens("0", "3", false, 3)));
+        assertEquals(R.string.lens_ultra_wide, CameraSource.nameRes(lens("0", "2", false, .5f)));
+        assertEquals(R.string.lens_main, CameraSource.nameRes(lens("0", null, false, 1)));
+        assertEquals(R.string.lens_tele, CameraSource.nameRes(lens("0", "3", false, 3)));
         // A wider selfie lens is just wide
-        assertEquals(R.string.lens_wide, CameraPage.nameRes(lens("1", "4", true, .7f)));
+        assertEquals(R.string.lens_wide, CameraSource.nameRes(lens("1", "4", true, .7f)));
     }
 
     @Test

@@ -15,9 +15,10 @@ public interface Overlay {
     void image(Object owner, Bitmap b, boolean fresh, float x, float y);
 
     /**
-     * Draws a camera's live picture, upright and cropped to fill the box, its corners rounded by
-     * {@code radius}: {@code which} 0 for the main camera, 1 for the second. Nothing when that
-     * camera isn't sending, or when the camera is the whole picture.
+     * Draws a camera's live picture, cropped to fill the box, its corners rounded by {@code radius}:
+     * {@code which} 0 for the main camera, 1 for the second. {@code turn}: below 0 upright as the
+     * phone is held, else that far clockwise. Nothing when that camera isn't sending, or when the
+     * main camera is the whole picture.
      */
-    default void camera(int which, float x, float y, float w, float h, float radius) {}
+    default void camera(int which, float x, float y, float w, float h, float radius, int turn) {}
 }

@@ -69,7 +69,7 @@ public class BootReceiverTest {
     @Test public void theCameraAloneStartsWithoutTheScreenCapturePrompt() {
         ShadowApplication shadow = Shadows.shadowOf(app());
         shadow.grantPermissions(Manifest.permission.CAMERA);
-        new Settings(app()).putInt(CameraPage.KEY_MODE, Compositor.INSTEAD);
+        new Settings(app()).putInt(CameraSource.KEY_MODE, Compositor.INSTEAD);
         MainActivity a = Robolectric.buildActivity(MainActivity.class,
             new Intent(app(), MainActivity.class).setAction("com.miroir.START_STREAM")).create().start().resume().get();
         Intent started = null;
@@ -84,7 +84,7 @@ public class BootReceiverTest {
     }
 
     @Test public void theScreenStillAsks() {
-        new Settings(app()).putInt(CameraPage.KEY_MODE, 0);
+        new Settings(app()).putInt(CameraSource.KEY_MODE, 0);
         MainActivity a = Robolectric.buildActivity(MainActivity.class,
             new Intent(app(), MainActivity.class).setAction("com.miroir.START_STREAM")).create().start().resume().get();
         boolean asked = false;

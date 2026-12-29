@@ -13,4 +13,6 @@
     <string name="bubble_camera">카메라</string>
     <string name="bubble_main">기본</string>
     <string name="bubble_second">두 번째 카메라</string>
+    <string name="bubble_turn">회전</string>
+    <string name="bubble_turn_auto">휴대전화에 맞추기</string>
 </resources>

@@ -49,27 +49,16 @@
     <string name="section_access">Who can watch</string>
     <string name="section_control">Remote control</string>
     <string name="section_network">Network</string>
-    <string name="section_camera">Camera</string>
-    <string name="camera_show">Show a camera</string>
-    <string name="camera_off">Off</string>
-    <string name="camera_instead">Instead of the screen</string>
-    <string name="camera_over">On top of the screen</string>
-    <string name="camera_off_hint">Viewers see the screen alone.</string>
+    <string name="source_label">Source</string>
+    <string name="source_screen">Screen</string>
+    <string name="source_camera">Camera</string>
     <string name="camera_instead_hint">Viewers see the camera alone. Remote control only reaches the camera meanwhile.</string>
-    <string name="camera_over_hint">A small picture in a corner of the screen.</string>
     <string name="camera_lens">Lens</string>
     <string name="lens_back">Back</string>
     <string name="lens_front">Front</string>
     <!-- On the lens buttons: the side, then the lens it uses, on two lines -->
     <string name="lens_button" translatable="false">%1$s\n%2$s</string>
     <string name="lens_long_press">Long press for every lens on that side.</string>
-    <string name="camera_second_label">Second camera</string>
-    <string name="camera_second_hint">Both sides in one picture. About twice the power and heat; not every phone can.</string>
-    <string name="camera_second_swap">The other side shows as the second camera. Back or Front above picks the main one.</string>
-    <string name="camera_layout">Layout</string>
-    <string name="layout_bubble">Bubble</string>
-    <string name="layout_side">Side by side</string>
-    <string name="layout_stack">Above and below</string>
     <string name="camera_second_failed">This device can\'t run both cameras at once: the main camera continues alone.</string>
     <string name="lens_choose">Choose lens</string>
     <string name="lenses_back">Back lenses</string>
@@ -82,27 +71,8 @@
     <string name="lens_detail" translatable="false">%1$d MP, f/%2$.1f</string>
     <string name="lens_mp" translatable="false">%1$d MP</string>
     <string name="lenses_note">Only lenses this phone shares with apps; some switch by themselves.</string>
-    <string name="camera_turn">Turn the picture</string>
-    <string name="turn_auto">With the phone</string>
-    <!-- A turn in degrees, on the buttons that fix the camera picture's turn -->
-    <string name="degrees" translatable="false">%1$d°</string>
-    <!-- Screen reader name of those buttons -->
-    <string name="turn_fixed">Turned %1$d° clockwise, always</string>
-    <string name="turn_hint">With the phone keeps it upright; a fixed turn suits a stand or mount.</string>
-    <string name="camera_corner">Corner</string>
-    <string name="corner_tl">Top left</string>
-    <string name="corner_tr">Top right</string>
-    <string name="corner_bl">Bottom left</string>
-    <string name="corner_br">Bottom right</string>
-    <string name="camera_size">Size</string>
-    <string name="size_small">Small</string>
-    <string name="size_medium">Medium</string>
-    <string name="size_large">Large</string>
-    <string name="camera_live_hint">Changes show up for viewers right away.</string>
     <string name="camera_denied">Without the camera permission, Miroir can only share the screen.</string>
     <string name="no_camera">This phone has no camera Miroir can use.</string>
-    <!-- Settings list summary: where the camera goes, and which lens -->
-    <string name="camera_summary" translatable="false">%1$s, %2$s</string>
     <string name="sound_off">Off</string>
     <string name="start_streaming">Start streaming</string>
     <string name="stop_streaming">Stop streaming</string>

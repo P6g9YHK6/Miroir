@@ -463,14 +463,6 @@
                                         </LinearLayout>
                                         <ImageView style="@style/Chevron"/>
                                     </LinearLayout>
-                                    <LinearLayout android:id="@+id/header_camera" style="@style/SettingRow">
-                                        <ImageView style="@style/RowIcon" android:src="@drawable/ic_camera"/>
-                                        <LinearLayout style="@style/RowText">
-                                            <TextView style="@style/RowTitle" android:text="@string/section_camera"/>
-                                            <TextView android:id="@+id/summary_camera" style="@style/RowSummary"/>
-                                        </LinearLayout>
-                                        <ImageView style="@style/Chevron"/>
-                                    </LinearLayout>
                                 </LinearLayout>
                             </androidx.cardview.widget.CardView>
                             <TextView android:id="@+id/caption_changed" style="@style/GroupCaption" android:text="@string/settings_changed"/>
@@ -639,6 +631,30 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical">
+                        <!-- The screen or a camera, and the lens a camera and its bubbles use -->
+                        <androidx.cardview.widget.CardView android:id="@+id/card_source" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
+                                <TextView style="@style/Label" android:text="@string/source_label"/>
+                                <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                    <Button android:id="@+id/btn_source_screen" style="@style/FlatButton.Choice" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginEnd="6dp" android:text="@string/source_screen"/>
+                                    <Button android:id="@+id/btn_source_camera" style="@style/FlatButton.Choice" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/source_camera"/>
+                                </LinearLayout>
+                                <TextView android:id="@+id/tv_source_hint" style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/camera_instead_hint"/>
+                                <LinearLayout
+                                    android:id="@+id/block_lens"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical">
+                                    <View style="@style/Divider"/>
+                                    <TextView style="@style/Label" android:text="@string/camera_lens"/>
+                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+                                        <Button android:id="@+id/btn_lens_back" style="@style/FlatButton.Choice" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginEnd="6dp" android:maxLines="2"/>
+                                        <Button android:id="@+id/btn_lens_front" style="@style/FlatButton.Choice" android:layout_height="wrap_content" android:minHeight="56dp" android:maxLines="2"/>
+                                    </LinearLayout>
+                                    <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/lens_long_press"/>
+                                </LinearLayout>
+                            </LinearLayout>
+                        </androidx.cardview.widget.CardView>
                         <androidx.cardview.widget.CardView style="@style/Card">
                             <LinearLayout style="@style/SectionBody" android:paddingTop="14dp" android:paddingBottom="16dp">
                                 <LinearLayout style="@style/SettingRow" android:background="@null" android:paddingTop="0dp" android:paddingBottom="0dp">
@@ -934,87 +950,6 @@
 
                     <!-- Remote control -->
                     
-
-                    <!-- Camera -->
-                    <androidx.cardview.widget.CardView android:id="@+id/section_camera" style="@style/Card">
-                        <LinearLayout android:id="@+id/body_camera" style="@style/SectionBody" android:paddingTop="14dp">
-                            <TextView style="@style/Label" android:text="@string/camera_show"/>
-                            <RadioGroup
-                                android:id="@+id/group_camera_mode"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp">
-                                <RadioButton android:id="@+id/radio_camera_off" style="@style/Choice" android:text="@string/camera_off"/>
-                                <RadioButton android:id="@+id/radio_camera_instead" style="@style/Choice" android:text="@string/camera_instead"/>
-                                <RadioButton android:id="@+id/radio_camera_over" style="@style/Choice" android:text="@string/camera_over"/>
-                            </RadioGroup>
-                            <TextView android:id="@+id/tv_camera_hint" style="@style/Hint" android:layout_marginTop="4dp"/>
-                            <LinearLayout
-                                android:id="@+id/block_camera_options"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="vertical">
-                                <View style="@style/Divider"/>
-                                <TextView style="@style/Label" android:text="@string/camera_lens"/>
-                                <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
-                                    <Button android:id="@+id/btn_lens_back" style="@style/FlatButton.Choice" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginEnd="6dp" android:maxLines="2"/>
-                                    <Button android:id="@+id/btn_lens_front" style="@style/FlatButton.Choice" android:layout_height="wrap_content" android:minHeight="56dp" android:maxLines="2"/>
-                                </LinearLayout>
-                                <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/lens_long_press"/>
-                                <View style="@style/Divider"/>
-                                <LinearLayout style="@style/Row">
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:labelFor="@+id/switch_camera_second" android:text="@string/camera_second_label"/>
-                                        <TextView style="@style/Hint" android:text="@string/camera_second_hint"/>
-                                    </LinearLayout>
-                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_camera_second" style="@style/Toggle"/>
-                                </LinearLayout>
-                                <TextView android:id="@+id/tv_camera_second_refused" style="@style/Hint" android:layout_marginTop="6dp" android:textColor="?attr/appBad" android:text="@string/camera_second_failed" android:visibility="gone"/>
-                                <TextView android:id="@+id/tv_camera_second_hint" style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/camera_second_swap"/>
-                                <LinearLayout
-                                    android:id="@+id/block_camera_layout"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:orientation="vertical">
-                                    <TextView style="@style/Label" android:layout_marginTop="14dp" android:text="@string/camera_layout"/>
-                                    <Button android:id="@+id/btn_layout_bubble" style="@style/FlatButton.Choice" android:layout_width="match_parent" android:layout_weight="0" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="8dp" android:text="@string/layout_bubble"/>
-                                    <Button android:id="@+id/btn_layout_side" style="@style/FlatButton.Choice" android:layout_width="match_parent" android:layout_weight="0" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="6dp" android:text="@string/layout_side"/>
-                                    <Button android:id="@+id/btn_layout_stack" style="@style/FlatButton.Choice" android:layout_width="match_parent" android:layout_weight="0" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="6dp" android:text="@string/layout_stack"/>
-                                </LinearLayout>
-                                <View style="@style/Divider"/>
-                                <TextView style="@style/Label" android:text="@string/camera_turn"/>
-                                <Button android:id="@+id/btn_turn_auto" style="@style/FlatButton.Choice" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="8dp" android:text="@string/turn_auto"/>
-                                <LinearLayout style="@style/Row" android:layout_marginTop="6dp">
-                                    <Button android:id="@+id/btn_turn_0" style="@style/FlatButton.Choice" android:layout_height="48dp" android:layout_marginEnd="6dp"/>
-                                    <Button android:id="@+id/btn_turn_90" style="@style/FlatButton.Choice" android:layout_height="48dp" android:layout_marginEnd="6dp"/>
-                                    <Button android:id="@+id/btn_turn_180" style="@style/FlatButton.Choice" android:layout_height="48dp" android:layout_marginEnd="6dp"/>
-                                    <Button android:id="@+id/btn_turn_270" style="@style/FlatButton.Choice" android:layout_height="48dp"/>
-                                </LinearLayout>
-                                <TextView style="@style/Hint" android:layout_marginTop="6dp" android:text="@string/turn_hint"/>
-                                <LinearLayout
-                                    android:id="@+id/block_camera_place"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:orientation="vertical">
-                                    <View style="@style/Divider"/>
-                                    <TextView style="@style/Label" android:text="@string/camera_corner"/>
-                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
-                                <ImageButton android:id="@+id/btn_corner_tl" style="@style/CornerButton" android:contentDescription="@string/corner_tl"/>
-                                <ImageButton android:id="@+id/btn_corner_tr" style="@style/CornerButton" android:contentDescription="@string/corner_tr" android:scaleX="-1"/>
-                                <ImageButton android:id="@+id/btn_corner_bl" style="@style/CornerButton" android:contentDescription="@string/corner_bl" android:scaleY="-1"/>
-                                <ImageButton android:id="@+id/btn_corner_br" style="@style/CornerButton" android:contentDescription="@string/corner_br" android:scaleX="-1" android:scaleY="-1"/>
-                                    </LinearLayout>
-                                    <TextView style="@style/Label" android:layout_marginTop="14dp" android:text="@string/camera_size"/>
-                                    <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
-                                        <Button android:id="@+id/btn_camera_small" style="@style/FlatButton.Choice" android:layout_height="48dp" android:layout_marginEnd="6dp" android:text="@string/size_small"/>
-                                        <Button android:id="@+id/btn_camera_medium" style="@style/FlatButton.Choice" android:layout_height="48dp" android:layout_marginEnd="6dp" android:text="@string/size_medium"/>
-                                        <Button android:id="@+id/btn_camera_large" style="@style/FlatButton.Choice" android:layout_height="48dp" android:text="@string/size_large"/>
-                                    </LinearLayout>
-                                </LinearLayout>
-                                <TextView style="@style/Hint" android:layout_marginTop="14dp" android:text="@string/camera_live_hint"/>
-                            </LinearLayout>
-                        </LinearLayout>
-                    </androidx.cardview.widget.CardView>
 
                     <!-- Network -->
                     <androidx.cardview.widget.CardView android:id="@+id/section_network" style="@style/Card">
