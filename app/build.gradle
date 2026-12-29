@@ -16,6 +16,35 @@ androidComponents {
     }
 }
 
+// Every APK is checked for classes that lack core's default methods (desugared below API 24): they
+// crash at launch with AbstractMethodError, which no JVM test sees
+configurations { dexCheckTool { canBeConsumed = false; canBeResolved = true } }
+dependencies { dexCheckTool project(':plugins:tool') }
+abstract class DexCheckArgs implements CommandLineArgumentProvider {
+    @InputFiles @PathSensitive(PathSensitivity.NONE) abstract DirectoryProperty getApkDir()
+    @Override Iterable<String> asArguments() {
+        ['checkdex'] + apkDir.get().asFile.listFiles().findAll { it.name.endsWith('.apk') }.collect { it.path }
+    }
+}
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def args = objects.newInstance(DexCheckArgs)
+        args.apkDir.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK.INSTANCE))
+        def marker = layout.buildDirectory.file("dexcheck/${variant.name}.ok")
+        def check = tasks.register("check${variant.name.capitalize()}Dex", JavaExec) {
+            description = 'Checks the APK for classes missing default methods'
+            classpath = configurations.dexCheckTool
+            mainClass = 'com.miroir.plugintool.Tool'
+            argumentProviders.add(args)
+            outputs.file(marker)
+            doLast { marker.get().asFile.text = 'ok\n' }
+            // The check's own test: that it catches the bug
+            dependsOn ':plugins:tool:test'
+        }
+        tasks.matching { it.name == "assemble${variant.name.capitalize()}" }.configureEach { dependsOn check }
+    }
+}
+
 android {
     namespace = 'com.miroir'
     compileSdk = 36

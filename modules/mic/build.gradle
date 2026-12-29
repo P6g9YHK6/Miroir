@@ -9,7 +9,6 @@ android {
 apply from: rootProject.file('gradle/module.gradle')
 
 dependencies {
-    // The app has it, as it has for plugins
-    compileOnly project(':core')
-    testImplementation project(':core')
+    // Not compileOnly as plugins: the app's dexing desugars a module against its own classpath only
+    implementation project(':core')
 }

@@ -322,6 +322,7 @@ public final class Plugins {
         Class<?> entry = Class.forName(m.entryClass, true, cl);
         if (!Plugin.class.isAssignableFrom(entry)) throw new PluginException(m.entryClass + " isn't a Plugin");
         Plugin plugin = (Plugin) entry.getDeclaredConstructor().newInstance();
+        whole(file, cl);
         List<Module> mine = plugin.modules(new Ctx(c, m.pluginId));
         if (mine == null || mine.isEmpty()) throw new PluginException("It gave no modules");
         Set<String> own = new HashSet<>();
@@ -334,6 +335,41 @@ public final class Plugins {
         errors.remove(m.pluginId);
         Log.i(TAG, "Loaded " + m.pluginId + " " + m.versionName);
         return mine;
+    }
+
+    /**
+     * Refuses a package whose classes lack a method of an interface they implement: dexed without
+     * core, or against an older one, they'd throw AbstractMethodError when the app calls them.
+     */
+    static void whole(File pkg, ClassLoader cl) throws IOException, PluginException {
+        List<String> names = new ArrayList<>();
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(pkg)) {
+            for (java.util.Enumeration<? extends java.util.zip.ZipEntry> e = z.entries(); e.hasMoreElements(); ) {
+                String n = e.nextElement().getName();
+                if (n.endsWith(".class") && !n.startsWith("META-INF/")) names.add(n.substring(0, n.length() - 6).replace('/', '.'));
+            }
+        }
+        for (String n : names) {
+            Class<?> k;
+            try {
+                k = Class.forName(n, false, cl);
+            } catch (ClassNotFoundException | LinkageError e) {
+                // A class for a newer Android than this one: never used here
+                continue;
+            }
+            if (k.isInterface() || java.lang.reflect.Modifier.isAbstract(k.getModifiers())) continue;
+            java.lang.reflect.Method[] methods;
+            try {
+                methods = k.getMethods();
+            } catch (LinkageError e) {
+                continue;
+            }
+            for (java.lang.reflect.Method method : methods) {
+                if (java.lang.reflect.Modifier.isAbstract(method.getModifiers())) {
+                    throw new PluginException("Built for another Miroir: " + k.getSimpleName() + " has no " + method.getName() + "()");
+                }
+            }
+        }
     }
 
     public static boolean isLoaded(String pluginId) { return loaded.containsKey(pluginId); }

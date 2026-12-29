@@ -20,6 +20,9 @@ public final class Modules {
         all = Collections.unmodifiableList(usable);
     }
 
+    /** For tests: as if the process started again. */
+    public static synchronized void forget() { all = Collections.emptyList(); }
+
     public static List<Module> all() { return all; }
 
     public static <T> List<T> of(Class<T> type) {

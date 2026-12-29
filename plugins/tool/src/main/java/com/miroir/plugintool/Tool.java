@@ -33,6 +33,7 @@ import java.util.zip.ZipOutputStream;
  * genkey KEY                                     a new Ed25519 key: keep it secret, never commit it
  * pack CLASSES PLUGIN_JSON ANDROID_JARS MIN_API OUT [CLASSPATH... | +BUNDLED_JAR...]
  * repo KEY OUT_DIR NAME PPP...                   copies the packages, writes a signed index.json
+ * checkdex APK_OR_PPP... [--context FILE...]     fails on classes missing core's default methods
  * </pre>
  *
  * A package is a zip with plugin.json, classes.dex for the phone and the same classes as a jar
@@ -61,8 +62,21 @@ public final class Tool {
                 repo(Paths.get(a[1]), Paths.get(a[2]), a[3], packages);
                 break;
             }
+            case "checkdex": {
+                List<Path> targets = new ArrayList<>(), context = new ArrayList<>();
+                List<Path> to = targets;
+                for (int i = 1; i < a.length; i++) {
+                    if (a[i].equals("--context")) to = context; else to.add(Paths.get(a[i]));
+                }
+                List<String> problems = DexCheck.check(targets, context);
+                if (!problems.isEmpty()) {
+                    for (String p : problems) System.err.println(p);
+                    System.exit(1);
+                }
+                break;
+            }
             default:
-                System.err.println("genkey KEY | pack CLASSES PLUGIN_JSON ANDROID_JARS MIN_API OUT [CP... | +JAR...] | repo KEY OUT_DIR NAME PPP...");
+                System.err.println("genkey KEY | pack CLASSES PLUGIN_JSON ANDROID_JARS MIN_API OUT [CP... | +JAR...] | repo KEY OUT_DIR NAME PPP... | checkdex FILE... [--context FILE...]");
                 System.exit(2);
         }
     }
@@ -117,10 +131,26 @@ public final class Tool {
                 .setMode(CompilationMode.RELEASE)
                 .setOutput(dexDir, OutputMode.DexIndexed);
             for (String lib : androidJars.split(java.io.File.pathSeparator)) b.addLibraryFiles(Paths.get(lib));
-            for (Path p : classpath) if (Files.exists(p)) b.addClasspathFiles(p);
+            // Without core, D8 can't give the plugin's classes core's default methods (minSdk 23)
+            Path core = null;
+            for (Path p : classpath) {
+                if (!Files.exists(p)) continue;
+                b.addClasspathFiles(p);
+                if (core == null && has(p, "com/miroir/core/Module.class")) core = p;
+            }
+            if (core == null) throw new IOException("core isn't on the classpath");
             D8.run(b.build());
             Path dex = dexDir.resolve("classes.dex");
             if (!Files.exists(dex)) throw new IOException("D8 made no classes.dex");
+            // And the result checked against core dexed the way the app dexes it
+            Path coreDex = Files.createDirectory(tmp.resolve("core"));
+            D8Command.Builder cb = D8Command.builder().addProgramFiles(core).setMinApiLevel(minApi)
+                .setMode(CompilationMode.RELEASE).setOutput(coreDex, OutputMode.DexIndexed);
+            for (String lib : androidJars.split(java.io.File.pathSeparator)) cb.addLibraryFiles(Paths.get(lib));
+            for (Path p : classpath) if (Files.exists(p) && !p.equals(core)) cb.addClasspathFiles(p);
+            D8.run(cb.build());
+            List<String> problems = DexCheck.check(List.of(dex), List.of(coreDex.resolve("classes.dex")));
+            if (!problems.isEmpty()) throw new IOException(String.join("\n", problems));
             Map<String, byte[]> all = new TreeMap<>(files);
             all.put("classes.dex", Files.readAllBytes(dex));
             all.put("plugin.json", Files.readAllBytes(manifest));
@@ -130,6 +160,13 @@ public final class Tool {
             try (Stream<Path> walk = Files.walk(tmp)) {
                 walk.sorted((x, y) -> y.compareTo(x)).forEach(p -> p.toFile().delete());
             }
+        }
+    }
+
+    private static boolean has(Path p, String entry) throws IOException {
+        if (Files.isDirectory(p)) return Files.exists(p.resolve(entry));
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(p.toFile())) {
+            return z.getEntry(entry) != null;
         }
     }
 
