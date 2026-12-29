@@ -44,6 +44,8 @@ public final class BrowsersTarget implements Browsers {
     }
 
     @Override public String id() { return "browsers"; }
+    /** Its settings under the names they always had; a push's also as push_ and its id. */
+    @Override public java.util.List<com.miroir.core.Setting> settings() { return java.util.Collections.singletonList(com.miroir.core.Setting.toggle("browsers", null, false)); }
     @Override public String label() { return "Browsers"; }
     @Override public String title(android.content.Context c) { return com.miroir.core.Words.get(c, "targets_browsers"); }
 

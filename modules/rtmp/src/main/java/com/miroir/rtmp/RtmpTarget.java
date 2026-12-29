@@ -26,6 +26,8 @@ public final class RtmpTarget implements Push, VideoListener, SoundListener {
 
 
     @Override public String id() { return "rtmp"; }
+    /** Its settings under the names they always had; a push's also as push_ and its id. */
+    @Override public java.util.List<com.miroir.core.Setting> settings() { return java.util.Arrays.asList(com.miroir.core.Setting.toggle("rtmp", null, true, "push_rtmp"), com.miroir.core.Setting.text("rtmp_url", "rtmp_url_label", true, "push_rtmp_url"), com.miroir.core.Setting.secret("rtmp_key", "rtmp_key_label", "push_rtmp_key")); }
     @Override public String label() { return "RTMP"; }
     @Override public String title(android.content.Context c) { return com.miroir.core.Words.get(c, "rtmp_label"); }
 

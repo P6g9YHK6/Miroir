@@ -93,6 +93,11 @@ public class ShortcutActionsTest {
         for (String a : MainActivity.ACTIONS) assertTrue("ADB_Shortcuts.md doesn't mention com.miroir." + a, text.contains(a));
         for (String k : MainActivity.SET_KEYS) assertTrue("ADB_Shortcuts.md doesn't list " + k, text.contains("`" + k + "`"));
         for (String k : MainActivity.PROTECTION_KEYS) assertTrue("ADB_Shortcuts.md doesn't list " + k, text.contains("`" + k + "`"));
+        for (com.miroir.core.Setting s : MainActivity.declared(AppModules.create())) {
+            // A push's are also push_ and its id: the page says so once
+            if (s.key.startsWith("push_")) continue;
+            assertTrue("ADB_Shortcuts.md doesn't list " + s.key, text.contains("`" + s.key + "`"));
+        }
         assertTrue("the README points to it", doc("README.md").contains("ADB_Shortcuts.md"));
     }
 

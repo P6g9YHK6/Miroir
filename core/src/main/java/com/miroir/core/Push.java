@@ -22,4 +22,12 @@ public interface Push extends Target {
 
     /** Its own way out: nobody comes in through Access. */
     @Override default boolean throughAccess() { return false; }
+
+    /** On, its address and its key, as push_ and its id, push_ID_url and push_ID_key: all guarded. */
+    @Override
+    default java.util.List<Setting> settings() {
+        String p = "push_" + id();
+        return java.util.Arrays.asList(Setting.toggle(p, null, true), Setting.text(p + "_url", "rtmp_url_label", true),
+            Setting.secret(p + "_key", "rtmp_key_label"));
+    }
 }

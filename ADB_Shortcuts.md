@@ -98,6 +98,7 @@ Locked until Protection over ADB is on:
 | `rtmp_key` | the stream key, as typed; empty when it ends `rtmp_url` |
 | `whip_url` | the server's WHIP endpoint, `http://` or `https://`, as given (full Miroir) |
 | `whip_token` | its Bearer token, as given; empty for none. Never shown or logged |
+| `push_<id>`, `push_<id>_url`, `push_<id>_key` | any push target by its id (`push_srt`, `push_rtmp_url`...): on, address and key. A plugin's push takes these alone |
 
 ## Examples
 

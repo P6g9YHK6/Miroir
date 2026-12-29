@@ -21,4 +21,7 @@ public interface Module {
 
     /** The service is going: the module lets go of everything. */
     default void detach() {}
+
+    /** The settings it declares, for the app to keep, show and take over adb. */
+    default java.util.List<Setting> settings() { return java.util.Collections.emptyList(); }
 }

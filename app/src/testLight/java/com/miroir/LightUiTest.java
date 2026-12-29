@@ -151,6 +151,7 @@ public class LightUiTest {
         // Every setting Light takes is one Miroir knows
         List<String> known = new ArrayList<>(Arrays.asList(MainActivity.SET_KEYS));
         known.addAll(Arrays.asList(MainActivity.PROTECTION_KEYS));
+        for (com.miroir.core.Setting s : MainActivity.declared(AppModules.create())) known.add(s.key);
         for (String k : allowlist("key")) assertTrue("unknown key on the list: " + k, known.contains(k));
     }
 

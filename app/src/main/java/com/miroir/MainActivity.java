@@ -493,20 +493,60 @@ public class MainActivity extends AppCompatActivity {
     /** What com.miroir.SET takes, open to any app: nothing here turns protection down. */
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
-        "browsers", "direct_links", "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
+        "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
         "crop", "grayscale", "flip", "sound_only", "sound_source", "eq", "eq_bands", "video_mods", "audio_mods", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
-        "camera_swap", "whip"};
+        "camera_swap"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
-        "networks", "internet", "front_app", "rtmp", "rtmp_url", "rtmp_key", "whip_url", "whip_token"};
+        "networks", "internet", "front_app"};
+
+    /** The settings the modules declare, with what adb calls each (see {@link com.miroir.core.Setting}). */
+    static List<com.miroir.core.Setting> declared(List<com.miroir.core.Module> modules) {
+        List<com.miroir.core.Setting> out = new ArrayList<>();
+        for (com.miroir.core.Module m : modules) out.addAll(m.settings());
+        return out;
+    }
+
+    /** Puts any value adb sent, keeping its type. */
+    @SuppressWarnings("deprecation")
+    private static void putRaw(Bundle b, String key, Object v) {
+        if (v instanceof Boolean) b.putBoolean(key, (Boolean) v);
+        else if (v instanceof Integer) b.putInt(key, (Integer) v);
+        else if (v instanceof Long) b.putLong(key, (Long) v);
+        else if (v instanceof Float) b.putFloat(key, (Float) v);
+        else if (v instanceof Double) b.putDouble(key, (Double) v);
+        else if (v instanceof String[]) b.putStringArray(key, (String[]) v);
+        else b.putString(key, v == null ? null : String.valueOf(v));
+    }
+
+    /** The declared setting adb's {@code name} is, or null. */
+    static com.miroir.core.Setting declared(String name) {
+        for (com.miroir.core.Setting s : declared(com.miroir.core.Modules.all())) if (s.named(name)) return s;
+        return null;
+    }
+
+    /** Only once the app's own switch allows it. */
+    static boolean guarded(String key) {
+        if (Arrays.asList(PROTECTION_KEYS).contains(key)) return true;
+        com.miroir.core.Setting s = declared(key);
+        return s != null && s.guarded;
+    }
 
     /**
      * Changes settings the way their controls do: checked, saved, shown and sent to a running
      * stream. Says what it couldn't take, and goes on with the rest.
      */
     @SuppressWarnings("deprecation")
-    private void set(Bundle extras, boolean protectionAllowed) {
-        if (extras == null) return;
+    private void set(Bundle given, boolean protectionAllowed) {
+        if (given == null) return;
+        // Other names a module declares for its settings become the names they're kept under
+        Bundle extras = new Bundle();
+        for (String k : given.keySet()) {
+            com.miroir.core.Setting d = declared(k);
+            String to = d != null ? d.key : k;
+            if (!to.equals(k) && given.containsKey(to)) continue;
+            putRaw(extras, to, given.get(k));
+        }
         List<String> refused = new ArrayList<>();
         String theme = null;
         Intent camera = new Intent();
@@ -524,7 +564,7 @@ public class MainActivity extends AppCompatActivity {
                 continue;
             }
             // A push sends the stream out: as protected as RTMP's settings
-            if ((Arrays.asList(PROTECTION_KEYS).contains(key) || PushPage.handles(key)) && !protectionAllowed) {
+            if ((guarded(key) || PushPage.handles(key)) && !protectionAllowed) {
                 Toast.makeText(this, getString(R.string.adb_only, key), Toast.LENGTH_LONG).show();
                 ErrorReporter.get().warn(ErrorReporter.Source.SYSTEM, key + " not changed: protection settings are locked in the app");
                 continue;
@@ -829,7 +869,7 @@ public class MainActivity extends AppCompatActivity {
                     // The switch after the URL and token, which may come in the same command
                     if (key.equals("whip") && whipPage != null) {
                         for (String k : new String[]{"whip_url", "whip_token"}) {
-                            if (extras.containsKey(k) && (protectionAllowed || !Arrays.asList(PROTECTION_KEYS).contains(k))) {
+                            if (extras.containsKey(k) && (protectionAllowed || !guarded(k))) {
                                 whipPage.set(k, String.valueOf(extras.get(k)));
                             }
                         }
