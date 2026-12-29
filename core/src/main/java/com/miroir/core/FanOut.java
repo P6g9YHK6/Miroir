@@ -41,7 +41,15 @@ public final class FanOut {
         /** Chunks it lost for falling behind, not yet told to its sink; and whether it still is. */
         public final AtomicInteger missed = new AtomicInteger();
         public volatile boolean behind;
-        public Client(int capacity, boolean needKey) { this.queue = new ArrayBlockingQueue<>(capacity); this.needKey = needKey; }
+        /** The header it began with, and whether it can take a new one mid-stream. */
+        public final byte[] header;
+        public final boolean follows;
+        public Client(int capacity, boolean needKey, byte[] header, boolean follows) {
+            this.queue = new ArrayBlockingQueue<>(capacity);
+            this.needKey = needKey;
+            this.header = header;
+            this.follows = follows;
+        }
     }
 
     private final CopyOnWriteArrayList<Client> clients = new CopyOnWriteArrayList<>();
@@ -49,6 +57,8 @@ public final class FanOut {
     private final Listener listener;
     private final AtomicInteger published = new AtomicInteger();
     private int publishedSeen;
+    // The header for viewers already in, set when the stream changes shape; null until then
+    private volatile byte[] header;
 
     public FanOut(int capacity, Listener listener) {
         this.capacity = capacity;
@@ -111,11 +121,50 @@ public final class FanOut {
 
     /** Ends every viewer's stream; their pages reconnect and get the new header. */
     public void closeAll() {
+        header = null;
         for (Client c : clients) {
             c.queue.clear();
             c.queue.offer(CLOSE);
         }
     }
+
+    /**
+     * A new encoder takes over: viewers that can't take a new header mid-stream are hung up. The
+     * others go on: the format sends the new keyframe first, and sound in the same stream keeps
+     * flowing meanwhile.
+     */
+    public void replaced() {
+        for (Client c : clients) {
+            if (c.follows) continue;
+            c.queue.clear();
+            c.queue.offer(CLOSE);
+        }
+    }
+
+    /**
+     * The header (an init segment) for the stream from here on, in line with the chunks: each viewer
+     * that began with another gets it next. Null to forget it.
+     */
+    public void newHeader(byte[] header) {
+        this.header = header;
+        if (header == null) return;
+        for (Client c : clients) give(c, header);
+    }
+
+    /** Queues {@code header} for {@code c} unless it began with the same; one that fell behind starts again after it. */
+    private void give(Client c, byte[] header) {
+        if (c.header != null && java.util.Arrays.equals(header, c.header)) return;
+        Chunk h = new Chunk(header, false);
+        if (c.queue.offer(h)) return;
+        c.missed.addAndGet(c.queue.size());
+        c.queue.clear();
+        c.needKey = true;
+        c.behind = true;
+        c.queue.offer(h);
+    }
+
+    /** The header set by {@link #newHeader}, or null. */
+    public byte[] header() { return header; }
 
     /** Where a viewer's chunks go, for viewers that aren't a plain stream of bytes (RTSP). */
     public interface Sink {
@@ -130,6 +179,11 @@ public final class FanOut {
      * {@link #closeAll} is called. Runs on the caller's thread.
      */
     public void serve(Socket socket, OutputStream os, byte[] header, boolean waitForKeyframe) {
+        serve(socket, os, header, waitForKeyframe, true);
+    }
+
+    /** {@code follows}: whether the viewer can take a new header mid-stream (see {@link #replaced}). */
+    public void serve(Socket socket, OutputStream os, byte[] header, boolean waitForKeyframe, boolean follows) {
         try {
             os.write(header);
             os.flush();
@@ -140,14 +194,21 @@ public final class FanOut {
         serve(socket, chunk -> {
             os.write(chunk);
             os.flush();
-        }, waitForKeyframe);
+        }, waitForKeyframe, header, follows);
     }
 
     /** Hands queued chunks to {@code sink} until the viewer leaves or {@link #closeAll} is called. */
     public void serve(Socket socket, Sink sink, boolean waitForKeyframe) {
-        Client c = new Client(capacity, waitForKeyframe);
+        serve(socket, sink, waitForKeyframe, null, true);
+    }
+
+    private void serve(Socket socket, Sink sink, boolean waitForKeyframe, byte[] began, boolean follows) {
+        Client c = new Client(capacity, waitForKeyframe, began, follows);
         try {
             clients.add(c);
+            // Began with the header from before a change that came meanwhile
+            byte[] h = header;
+            if (h != null && began != null) give(c, h);
             if (listener != null) listener.onChange(waitForKeyframe);
             while (!socket.isClosed()) {
                 Chunk chunk = c.queue.poll(1, TimeUnit.SECONDS);
