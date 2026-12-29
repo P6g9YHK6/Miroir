@@ -42,6 +42,9 @@ public final class AnnexbFormat implements Format, VideoListener {
         parameterSets = RawRecord.withStartCodes(sps, pps);
     }
 
+    /** The new encoder's keyframe comes with its SPS and PPS: the page's decoder follows it. */
+    @Override public void videoReplaced() { viewers.restartFromKeyframe(); }
+
     @Override public void videoFrame(byte[] frame, int length, long ptsUs, boolean key) {
         Hub h = hub;
         if (viewers.size() == 0 || h == null || h.paused()) return;

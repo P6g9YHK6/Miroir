@@ -776,7 +776,7 @@ function msePipe(el,url,typeFor,target,onPlaying,onFail){
 // (HTTPS or localhost). An iPhone can only put a <video> in fullscreen, so it keeps that.
 var rawOk=!!(window.isSecureContext&&window.VideoDecoder&&window.EncodedVideoChunk&&(app.requestFullscreen||app.webkitRequestFullscreen||!MS));
 function rawPipe(url,onPlaying,onFail){
-  var ac=new AbortController(),done=false,reader=null,dec=null,needKey=true,started=false,lastData=Date.now(),watch=null;
+  var ac=new AbortController(),done=false,reader=null,dec=null,config=null,sps=null,needKey=true,started=false,lastData=Date.now(),watch=null;
   var ctx=canvas.getContext("2d",{alpha:false}),buf=new Uint8Array(1<<18),len=0;
   function close(){
     done=true;clearInterval(watch);ac.abort();
@@ -799,6 +799,26 @@ function rawPipe(url,onPlaying,onFail){
     }
     buf.set(chunk,len);len+=chunk.length;
   }
+  // The phone turned or the size changed: a keyframe brings a new SPS, and the decoder is set up again for it
+  function follow(d){
+    var i=0,e=0,n;
+    // The SPS comes first, maybe after an access unit delimiter
+    for(n=0;n<3;n++){
+      while(i+3<d.length&&!(d[i]===0&&d[i+1]===0&&d[i+2]===1))i++;
+      if(i+4>=d.length)return;
+      i+=3;e=i;
+      while(e+2<d.length&&!(d[e]===0&&d[e+1]===0&&d[e+2]<=1))e++;
+      if(e+2>=d.length)e=d.length;
+      if((d[i]&31)===7)break;
+      if((d[i]&31)!==9)return;
+      i=e;
+    }
+    if(n===3||e-i<4)return;
+    var now=d.subarray(i,e).join(","),codec="avc1."+[d[i+1],d[i+2],d[i+3]].map(function(b){return(b<16?"0":"")+b.toString(16);}).join("");
+    if(now===sps)return;
+    if(sps!==null||codec!==config.codec){config={codec:codec,optimizeForLatency:true};dec.configure(config);}
+    sps=now;
+  }
   // Records: u32 size, u8 flags (1 = keyframe), u64 timestamp in us, then the frame
   function records(){
     var at=0,view=new DataView(buf.buffer);
@@ -811,7 +831,9 @@ function rawPipe(url,onPlaying,onFail){
       if(!key&&needKey)rawDropped++;
       if(key||!needKey){
         needKey=false;
-        dec.decode(new EncodedVideoChunk({type:key?"key":"delta",timestamp:ts,data:buf.slice(at+13,at+13+size)}));
+        var data=buf.slice(at+13,at+13+size);
+        if(key)follow(data);
+        dec.decode(new EncodedVideoChunk({type:key?"key":"delta",timestamp:ts,data:data}));
       }
       at+=13+size;
     }
@@ -819,7 +841,7 @@ function rawPipe(url,onPlaying,onFail){
   }
   fetch(url,{cache:"no-store",signal:ac.signal}).then(function(r){
     if(!r.ok){fail("http "+r.status);return;}
-    var config={codec:r.headers.get("X-Video-Codec")||"avc1.42e01f",optimizeForLatency:true};
+    config={codec:r.headers.get("X-Video-Codec")||"avc1.42e01f",optimizeForLatency:true};
     return VideoDecoder.isConfigSupported(config).catch(function(){return {supported:false};}).then(function(s){
       if(done)return;
       if(!s.supported){fail("decoder");return;}

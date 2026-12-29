@@ -14,4 +14,10 @@ public interface VideoListener {
 
     /** The encoder woke from a rest: a frame held from before it would last the whole rest. */
     default void videoResumed() {}
+
+    /**
+     * The encoder stopped and a new one takes over at once (the phone turned, the size changed):
+     * its {@link #videoFormat} comes next, then a keyframe. Viewers stay; nothing of the old one follows.
+     */
+    default void videoReplaced() {}
 }

@@ -24,7 +24,7 @@ public class LiveMp4Test {
     private static final long START_US = 1_000_000_000L; // the phone's clock: since it started
     private static final long FRAME_US = 1_000_000L / 24;
 
-    private static byte[] read(String name) throws IOException {
+    static byte[] read(String name) throws IOException {
         try (InputStream in = LiveMp4Test.class.getResourceAsStream("/live/" + name)) {
             ByteArrayOutputStream o = new ByteArrayOutputStream();
             byte[] b = new byte[8192];
@@ -34,7 +34,7 @@ public class LiveMp4Test {
     }
 
     /** Packets each with a 4-byte length in front. */
-    private static List<byte[]> packets(String name) throws IOException {
+    static List<byte[]> packets(String name) throws IOException {
         ByteBuffer b = ByteBuffer.wrap(read(name));
         List<byte[]> out = new ArrayList<>();
         while (b.remaining() >= 4) {
@@ -46,7 +46,7 @@ public class LiveMp4Test {
     }
 
     /** Annex-B split into frames at each access unit delimiter. */
-    private static List<byte[]> frames(byte[] annexB) {
+    static List<byte[]> frames(byte[] annexB) {
         List<Integer> starts = new ArrayList<>();
         for (int i = 0; i + 4 < annexB.length; i++) {
             if (annexB[i] == 0 && annexB[i + 1] == 0 && annexB[i + 2] == 0 && annexB[i + 3] == 1 && (annexB[i + 4] & 0x1f) == 9) starts.add(i);
@@ -98,7 +98,7 @@ public class LiveMp4Test {
     }
 
     /** Top-level boxes, failing if any size doesn't add up. */
-    private static List<String> boxes(byte[] b) {
+    static List<String> boxes(byte[] b) {
         List<String> types = new ArrayList<>();
         ByteBuffer bb = ByteBuffer.wrap(b);
         int at = 0;

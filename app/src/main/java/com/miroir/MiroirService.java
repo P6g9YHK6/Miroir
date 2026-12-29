@@ -1683,12 +1683,33 @@ public class MiroirService extends Service {
         }
     }
 
-    private void stopH264() {
+    private void stopH264() { stopH264(false); }
+
+    /**
+     * {@code handOver}: a new encoder follows at once (a turn, a new size), and the H.264 viewers
+     * stay for its keyframe; otherwise they're hung up.
+     */
+    private void stopH264(boolean handOver) {
         com.miroir.core.VideoCodec.Encoder s = h264;
         h264 = null;
         if (s != null) s.stop();
+        // TVs load the stream again either way
         tvStreamsCut = android.os.SystemClock.uptimeMillis();
-        // Viewers reconnect and get the init segment for the new size; the sound alone goes on
+        if (!handOver) {
+            cutVideoViewers();
+            return;
+        }
+        for (com.miroir.core.VideoListener l : videoListeners) l.videoReplaced();
+        // RTSP and WHIP go on from the new keyframe, its SPS and PPS in front
+        rtspVideo.restartFromKeyframe();
+        for (com.miroir.core.Format f : formats) {
+            if (f instanceof com.miroir.core.VideoListener || f instanceof com.miroir.core.RawSound) continue;
+            if (f.carries().contains("h264") || f.carries().contains("jpeg")) f.closeAll();
+        }
+    }
+
+    /** Viewers reconnect and get the init segment for the new size; the sound alone goes on. */
+    private void cutVideoViewers() {
         for (com.miroir.core.Format f : formats) if (!(f instanceof com.miroir.core.RawSound)) f.closeAll();
         rtspVideo.closeAll();
     }
@@ -2110,7 +2131,7 @@ public class MiroirService extends Service {
 
     /** {@code newSettings} also takes a new codec or frame rate, so it rebuilds at the same size too. */
     private void safeRebuild(int newRawW, int newRawH, boolean newSettings) {
-        boolean wasH264 = sessionH264;
+        boolean wasH264 = sessionH264, handedOver = false;
         try {
             if (!running) return;
             rebuilding.set(true);
@@ -2158,7 +2179,11 @@ public class MiroirService extends Service {
                     imageReader = null;
                 }
             }
-            if (sessionH264) stopH264();
+            if (sessionH264) {
+                // The H.264 viewers wait for the new encoder: the stream goes on in its new shape
+                stopH264(true);
+                handedOver = true;
+            }
             if (newSettings) sessionH264 = h264Session();
 
             Display display = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
@@ -2238,6 +2263,8 @@ public class MiroirService extends Service {
             ErrorReporter.get().error(ErrorReporter.Source.DISPLAY_CHANGE,
                 "safeRebuild unexpected error: " + e.getMessage(), e);
         } finally {
+            // No new encoder after all (MJPEG now, or it failed): its viewers reconnect
+            if (handedOver && h264 == null) cutVideoViewers();
             rebuildPending.set(false);
             rebuilding.set(false);
             // The display may have changed again while this rebuild ran
