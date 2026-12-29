@@ -130,7 +130,11 @@ public class MainActivity extends AppCompatActivity {
     private boolean frontApp;
     private TextView tvBootHint;
     private TextView tvNetworksSummary;
-    private SwitchCompat switchBrowsers, switchDirectLinks, switchRtsp, switchOnvif, switchMotion, switchNvrControl;
+    private SwitchCompat switchBrowsers, switchDirectLinks, switchRtsp, switchOnvif, switchMotion, switchNvrControl, switchRtmp;
+    private EditText editRtmpUrl, editRtmpKey;
+    private TextView tvRtmpState;
+    private boolean rtmpEnabled;
+    private String rtmpUrl = "", rtmpKey = "";
     private TextView tvRtspAddress, tvDirectLinks, tvNvrDetails, tvMotionNow, valueMotionSensitivity, valueMotionHold;
     private View blockOnvif, blockMotion, blockNvrOnvif;
     private ValueBar barMotionSensitivity, barMotionHold;
@@ -511,7 +515,7 @@ public class MainActivity extends AppCompatActivity {
         "camera_second", "camera_layout", "camera_swap"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
-        "networks", "internet", "front_app"};
+        "networks", "internet", "front_app", "rtmp", "rtmp_url", "rtmp_key"};
 
     /**
      * Changes settings the way their controls do: checked, saved, shown and sent to a running
@@ -533,7 +537,7 @@ public class MainActivity extends AppCompatActivity {
             String v = raw == null ? "" : String.valueOf(raw).trim().toLowerCase(Locale.ROOT);
             // Light takes only the settings on its list, as if the others didn't exist
             if (!Light.key(this, key)) {
-                refused.add(key + "=" + (raw == null ? "" : raw));
+                refused.add(key + "=" + (raw == null ? "" : "rtmp_key".equals(key) ? "…" : raw));
                 continue;
             }
             if (Arrays.asList(PROTECTION_KEYS).contains(key) && !protectionAllowed) {
@@ -667,6 +671,25 @@ public class MainActivity extends AppCompatActivity {
                     int n = parseInt(v);
                     ok = n >= 1 && n <= 65535;
                     if (ok) { editPort.setText(String.valueOf(n)); validateAndApplyPort(); }
+                    break;
+                }
+                case "rtmp_url": case "rtmp_key": {
+                    // As typed: stream keys tell capitals apart
+                    String typed = raw == null ? "" : String.valueOf(raw).trim();
+                    (key.equals("rtmp_url") ? editRtmpUrl : editRtmpKey).setText(typed);
+                    saveRtmpFields();
+                    break;
+                }
+                case "rtmp": {
+                    Boolean b = parseBool(v);
+                    // After the address, which may come in the same command
+                    if (b != null && extras.containsKey("rtmp_url")) {
+                        editRtmpUrl.setText(String.valueOf(extras.get("rtmp_url")).trim());
+                        if (extras.containsKey("rtmp_key")) editRtmpKey.setText(String.valueOf(extras.get("rtmp_key")).trim());
+                        saveRtmpFields();
+                    }
+                    ok = b != null && (!b || rtmpAddressOk());
+                    if (ok) switchRtmp.setChecked(b);
                     break;
                 }
                 case "browsers": case "direct_links": case "rtsp": case "onvif": case "motion": case "nvr_control": {
@@ -845,7 +868,7 @@ public class MainActivity extends AppCompatActivity {
                 default:
                     ok = false;
             }
-            if (!ok) refused.add(key + "=" + (raw == null ? "" : raw));
+            if (!ok) refused.add(key + "=" + (raw == null ? "" : "rtmp_key".equals(key) ? "…" : raw));
         }
         if (!Light.ON && (cameraChanged || cameraMode >= 0)) cameraPage.fromIntent(cameraMode >= 0 ? cameraMode : cameraPage.mode(), camera, null);
         if (!refused.isEmpty()) {
@@ -1215,8 +1238,12 @@ public class MainActivity extends AppCompatActivity {
         switchMotion       = findViewById(R.id.switch_motion);
         switchNvrControl   = findViewById(R.id.switch_nvr_control);
         // Where the stream goes: only the targets this build has
-        String[] targetIds = {"browsers", "links", "rtsp", "onvif"};
-        int[] targetRows = {R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif};
+        switchRtmp         = findViewById(R.id.switch_rtmp);
+        editRtmpUrl        = findViewById(R.id.edit_rtmp_url);
+        editRtmpKey        = findViewById(R.id.edit_rtmp_key);
+        tvRtmpState        = findViewById(R.id.tv_rtmp_state);
+        String[] targetIds = {"browsers", "links", "rtsp", "onvif", "rtmp"};
+        int[] targetRows = {R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif, R.id.row_target_rtmp};
         for (int t = 0; t < targetIds.length; t++) {
             if (com.miroir.core.Modules.find(targetIds[t]) == null) findViewById(targetRows[t]).setVisibility(View.GONE);
         }
@@ -1266,6 +1293,7 @@ public class MainActivity extends AppCompatActivity {
 
         // Before the picture controls: RTSP holds the stream in H.264
         rtspEnabled = settings.getBoolean(Settings.KEY_RTSP, false);
+        rtmpEnabled = !Light.ON && com.miroir.core.Modules.find("rtmp") != null && settings.getBoolean(Settings.KEY_RTMP, false);
         // First: the summaries the others refresh name the mods
         setupComposers();
         setupQuality();
@@ -1312,6 +1340,7 @@ public class MainActivity extends AppCompatActivity {
         setupMdns();
         setupNetworks();
         setupNvr();
+        setupRtmp();
         setupIps();
         setupThemePicker();
         refreshSummaries();
@@ -1973,9 +2002,94 @@ public class MainActivity extends AppCompatActivity {
             getString(R.string.motion_hold_label), valueMotionHold.getText()));
     }
 
-    /** Turning off the last of Browsers, Direct links, RTSP and ONVIF: refused, the switch goes back on. */
+    /** RTMP's page: on with the stream, the server's address and the stream key, and how it goes. */
+    private void setupRtmp() {
+        rtmpUrl = settings.getString(Settings.KEY_RTMP_URL, "");
+        rtmpKey = settings.getString(Settings.KEY_RTMP_KEY, "");
+        editRtmpUrl.setText(rtmpUrl);
+        editRtmpKey.setText(rtmpKey);
+        switchRtmp.setChecked(rtmpEnabled);
+        switchRtmp.setOnCheckedChangeListener((btn, checked) -> {
+            if (checked) saveRtmpFields();
+            if (checked && !rtmpAddressOk()) {
+                btn.post(() -> btn.setChecked(false));
+                Toast.makeText(this, R.string.rtmp_bad_url, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (!checked && lastTarget(btn)) return;
+            rtmpEnabled = checked;
+            settings.putBoolean(Settings.KEY_RTMP, checked);
+            refreshCodecViews();
+            refreshSummaries();
+            refreshRtmpState();
+            applyToStream();
+        });
+        // Taken when typing ends, not at each letter: every change connects again
+        TextView.OnEditorActionListener done = (v, action, e) -> { saveRtmpFields(); return false; };
+        View.OnFocusChangeListener left = (v, focused) -> { if (!focused) saveRtmpFields(); };
+        for (EditText e : new EditText[]{editRtmpUrl, editRtmpKey}) {
+            e.setOnEditorActionListener(done);
+            e.setOnFocusChangeListener(left);
+        }
+        refreshRtmpState();
+    }
+
+    /** The address and key as typed, saved and sent to the stream if they changed. */
+    private void saveRtmpFields() {
+        String url = editRtmpUrl.getText().toString().trim(), key = editRtmpKey.getText().toString().trim();
+        if (url.equals(rtmpUrl) && key.equals(rtmpKey)) return;
+        rtmpUrl = url;
+        rtmpKey = key;
+        settings.putString(Settings.KEY_RTMP_URL, url);
+        settings.putString(Settings.KEY_RTMP_KEY, key);
+        refreshSummaries();
+        if (rtmpEnabled) applyToStream();
+    }
+
+    /** rtmp:// or rtmps://, a host and a path, and a key typed or at the address's end. */
+    private boolean rtmpAddressOk() {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)rtmps?://[^/\\s@]+/(\\S+?)/*").matcher(rtmpUrl);
+        return m.matches() && (!rtmpKey.isEmpty() || m.group(1).contains("/"));
+    }
+
+    /** The push's state under its fields, and on its row; again each second while it's on. */
+    private final Runnable rtmpTick = new Runnable() {
+        @Override public void run() {
+            refreshRtmpState();
+            if (rtmpEnabled && !isFinishing()) tvRtmpState.postDelayed(this, 1000);
+        }
+    };
+
+    private void refreshRtmpState() {
+        if (tvRtmpState == null) return;
+        tvRtmpState.removeCallbacks(rtmpTick);
+        String state = rtmpStateText();
+        if (!state.contentEquals(tvRtmpState.getText())) tvRtmpState.setText(state);
+        tvRtmpState.setVisibility(rtmpEnabled ? View.VISIBLE : View.GONE);
+        if (layout != null) layout.setSummary(AdaptiveLayout.RTMP, rtmpEnabled
+            ? getString(R.string.summary_pair, getString(R.string.control_on), state) : getString(R.string.control_off));
+        if (rtmpEnabled) tvRtmpState.postDelayed(rtmpTick, 1000);
+    }
+
+    String rtmpStateText() {
+        com.miroir.core.Push p = rtmpModule();
+        com.miroir.core.Push.State s = p != null && isStreaming ? p.state() : com.miroir.core.Push.State.OFF;
+        switch (s) {
+            case LIVE: return getString(R.string.rtmp_live, getString(R.string.mbps, p.kbps() / 1000f));
+            case CONNECTING: return getString(R.string.rtmp_connecting);
+            case RETRYING: return getString(R.string.rtmp_retrying, p.error() != null ? p.error() : "");
+            default: return getString(isStreaming && p != null && p.error() != null ? R.string.rtmp_bad_url : R.string.rtmp_with_stream);
+        }
+    }
+
+    private static com.miroir.core.Push rtmpModule() {
+        com.miroir.core.Module m = com.miroir.core.Modules.find("rtmp");
+        return m instanceof com.miroir.core.Push ? (com.miroir.core.Push) m : null;
+    }
+
+    /** Turning off the last of Browsers, Direct links, RTSP, ONVIF and RTMP: refused, the switch goes back on. */
     private boolean lastTarget(android.widget.CompoundButton turnedOff) {
-        int on = (browsersEnabled ? 1 : 0) + (directLinksEnabled ? 1 : 0) + (rtspEnabled ? 1 : 0) + (onvifEnabled ? 1 : 0);
+        int on = (browsersEnabled ? 1 : 0) + (directLinksEnabled ? 1 : 0) + (rtspEnabled ? 1 : 0) + (onvifEnabled ? 1 : 0) + (rtmpEnabled ? 1 : 0);
         if (on > 1) return false;
         turnedOff.post(() -> turnedOff.setChecked(true));
         Toast.makeText(this, R.string.targets_one_on, Toast.LENGTH_SHORT).show();
@@ -2047,12 +2161,13 @@ public class MainActivity extends AppCompatActivity {
         if (directLinksEnabled) to.add(getString(R.string.direct_links_label));
         if (rtspEnabled) to.add("rtsp://" + host + ":" + selectedPort + "/live");
         if (onvifEnabled) to.add("ONVIF");
+        if (rtmpEnabled) to.add("RTMP");
         if (castPage != null) to.addAll(castPage.tvs());
         ((TextView) findViewById(R.id.tv_browsers_off_to)).setText(getString(R.string.browsers_off_to, android.text.TextUtils.join(", ", to)));
     }
 
     /** RTSP only sends H.264, so the stream is in H.264 while it's on, whatever the choice. */
-    private boolean h264Now() { return rtspEnabled || MiroirService.CODEC_H264.equals(videoCodec); }
+    private boolean h264Now() { return rtspEnabled || rtmpEnabled || MiroirService.CODEC_H264.equals(videoCodec); }
 
     private void setupNetworks() {
         networks = NetworkGate.parseOrDefault(settings.getString(Settings.KEY_NETWORKS, NetworkGate.DEFAULT_CSV));
@@ -2874,11 +2989,11 @@ public class MainActivity extends AppCompatActivity {
     /** H.264 turns the quality slider into a bitrate; Opus fixes the sample rate and encoding. */
     private void refreshCodecViews() {
         boolean h264 = h264Now();
-        tvVideoCodecHint.setText(rtspEnabled ? R.string.video_codec_hint_rtsp
+        tvVideoCodecHint.setText(rtspEnabled ? R.string.video_codec_hint_rtsp : rtmpEnabled ? R.string.video_codec_hint_rtmp
             : h264 ? R.string.video_codec_hint_h264 : R.string.video_codec_hint_mjpeg);
         highlight(btnCodecMjpeg, !h264);
         highlight(btnCodecH264, h264);
-        btnCodecMjpeg.setEnabled(!rtspEnabled);
+        btnCodecMjpeg.setEnabled(!rtspEnabled && !rtmpEnabled);
         refreshProfileViews(h264);
         refreshAvViews();
         refreshPictureViews();
@@ -3380,6 +3495,7 @@ public class MainActivity extends AppCompatActivity {
         layout.setSummary(AdaptiveLayout.RTSP, rtspEnabled ? getString(R.string.summary_pair, on, who) : off);
         layout.setSummary(AdaptiveLayout.ONVIF, !onvifEnabled ? off : getString(R.string.summary_pair, on,
             motionEnabled ? getString(R.string.nvr_summary_motion) : who));
+        refreshRtmpState();
         // Light serves browsers alone: its row says who may watch
         if (Light.ON) layout.setSummary(AdaptiveLayout.TARGETS, who);
         if (cameraPage != null) layout.setSummary(AdaptiveLayout.CAMERA, cameraPage.summary());
@@ -3391,6 +3507,7 @@ public class MainActivity extends AppCompatActivity {
             to.addAll(castPage.tvs());
             if (rtspEnabled) to.add("RTSP");
             if (onvifEnabled) to.add("ONVIF");
+            if (rtmpEnabled) to.add("RTMP");
             layout.setSummary(AdaptiveLayout.TARGETS, android.text.TextUtils.join(", ", to));
         }
         String theme = settings.getString(Settings.KEY_THEME, "system");
@@ -3612,6 +3729,9 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_INTERNET, internetViewers);
         svc.putExtra(MiroirService.EXTRA_RTSP, rtspEnabled);
         svc.putExtra(MiroirService.EXTRA_ONVIF, onvifEnabled);
+        svc.putExtra(MiroirService.EXTRA_RTMP, rtmpEnabled);
+        svc.putExtra(MiroirService.EXTRA_RTMP_URL, rtmpUrl);
+        svc.putExtra(MiroirService.EXTRA_RTMP_KEY, rtmpKey);
         svc.putExtra(MiroirService.EXTRA_BROWSERS, browsersEnabled);
         svc.putExtra(MiroirService.EXTRA_DIRECT_LINKS, directLinksEnabled);
         svc.putExtra(MiroirService.EXTRA_MOTION, motionEnabled);

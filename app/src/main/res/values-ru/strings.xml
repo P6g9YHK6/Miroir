@@ -670,4 +670,14 @@
     <string name="composer_words">Текст</string>
     <string name="composer_more">Ещё: %1$s</string>
     <string name="composer_drag">Перетащите, чтобы переместить %1$s</string>
+    <string name="rtmp_label">Эфир на сервер (RTMP)</string>
+    <string name="rtmp_hint">YouTube, Twitch, MediaMTX, nginx-rtmp. Переводит трансляцию в H.264</string>
+    <string name="rtmp_url_label">Адрес сервера</string>
+    <string name="rtmp_key_label">Ключ трансляции</string>
+    <string name="rtmp_with_stream">Отправляет, пока идёт трансляция</string>
+    <string name="rtmp_connecting">Подключение…</string>
+    <string name="rtmp_live">В эфире, %1$s</string>
+    <string name="rtmp_retrying">Нет связи: %1$s</string>
+    <string name="rtmp_bad_url">Нужен адрес rtmp:// или rtmps:// и ключ трансляции</string>
+    <string name="video_codec_hint_rtmp">H.264, пока включён RTMP: единственный формат, который он отправляет</string>
 </resources>

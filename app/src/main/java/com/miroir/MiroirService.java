@@ -171,6 +171,10 @@ public class MiroirService extends Service {
     public static final String EXTRA_INTERNET    = "EXTRA_INTERNET";
     /** RTSP for NVRs, on the web port. Forces H.264, the one format RTSP is sent in. */
     public static final String EXTRA_RTSP        = "EXTRA_RTSP";
+    /** RTMP: the stream pushed to a server (YouTube, Twitch, OBS). Forces H.264. The key is never logged. */
+    public static final String EXTRA_RTMP        = "EXTRA_RTMP";
+    public static final String EXTRA_RTMP_URL    = "EXTRA_RTMP_URL";
+    public static final String EXTRA_RTMP_KEY    = "EXTRA_RTMP_KEY";
     /** ONVIF: NVRs find the phone on the network and learn its stream by themselves. */
     public static final String EXTRA_ONVIF       = "EXTRA_ONVIF";
     /** Browsers off: the viewer page is closed. */
@@ -284,6 +288,10 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  mdnsEnabled     = new AtomicBoolean(true);
     private static final AtomicBoolean  rtspEnabled     = new AtomicBoolean(false);
     private static final AtomicBoolean  onvifEnabled    = new AtomicBoolean(false);
+    private static final AtomicBoolean  rtmpEnabled     = new AtomicBoolean(false);
+    private static volatile String      rtmpUrl = "", rtmpKey = "";
+    /** The modules sending the stream out by themselves (Hub.pushing): viewers of a kind */
+    private static final java.util.Set<String> pushers = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
     private static final AtomicBoolean  browsersEnabled = new AtomicBoolean(true);
     private static final AtomicBoolean  directLinks     = new AtomicBoolean(true);
     private static final AtomicBoolean  motionEnabled   = new AtomicBoolean(false);
@@ -423,7 +431,7 @@ public class MiroirService extends Service {
 
     private boolean audioWanted() {
         if (paused.get()) return false;
-        if (rtspAudio.size() > 0) return true;
+        if (rtspAudio.size() > 0 || !pushers.isEmpty()) return true;
         for (com.miroir.core.Format f : formats) if (f.wantsSound()) return true;
         return false;
     }
@@ -1032,6 +1040,10 @@ public class MiroirService extends Service {
         boolean[] flips = com.miroir.core.Composer.flips(videoMods.on());
         if (remote != null) remote.setFlip(flips[0], flips[1]);
         rtspEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTSP, false));
+        String url = i.getStringExtra(EXTRA_RTMP_URL), key = i.getStringExtra(EXTRA_RTMP_KEY);
+        rtmpUrl = url != null ? url.trim() : "";
+        rtmpKey = key != null ? key.trim() : "";
+        rtmpEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTMP, false) && !rtmpUrl.isEmpty());
         userH264 = CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC));
         // RTSP and Cast TVs only take H.264, so it takes the whole stream there
         videoCodec.set(wantedCodec());
@@ -1180,6 +1192,7 @@ public class MiroirService extends Service {
         directLinks.set(Light.ON || i.getBooleanExtra(EXTRA_DIRECT_LINKS, true));
         onvifEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_ONVIF, false));
         syncOnvif();
+        syncPush();
         updateNotification();
         // Stopped meanwhile: nothing started above may outlive the stream
         if (!running) stopCapture();
@@ -1438,6 +1451,7 @@ public class MiroirService extends Service {
         if (mdnsEnabled.get()) startMdns(port);
         syncRtsp();
         syncOnvif();
+        syncPush();
         watchNetworks(true);
 
         if (audioEnabled.get() && canRecordSound()) {
@@ -1473,7 +1487,7 @@ public class MiroirService extends Service {
     private void pushSize() { pushSseEvent("{\"type\":\"orient\"," + sizeJson() + "}"); }
 
     int viewerCount() {
-        return rtspVideo.size() + formatViewers();
+        return rtspVideo.size() + formatViewers() + pushers.size();
     }
 
     /** Viewers of the JPEGs (MJPEG): what keeps the JPEG encoder going. */
@@ -2695,6 +2709,7 @@ public class MiroirService extends Service {
         if (mdns != null) { mdns.stop(); mdns = null; }
         syncRtsp();
         syncOnvif();
+        syncPush();
 
         // Closed so the next start reopens it with the current HTTP/HTTPS setting
         if (serverThread != null) { serverThread.interrupt(); serverThread = null; }
@@ -3364,6 +3379,13 @@ public class MiroirService extends Service {
             else if (rebuildExecutor != null) rebuildExecutor.execute(MiroirService.this::useH264ForModules);
         }
 
+        @Override public void pushing(String who, boolean on) {
+            boolean changed = on ? pushers.add(who) : pushers.remove(who);
+            if (!changed) return;
+            onH264ViewersChanged(on);
+            onAudioListenersChanged(on);
+        }
+
         @Override public String liveUrl(java.net.InetAddress phone, String who) {
             synchronized (liveUsers) {
                 if (liveToken == null) {
@@ -3570,7 +3592,7 @@ public class MiroirService extends Service {
     }
 
     private static String wantedCodec() {
-        return userH264 || rtspEnabled.get() || !h264Needed.isEmpty() ? CODEC_H264 : CODEC_MJPEG;
+        return userH264 || rtspEnabled.get() || rtmpEnabled.get() || !h264Needed.isEmpty() ? CODEC_H264 : CODEC_MJPEG;
     }
 
     private void stopCasts() {
@@ -3947,6 +3969,17 @@ public class MiroirService extends Service {
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "RTSP on the web port");
         }
     }
+
+    /** Starts, moves or stops the pushes (RTMP) to match the settings. */
+    private synchronized void syncPush() {
+        if (Light.ON) return;
+        for (com.miroir.core.Push p : pushTargets()) {
+            if (running && rtmpEnabled.get() && "rtmp".equals(p.id())) p.start(rtmpUrl, rtmpKey);
+            else p.stop();
+        }
+    }
+
+    static java.util.List<com.miroir.core.Push> pushTargets() { return com.miroir.core.Modules.of(com.miroir.core.Push.class); }
 
     /** Starts, restarts or stops ONVIF discovery to match the settings and the address. */
     private synchronized void syncOnvif() {

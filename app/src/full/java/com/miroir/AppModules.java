@@ -27,6 +27,8 @@ import com.miroir.crop.CropMod;
 import com.miroir.flip.FlipLook;
 import com.miroir.gray.GrayLook;
 import com.miroir.opus.OpusCodec;
+import com.miroir.rtmp.FlvMuxer;
+import com.miroir.rtmp.RtmpTarget;
 import com.miroir.rtsp.RtspTarget;
 import com.miroir.sound.PlaybackSound;
 import com.miroir.wav.WavFormat;
@@ -58,6 +60,7 @@ final class AppModules {
             new DlnaTarget(),
             new RtspTarget(R.string.rtsp_label),
             new OnvifTarget(R.string.onvif_label),
+            new RtmpTarget(R.string.rtmp_label),
             new CameraModule(),
             // Control: the screen's above the camera's, like Screen and Camera
             new RemoteControlModule(AccessibilityInput.class, MiroirService::isStreamActive),
@@ -82,6 +85,7 @@ final class AppModules {
             new WavFormat(),
             new WebmFormat(),
             new com.miroir.hls.HlsFormat(),
+            new FlvMuxer(),
             new AnnexbFormat(),
             new MjpegFormat(),
             new H264Codec(),

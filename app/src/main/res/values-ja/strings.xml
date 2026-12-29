@@ -664,4 +664,14 @@
     <string name="composer_words">テキスト</string>
     <string name="composer_more">%1$sのその他</string>
     <string name="composer_drag">ドラッグして%1$sを移動</string>
+    <string name="rtmp_label">サーバーへライブ配信 (RTMP)</string>
+    <string name="rtmp_hint">YouTube、Twitch、MediaMTX、nginx-rtmp。配信を H.264 にします</string>
+    <string name="rtmp_url_label">サーバーのアドレス</string>
+    <string name="rtmp_key_label">ストリームキー</string>
+    <string name="rtmp_with_stream">配信中に送信します</string>
+    <string name="rtmp_connecting">接続中…</string>
+    <string name="rtmp_live">配信中、%1$s</string>
+    <string name="rtmp_retrying">未接続: %1$s</string>
+    <string name="rtmp_bad_url">rtmp:// か rtmps:// のアドレスとストリームキーが必要です</string>
+    <string name="video_codec_hint_rtmp">RTMP がオンの間は H.264 (送れる唯一の形式)</string>
 </resources>

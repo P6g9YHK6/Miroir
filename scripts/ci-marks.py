@@ -27,7 +27,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 # Boxes with no module of their own, vouched for by a test class in the module that holds them
 # (that module's box keeps the marks too)
-CLASS_BOXES = {'CameraControlsTest': 'camera-control'}
+CLASS_BOXES = {'CameraControlsTest': 'camera-control', 'FlvTest': 'flv'}
 
 
 def tagged_keys(script):

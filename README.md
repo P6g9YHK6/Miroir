@@ -48,6 +48,7 @@ Releases have `Miroir-<version>.apk` (every phone), `-arm64-v8a.apk` (half the s
 - Runs on Android TV, worked with the remote; plays on Chromecast, Google TV (without Google's libraries) and DLNA TVs (tested with Kodi)
 - Camera instead of or on top of the screen, both cameras at once, starts after a power cut
 - RTSP, ONVIF, motion detection and a date stamp for NVRs and Home Assistant
+- Pushes to an RTMP server (YouTube, Twitch, MediaMTX), rtmps:// too
 - Quick Settings tile, launcher shortcuts, and every setting over [ADB](ADB_Shortcuts.md)
 
 ## Remote control

@@ -283,8 +283,12 @@ public class ShortcutActionsTest {
         s.putString(Settings.KEY_AUTH_MODE, MiroirService.AuthMode.PIN.name());
         s.putString(Settings.KEY_PIN, "111111");
         ActivityController<MainActivity> c = launch(set().putExtra("auth", "none").putExtra("pin", "222222")
-            .putExtra("control", "anyone").putExtra("https", false).putExtra("fps", 15));
+            .putExtra("control", "anyone").putExtra("https", false).putExtra("fps", 15)
+            .putExtra("rtmp_url", "rtmp://elsewhere/live").putExtra("rtmp_key", "k").putExtra("rtmp", true));
         assertEquals(MiroirService.AuthMode.PIN.name(), s.getString(Settings.KEY_AUTH_MODE, ""));
+        // Nor where the screen is sent
+        assertEquals("", s.getString(Settings.KEY_RTMP_URL, ""));
+        assertFalse(s.getBoolean(Settings.KEY_RTMP, false));
         assertEquals("111111", s.getString(Settings.KEY_PIN, ""));
         assertEquals(com.miroir.core.RemoteControl.Rights.NONE.name(), s.getString(Settings.KEY_CONTROL, com.miroir.core.RemoteControl.Rights.NONE.name()));
         // What anyone may change still is
@@ -336,7 +340,8 @@ public class ShortcutActionsTest {
             .putExtra("crop", "0,4,0,6").putExtra("networks", "wifi,mobile").putExtra("internet", "true").putExtra("boot", "true").putExtra("h264_profile", "baseline")
             .putExtra("grayscale", "true").putExtra("flip", "vertical").putExtra("sound_only", "true")
             .putExtra("av_mode", "sync").putExtra("front_app", "true")
-            .putExtra("camera_second", "true").putExtra("camera_layout", "side")));
+            .putExtra("camera_second", "true").putExtra("camera_layout", "side")
+            .putExtra("rtmp", "true").putExtra("rtmp_url", "rtmp://example.com/live").putExtra("rtmp_key", "Key-1")));
         java.util.Map<String, ?> after = prefs.getAll();
         java.util.Set<String> untouched = new java.util.TreeSet<>();
         for (String k : kept) if (java.util.Objects.equals(before.get(k), after.get(k))) untouched.add(k);

@@ -1,0 +1,127 @@
+package com.miroir.rtmp;
+
+import com.miroir.core.ErrorReporter;
+import com.miroir.core.Hub;
+import com.miroir.core.Part;
+import com.miroir.core.Push;
+import com.miroir.core.SoundListener;
+import com.miroir.core.SoundTrack;
+import com.miroir.core.VideoListener;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * RTMP: the stream pushed to a server such as YouTube, Twitch, MediaMTX or nginx-rtmp, in H.264
+ * and AAC, over TLS for rtmps://. The stream key is never logged.
+ */
+public final class RtmpTarget implements Push, VideoListener, SoundListener {
+    private final int title;
+    private volatile Hub hub;
+    private volatile Pusher pusher;
+    private volatile String badUrl;
+    /** The encoder's last format, for a push that starts after it */
+    private volatile Pusher.Picture picture;
+
+    /** {@code title}: its name in the app's settings, a string resource of the app's. */
+    public RtmpTarget(int title) { this.title = title; }
+
+    @Override public String id() { return "rtmp"; }
+    @Override public String label() { return "RTMP"; }
+    @Override public int title() { return title; }
+
+    @Override public Map<String, List<String>> plays() {
+        return Collections.singletonMap("flv", Arrays.asList("h264", "aac"));
+    }
+
+    @Override public List<Part.Use> worksWith() {
+        return Part.Use.list(new Part.Use("YouTube, Twitch", "", false),
+            new Part.Use("MediaMTX, nginx-rtmp", "", false),
+            new Part.Use("OBS", "through a server", false),
+            new Part.Use("FFmpeg", "", true));
+    }
+
+    @Override public void attach(Hub hub) { this.hub = hub; }
+
+    @Override public void detach() {
+        stop();
+        hub = null;
+    }
+
+    @Override public synchronized void start(String url, String key) {
+        String k = key == null ? "" : key.trim();
+        Pusher p = pusher;
+        if (p != null && p.url.equals(url) && p.key.equals(k)) return;
+        stop();
+        Hub h = hub;
+        if (h == null || url == null || url.trim().isEmpty()) return;
+        RtmpUrl where = RtmpUrl.parse(url, k);
+        if (where == null) {
+            badUrl = url;
+            ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "RTMP: not an rtmp:// or rtmps:// address with a stream key");
+            return;
+        }
+        badUrl = null;
+        p = new Pusher(url, k, where, h);
+        Pusher.Picture now = picture;
+        if (now != null) p.videoFormat(now.sps, now.pps, now.width, now.height);
+        pusher = p;
+        // Before the first frame: H.264, the capture and the sound stay on while it pushes
+        h.needH264(id(), true);
+        h.pushing(id(), true);
+        h.soundWanted("aac", true);
+        p.start();
+    }
+
+    @Override public void stop() {
+        Pusher p;
+        synchronized (this) {
+            p = pusher;
+            pusher = null;
+            badUrl = null;
+        }
+        if (p == null) return;
+        p.stop();
+        Hub h = hub;
+        if (h == null) return;
+        h.soundWanted("aac", false);
+        h.pushing(id(), false);
+        h.needH264(id(), false);
+    }
+
+    @Override public State state() {
+        Pusher p = pusher;
+        return p == null ? State.OFF : p.state();
+    }
+
+    @Override public long kbps() {
+        Pusher p = pusher;
+        return p == null ? 0 : p.kbps();
+    }
+
+    @Override public String error() {
+        if (badUrl != null) return "Not an RTMP address";
+        Pusher p = pusher;
+        return p == null ? null : p.error();
+    }
+
+    // ---- The encoders' output ------------------------------------------------------------
+
+    @Override public void videoFormat(byte[] sps, byte[] pps, int width, int height) {
+        picture = new Pusher.Picture(sps, pps, width, height);
+        Pusher p = pusher;
+        if (p != null) p.videoFormat(sps, pps, width, height);
+    }
+
+    @Override public void videoFrame(byte[] frame, int length, long ptsUs, boolean key) {
+        Pusher p = pusher;
+        if (p != null) p.videoFrame(frame, length, ptsUs, key);
+    }
+
+    @Override public void soundPacket(SoundTrack track, byte[] packet, int samples, long ptsUs) {
+        Pusher p = pusher;
+        if (p != null && "aac".equals(track.codec)) p.soundPacket(track, packet, ptsUs);
+    }
+}

@@ -132,6 +132,10 @@ public final class Part {
             p.pace = r.reportsPace();
             return p;
         }
+        if (m instanceof Muxer) {
+            Muxer x = (Muxer) m;
+            return new Part(Kind.FORMAT, m.id(), m.label(), null, Collections.singletonMap(x.route(), x.carries()), NONE, Collections.emptyList(), true);
+        }
         if (m instanceof Target) {
             Target t = (Target) m;
             Part p = new Part(Kind.TARGET, m.id(), targetLabel, null, NONE, t.plays(), t.worksWith(), true);

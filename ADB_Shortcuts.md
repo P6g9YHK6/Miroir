@@ -94,6 +94,9 @@ Locked until Protection over ADB is on:
 | `front_app` | bool |
 | `networks` | `wifi`, `ethernet`, `hotspot`, `vpn`, `mobile`, `other`, or `all` |
 | `internet` | bool |
+| `rtmp` | bool: pushes to the RTMP server while streaming; needs `rtmp_url` (full Miroir) |
+| `rtmp_url` | `rtmp://` or `rtmps://` server address, such as `rtmp://a.rtmp.youtube.com/live2` |
+| `rtmp_key` | the stream key, as typed; empty when it ends `rtmp_url` |
 
 ## Examples
 
@@ -102,5 +105,6 @@ A="adb shell am start -n com.miroir/.MainActivity -a com.miroir"
 $A.SET --es codec mjpeg --ei fps 10 --es percent 50 --ez audio false     # OctoPrint or Home Assistant camera
 $A.SET --ez rtsp true --ez onvif true --es camera instead --es size 1280x720 --ez exact true   # NVR
 $A.SET --es codec h264 --ei fps 60 --ez auto_quality true --es auto_locks fps                  # games
+$A.SET --es rtmp_url rtmp://a.rtmp.youtube.com/live2 --es rtmp_key xxxx-xxxx --ez rtmp true   # YouTube Live, with Protection over ADB on
 $A.START_STREAM
 ```

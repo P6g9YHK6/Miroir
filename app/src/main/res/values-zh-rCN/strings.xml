@@ -664,4 +664,14 @@
     <string name="composer_words">文字</string>
     <string name="composer_more">%1$s 的更多选项</string>
     <string name="composer_drag">拖动以移动%1$s</string>
+    <string name="rtmp_label">直播到服务器 (RTMP)</string>
+    <string name="rtmp_hint">YouTube、Twitch、MediaMTX、nginx-rtmp。会把直播切换为 H.264</string>
+    <string name="rtmp_url_label">服务器地址</string>
+    <string name="rtmp_key_label">推流密钥</string>
+    <string name="rtmp_with_stream">直播进行时推送</string>
+    <string name="rtmp_connecting">正在连接…</string>
+    <string name="rtmp_live">直播中，%1$s</string>
+    <string name="rtmp_retrying">未连接：%1$s</string>
+    <string name="rtmp_bad_url">需要 rtmp:// 或 rtmps:// 地址和推流密钥</string>
+    <string name="video_codec_hint_rtmp">RTMP 开启时使用 H.264，这是它唯一能发送的格式</string>
 </resources>

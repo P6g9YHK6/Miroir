@@ -14,6 +14,9 @@ public interface Hub {
     /** A module needs the stream in H.264 while it's on; the codec chosen in the app comes back after. */
     void needH264(String who, boolean need);
 
+    /** A module sends the stream out by itself while on: the capture and the recording go on as for a viewer. */
+    void pushing(String who, boolean on);
+
     /** The live MP4 address a device on the network loads without the PIN: a one-time link while {@code who} uses it. */
     String liveUrl(InetAddress phone, String who);
 

@@ -28,7 +28,11 @@ TILE=
 STUCK=
 PREFS_SAVED=
 A11Y_BEFORE=
+RTMP_SERVER=
+RTMP_PORT=
 cleanup() {
+    [ -z "$RTMP_SERVER" ] || kill "$RTMP_SERVER" 2>/dev/null || true
+    [ -z "$RTMP_PORT" ] || adb reverse --remove tcp:$RTMP_PORT >/dev/null 2>&1 || true
     [ -z "$STUCK" ] || kill "$STUCK" 2>/dev/null || true
     # Give the debug build its own settings back after the codec session
     if [ -n "$PREFS_SAVED" ]; then
@@ -1167,6 +1171,54 @@ code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$BASE/?pin=123456") || true
 pass "ten wrong PINs block further tries" browsers
 adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
 sleep 2
+
+# RTMP (full Miroir, with H.264): the stream pushed to FFmpeg listening on this computer, which
+# the phone reaches through adb reverse; ffprobe then reads what FFmpeg kept
+if [ "$PKG" = "${PKG%.light*}" ] && grep -q '"video":"h264"' "$TMP/events-h264.txt" && command -v ffmpeg >/dev/null; then
+    RTMP_PORT=${SMOKE_RTMP_PORT:-19350}
+    adb reverse tcp:$RTMP_PORT tcp:$RTMP_PORT >/dev/null || fail "no adb reverse for RTMP"
+    timeout 90 ffmpeg -nostdin -v error -listen 1 -i "rtmp://127.0.0.1:$RTMP_PORT/live/smoke" -c copy -t 8 -y "$TMP/rtmp.flv" \
+        > "$TMP/rtmp-server.txt" 2>&1 &
+    RTMP_SERVER=$!
+    sleep 1
+    adb shell am force-stop "$PKG"
+    adb shell "run-as $PKG sh -c 'cat > shared_prefs/miroir_settings.xml'" <<PREFS
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="video_codec">h264</string>
+    <boolean name="rtmp" value="true" />
+    <string name="rtmp_url">rtmp://127.0.0.1:$RTMP_PORT/live</string>
+    <string name="rtmp_key">smoke</string>
+</map>
+PREFS
+    adb shell am start -W -n "$PKG/$ACT" -a com.miroir.START_STREAM >/dev/null
+    # The test tone while it pushes, for the sound check below
+    ( sleep 4; adb shell am broadcast -n "$PKG/com.miroir.TestTone" --ei seconds 6 >/dev/null ) &
+    for _ in $(seq 1 60); do
+        kill -0 "$RTMP_SERVER" 2>/dev/null || break
+        sleep 1
+    done
+    kill "$RTMP_SERVER" 2>/dev/null || true
+    RTMP_SERVER=
+    adb shell am start -W -n "$PKG/$ACT" -a com.miroir.STOP_STREAM >/dev/null
+    adb reverse --remove tcp:$RTMP_PORT >/dev/null 2>&1 || true
+    RTMP_PORT=
+    keep "$TMP/rtmp-server.txt" rtmp-server.txt
+    [ -s "$TMP/rtmp.flv" ] || fail "FFmpeg got no RTMP stream: $(head -c 300 "$TMP/rtmp-server.txt")"
+    keep "$TMP/rtmp.flv" rtmp.flv
+    rtmp_v=$(ffprobe -v error -select_streams v -count_frames -show_entries stream=codec_name,nb_read_frames -of csv=p=0 "$TMP/rtmp.flv" 2>/dev/null | head -1)
+    [[ "$rtmp_v" == h264,* ]] && [ "${rtmp_v#h264,}" -ge 10 ] || fail "the RTMP stream doesn't play as H.264 (${rtmp_v:-nothing})"
+    pass "RTMP: the pushed stream plays (${rtmp_v#h264,} H.264 frames)" rtmp flv h264
+    # Sound needs Android 10 to record what plays
+    if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 29 ]; then
+        rtmp_a=$(ffprobe -v error -select_streams a -count_frames -show_entries stream=codec_name,nb_read_frames -of csv=p=0 "$TMP/rtmp.flv" 2>/dev/null | head -1)
+        [[ "$rtmp_a" == aac,* ]] && [ "${rtmp_a#aac,}" -ge 10 ] || fail "the RTMP stream has no AAC sound (${rtmp_a:-nothing})"
+        peak=$(ffmpeg -nostdin -v info -i "$TMP/rtmp.flv" -vn -af volumedetect -f null - 2>&1 | grep -o 'max_volume: [-0-9.]*' | grep -o '[-0-9.]*$')
+        python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) > -40 else 1)' "${peak:--99}" \
+            || fail "the RTMP stream's sound is silent (peak ${peak:-none} dB), the test tone didn't reach it"
+        pass "and carries the test tone in AAC (${rtmp_a#aac,} frames, peak $peak dB)" rtmp flv aac sound
+    fi
+fi
 
 # Settings over adb: the picture changes, the PIN waits for the app's own switch
 pref() { adb shell "run-as $PKG cat shared_prefs/miroir_settings.xml" | grep -o "name=\"$1\"[^/]*" | head -1; }

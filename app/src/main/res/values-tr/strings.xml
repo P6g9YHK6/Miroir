@@ -666,4 +666,14 @@
     <string name="composer_words">Metin</string>
     <string name="composer_more">%1$s için daha fazla</string>
     <string name="composer_drag">%1$s öğesini taşımak için sürükleyin</string>
+    <string name="rtmp_label">Sunucuya canlı (RTMP)</string>
+    <string name="rtmp_hint">YouTube, Twitch, MediaMTX, nginx-rtmp. Yayını H.264\'e geçirir</string>
+    <string name="rtmp_url_label">Sunucu adresi</string>
+    <string name="rtmp_key_label">Yayın anahtarı</string>
+    <string name="rtmp_with_stream">Yayın sürerken gönderir</string>
+    <string name="rtmp_connecting">Bağlanıyor…</string>
+    <string name="rtmp_live">Canlı, %1$s</string>
+    <string name="rtmp_retrying">Bağlı değil: %1$s</string>
+    <string name="rtmp_bad_url">rtmp:// veya rtmps:// adresi ve yayın anahtarı gerekir</string>
+    <string name="video_codec_hint_rtmp">RTMP açıkken H.264, gönderebildiği tek biçim</string>
 </resources>

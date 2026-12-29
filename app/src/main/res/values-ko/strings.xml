@@ -664,4 +664,14 @@
     <string name="composer_words">텍스트</string>
     <string name="composer_more">%1$s 더 보기</string>
     <string name="composer_drag">끌어서 %1$s 이동</string>
+    <string name="rtmp_label">서버로 라이브 (RTMP)</string>
+    <string name="rtmp_hint">YouTube, Twitch, MediaMTX, nginx-rtmp. 방송을 H.264로 바꿉니다</string>
+    <string name="rtmp_url_label">서버 주소</string>
+    <string name="rtmp_key_label">스트림 키</string>
+    <string name="rtmp_with_stream">방송하는 동안 보냅니다</string>
+    <string name="rtmp_connecting">연결 중…</string>
+    <string name="rtmp_live">라이브, %1$s</string>
+    <string name="rtmp_retrying">연결 안 됨: %1$s</string>
+    <string name="rtmp_bad_url">rtmp:// 또는 rtmps:// 주소와 스트림 키가 필요합니다</string>
+    <string name="video_codec_hint_rtmp">RTMP가 켜져 있는 동안 H.264 (보낼 수 있는 유일한 형식)</string>
 </resources>

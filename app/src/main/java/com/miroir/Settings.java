@@ -45,6 +45,10 @@ public class Settings {
     // RTSP for NVRs, on the web port, and ONVIF so they find the phone by themselves
     public static final String KEY_RTSP                 = "rtsp";
     public static final String KEY_ONVIF                = "onvif";
+    // RTMP: pushed to a server while the stream runs; its address and stream key
+    public static final String KEY_RTMP                 = "rtmp";
+    public static final String KEY_RTMP_URL             = "rtmp_url";
+    public static final String KEY_RTMP_KEY             = "rtmp_key";
     public static final String KEY_BROWSERS             = "browsers";
     // Apps that open an address themselves (OctoPrint, VLC); unset, it follows Browsers
     public static final String KEY_DIRECT_LINKS         = "direct_links";

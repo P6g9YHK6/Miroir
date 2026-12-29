@@ -667,4 +667,14 @@
     <string name="composer_words">Testo</string>
     <string name="composer_more">Altro per %1$s</string>
     <string name="composer_drag">Trascina per spostare %1$s</string>
+    <string name="rtmp_label">In diretta su un server (RTMP)</string>
+    <string name="rtmp_hint">YouTube, Twitch, MediaMTX, nginx-rtmp. Passa la trasmissione in H.264</string>
+    <string name="rtmp_url_label">Indirizzo del server</string>
+    <string name="rtmp_key_label">Chiave stream</string>
+    <string name="rtmp_with_stream">Invia mentre la trasmissione è attiva</string>
+    <string name="rtmp_connecting">Connessione…</string>
+    <string name="rtmp_live">In diretta, %1$s</string>
+    <string name="rtmp_retrying">Non connesso: %1$s</string>
+    <string name="rtmp_bad_url">Serve un indirizzo rtmp:// o rtmps:// e una chiave stream</string>
+    <string name="video_codec_hint_rtmp">H.264 finché RTMP è attivo, l\'unico formato che invia</string>
 </resources>
