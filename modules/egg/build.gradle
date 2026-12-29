@@ -9,11 +9,15 @@ android {
 apply from: rootProject.file('gradle/module.gradle')
 
 dependencies {
-    implementation project(':core')
+    // The app has it, as it has for plugins
+    compileOnly project(':core')
+    testImplementation project(':core')
 }
 
 // The lake it wipes, over the app's own activity
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.8.0'
-    implementation 'androidx.activity:activity:1.10.1'
+    compileOnly 'androidx.appcompat:appcompat:1.8.0'
+    testImplementation 'androidx.appcompat:appcompat:1.8.0'
+    compileOnly 'androidx.activity:activity:1.10.1'
+    testImplementation 'androidx.activity:activity:1.10.1'
 }

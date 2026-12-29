@@ -9,6 +9,8 @@ android {
 apply from: rootProject.file('gradle/module.gradle')
 
 dependencies {
-    implementation project(':core')
-    implementation 'androidx.annotation:annotation:1.9.1'
+    // The app has it, as it has for plugins
+    compileOnly project(':core')
+    testImplementation project(':core')
+    compileOnly 'androidx.annotation:annotation:1.9.1'
 }

@@ -9,5 +9,7 @@ android {
 apply from: rootProject.file('gradle/module.gradle')
 
 dependencies {
-    implementation project(':core')
+    // The app has it, as it has for plugins
+    compileOnly project(':core')
+    testImplementation project(':core')
 }

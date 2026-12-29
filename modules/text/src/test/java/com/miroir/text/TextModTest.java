@@ -36,7 +36,8 @@ public class TextModTest {
     public void saysWhereAndWhat() {
         VideoStep t = new TextMod().step();
         t.set("bl small Garage");
-        assertEquals("Bottom left · \"Garage\"", t.summary(c));
+        // The words are the app's: here, outside it, their names
+        assertEquals("text_bl · \"Garage\"", t.summary(c));
     }
 
     @Test

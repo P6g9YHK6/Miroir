@@ -31,7 +31,7 @@ import java.util.zip.ZipOutputStream;
  *
  * <pre>
  * genkey KEY                                     a new Ed25519 key: keep it secret, never commit it
- * pack CLASSES PLUGIN_JSON ANDROID_JARS MIN_API OUT [CLASSPATH...]
+ * pack CLASSES PLUGIN_JSON ANDROID_JARS MIN_API OUT [CLASSPATH... | +BUNDLED_JAR...]
  * repo KEY OUT_DIR NAME PPP...                   copies the packages, writes a signed index.json
  * </pre>
  *
@@ -48,9 +48,11 @@ public final class Tool {
         switch (a.length > 0 ? a[0] : "") {
             case "genkey": genKey(Paths.get(a[1])); break;
             case "pack": {
-                List<Path> cp = new ArrayList<>();
-                for (int i = 6; i < a.length; i++) cp.add(Paths.get(a[i]));
-                pack(Paths.get(a[1]), Paths.get(a[2]), a[3], Integer.parseInt(a[4]), Paths.get(a[5]), cp);
+                List<Path> cp = new ArrayList<>(), bundled = new ArrayList<>();
+                for (int i = 6; i < a.length; i++) {
+                    if (a[i].startsWith("+")) bundled.add(Paths.get(a[i].substring(1))); else cp.add(Paths.get(a[i]));
+                }
+                pack(Paths.get(a[1]), Paths.get(a[2]), a[3], Integer.parseInt(a[4]), Paths.get(a[5]), cp, bundled);
                 break;
             }
             case "repo": {
@@ -60,7 +62,7 @@ public final class Tool {
                 break;
             }
             default:
-                System.err.println("genkey KEY | pack CLASSES PLUGIN_JSON ANDROID_JARS MIN_API OUT [CP...] | repo KEY OUT_DIR NAME PPP...");
+                System.err.println("genkey KEY | pack CLASSES PLUGIN_JSON ANDROID_JARS MIN_API OUT [CP... | +JAR...] | repo KEY OUT_DIR NAME PPP...");
                 System.exit(2);
         }
     }
@@ -72,7 +74,12 @@ public final class Tool {
         System.out.println("Public key: " + publicKey(k));
     }
 
-    static void pack(Path classes, Path manifest, String androidJars, int minApi, Path out, List<Path> classpath) throws Exception {
+    /** What the app has for every module and plugin: never in a package. */
+    static final String[] PROVIDED = {"com/miroir/core/", "androidx/", "kotlin/", "android/support/", "org/bouncycastle/crypto/",
+        "org/bouncycastle/jce/", "org/bouncycastle/jcajce/", "org/bouncycastle/math/", "org/bouncycastle/util/", "org/bouncycastle/asn1/"};
+
+    static void pack(Path classes, Path manifest, String androidJars, int minApi, Path out, List<Path> classpath,
+                     List<Path> bundled) throws Exception {
         Map<String, byte[]> files = new TreeMap<>();
         try (Stream<Path> walk = Files.walk(classes)) {
             for (Path p : (Iterable<Path>) walk::iterator) {
@@ -82,6 +89,19 @@ public final class Tool {
             }
         }
         if (files.isEmpty()) throw new IOException("No classes in " + classes);
+        // Libraries the app doesn't have go in with the plugin's own classes
+        for (Path jar : bundled) {
+            try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(Files.newInputStream(jar))) {
+                for (java.util.zip.ZipEntry e; (e = z.getNextEntry()) != null; ) {
+                    String n = e.getName();
+                    if (e.isDirectory() || !n.endsWith(".class") || n.startsWith("META-INF/")) continue;
+                    for (String p : PROVIDED) {
+                        if (n.startsWith(p)) throw new IOException(jar.getFileName() + " has " + n + ": the app has it, so make it compileOnly");
+                    }
+                    if (files.put(n, readAll(z)) != null) throw new IOException(n + " is in two places");
+                }
+            }
+        }
         Json.Obj m = Json.parse(new String(Files.readAllBytes(manifest), StandardCharsets.UTF_8));
         String entry = m.str("entryClass");
         if (!files.containsKey(entry.replace('.', '/') + ".class")) throw new IOException("entryClass " + entry + " isn't in the classes");
@@ -111,6 +131,13 @@ public final class Tool {
                 walk.sorted((x, y) -> y.compareTo(x)).forEach(p -> p.toFile().delete());
             }
         }
+    }
+
+    private static byte[] readAll(java.io.InputStream in) throws IOException {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n);
+        return o.toByteArray();
     }
 
     static void repo(Path keyFile, Path outDir, String name, List<Path> packages) throws Exception {

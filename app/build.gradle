@@ -216,6 +216,8 @@ dependencies {
     fullImplementation project(':modules:control')
     // Plugins: installed from repositories, checked, loaded at start
     fullImplementation project(':pluginhost')
+    // What modules and plugins get from the app, besides core and androidx
+    fullImplementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
     // miroir.local
     fullImplementation project(':modules:mdns')
 

@@ -40,7 +40,8 @@ public class StampModTest {
         assertEquals("tl Front door", b.value());
         assertEquals(2, b.picked());
         assertEquals("Front door", b.words());
-        assertEquals("Top left · \"Front door\"", b.summary(c));
+        // The words are the app's: here, outside it, their names
+        assertEquals("stamp_tl · \"Front door\"", b.summary(c));
         b.pick(1);
         b.words("  ");
         assertEquals("br", b.value());

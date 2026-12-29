@@ -9,8 +9,10 @@ android {
 apply from: rootProject.file('gradle/module.gradle')
 
 dependencies {
-    implementation project(':core')
-    // DTLS 1.2 for the keys of SRTP; its bcprov is the one remote control has
+    // The app has it, as it has for plugins
+    compileOnly project(':core')
+    testImplementation project(':core')
+    // DTLS 1.2 for the keys of SRTP, bundled: the app has bcprov, not bctls
     implementation 'org.bouncycastle:bctls-jdk15to18:1.87'
     // The real packets in the tests
     testImplementation project(':modules:rtp')

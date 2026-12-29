@@ -4,7 +4,8 @@
 //   ./gradlew :plugins:hello:pack   ->  plugins/hello/build/miroir/<pluginId>.miroir
 //
 // The package holds plugin.json (next to build.gradle), classes.dex for the phone and the same
-// classes as a jar for tests on a computer. The app's minSdk, so the core's default methods are
+// classes as a jar for tests on a computer. The app has core, androidx, Kotlin's library and bcprov: those are
+// compileOnly. Any other library is implementation, and goes into the package. The app's minSdk, so the core's default methods are
 // called the way the app's own dex has them.
 
 apply from: rootProject.file('gradle/module.gradle')
@@ -34,6 +35,7 @@ abstract class PackArgs implements CommandLineArgumentProvider {
     @InputFile @PathSensitive(PathSensitivity.NONE) abstract RegularFileProperty getManifest()
     @Classpath abstract ConfigurableFileCollection getAndroidJar()
     @Classpath abstract ConfigurableFileCollection getCompileClasspath()
+    @Classpath abstract ConfigurableFileCollection getBundled()
     @Input abstract Property<Integer> getMinApi()
     @OutputFile abstract RegularFileProperty getOut()
 
@@ -41,7 +43,9 @@ abstract class PackArgs implements CommandLineArgumentProvider {
     Iterable<String> asArguments() {
         def args = ['pack', classes.singleFile.path, manifest.get().asFile.path, androidJar.files.collect { it.path }.join(File.pathSeparator),
                     minApi.get().toString(), out.get().asFile.path]
-        args.addAll(compileClasspath.files.collect { it.path })
+        def mine = bundled.files
+        args.addAll(compileClasspath.files.findAll { !(it in mine) }.collect { it.path })
+        args.addAll(mine.collect { '+' + it.path })
         return args
     }
 }
@@ -55,6 +59,13 @@ packArgs.androidJar.from(androidComponents.sdkComponents.bootClasspath)
 configurations.matching { it.name == 'releaseCompileClasspath' }.configureEach {
     packArgs.compileClasspath.from(it.incoming.artifactView {
         attributes { attribute(Attribute.of('artifactType', String), 'android-classes-jar') }
+    }.files)
+}
+// Kotlin's library comes with every Android library; the app has it
+configurations.matching { it.name == 'releaseRuntimeClasspath' }.configureEach {
+    packArgs.bundled.from(it.incoming.artifactView {
+        attributes { attribute(Attribute.of('artifactType', String), 'android-classes-jar') }
+        componentFilter { c -> !(c instanceof ModuleComponentIdentifier && c.group in ['org.jetbrains.kotlin', 'org.jetbrains']) }
     }.files)
 }
 tasks.withType(JavaCompile).matching { it.name == 'compileReleaseJavaWithJavac' }.configureEach {

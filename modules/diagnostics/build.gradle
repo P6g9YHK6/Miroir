@@ -9,10 +9,13 @@ android {
 apply from: rootProject.file('gradle/module.gradle')
 
 dependencies {
-    implementation project(':core')
+    // The app has it, as it has for plugins
+    compileOnly project(':core')
+    testImplementation project(':core')
 }
 
 // The sync test keeps clear of the phone's bars
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.8.0'
+    compileOnly 'androidx.appcompat:appcompat:1.8.0'
+    testImplementation 'androidx.appcompat:appcompat:1.8.0'
 }
