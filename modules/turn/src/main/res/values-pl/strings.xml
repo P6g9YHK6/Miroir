@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="turn_name">Obrót</string>
-    <string name="turn_hint">Obraca wszystko powyżej zgodnie z ruchem wskazówek zegara; 90° i 270° zamieniają szerokość i wysokość transmisji. Zdalne sterowanie się dostosowuje</string>
-</resources>

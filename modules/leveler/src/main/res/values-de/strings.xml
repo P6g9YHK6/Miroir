@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="leveler_name">Pegelausgleich</string>
-    <string name="leveler_hint">Gleicht laute und leise Stellen an, ohne Übersteuern</string>
-    <string name="leveler_light">Leicht</string>
-    <string name="leveler_medium">Mittel</string>
-    <string name="leveler_strong">Stark</string>
-</resources>

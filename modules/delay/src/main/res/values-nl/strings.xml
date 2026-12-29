@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="delay_name">Geluidsvertraging</string>
-    <string name="delay_hint">Houdt het geluid in om bij een laat beeld te passen; het beeld wordt niet vertraagd</string>
-</resources>

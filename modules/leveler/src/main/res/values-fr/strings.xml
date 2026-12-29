@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="leveler_name">Niveleur</string>
-    <string name="leveler_hint">Égalise les passages forts et faibles, sans saturer</string>
-    <string name="leveler_light">Léger</string>
-    <string name="leveler_medium">Moyen</string>
-    <string name="leveler_strong">Fort</string>
-</resources>

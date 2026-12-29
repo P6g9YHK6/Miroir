@@ -12,8 +12,8 @@ import java.util.List;
 public final class LevelerMod implements AudioMod {
     @Override public String id() { return "leveler"; }
     @Override public String label() { return "Leveler"; }
-    @Override public String name(Context c) { return c.getString(R.string.leveler_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.leveler_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "leveler_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "leveler_hint"); }
     @Override public AudioStep step() { return new Leveler(); }
 
     /**
@@ -47,8 +47,8 @@ public final class LevelerMod implements AudioMod {
 
         @Override
         public List<String> picks(Context c) {
-            return Arrays.asList(c.getString(R.string.leveler_light), c.getString(R.string.leveler_medium),
-                c.getString(R.string.leveler_strong));
+            return Arrays.asList(com.miroir.core.Words.get(c, "leveler_light"), com.miroir.core.Words.get(c, "leveler_medium"),
+                com.miroir.core.Words.get(c, "leveler_strong"));
         }
 
         @Override public int picked() { return strength; }

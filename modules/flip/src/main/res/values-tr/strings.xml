@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="flip_name">Çevir</string>
-    <string name="flip_h">Ayna</string>
-    <string name="flip_v">Ters</string>
-    <string name="flip_hint">Ön camda yansıyan bir head-up ekran için. Uzaktan kontrol de uyar</string>
-</resources>

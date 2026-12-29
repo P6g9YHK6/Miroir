@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="cast_label">Google Cast</string>
-    <string name="cast_hint">이 네트워크의 Chromecast, Google TV, Android TV. 전송 중에는 H.264로 바뀌며 몇 초 늦습니다</string>
-</resources>

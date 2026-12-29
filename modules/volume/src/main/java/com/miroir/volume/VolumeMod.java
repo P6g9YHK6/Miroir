@@ -10,8 +10,8 @@ import com.miroir.core.SoundMix;
 public final class VolumeMod implements AudioMod {
     @Override public String id() { return "volume"; }
     @Override public String label() { return "Volume"; }
-    @Override public String name(Context c) { return c.getString(R.string.volume_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.volume_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "volume_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "volume_hint"); }
     @Override public AudioStep step() { return new Volume(); }
 
     /** One volume: "100" as it is, "0" silent, up to "200" twice as loud. */
@@ -38,7 +38,7 @@ public final class VolumeMod implements AudioMod {
             if (l != null && l.length > 0) set(String.valueOf(l[0]));
         }
 
-        @Override public String[] levelNames(Context c) { return new String[]{c.getString(R.string.volume_name)}; }
+        @Override public String[] levelNames(Context c) { return new String[]{com.miroir.core.Words.get(c, "volume_name")}; }
         @Override public int levelMin() { return 0; }
         @Override public int levelMax() { return 200; }
         @Override public int levelStep() { return 5; }

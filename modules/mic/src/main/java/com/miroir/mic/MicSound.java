@@ -20,8 +20,8 @@ public final class MicSound implements SoundSource, AudioMod {
     @Override public boolean microphone() { return true; }
     @Override public String id() { return "mic"; }
     @Override public String label() { return "Microphone"; }
-    @Override public String name(Context c) { return c.getString(R.string.mic_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.mic_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "mic_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "mic_hint"); }
     @Override public AudioStep step() { return new Mic(); }
 
     // The caller holds RECORD_AUDIO
@@ -62,7 +62,7 @@ public final class MicSound implements SoundSource, AudioMod {
             if (l != null && l.length > 0) set(String.valueOf(l[0]));
         }
 
-        @Override public String[] levelNames(Context c) { return new String[]{c.getString(R.string.mic_name)}; }
+        @Override public String[] levelNames(Context c) { return new String[]{com.miroir.core.Words.get(c, "mic_name")}; }
         @Override public int levelMin() { return 0; }
         @Override public int levelMax() { return 200; }
         @Override public int levelStep() { return 5; }

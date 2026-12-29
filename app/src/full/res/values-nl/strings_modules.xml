@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The built-in modules' words, looked up by name as plugins' are -->
+<resources>
+    <!-- balance -->
+    <string name="balance_name">Balans</string>
+    <string name="balance_hint">Verschuift het geluid naar links of rechts; monogeluid blijft zoals het is</string>
+
+    <!-- bubble -->
+    <string name="bubble_name">Camerabel</string>
+    <string name="bubble_hint">Het camerabeeld in een hoek; mods erna veranderen het ook</string>
+    <string name="bubble_tl">Linksboven</string>
+    <string name="bubble_tr">Rechtsboven</string>
+    <string name="bubble_bl">Linksonder</string>
+    <string name="bubble_br">Rechtsonder</string>
+    <string name="bubble_size">Grootte</string>
+    <string name="bubble_small">Klein</string>
+    <string name="bubble_medium">Middel</string>
+    <string name="bubble_large">Groot</string>
+    <string name="bubble_camera">Camera</string>
+    <string name="bubble_main">Hoofd</string>
+    <string name="bubble_second">Tweede camera</string>
+    <string name="bubble_turn">Draaien</string>
+    <string name="bubble_turn_auto">Met de telefoon</string>
+
+    <!-- cast -->
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV en Android TV op dit netwerk. De stream gaat dan over op H.264, een paar seconden later</string>
+
+    <!-- crop -->
+    <string name="crop_name">Bijsnijden</string>
+    <string name="crop_hint">Laat randen zoals de statusbalk weg van alles erboven, in procenten zoals de telefoon nu gedraaid is. Stappen eronder tekenen op wat overblijft. Aanrakingen komen nog op de juiste plek</string>
+    <string name="crop_left">Links</string>
+    <string name="crop_top">Boven</string>
+    <string name="crop_right">Rechts</string>
+    <string name="crop_bottom">Onder</string>
+    <string name="crop_nothing">Niets bijgesneden</string>
+
+    <!-- delay -->
+    <string name="delay_name">Geluidsvertraging</string>
+    <string name="delay_hint">Houdt het geluid in om bij een laat beeld te passen; het beeld wordt niet vertraagd</string>
+
+    <!-- dlna -->
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">Smart-tv\'s, Kodi en andere DLNA-spelers op dit netwerk. De stream gaat dan over op H.264, een paar seconden later</string>
+
+    <!-- eq -->
+    <string name="eq_name">Equalizer</string>
+    <string name="eq_hint">Vormt het geluid voor elke kijker, tv en NVR</string>
+    <string name="eq_voice">Stem</string>
+    <string name="eq_music">Muziek</string>
+    <string name="eq_bass">Bas</string>
+    <string name="eq_custom">Eigen</string>
+
+    <!-- flip -->
+    <string name="flip_name">Spiegelen</string>
+    <string name="flip_h">Gespiegeld</string>
+    <string name="flip_v">Omgekeerd</string>
+    <string name="flip_hint">Voor een head-up display dat in de voorruit weerspiegelt. Bediening op afstand volgt</string>
+
+    <!-- gate -->
+    <string name="gate_name">Noise gate</string>
+    <string name="gate_hint">Dempt het geluid zolang het zachter is dan de drempel</string>
+    <string name="gate_threshold">Drempel</string>
+
+    <!-- gray -->
+    <string name="gray_name">Grijstinten</string>
+    <string name="gray_hint">Wat een grijs scherm zoals e-ink toont, en minder data</string>
+
+    <!-- leveler -->
+    <string name="leveler_name">Niveauregelaar</string>
+    <string name="leveler_hint">Maakt harde en zachte stukken gelijker, zonder oversturing</string>
+    <string name="leveler_light">Licht</string>
+    <string name="leveler_medium">Middel</string>
+    <string name="leveler_strong">Sterk</string>
+
+    <!-- mic -->
+    <string name="mic_name">Microfoon</string>
+    <string name="mic_hint">De microfoon, hier toegevoegd op een eigen niveau</string>
+
+    <!-- mono -->
+    <string name="mono_name">Mono</string>
+    <string name="mono_hint">Hetzelfde geluid op elk kanaal, voor één luidspreker of één oor</string>
+
+    <!-- stamp -->
+    <string name="stamp_name">Datumstempel</string>
+    <string name="stamp_hint">Datum en tijd in een hoek, desgewenst met eigen woorden</string>
+    <string name="stamp_bl">Linksonder</string>
+    <string name="stamp_br">Rechtsonder</string>
+    <string name="stamp_tl">Linksboven</string>
+    <string name="stamp_tr">Rechtsboven</string>
+
+    <!-- text -->
+    <string name="text_name">Tekst</string>
+    <string name="text_hint">Eigen woorden in een hoek, over wat ervoor komt</string>
+    <string name="text_tl">Linksboven</string>
+    <string name="text_tr">Rechtsboven</string>
+    <string name="text_bl">Linksonder</string>
+    <string name="text_br">Rechtsonder</string>
+    <string name="text_size">Grootte</string>
+    <string name="text_small">Klein</string>
+    <string name="text_medium">Middel</string>
+    <string name="text_large">Groot</string>
+
+    <!-- turn -->
+    <string name="turn_name">Draaien</string>
+    <string name="turn_hint">Draait alles erboven met de klok mee; 90° en 270° wisselen de breedte en hoogte van de stream. Bediening op afstand volgt</string>
+
+    <!-- volume -->
+    <string name="volume_name">Volume</string>
+    <string name="volume_hint">Harder of zachter, alles ervoor; 0 maakt het stil</string>
+</resources>

@@ -9,7 +9,7 @@ import com.miroir.core.AudioStep;
 public final class EqMod implements AudioMod {
     @Override public String id() { return "eq"; }
     @Override public String label() { return "Equalizer"; }
-    @Override public String name(Context c) { return c.getString(R.string.eq_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.eq_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "eq_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "eq_hint"); }
     @Override public AudioStep step() { return new Equalizer(); }
 }

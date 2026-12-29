@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="eq_name">이퀄라이저</string>
-    <string name="eq_hint">모든 시청자, TV, NVR에 가는 소리를 다듬습니다</string>
-    <string name="eq_voice">음성</string>
-    <string name="eq_music">음악</string>
-    <string name="eq_bass">저음</string>
-    <string name="eq_custom">사용자</string>
-</resources>

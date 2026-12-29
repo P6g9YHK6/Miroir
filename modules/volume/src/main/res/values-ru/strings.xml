@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="volume_name">Громкость</string>
-    <string name="volume_hint">Громче или тише всё, что до него; 0 выключает звук</string>
-</resources>

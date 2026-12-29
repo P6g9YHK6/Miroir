@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="volume_name">Volume</string>
-    <string name="volume_hint">Louder or quieter, everything before it; 0 silences it</string>
-</resources>

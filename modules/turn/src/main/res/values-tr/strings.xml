@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="turn_name">Döndür</string>
-    <string name="turn_hint">Üstündeki her şeyi saat yönünde döndürür; 90° ve 270° yayının genişliğini ve yüksekliğini değiştirir. Uzaktan kontrol de uyar</string>
-</resources>

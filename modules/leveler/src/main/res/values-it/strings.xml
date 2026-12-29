@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="leveler_name">Livellatore</string>
-    <string name="leveler_hint">Uniforma le parti forti e deboli, senza distorcere</string>
-    <string name="leveler_light">Leggero</string>
-    <string name="leveler_medium">Medio</string>
-    <string name="leveler_strong">Forte</string>
-</resources>

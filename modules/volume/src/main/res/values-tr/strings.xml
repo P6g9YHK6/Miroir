@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="volume_name">Ses düzeyi</string>
-    <string name="volume_hint">Öncesindeki her şeyi yükseltir veya alçaltır; 0 sessize alır</string>
-</resources>

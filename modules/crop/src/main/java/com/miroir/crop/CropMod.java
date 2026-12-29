@@ -16,8 +16,8 @@ public final class CropMod implements VideoMod {
 
     @Override public String id() { return "crop"; }
     @Override public String label() { return "Crop"; }
-    @Override public String name(Context c) { return c.getString(R.string.crop_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.crop_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "crop_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "crop_hint"); }
     @Override public VideoStep step() { return new Edges(); }
 
     /** "left,top,right,bottom" in percent, as the app's crop and adb take it. */
@@ -60,7 +60,7 @@ public final class CropMod implements VideoMod {
                 if (b.length() > 0) b.append(", ");
                 b.append(names[i]).append(' ').append(levelText(e[i]));
             }
-            return b.length() == 0 ? c.getString(R.string.crop_nothing) : b.toString();
+            return b.length() == 0 ? com.miroir.core.Words.get(c, "crop_nothing") : b.toString();
         }
 
         @Override
@@ -87,8 +87,8 @@ public final class CropMod implements VideoMod {
 
         @Override
         public String[] levelNames(Context c) {
-            return new String[]{c.getString(R.string.crop_left), c.getString(R.string.crop_top),
-                c.getString(R.string.crop_right), c.getString(R.string.crop_bottom)};
+            return new String[]{com.miroir.core.Words.get(c, "crop_left"), com.miroir.core.Words.get(c, "crop_top"),
+                com.miroir.core.Words.get(c, "crop_right"), com.miroir.core.Words.get(c, "crop_bottom")};
         }
 
         @Override public int levelMin() { return 0; }

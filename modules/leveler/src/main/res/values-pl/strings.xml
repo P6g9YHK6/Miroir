@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="leveler_name">Wyrównanie głośności</string>
-    <string name="leveler_hint">Wyrównuje głośne i ciche fragmenty, bez przesterowania</string>
-    <string name="leveler_light">Lekko</string>
-    <string name="leveler_medium">Średnio</string>
-    <string name="leveler_strong">Mocno</string>
-</resources>

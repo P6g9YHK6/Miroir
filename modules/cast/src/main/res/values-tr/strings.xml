@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="cast_label">Google Cast</string>
-    <string name="cast_hint">Bu ağdaki Chromecast, Google TV ve Android TV. Yansıtma sırasında yayın H.264\'e geçer, birkaç saniye geriden gelir</string>
-</resources>

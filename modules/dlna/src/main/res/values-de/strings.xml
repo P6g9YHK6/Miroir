@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="dlna_label">DLNA</string>
-    <string name="dlna_hint">Smart-TVs, Kodi und andere DLNA-Player in diesem Netzwerk. Der Stream wechselt dabei zu H.264, ein paar Sekunden verzögert</string>
-</resources>

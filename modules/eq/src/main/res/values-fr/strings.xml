@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="eq_name">Égaliseur</string>
-    <string name="eq_hint">Façonne le son pour chaque spectateur, TV et NVR</string>
-    <string name="eq_voice">Voix</string>
-    <string name="eq_music">Musique</string>
-    <string name="eq_bass">Basses</string>
-    <string name="eq_custom">Perso</string>
-</resources>

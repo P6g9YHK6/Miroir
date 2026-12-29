@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The built-in modules' words, looked up by name as plugins' are -->
+<resources>
+    <!-- balance -->
+    <string name="balance_name">Баланс</string>
+    <string name="balance_hint">Смещает звук влево или вправо; моно-звук не меняется</string>
+
+    <!-- bubble -->
+    <string name="bubble_name">Пузырь камеры</string>
+    <string name="bubble_hint">Изображение камеры в углу; моды после него тоже его меняют</string>
+    <string name="bubble_tl">Слева сверху</string>
+    <string name="bubble_tr">Справа сверху</string>
+    <string name="bubble_bl">Слева снизу</string>
+    <string name="bubble_br">Справа снизу</string>
+    <string name="bubble_size">Размер</string>
+    <string name="bubble_small">Маленький</string>
+    <string name="bubble_medium">Средний</string>
+    <string name="bubble_large">Большой</string>
+    <string name="bubble_camera">Камера</string>
+    <string name="bubble_main">Основной</string>
+    <string name="bubble_second">Вторая камера</string>
+    <string name="bubble_turn">Поворот</string>
+    <string name="bubble_turn_auto">Вместе с телефоном</string>
+
+    <!-- cast -->
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV и Android TV в этой сети. На это время трансляция переходит на H.264, с отставанием в несколько секунд</string>
+
+    <!-- crop -->
+    <string name="crop_name">Обрезка</string>
+    <string name="crop_hint">Убирает края, например строку состояния, у всего, что выше, в процентах при текущем повороте телефона. Шаги ниже рисуют на том, что осталось. Касания попадают куда нужно</string>
+    <string name="crop_left">Слева</string>
+    <string name="crop_top">Сверху</string>
+    <string name="crop_right">Справа</string>
+    <string name="crop_bottom">Снизу</string>
+    <string name="crop_nothing">Ничего не обрезано</string>
+
+    <!-- delay -->
+    <string name="delay_name">Задержка звука</string>
+    <string name="delay_hint">Задерживает звук под опаздывающее изображение; изображение не задерживается</string>
+
+    <!-- dlna -->
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">Смарт-телевизоры, Kodi и другие DLNA-плееры в этой сети. На это время трансляция переходит на H.264, с отставанием в несколько секунд</string>
+
+    <!-- eq -->
+    <string name="eq_name">Эквалайзер</string>
+    <string name="eq_hint">Меняет звук для всех зрителей, телевизоров и NVR</string>
+    <string name="eq_voice">Голос</string>
+    <string name="eq_music">Музыка</string>
+    <string name="eq_bass">Бас</string>
+    <string name="eq_custom">Свой</string>
+
+    <!-- flip -->
+    <string name="flip_name">Отражение</string>
+    <string name="flip_h">Зеркально</string>
+    <string name="flip_v">Вверх ногами</string>
+    <string name="flip_hint">Для проекции на лобовое стекло. Удалённое управление учитывает это</string>
+
+    <!-- gate -->
+    <string name="gate_name">Шумовой гейт</string>
+    <string name="gate_hint">Глушит звук, пока он тише порога</string>
+    <string name="gate_threshold">Порог</string>
+
+    <!-- gray -->
+    <string name="gray_name">Оттенки серого</string>
+    <string name="gray_hint">Как на сером экране, например e-ink, и меньше данных</string>
+
+    <!-- leveler -->
+    <string name="leveler_name">Выравнивание громкости</string>
+    <string name="leveler_hint">Выравнивает громкие и тихие места без перегрузки</string>
+    <string name="leveler_light">Слабо</string>
+    <string name="leveler_medium">Средне</string>
+    <string name="leveler_strong">Сильно</string>
+
+    <!-- mic -->
+    <string name="mic_name">Микрофон</string>
+    <string name="mic_hint">Микрофон, добавленный здесь со своей громкостью</string>
+
+    <!-- mono -->
+    <string name="mono_name">Моно</string>
+    <string name="mono_hint">Один и тот же звук в каждом канале, для одного динамика или одного уха</string>
+
+    <!-- stamp -->
+    <string name="stamp_name">Дата и время</string>
+    <string name="stamp_hint">Дата и время в углу, при желании со своими словами</string>
+    <string name="stamp_bl">Слева снизу</string>
+    <string name="stamp_br">Справа снизу</string>
+    <string name="stamp_tl">Слева сверху</string>
+    <string name="stamp_tr">Справа сверху</string>
+
+    <!-- text -->
+    <string name="text_name">Текст</string>
+    <string name="text_hint">Свои слова в углу, поверх того, что до них</string>
+    <string name="text_tl">Слева сверху</string>
+    <string name="text_tr">Справа сверху</string>
+    <string name="text_bl">Слева снизу</string>
+    <string name="text_br">Справа снизу</string>
+    <string name="text_size">Размер</string>
+    <string name="text_small">Маленький</string>
+    <string name="text_medium">Средний</string>
+    <string name="text_large">Большой</string>
+
+    <!-- turn -->
+    <string name="turn_name">Поворот</string>
+    <string name="turn_hint">Поворачивает всё выше по часовой стрелке; 90° и 270° меняют местами ширину и высоту трансляции. Удалённое управление учитывает это</string>
+
+    <!-- volume -->
+    <string name="volume_name">Громкость</string>
+    <string name="volume_hint">Громче или тише всё, что до него; 0 выключает звук</string>
+</resources>

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="turn_name">Drehen</string>
-    <string name="turn_hint">Dreht alles darüber im Uhrzeigersinn; 90° und 270° tauschen Breite und Höhe des Streams. Die Fernsteuerung folgt</string>
-</resources>

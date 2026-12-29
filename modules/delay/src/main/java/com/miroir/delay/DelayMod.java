@@ -10,8 +10,8 @@ import com.miroir.core.AudioStep;
 public final class DelayMod implements AudioMod {
     @Override public String id() { return "delay"; }
     @Override public String label() { return "Sound delay"; }
-    @Override public String name(Context c) { return c.getString(R.string.delay_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.delay_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "delay_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "delay_hint"); }
     @Override public AudioStep step() { return new Delay(); }
 
     /** One delay, in ms: "0" to "1000", by 10. */
@@ -47,7 +47,7 @@ public final class DelayMod implements AudioMod {
             if (l != null && l.length > 0) set(String.valueOf(l[0]));
         }
 
-        @Override public String[] levelNames(Context c) { return new String[]{c.getString(R.string.delay_name)}; }
+        @Override public String[] levelNames(Context c) { return new String[]{com.miroir.core.Words.get(c, "delay_name")}; }
         @Override public int levelMin() { return 0; }
         @Override public int levelMax() { return MAX_MS; }
         @Override public int levelStep() { return 10; }

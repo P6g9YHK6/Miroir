@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The built-in modules' words, looked up by name as plugins' are -->
+<resources>
+    <!-- balance -->
+    <string name="balance_name">Balans</string>
+    <string name="balance_hint">Przesuwa dźwięk w lewo lub w prawo; dźwięk mono zostaje bez zmian</string>
+
+    <!-- bubble -->
+    <string name="bubble_name">Dymek z kamery</string>
+    <string name="bubble_hint">Obraz z kamery w rogu; mody po nim też go zmieniają</string>
+    <string name="bubble_tl">Lewy górny</string>
+    <string name="bubble_tr">Prawy górny</string>
+    <string name="bubble_bl">Lewy dolny</string>
+    <string name="bubble_br">Prawy dolny</string>
+    <string name="bubble_size">Rozmiar</string>
+    <string name="bubble_small">Mały</string>
+    <string name="bubble_medium">Średni</string>
+    <string name="bubble_large">Duży</string>
+    <string name="bubble_camera">Aparat</string>
+    <string name="bubble_main">Główny</string>
+    <string name="bubble_second">Druga kamera</string>
+    <string name="bubble_turn">Obrót</string>
+    <string name="bubble_turn_auto">Razem z telefonem</string>
+
+    <!-- cast -->
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV i Android TV w tej sieci. Transmisja przechodzi wtedy na H.264, z kilkusekundowym opóźnieniem</string>
+
+    <!-- crop -->
+    <string name="crop_name">Przytnij</string>
+    <string name="crop_hint">Pomija krawędzie, np. pasek stanu, wszystkiego powyżej, w procentach według obecnego obrotu telefonu. Kroki poniżej rysują na tym, co zostało. Dotknięcia nadal trafiają we właściwe miejsce</string>
+    <string name="crop_left">Lewo</string>
+    <string name="crop_top">Góra</string>
+    <string name="crop_right">Prawo</string>
+    <string name="crop_bottom">Dół</string>
+    <string name="crop_nothing">Nic nie przycięto</string>
+
+    <!-- delay -->
+    <string name="delay_name">Opóźnienie dźwięku</string>
+    <string name="delay_hint">Opóźnia dźwięk, by pasował do spóźnionego obrazu; obraz nie jest opóźniany</string>
+
+    <!-- dlna -->
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">Smart TV, Kodi i inne odtwarzacze DLNA w tej sieci. Transmisja przechodzi wtedy na H.264, z kilkusekundowym opóźnieniem</string>
+
+    <!-- eq -->
+    <string name="eq_name">Korektor</string>
+    <string name="eq_hint">Kształtuje dźwięk dla każdego widza, telewizora i NVR</string>
+    <string name="eq_voice">Głos</string>
+    <string name="eq_music">Muzyka</string>
+    <string name="eq_bass">Bas</string>
+    <string name="eq_custom">Własny</string>
+
+    <!-- flip -->
+    <string name="flip_name">Odbicie</string>
+    <string name="flip_h">Lustro</string>
+    <string name="flip_v">Do góry nogami</string>
+    <string name="flip_hint">Do wyświetlacza HUD odbitego w przedniej szybie. Zdalne sterowanie się dostosowuje</string>
+
+    <!-- gate -->
+    <string name="gate_name">Bramka szumów</string>
+    <string name="gate_hint">Wycisza dźwięk, gdy jest cichszy niż próg</string>
+    <string name="gate_threshold">Próg</string>
+
+    <!-- gray -->
+    <string name="gray_name">Skala szarości</string>
+    <string name="gray_hint">To, co pokazuje szary ekran, np. e-ink, i mniej danych</string>
+
+    <!-- leveler -->
+    <string name="leveler_name">Wyrównanie głośności</string>
+    <string name="leveler_hint">Wyrównuje głośne i ciche fragmenty, bez przesterowania</string>
+    <string name="leveler_light">Lekko</string>
+    <string name="leveler_medium">Średnio</string>
+    <string name="leveler_strong">Mocno</string>
+
+    <!-- mic -->
+    <string name="mic_name">Mikrofon</string>
+    <string name="mic_hint">Mikrofon, dodany tutaj z własną głośnością</string>
+
+    <!-- mono -->
+    <string name="mono_name">Mono</string>
+    <string name="mono_hint">Ten sam dźwięk na każdym kanale, dla jednego głośnika lub jednego ucha</string>
+
+    <!-- stamp -->
+    <string name="stamp_name">Znacznik daty</string>
+    <string name="stamp_hint">Data i godzina w rogu, w razie potrzeby z własnym tekstem</string>
+    <string name="stamp_bl">Lewy dolny</string>
+    <string name="stamp_br">Prawy dolny</string>
+    <string name="stamp_tl">Lewy górny</string>
+    <string name="stamp_tr">Prawy górny</string>
+
+    <!-- text -->
+    <string name="text_name">Tekst</string>
+    <string name="text_hint">Własny tekst w rogu, nad tym, co przed nim</string>
+    <string name="text_tl">Lewy górny</string>
+    <string name="text_tr">Prawy górny</string>
+    <string name="text_bl">Lewy dolny</string>
+    <string name="text_br">Prawy dolny</string>
+    <string name="text_size">Rozmiar</string>
+    <string name="text_small">Mały</string>
+    <string name="text_medium">Średni</string>
+    <string name="text_large">Duży</string>
+
+    <!-- turn -->
+    <string name="turn_name">Obrót</string>
+    <string name="turn_hint">Obraca wszystko powyżej zgodnie z ruchem wskazówek zegara; 90° i 270° zamieniają szerokość i wysokość transmisji. Zdalne sterowanie się dostosowuje</string>
+
+    <!-- volume -->
+    <string name="volume_name">Głośność</string>
+    <string name="volume_hint">Głośniej lub ciszej, wszystko przed nim; 0 wycisza</string>
+</resources>

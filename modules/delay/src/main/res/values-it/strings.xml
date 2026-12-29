@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="delay_name">Ritardo audio</string>
-    <string name="delay_hint">Ritarda l\'audio per allinearlo a un\'immagine in ritardo; l\'immagine non viene ritardata</string>
-</resources>

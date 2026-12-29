@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="turn_name">回転</string>
-    <string name="turn_hint">上にあるものすべてを時計回りに回転。90°と270°では配信の幅と高さが入れ替わります。リモート操作も合わせて回転</string>
-</resources>

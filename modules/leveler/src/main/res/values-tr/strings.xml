@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="leveler_name">Seviye dengeleyici</string>
-    <string name="leveler_hint">Yüksek ve alçak kısımları eşitler, bozulma olmadan</string>
-    <string name="leveler_light">Hafif</string>
-    <string name="leveler_medium">Orta</string>
-    <string name="leveler_strong">Güçlü</string>
-</resources>

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="eq_name">Ekolayzer</string>
-    <string name="eq_hint">Sesi her izleyici, TV ve NVR için şekillendirir</string>
-    <string name="eq_voice">Ses</string>
-    <string name="eq_music">Müzik</string>
-    <string name="eq_bass">Bas</string>
-    <string name="eq_custom">Özel</string>
-</resources>

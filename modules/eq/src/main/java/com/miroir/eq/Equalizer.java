@@ -63,8 +63,8 @@ public final class Equalizer implements AudioStep {
 
     @Override
     public List<String> picks(Context c) {
-        return Arrays.asList(c.getString(R.string.eq_voice), c.getString(R.string.eq_music),
-            c.getString(R.string.eq_bass), c.getString(R.string.eq_custom));
+        return Arrays.asList(com.miroir.core.Words.get(c, "eq_voice"), com.miroir.core.Words.get(c, "eq_music"),
+            com.miroir.core.Words.get(c, "eq_bass"), com.miroir.core.Words.get(c, "eq_custom"));
     }
 
     @Override

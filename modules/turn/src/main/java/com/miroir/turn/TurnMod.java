@@ -17,8 +17,8 @@ public final class TurnMod implements VideoMod {
 
     @Override public String id() { return "turn"; }
     @Override public String label() { return "Turn"; }
-    @Override public String name(Context c) { return c.getString(R.string.turn_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.turn_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "turn_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "turn_hint"); }
     @Override public VideoStep step() { return new Turn(); }
 
     /** "90" (the default), "180" or "270": degrees clockwise. */

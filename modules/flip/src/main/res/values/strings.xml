@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="flip_name">Flip</string>
-    <string name="flip_h">Mirror</string>
-    <string name="flip_v">Upside down</string>
-    <string name="flip_hint">For a head-up display reflected in a windshield. Remote control follows it</string>
-</resources>

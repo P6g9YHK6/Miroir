@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="gray_name">Оттенки серого</string>
-    <string name="gray_hint">Как на сером экране, например e-ink, и меньше данных</string>
-</resources>

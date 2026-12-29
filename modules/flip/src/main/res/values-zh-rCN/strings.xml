@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="flip_name">翻转</string>
-    <string name="flip_h">镜像</string>
-    <string name="flip_v">上下颠倒</string>
-    <string name="flip_hint">用于映在挡风玻璃上的抬头显示。远程控制会随之调整</string>
-</resources>

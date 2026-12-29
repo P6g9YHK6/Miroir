@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="flip_name">Voltear</string>
-    <string name="flip_h">Espejo</string>
-    <string name="flip_v">Al revés</string>
-    <string name="flip_hint">Para un head-up display reflejado en el parabrisas. El control remoto lo sigue</string>
-</resources>

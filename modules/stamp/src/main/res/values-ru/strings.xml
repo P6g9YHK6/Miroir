@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="stamp_name">Дата и время</string>
-    <string name="stamp_hint">Дата и время в углу, при желании со своими словами</string>
-    <string name="stamp_bl">Слева снизу</string>
-    <string name="stamp_br">Справа снизу</string>
-    <string name="stamp_tl">Слева сверху</string>
-    <string name="stamp_tr">Справа сверху</string>
-</resources>

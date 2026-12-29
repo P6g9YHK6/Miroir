@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="cast_label">Google Cast</string>
-    <string name="cast_hint">此网络上的 Chromecast、Google TV 和 Android TV。投屏时推流会改用 H.264，延迟几秒</string>
-</resources>

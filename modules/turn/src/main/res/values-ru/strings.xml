@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="turn_name">Поворот</string>
-    <string name="turn_hint">Поворачивает всё выше по часовой стрелке; 90° и 270° меняют местами ширину и высоту трансляции. Удалённое управление учитывает это</string>
-</resources>

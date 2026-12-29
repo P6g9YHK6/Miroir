@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="flip_name">뒤집기</string>
-    <string name="flip_h">좌우 반전</string>
-    <string name="flip_v">상하 반전</string>
-    <string name="flip_hint">앞유리에 비치는 헤드업 디스플레이용. 원격 제어도 따라갑니다</string>
-</resources>

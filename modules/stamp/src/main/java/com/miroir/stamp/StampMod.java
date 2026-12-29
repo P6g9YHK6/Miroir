@@ -23,8 +23,8 @@ public final class StampMod implements VideoMod {
 
     @Override public String id() { return "stamp"; }
     @Override public String label() { return "Date stamp"; }
-    @Override public String name(Context c) { return c.getString(R.string.stamp_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.stamp_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "stamp_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "stamp_hint"); }
     @Override public VideoStep step() { return new Stamp(); }
 
     /** One stamp: "br", or "tl Front door" for words before the date. */
@@ -55,8 +55,8 @@ public final class StampMod implements VideoMod {
 
         @Override
         public java.util.List<String> picks(Context c) {
-            return java.util.Arrays.asList(c.getString(R.string.stamp_bl), c.getString(R.string.stamp_br),
-                c.getString(R.string.stamp_tl), c.getString(R.string.stamp_tr));
+            return java.util.Arrays.asList(com.miroir.core.Words.get(c, "stamp_bl"), com.miroir.core.Words.get(c, "stamp_br"),
+                com.miroir.core.Words.get(c, "stamp_tl"), com.miroir.core.Words.get(c, "stamp_tr"));
         }
 
         @Override public int picked() { return java.util.Arrays.asList(CORNERS).indexOf(corner); }

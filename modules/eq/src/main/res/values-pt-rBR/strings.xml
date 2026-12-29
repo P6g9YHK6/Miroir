@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="eq_name">Equalizador</string>
-    <string name="eq_hint">Molda o som para cada espectador, TV e NVR</string>
-    <string name="eq_voice">Voz</string>
-    <string name="eq_music">Música</string>
-    <string name="eq_bass">Graves</string>
-    <string name="eq_custom">Próprio</string>
-</resources>

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="volume_name">音量</string>
-    <string name="volume_hint">调高或调低其之前的所有声音；0 为静音</string>
-</resources>

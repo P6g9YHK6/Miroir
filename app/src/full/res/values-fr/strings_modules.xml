@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The built-in modules' words, looked up by name as plugins' are -->
+<resources>
+    <!-- balance -->
+    <string name="balance_name">Balance</string>
+    <string name="balance_hint">Déplace le son à gauche ou à droite ; le son mono reste tel quel</string>
+
+    <!-- bubble -->
+    <string name="bubble_name">Bulle caméra</string>
+    <string name="bubble_hint">L\'image de la caméra dans un coin ; les mods placés après la modifient aussi</string>
+    <string name="bubble_tl">En haut à gauche</string>
+    <string name="bubble_tr">En haut à droite</string>
+    <string name="bubble_bl">En bas à gauche</string>
+    <string name="bubble_br">En bas à droite</string>
+    <string name="bubble_size">Taille</string>
+    <string name="bubble_small">Petite</string>
+    <string name="bubble_medium">Moyenne</string>
+    <string name="bubble_large">Grande</string>
+    <string name="bubble_camera">Caméra</string>
+    <string name="bubble_main">Principal</string>
+    <string name="bubble_second">Deuxième caméra</string>
+    <string name="bubble_turn">Pivoter</string>
+    <string name="bubble_turn_auto">Avec le téléphone</string>
+
+    <!-- cast -->
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV et Android TV de ce réseau. Le flux passe en H.264 pendant ce temps, avec quelques secondes de retard</string>
+
+    <!-- crop -->
+    <string name="crop_name">Rogner</string>
+    <string name="crop_hint">Retire des bords comme la barre d\'état de tout ce qui est au-dessus, en pourcentage selon l\'orientation actuelle du téléphone. Les étapes en dessous dessinent sur le reste. Les touchers tombent toujours juste</string>
+    <string name="crop_left">Gauche</string>
+    <string name="crop_top">Haut</string>
+    <string name="crop_right">Droite</string>
+    <string name="crop_bottom">Bas</string>
+    <string name="crop_nothing">Rien de rogné</string>
+
+    <!-- delay -->
+    <string name="delay_name">Retard du son</string>
+    <string name="delay_hint">Retarde le son pour l\'aligner sur une image en retard ; l\'image n\'est pas retardée</string>
+
+    <!-- dlna -->
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">TV connectées, Kodi et autres lecteurs DLNA de ce réseau. Le flux passe en H.264 pendant ce temps, avec quelques secondes de retard</string>
+
+    <!-- eq -->
+    <string name="eq_name">Égaliseur</string>
+    <string name="eq_hint">Façonne le son pour chaque spectateur, TV et NVR</string>
+    <string name="eq_voice">Voix</string>
+    <string name="eq_music">Musique</string>
+    <string name="eq_bass">Basses</string>
+    <string name="eq_custom">Perso</string>
+
+    <!-- flip -->
+    <string name="flip_name">Retourner</string>
+    <string name="flip_h">Miroir</string>
+    <string name="flip_v">À l\'envers</string>
+    <string name="flip_hint">Pour un affichage tête haute reflété dans le pare-brise. Le contrôle à distance suit</string>
+
+    <!-- gate -->
+    <string name="gate_name">Noise gate</string>
+    <string name="gate_hint">Coupe le son tant qu\'il reste sous le seuil</string>
+    <string name="gate_threshold">Seuil</string>
+
+    <!-- gray -->
+    <string name="gray_name">Niveaux de gris</string>
+    <string name="gray_hint">Ce qu\'un écran gris comme l\'encre électronique affiche, et moins de données</string>
+
+    <!-- leveler -->
+    <string name="leveler_name">Niveleur</string>
+    <string name="leveler_hint">Égalise les passages forts et faibles, sans saturer</string>
+    <string name="leveler_light">Léger</string>
+    <string name="leveler_medium">Moyen</string>
+    <string name="leveler_strong">Fort</string>
+
+    <!-- mic -->
+    <string name="mic_name">Microphone</string>
+    <string name="mic_hint">Le micro, ajouté ici à son propre niveau</string>
+
+    <!-- mono -->
+    <string name="mono_name">Mono</string>
+    <string name="mono_hint">Le même son sur chaque canal, pour un haut-parleur ou une oreille</string>
+
+    <!-- stamp -->
+    <string name="stamp_name">Horodatage</string>
+    <string name="stamp_hint">La date et l\'heure dans un coin, avec des mots en plus si besoin</string>
+    <string name="stamp_bl">En bas à gauche</string>
+    <string name="stamp_br">En bas à droite</string>
+    <string name="stamp_tl">En haut à gauche</string>
+    <string name="stamp_tr">En haut à droite</string>
+
+    <!-- text -->
+    <string name="text_name">Texte</string>
+    <string name="text_hint">Des mots à soi dans un coin, par-dessus ce qui précède</string>
+    <string name="text_tl">En haut à gauche</string>
+    <string name="text_tr">En haut à droite</string>
+    <string name="text_bl">En bas à gauche</string>
+    <string name="text_br">En bas à droite</string>
+    <string name="text_size">Taille</string>
+    <string name="text_small">Petite</string>
+    <string name="text_medium">Moyenne</string>
+    <string name="text_large">Grande</string>
+
+    <!-- turn -->
+    <string name="turn_name">Pivoter</string>
+    <string name="turn_hint">Fait pivoter tout ce qui est au-dessus dans le sens horaire ; 90° et 270° échangent la largeur et la hauteur du flux. Le contrôle à distance suit</string>
+
+    <!-- volume -->
+    <string name="volume_name">Volume</string>
+    <string name="volume_hint">Plus fort ou plus doux, tout ce qui précède ; 0 le coupe</string>
+</resources>

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="balance_name">Balans</string>
-    <string name="balance_hint">Verschuift het geluid naar links of rechts; monogeluid blijft zoals het is</string>
-</resources>

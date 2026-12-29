@@ -14,8 +14,8 @@ public final class FlipLook implements VideoMod {
 
     @Override public String id() { return "flip"; }
     @Override public String label() { return "Flip"; }
-    @Override public String name(Context c) { return c.getString(R.string.flip_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.flip_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "flip_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "flip_hint"); }
     @Override public VideoStep step() { return new Flip(); }
 
     /** "horizontal" (mirrored, the default) or "vertical" (upside down). */
@@ -28,7 +28,7 @@ public final class FlipLook implements VideoMod {
 
         @Override
         public List<String> picks(Context c) {
-            return Arrays.asList(c.getString(R.string.flip_h), c.getString(R.string.flip_v));
+            return Arrays.asList(com.miroir.core.Words.get(c, "flip_h"), com.miroir.core.Words.get(c, "flip_v"));
         }
 
         @Override public int picked() { return upsideDown ? 1 : 0; }

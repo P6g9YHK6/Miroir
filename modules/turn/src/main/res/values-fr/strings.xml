@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="turn_name">Pivoter</string>
-    <string name="turn_hint">Fait pivoter tout ce qui est au-dessus dans le sens horaire ; 90° et 270° échangent la largeur et la hauteur du flux. Le contrôle à distance suit</string>
-</resources>

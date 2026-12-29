@@ -26,8 +26,8 @@ public final class BubbleLayout implements CameraLayout, VideoMod {
     @Override public String label() { return "Camera bubble"; }
     /** It places what the camera module sends. */
     @Override public List<String> needs() { return Collections.singletonList("camera"); }
-    @Override public String name(Context c) { return c.getString(R.string.bubble_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.bubble_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "bubble_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "bubble_hint"); }
     @Override public VideoStep step() { return new Bubble(); }
 
     /**
@@ -60,14 +60,14 @@ public final class BubbleLayout implements CameraLayout, VideoMod {
         @Override
         public String summary(Context c) {
             String s = picks(c).get(corner) + " · " + rows(c).get(0).get(size + 1);
-            if (camera == 1) s += " · " + c.getString(R.string.bubble_second);
+            if (camera == 1) s += " · " + com.miroir.core.Words.get(c, "bubble_second");
             return turn < 0 ? s : s + " · " + turn + "°";
         }
 
         @Override
         public List<String> picks(Context c) {
-            return Arrays.asList(c.getString(R.string.bubble_tl), c.getString(R.string.bubble_tr),
-                c.getString(R.string.bubble_bl), c.getString(R.string.bubble_br));
+            return Arrays.asList(com.miroir.core.Words.get(c, "bubble_tl"), com.miroir.core.Words.get(c, "bubble_tr"),
+                com.miroir.core.Words.get(c, "bubble_bl"), com.miroir.core.Words.get(c, "bubble_br"));
         }
 
         @Override public int picked() { return corner; }
@@ -80,10 +80,10 @@ public final class BubbleLayout implements CameraLayout, VideoMod {
         @Override
         public List<List<String>> rows(Context c) {
             return Arrays.asList(
-                Arrays.asList(c.getString(R.string.bubble_size), c.getString(R.string.bubble_small),
-                    c.getString(R.string.bubble_medium), c.getString(R.string.bubble_large)),
-                Arrays.asList(c.getString(R.string.bubble_camera), c.getString(R.string.bubble_main), c.getString(R.string.bubble_second)),
-                Arrays.asList(c.getString(R.string.bubble_turn), c.getString(R.string.bubble_turn_auto), "0°", "90°", "180°", "270°"));
+                Arrays.asList(com.miroir.core.Words.get(c, "bubble_size"), com.miroir.core.Words.get(c, "bubble_small"),
+                    com.miroir.core.Words.get(c, "bubble_medium"), com.miroir.core.Words.get(c, "bubble_large")),
+                Arrays.asList(com.miroir.core.Words.get(c, "bubble_camera"), com.miroir.core.Words.get(c, "bubble_main"), com.miroir.core.Words.get(c, "bubble_second")),
+                Arrays.asList(com.miroir.core.Words.get(c, "bubble_turn"), com.miroir.core.Words.get(c, "bubble_turn_auto"), "0°", "90°", "180°", "270°"));
         }
 
         @Override public int rowPicked(int row) { return row == 0 ? size : row == 1 ? camera : turn < 0 ? 0 : turn / 90 + 1; }

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="gate_name">Gürültü kapısı</string>
-    <string name="gate_hint">Eşikten sessiz olduğunda sesi kapatır</string>
-    <string name="gate_threshold">Eşik</string>
-</resources>

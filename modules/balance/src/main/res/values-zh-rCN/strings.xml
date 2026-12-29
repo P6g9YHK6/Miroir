@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="balance_name">平衡</string>
-    <string name="balance_hint">将声音偏向左侧或右侧；单声道声音保持不变</string>
-</resources>

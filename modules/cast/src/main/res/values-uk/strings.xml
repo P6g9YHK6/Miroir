@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="cast_label">Google Cast</string>
-    <string name="cast_hint">Chromecast, Google TV і Android TV у цій мережі. На цей час трансляція переходить на H.264, із затримкою в кілька секунд</string>
-</resources>

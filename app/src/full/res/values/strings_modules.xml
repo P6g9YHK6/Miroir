@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The built-in modules' words, looked up by name as plugins' are -->
+<resources>
+    <!-- balance -->
+    <string name="balance_name">Balance</string>
+    <string name="balance_hint">Moves the sound left or right; mono sound stays as it is</string>
+
+    <!-- bubble -->
+    <string name="bubble_name">Camera bubble</string>
+    <string name="bubble_hint">The camera\'s picture in a corner; mods after it change it too</string>
+    <string name="bubble_tl">Top left</string>
+    <string name="bubble_tr">Top right</string>
+    <string name="bubble_bl">Bottom left</string>
+    <string name="bubble_br">Bottom right</string>
+    <string name="bubble_size">Size</string>
+    <string name="bubble_small">Small</string>
+    <string name="bubble_medium">Medium</string>
+    <string name="bubble_large">Large</string>
+    <string name="bubble_camera">Camera</string>
+    <string name="bubble_main">Main</string>
+    <string name="bubble_second">Second camera</string>
+    <string name="bubble_turn">Turn</string>
+    <string name="bubble_turn_auto">With the phone</string>
+
+    <!-- cast -->
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV and Android TV on this network. In H.264, a few seconds behind</string>
+    <string name="cast_tag" translatable="false">Cast</string>
+
+    <!-- crop -->
+    <string name="crop_name">Crop</string>
+    <string name="crop_hint">Leaves out edges, such as the status bar, of everything above it, in percent as the phone is turned now. Steps below it draw on the part left. Touches still land right</string>
+    <string name="crop_left">Left</string>
+    <string name="crop_top">Top</string>
+    <string name="crop_right">Right</string>
+    <string name="crop_bottom">Bottom</string>
+    <string name="crop_nothing">Nothing cut</string>
+
+    <!-- delay -->
+    <string name="delay_name">Sound delay</string>
+    <string name="delay_hint">Holds the sound back to line up with a late picture; the picture isn\'t delayed</string>
+
+    <!-- dlna -->
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">Smart TVs, Kodi and other DLNA players on this network. In H.264, a few seconds behind</string>
+
+    <!-- eq -->
+    <string name="eq_name">Equalizer</string>
+    <string name="eq_hint">Shapes the sound for every viewer, TV and NVR</string>
+    <string name="eq_voice">Voice</string>
+    <string name="eq_music">Music</string>
+    <string name="eq_bass">Bass</string>
+    <string name="eq_custom">Custom</string>
+
+    <!-- flip -->
+    <string name="flip_name">Flip</string>
+    <string name="flip_h">Mirror</string>
+    <string name="flip_v">Upside down</string>
+    <string name="flip_hint">For a head-up display reflected in a windshield. Remote control follows it</string>
+
+    <!-- gate -->
+    <string name="gate_name">Noise gate</string>
+    <string name="gate_hint">Mutes the sound while quieter than the threshold</string>
+    <string name="gate_threshold">Threshold</string>
+
+    <!-- gray -->
+    <string name="gray_name">Grayscale</string>
+    <string name="gray_hint">What a gray screen such as e-ink shows, and less data</string>
+
+    <!-- leveler -->
+    <string name="leveler_name">Leveler</string>
+    <string name="leveler_hint">Evens out loud and quiet parts, never clips</string>
+    <string name="leveler_light">Light</string>
+    <string name="leveler_medium">Medium</string>
+    <string name="leveler_strong">Strong</string>
+
+    <!-- mic -->
+    <string name="mic_name">Microphone</string>
+    <string name="mic_hint">The microphone, added in here at its own level</string>
+
+    <!-- mono -->
+    <string name="mono_name">Mono</string>
+    <string name="mono_hint">The same sound on every channel, for one speaker or one ear</string>
+
+    <!-- stamp -->
+    <string name="stamp_name">Date stamp</string>
+    <string name="stamp_hint">The date and time in a corner, with words of its own if wanted</string>
+    <string name="stamp_bl">Bottom left</string>
+    <string name="stamp_br">Bottom right</string>
+    <string name="stamp_tl">Top left</string>
+    <string name="stamp_tr">Top right</string>
+
+    <!-- text -->
+    <string name="text_name">Text</string>
+    <string name="text_hint">Words of its own in a corner, over what\'s before it</string>
+    <string name="text_tl">Top left</string>
+    <string name="text_tr">Top right</string>
+    <string name="text_bl">Bottom left</string>
+    <string name="text_br">Bottom right</string>
+    <string name="text_size">Size</string>
+    <string name="text_small">Small</string>
+    <string name="text_medium">Medium</string>
+    <string name="text_large">Large</string>
+
+    <!-- turn -->
+    <string name="turn_name">Turn</string>
+    <string name="turn_hint">Turns everything above it clockwise; 90° and 270° swap the stream\'s width and height. Remote control follows it</string>
+
+    <!-- volume -->
+    <string name="volume_name">Volume</string>
+    <string name="volume_hint">Louder or quieter, everything before it; 0 silences it</string>
+</resources>

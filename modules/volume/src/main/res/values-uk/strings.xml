@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="volume_name">Гучність</string>
-    <string name="volume_hint">Гучніше чи тихіше все, що перед ним; 0 вимикає звук</string>
-</resources>

@@ -10,8 +10,8 @@ import com.miroir.core.AudioStep;
 public final class MonoMod implements AudioMod {
     @Override public String id() { return "mono"; }
     @Override public String label() { return "Mono"; }
-    @Override public String name(Context c) { return c.getString(R.string.mono_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.mono_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "mono_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "mono_hint"); }
 
     @Override
     public AudioStep step() {

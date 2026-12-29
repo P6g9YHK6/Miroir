@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="mono_name">Mono</string>
-    <string name="mono_hint">El mismo sonido en cada canal, para un altavoz o un oído</string>
-</resources>

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The built-in modules' words, looked up by name as plugins' are -->
+<resources>
+    <!-- balance -->
+    <string name="balance_name">Balance</string>
+    <string name="balance_hint">Lleva el sonido a la izquierda o a la derecha; el sonido mono no cambia</string>
+
+    <!-- bubble -->
+    <string name="bubble_name">Burbuja de cámara</string>
+    <string name="bubble_hint">La imagen de la cámara en una esquina; los mods posteriores también la cambian</string>
+    <string name="bubble_tl">Arriba a la izquierda</string>
+    <string name="bubble_tr">Arriba a la derecha</string>
+    <string name="bubble_bl">Abajo a la izquierda</string>
+    <string name="bubble_br">Abajo a la derecha</string>
+    <string name="bubble_size">Tamaño</string>
+    <string name="bubble_small">Pequeño</string>
+    <string name="bubble_medium">Mediano</string>
+    <string name="bubble_large">Grande</string>
+    <string name="bubble_camera">Cámara</string>
+    <string name="bubble_main">Principal</string>
+    <string name="bubble_second">Segunda cámara</string>
+    <string name="bubble_turn">Girar</string>
+    <string name="bubble_turn_auto">Con el teléfono</string>
+
+    <!-- cast -->
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV y Android TV de esta red. La transmisión pasa a H.264 mientras tanto, unos segundos por detrás</string>
+
+    <!-- crop -->
+    <string name="crop_name">Recortar</string>
+    <string name="crop_hint">Quita bordes como la barra de estado de todo lo que está encima, en porcentaje según cómo está girado el teléfono ahora. Los pasos de abajo dibujan sobre lo que queda. Los toques siguen cayendo bien</string>
+    <string name="crop_left">Izquierda</string>
+    <string name="crop_top">Arriba</string>
+    <string name="crop_right">Derecha</string>
+    <string name="crop_bottom">Abajo</string>
+    <string name="crop_nothing">Nada recortado</string>
+
+    <!-- delay -->
+    <string name="delay_name">Retardo del sonido</string>
+    <string name="delay_hint">Retrasa el sonido para que coincida con una imagen que llega tarde; la imagen no se retrasa</string>
+
+    <!-- dlna -->
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">Smart TV, Kodi y otros reproductores DLNA de esta red. La transmisión pasa a H.264 mientras tanto, unos segundos por detrás</string>
+
+    <!-- eq -->
+    <string name="eq_name">Ecualizador</string>
+    <string name="eq_hint">Da forma al sonido para cada espectador, TV y NVR</string>
+    <string name="eq_voice">Voz</string>
+    <string name="eq_music">Música</string>
+    <string name="eq_bass">Graves</string>
+    <string name="eq_custom">Propio</string>
+
+    <!-- flip -->
+    <string name="flip_name">Voltear</string>
+    <string name="flip_h">Espejo</string>
+    <string name="flip_v">Al revés</string>
+    <string name="flip_hint">Para un head-up display reflejado en el parabrisas. El control remoto lo sigue</string>
+
+    <!-- gate -->
+    <string name="gate_name">Puerta de ruido</string>
+    <string name="gate_hint">Silencia el sonido mientras esté por debajo del umbral</string>
+    <string name="gate_threshold">Umbral</string>
+
+    <!-- gray -->
+    <string name="gray_name">Escala de grises</string>
+    <string name="gray_hint">Lo que muestra una pantalla gris como la de tinta electrónica, y menos datos</string>
+
+    <!-- leveler -->
+    <string name="leveler_name">Nivelador</string>
+    <string name="leveler_hint">Iguala las partes fuertes y suaves, sin saturar</string>
+    <string name="leveler_light">Suave</string>
+    <string name="leveler_medium">Medio</string>
+    <string name="leveler_strong">Fuerte</string>
+
+    <!-- mic -->
+    <string name="mic_name">Micrófono</string>
+    <string name="mic_hint">El micrófono, añadido aquí con su propio volumen</string>
+
+    <!-- mono -->
+    <string name="mono_name">Mono</string>
+    <string name="mono_hint">El mismo sonido en cada canal, para un altavoz o un oído</string>
+
+    <!-- stamp -->
+    <string name="stamp_name">Fecha y hora</string>
+    <string name="stamp_hint">La fecha y la hora en una esquina, con palabras propias si se quiere</string>
+    <string name="stamp_bl">Abajo a la izquierda</string>
+    <string name="stamp_br">Abajo a la derecha</string>
+    <string name="stamp_tl">Arriba a la izquierda</string>
+    <string name="stamp_tr">Arriba a la derecha</string>
+
+    <!-- text -->
+    <string name="text_name">Texto</string>
+    <string name="text_hint">Palabras propias en una esquina, sobre lo anterior</string>
+    <string name="text_tl">Arriba a la izquierda</string>
+    <string name="text_tr">Arriba a la derecha</string>
+    <string name="text_bl">Abajo a la izquierda</string>
+    <string name="text_br">Abajo a la derecha</string>
+    <string name="text_size">Tamaño</string>
+    <string name="text_small">Pequeño</string>
+    <string name="text_medium">Mediano</string>
+    <string name="text_large">Grande</string>
+
+    <!-- turn -->
+    <string name="turn_name">Girar</string>
+    <string name="turn_hint">Gira todo lo que está encima en sentido horario; 90° y 270° intercambian el ancho y el alto de la transmisión. El control remoto lo sigue</string>
+
+    <!-- volume -->
+    <string name="volume_name">Volumen</string>
+    <string name="volume_hint">Más alto o más bajo, todo lo anterior; 0 lo silencia</string>
+</resources>

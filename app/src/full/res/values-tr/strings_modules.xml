@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The built-in modules' words, looked up by name as plugins' are -->
+<resources>
+    <!-- balance -->
+    <string name="balance_name">Denge</string>
+    <string name="balance_hint">Sesi sola veya sağa kaydırır; mono ses olduğu gibi kalır</string>
+
+    <!-- bubble -->
+    <string name="bubble_name">Kamera balonu</string>
+    <string name="bubble_hint">Kamera görüntüsü bir köşede; sonraki modlar onu da değiştirir</string>
+    <string name="bubble_tl">Sol üst</string>
+    <string name="bubble_tr">Sağ üst</string>
+    <string name="bubble_bl">Sol alt</string>
+    <string name="bubble_br">Sağ alt</string>
+    <string name="bubble_size">Boyut</string>
+    <string name="bubble_small">Küçük</string>
+    <string name="bubble_medium">Orta</string>
+    <string name="bubble_large">Büyük</string>
+    <string name="bubble_camera">Kamera</string>
+    <string name="bubble_main">Ana</string>
+    <string name="bubble_second">İkinci kamera</string>
+    <string name="bubble_turn">Döndür</string>
+    <string name="bubble_turn_auto">Telefonla birlikte</string>
+
+    <!-- cast -->
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Bu ağdaki Chromecast, Google TV ve Android TV. Yansıtma sırasında yayın H.264\'e geçer, birkaç saniye geriden gelir</string>
+
+    <!-- crop -->
+    <string name="crop_name">Kırp</string>
+    <string name="crop_hint">Üstündeki her şeyden durum çubuğu gibi kenarları, telefonun şu anki dönüşüne göre yüzde olarak dışarıda bırakır. Altındaki adımlar kalan kısma çizer. Dokunmalar yine doğru yere düşer</string>
+    <string name="crop_left">Sol</string>
+    <string name="crop_top">Üst</string>
+    <string name="crop_right">Sağ</string>
+    <string name="crop_bottom">Alt</string>
+    <string name="crop_nothing">Kırpılan yok</string>
+
+    <!-- delay -->
+    <string name="delay_name">Ses gecikmesi</string>
+    <string name="delay_hint">Sesi geç gelen görüntüyle eşleşecek kadar geciktirir; görüntü geciktirilmez</string>
+
+    <!-- dlna -->
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">Bu ağdaki akıllı TV\'ler, Kodi ve diğer DLNA oynatıcılar. Oynatma sırasında yayın H.264\'e geçer, birkaç saniye geriden gelir</string>
+
+    <!-- eq -->
+    <string name="eq_name">Ekolayzer</string>
+    <string name="eq_hint">Sesi her izleyici, TV ve NVR için şekillendirir</string>
+    <string name="eq_voice">Ses</string>
+    <string name="eq_music">Müzik</string>
+    <string name="eq_bass">Bas</string>
+    <string name="eq_custom">Özel</string>
+
+    <!-- flip -->
+    <string name="flip_name">Çevir</string>
+    <string name="flip_h">Ayna</string>
+    <string name="flip_v">Ters</string>
+    <string name="flip_hint">Ön camda yansıyan bir head-up ekran için. Uzaktan kontrol de uyar</string>
+
+    <!-- gate -->
+    <string name="gate_name">Gürültü kapısı</string>
+    <string name="gate_hint">Eşikten sessiz olduğunda sesi kapatır</string>
+    <string name="gate_threshold">Eşik</string>
+
+    <!-- gray -->
+    <string name="gray_name">Gri tonlama</string>
+    <string name="gray_hint">E-ink gibi gri bir ekranın gösterdiği, daha az veriyle</string>
+
+    <!-- leveler -->
+    <string name="leveler_name">Seviye dengeleyici</string>
+    <string name="leveler_hint">Yüksek ve alçak kısımları eşitler, bozulma olmadan</string>
+    <string name="leveler_light">Hafif</string>
+    <string name="leveler_medium">Orta</string>
+    <string name="leveler_strong">Güçlü</string>
+
+    <!-- mic -->
+    <string name="mic_name">Mikrofon</string>
+    <string name="mic_hint">Mikrofon, burada kendi düzeyinde eklenir</string>
+
+    <!-- mono -->
+    <string name="mono_name">Mono</string>
+    <string name="mono_hint">Her kanalda aynı ses, tek hoparlör veya tek kulak için</string>
+
+    <!-- stamp -->
+    <string name="stamp_name">Tarih damgası</string>
+    <string name="stamp_hint">Bir köşede tarih ve saat, istenirse ek sözcüklerle</string>
+    <string name="stamp_bl">Sol alt</string>
+    <string name="stamp_br">Sağ alt</string>
+    <string name="stamp_tl">Sol üst</string>
+    <string name="stamp_tr">Sağ üst</string>
+
+    <!-- text -->
+    <string name="text_name">Metin</string>
+    <string name="text_hint">Bir köşede özel sözcükler, öncekilerin üstünde</string>
+    <string name="text_tl">Sol üst</string>
+    <string name="text_tr">Sağ üst</string>
+    <string name="text_bl">Sol alt</string>
+    <string name="text_br">Sağ alt</string>
+    <string name="text_size">Boyut</string>
+    <string name="text_small">Küçük</string>
+    <string name="text_medium">Orta</string>
+    <string name="text_large">Büyük</string>
+
+    <!-- turn -->
+    <string name="turn_name">Döndür</string>
+    <string name="turn_hint">Üstündeki her şeyi saat yönünde döndürür; 90° ve 270° yayının genişliğini ve yüksekliğini değiştirir. Uzaktan kontrol de uyar</string>
+
+    <!-- volume -->
+    <string name="volume_name">Ses düzeyi</string>
+    <string name="volume_hint">Öncesindeki her şeyi yükseltir veya alçaltır; 0 sessize alır</string>
+</resources>

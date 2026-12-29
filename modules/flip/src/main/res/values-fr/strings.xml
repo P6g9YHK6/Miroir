@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="flip_name">Retourner</string>
-    <string name="flip_h">Miroir</string>
-    <string name="flip_v">À l\'envers</string>
-    <string name="flip_hint">Pour un affichage tête haute reflété dans le pare-brise. Le contrôle à distance suit</string>
-</resources>

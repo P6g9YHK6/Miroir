@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="delay_name">Retardo del sonido</string>
-    <string name="delay_hint">Retrasa el sonido para que coincida con una imagen que llega tarde; la imagen no se retrasa</string>
-</resources>

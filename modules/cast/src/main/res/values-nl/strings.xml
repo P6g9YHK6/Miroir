@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="cast_label">Google Cast</string>
-    <string name="cast_hint">Chromecast, Google TV en Android TV op dit netwerk. De stream gaat dan over op H.264, een paar seconden later</string>
-</resources>

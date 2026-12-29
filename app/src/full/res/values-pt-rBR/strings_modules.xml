@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The built-in modules' words, looked up by name as plugins' are -->
+<resources>
+    <!-- balance -->
+    <string name="balance_name">Balanço</string>
+    <string name="balance_hint">Move o som para a esquerda ou a direita; o som mono fica como está</string>
+
+    <!-- bubble -->
+    <string name="bubble_name">Bolha da câmera</string>
+    <string name="bubble_hint">A imagem da câmera num canto; os mods depois dela também a mudam</string>
+    <string name="bubble_tl">Superior esquerdo</string>
+    <string name="bubble_tr">Superior direito</string>
+    <string name="bubble_bl">Inferior esquerdo</string>
+    <string name="bubble_br">Inferior direito</string>
+    <string name="bubble_size">Tamanho</string>
+    <string name="bubble_small">Pequeno</string>
+    <string name="bubble_medium">Médio</string>
+    <string name="bubble_large">Grande</string>
+    <string name="bubble_camera">Câmera</string>
+    <string name="bubble_main">Principal</string>
+    <string name="bubble_second">Segunda câmera</string>
+    <string name="bubble_turn">Girar</string>
+    <string name="bubble_turn_auto">Com o celular</string>
+
+    <!-- cast -->
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV e Android TV nesta rede. A transmissão passa para H.264 enquanto isso, alguns segundos atrás</string>
+
+    <!-- crop -->
+    <string name="crop_name">Cortar</string>
+    <string name="crop_hint">Deixa de fora bordas como a barra de status de tudo que está acima, em porcentagem conforme o celular está virado agora. Os passos abaixo desenham no que sobra. Os toques continuam no lugar certo</string>
+    <string name="crop_left">Esquerda</string>
+    <string name="crop_top">Topo</string>
+    <string name="crop_right">Direita</string>
+    <string name="crop_bottom">Base</string>
+    <string name="crop_nothing">Nada cortado</string>
+
+    <!-- delay -->
+    <string name="delay_name">Atraso do som</string>
+    <string name="delay_hint">Atrasa o som para coincidir com uma imagem que chega tarde; a imagem não é atrasada</string>
+
+    <!-- dlna -->
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">Smart TVs, Kodi e outros players DLNA nesta rede. A transmissão passa para H.264 enquanto isso, alguns segundos atrás</string>
+
+    <!-- eq -->
+    <string name="eq_name">Equalizador</string>
+    <string name="eq_hint">Molda o som para cada espectador, TV e NVR</string>
+    <string name="eq_voice">Voz</string>
+    <string name="eq_music">Música</string>
+    <string name="eq_bass">Graves</string>
+    <string name="eq_custom">Próprio</string>
+
+    <!-- flip -->
+    <string name="flip_name">Espelhar</string>
+    <string name="flip_h">Espelho</string>
+    <string name="flip_v">De cabeça para baixo</string>
+    <string name="flip_hint">Para um head-up display refletido no para-brisa. O controle remoto acompanha</string>
+
+    <!-- gate -->
+    <string name="gate_name">Noise gate</string>
+    <string name="gate_hint">Silencia o som enquanto estiver abaixo do limiar</string>
+    <string name="gate_threshold">Limiar</string>
+
+    <!-- gray -->
+    <string name="gray_name">Tons de cinza</string>
+    <string name="gray_hint">O que uma tela cinza como e-ink mostra, e menos dados</string>
+
+    <!-- leveler -->
+    <string name="leveler_name">Nivelador</string>
+    <string name="leveler_hint">Equilibra partes altas e baixas, sem distorcer</string>
+    <string name="leveler_light">Leve</string>
+    <string name="leveler_medium">Médio</string>
+    <string name="leveler_strong">Forte</string>
+
+    <!-- mic -->
+    <string name="mic_name">Microfone</string>
+    <string name="mic_hint">O microfone, somado aqui no seu próprio nível</string>
+
+    <!-- mono -->
+    <string name="mono_name">Mono</string>
+    <string name="mono_hint">O mesmo som em cada canal, para um alto-falante ou um ouvido</string>
+
+    <!-- stamp -->
+    <string name="stamp_name">Data e hora</string>
+    <string name="stamp_hint">A data e a hora num canto, com palavras próprias se quiser</string>
+    <string name="stamp_bl">Inferior esquerdo</string>
+    <string name="stamp_br">Inferior direito</string>
+    <string name="stamp_tl">Superior esquerdo</string>
+    <string name="stamp_tr">Superior direito</string>
+
+    <!-- text -->
+    <string name="text_name">Texto</string>
+    <string name="text_hint">Palavras próprias num canto, sobre o que vem antes</string>
+    <string name="text_tl">Superior esquerdo</string>
+    <string name="text_tr">Superior direito</string>
+    <string name="text_bl">Inferior esquerdo</string>
+    <string name="text_br">Inferior direito</string>
+    <string name="text_size">Tamanho</string>
+    <string name="text_small">Pequeno</string>
+    <string name="text_medium">Médio</string>
+    <string name="text_large">Grande</string>
+
+    <!-- turn -->
+    <string name="turn_name">Girar</string>
+    <string name="turn_hint">Gira tudo acima no sentido horário; 90° e 270° trocam a largura e a altura da transmissão. O controle remoto acompanha</string>
+
+    <!-- volume -->
+    <string name="volume_name">Volume</string>
+    <string name="volume_hint">Mais alto ou mais baixo, tudo antes dele; 0 silencia</string>
+</resources>

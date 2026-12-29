@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="leveler_name">Nivelador</string>
-    <string name="leveler_hint">Iguala las partes fuertes y suaves, sin saturar</string>
-    <string name="leveler_light">Suave</string>
-    <string name="leveler_medium">Medio</string>
-    <string name="leveler_strong">Fuerte</string>
-</resources>

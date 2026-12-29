@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="balance_name">Баланс</string>
-    <string name="balance_hint">Смещает звук влево или вправо; моно-звук не меняется</string>
-</resources>

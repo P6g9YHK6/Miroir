@@ -9,8 +9,8 @@ import com.miroir.core.AudioStep;
 public final class GateMod implements AudioMod {
     @Override public String id() { return "gate"; }
     @Override public String label() { return "Noise gate"; }
-    @Override public String name(Context c) { return c.getString(R.string.gate_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.gate_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "gate_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "gate_hint"); }
     @Override public AudioStep step() { return new Gate(); }
 
     /**
@@ -50,7 +50,7 @@ public final class GateMod implements AudioMod {
             if (l != null && l.length > 0) set(String.valueOf(l[0]));
         }
 
-        @Override public String[] levelNames(Context c) { return new String[]{c.getString(R.string.gate_threshold)}; }
+        @Override public String[] levelNames(Context c) { return new String[]{com.miroir.core.Words.get(c, "gate_threshold")}; }
         @Override public int levelMin() { return MIN_DB; }
         @Override public int levelMax() { return MAX_DB; }
         @Override public int levelStep() { return STEP_DB; }

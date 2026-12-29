@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="eq_name">Equalizer</string>
-    <string name="eq_hint">Formt den Ton für alle Zuschauer, Fernseher und NVRs</string>
-    <string name="eq_voice">Stimme</string>
-    <string name="eq_music">Musik</string>
-    <string name="eq_bass">Bass</string>
-    <string name="eq_custom">Eigene</string>
-</resources>

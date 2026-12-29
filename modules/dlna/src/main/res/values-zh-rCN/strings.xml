@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="dlna_label">DLNA</string>
-    <string name="dlna_hint">此网络上的智能电视、Kodi 等 DLNA 播放器。播放时推流会改用 H.264，延迟几秒</string>
-</resources>

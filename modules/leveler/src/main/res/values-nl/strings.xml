@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="leveler_name">Niveauregelaar</string>
-    <string name="leveler_hint">Maakt harde en zachte stukken gelijker, zonder oversturing</string>
-    <string name="leveler_light">Licht</string>
-    <string name="leveler_medium">Middel</string>
-    <string name="leveler_strong">Sterk</string>
-</resources>

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="leveler_name">音量均衡</string>
-    <string name="leveler_hint">让响亮和安静的部分更接近，不会削波</string>
-    <string name="leveler_light">轻</string>
-    <string name="leveler_medium">中</string>
-    <string name="leveler_strong">强</string>
-</resources>

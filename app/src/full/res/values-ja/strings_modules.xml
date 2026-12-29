@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The built-in modules' words, looked up by name as plugins' are -->
+<resources>
+    <!-- balance -->
+    <string name="balance_name">バランス</string>
+    <string name="balance_hint">音を左右に寄せます。モノラル音声はそのままです</string>
+
+    <!-- bubble -->
+    <string name="bubble_name">カメラの吹き出し</string>
+    <string name="bubble_hint">カメラの映像を隅に表示します。後の Mod はこれにもかかります</string>
+    <string name="bubble_tl">左上</string>
+    <string name="bubble_tr">右上</string>
+    <string name="bubble_bl">左下</string>
+    <string name="bubble_br">右下</string>
+    <string name="bubble_size">サイズ</string>
+    <string name="bubble_small">小</string>
+    <string name="bubble_medium">中</string>
+    <string name="bubble_large">大</string>
+    <string name="bubble_camera">カメラ</string>
+    <string name="bubble_main">メイン</string>
+    <string name="bubble_second">2台目のカメラ</string>
+    <string name="bubble_turn">回転</string>
+    <string name="bubble_turn_auto">端末に合わせる</string>
+
+    <!-- cast -->
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">このネットワークの Chromecast、Google TV、Android TV。キャスト中は H.264 になり、数秒遅れます</string>
+
+    <!-- crop -->
+    <string name="crop_name">切り取り</string>
+    <string name="crop_hint">上にあるものすべてから、ステータスバーなどの端を今の端末の向きを基準に割合で除きます。下のステップは残った部分に描かれます。タッチの位置はずれません</string>
+    <string name="crop_left">左</string>
+    <string name="crop_top">上</string>
+    <string name="crop_right">右</string>
+    <string name="crop_bottom">下</string>
+    <string name="crop_nothing">切り取りなし</string>
+
+    <!-- delay -->
+    <string name="delay_name">音声の遅延</string>
+    <string name="delay_hint">遅れて届く映像に合わせて音声を遅らせます。映像は遅れません</string>
+
+    <!-- dlna -->
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">このネットワークのスマートテレビ、Kodi などの DLNA プレーヤー。再生中は H.264 になり、数秒遅れます</string>
+
+    <!-- eq -->
+    <string name="eq_name">イコライザー</string>
+    <string name="eq_hint">すべての視聴者、テレビ、NVR に届く音を整えます</string>
+    <string name="eq_voice">声</string>
+    <string name="eq_music">音楽</string>
+    <string name="eq_bass">低音</string>
+    <string name="eq_custom">カスタム</string>
+
+    <!-- flip -->
+    <string name="flip_name">反転</string>
+    <string name="flip_h">左右反転</string>
+    <string name="flip_v">上下反転</string>
+    <string name="flip_hint">フロントガラスに映すヘッドアップディスプレイ用。リモート操作も合わせて反転</string>
+
+    <!-- gate -->
+    <string name="gate_name">ノイズゲート</string>
+    <string name="gate_hint">しきい値より小さい音をミュートします</string>
+    <string name="gate_threshold">しきい値</string>
+
+    <!-- gray -->
+    <string name="gray_name">グレースケール</string>
+    <string name="gray_hint">電子ペーパーのような灰色の画面に見えるとおりに、データも少なく</string>
+
+    <!-- leveler -->
+    <string name="leveler_name">レベラー</string>
+    <string name="leveler_hint">大きい音と小さい音をそろえ、音割れさせません</string>
+    <string name="leveler_light">弱</string>
+    <string name="leveler_medium">中</string>
+    <string name="leveler_strong">強</string>
+
+    <!-- mic -->
+    <string name="mic_name">マイク</string>
+    <string name="mic_hint">マイクの音をここで、独自の音量で加えます</string>
+
+    <!-- mono -->
+    <string name="mono_name">モノラル</string>
+    <string name="mono_hint">すべてのチャンネルに同じ音声。スピーカー1台や片耳向け</string>
+
+    <!-- stamp -->
+    <string name="stamp_name">日時スタンプ</string>
+    <string name="stamp_hint">隅に日付と時刻を表示します。文字も添えられます</string>
+    <string name="stamp_bl">左下</string>
+    <string name="stamp_br">右下</string>
+    <string name="stamp_tl">左上</string>
+    <string name="stamp_tr">右上</string>
+
+    <!-- text -->
+    <string name="text_name">テキスト</string>
+    <string name="text_hint">好きな文字を隅に、前のものの上に表示します</string>
+    <string name="text_tl">左上</string>
+    <string name="text_tr">右上</string>
+    <string name="text_bl">左下</string>
+    <string name="text_br">右下</string>
+    <string name="text_size">サイズ</string>
+    <string name="text_small">小</string>
+    <string name="text_medium">中</string>
+    <string name="text_large">大</string>
+
+    <!-- turn -->
+    <string name="turn_name">回転</string>
+    <string name="turn_hint">上にあるものすべてを時計回りに回転。90°と270°では配信の幅と高さが入れ替わります。リモート操作も合わせて回転</string>
+
+    <!-- volume -->
+    <string name="volume_name">音量</string>
+    <string name="volume_hint">それより前の音をすべて大きく、または小さくします。0 で消音</string>
+</resources>

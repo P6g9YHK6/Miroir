@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="gray_name">灰度</string>
-    <string name="gray_hint">像电子墨水这样的灰色屏幕所显示的样子，数据也更少</string>
-</resources>

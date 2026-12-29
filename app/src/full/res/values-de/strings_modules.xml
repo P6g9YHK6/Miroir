@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The built-in modules' words, looked up by name as plugins' are -->
+<resources>
+    <!-- balance -->
+    <string name="balance_name">Balance</string>
+    <string name="balance_hint">Verschiebt den Ton nach links oder rechts; Monoton bleibt, wie er ist</string>
+
+    <!-- bubble -->
+    <string name="bubble_name">Kamerablase</string>
+    <string name="bubble_hint">Das Bild der Kamera in einer Ecke; Mods danach verändern es mit</string>
+    <string name="bubble_tl">Oben links</string>
+    <string name="bubble_tr">Oben rechts</string>
+    <string name="bubble_bl">Unten links</string>
+    <string name="bubble_br">Unten rechts</string>
+    <string name="bubble_size">Größe</string>
+    <string name="bubble_small">Klein</string>
+    <string name="bubble_medium">Mittel</string>
+    <string name="bubble_large">Groß</string>
+    <string name="bubble_camera">Kamera</string>
+    <string name="bubble_main">Haupt</string>
+    <string name="bubble_second">Zweite Kamera</string>
+    <string name="bubble_turn">Drehen</string>
+    <string name="bubble_turn_auto">Mit dem Telefon</string>
+
+    <!-- cast -->
+    <string name="cast_label">Google Cast</string>
+    <string name="cast_hint">Chromecast, Google TV und Android TV in diesem Netzwerk. Der Stream wechselt dabei zu H.264, ein paar Sekunden verzögert</string>
+
+    <!-- crop -->
+    <string name="crop_name">Zuschneiden</string>
+    <string name="crop_hint">Lässt Ränder wie die Statusleiste von allem darüber weg, in Prozent so, wie das Telefon gerade gedreht ist. Schritte darunter zeichnen auf den Rest. Berührungen landen weiter richtig</string>
+    <string name="crop_left">Links</string>
+    <string name="crop_top">Oben</string>
+    <string name="crop_right">Rechts</string>
+    <string name="crop_bottom">Unten</string>
+    <string name="crop_nothing">Nichts abgeschnitten</string>
+
+    <!-- delay -->
+    <string name="delay_name">Tonverzögerung</string>
+    <string name="delay_hint">Hält den Ton zurück, passend zu einem verspäteten Bild; das Bild wird nicht verzögert</string>
+
+    <!-- dlna -->
+    <string name="dlna_label">DLNA</string>
+    <string name="dlna_hint">Smart-TVs, Kodi und andere DLNA-Player in diesem Netzwerk. Der Stream wechselt dabei zu H.264, ein paar Sekunden verzögert</string>
+
+    <!-- eq -->
+    <string name="eq_name">Equalizer</string>
+    <string name="eq_hint">Formt den Ton für alle Zuschauer, Fernseher und NVRs</string>
+    <string name="eq_voice">Stimme</string>
+    <string name="eq_music">Musik</string>
+    <string name="eq_bass">Bass</string>
+    <string name="eq_custom">Eigene</string>
+
+    <!-- flip -->
+    <string name="flip_name">Spiegeln</string>
+    <string name="flip_h">Gespiegelt</string>
+    <string name="flip_v">Kopfüber</string>
+    <string name="flip_hint">Für ein Head-up-Display, das sich in der Windschutzscheibe spiegelt. Die Fernsteuerung folgt</string>
+
+    <!-- gate -->
+    <string name="gate_name">Noise Gate</string>
+    <string name="gate_hint">Schaltet stumm, solange es leiser als die Schwelle ist</string>
+    <string name="gate_threshold">Schwelle</string>
+
+    <!-- gray -->
+    <string name="gray_name">Graustufen</string>
+    <string name="gray_hint">Was ein grauer Bildschirm wie E-Ink zeigt, und weniger Daten</string>
+
+    <!-- leveler -->
+    <string name="leveler_name">Pegelausgleich</string>
+    <string name="leveler_hint">Gleicht laute und leise Stellen an, ohne Übersteuern</string>
+    <string name="leveler_light">Leicht</string>
+    <string name="leveler_medium">Mittel</string>
+    <string name="leveler_strong">Stark</string>
+
+    <!-- mic -->
+    <string name="mic_name">Mikrofon</string>
+    <string name="mic_hint">Das Mikrofon, hier dazugemischt, mit eigener Lautstärke</string>
+
+    <!-- mono -->
+    <string name="mono_name">Mono</string>
+    <string name="mono_hint">Derselbe Ton auf jedem Kanal, für einen Lautsprecher oder ein Ohr</string>
+
+    <!-- stamp -->
+    <string name="stamp_name">Datumsstempel</string>
+    <string name="stamp_hint">Datum und Uhrzeit in einer Ecke, auf Wunsch mit eigenen Worten</string>
+    <string name="stamp_bl">Unten links</string>
+    <string name="stamp_br">Unten rechts</string>
+    <string name="stamp_tl">Oben links</string>
+    <string name="stamp_tr">Oben rechts</string>
+
+    <!-- text -->
+    <string name="text_name">Text</string>
+    <string name="text_hint">Eigene Worte in einer Ecke, über allem davor</string>
+    <string name="text_tl">Oben links</string>
+    <string name="text_tr">Oben rechts</string>
+    <string name="text_bl">Unten links</string>
+    <string name="text_br">Unten rechts</string>
+    <string name="text_size">Größe</string>
+    <string name="text_small">Klein</string>
+    <string name="text_medium">Mittel</string>
+    <string name="text_large">Groß</string>
+
+    <!-- turn -->
+    <string name="turn_name">Drehen</string>
+    <string name="turn_hint">Dreht alles darüber im Uhrzeigersinn; 90° und 270° tauschen Breite und Höhe des Streams. Die Fernsteuerung folgt</string>
+
+    <!-- volume -->
+    <string name="volume_name">Lautstärke</string>
+    <string name="volume_hint">Lauter oder leiser, alles davor; 0 schaltet es stumm</string>
+</resources>

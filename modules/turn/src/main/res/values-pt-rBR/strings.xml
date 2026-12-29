@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="turn_name">Girar</string>
-    <string name="turn_hint">Gira tudo acima no sentido horário; 90° e 270° trocam a largura e a altura da transmissão. O controle remoto acompanha</string>
-</resources>

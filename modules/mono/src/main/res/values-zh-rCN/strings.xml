@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="mono_name">单声道</string>
-    <string name="mono_hint">每个声道都是同样的声音，适合单个扬声器或单耳</string>
-</resources>

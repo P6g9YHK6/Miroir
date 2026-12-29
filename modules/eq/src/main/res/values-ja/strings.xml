@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="eq_name">イコライザー</string>
-    <string name="eq_hint">すべての視聴者、テレビ、NVR に届く音を整えます</string>
-    <string name="eq_voice">声</string>
-    <string name="eq_music">音楽</string>
-    <string name="eq_bass">低音</string>
-    <string name="eq_custom">カスタム</string>
-</resources>

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="turn_name">회전</string>
-    <string name="turn_hint">위에 있는 모든 것을 시계 방향으로 회전합니다. 90°와 270°는 스트림의 너비와 높이를 바꿉니다. 원격 제어도 따라갑니다</string>
-</resources>

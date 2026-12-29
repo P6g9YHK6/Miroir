@@ -9,8 +9,8 @@ import com.miroir.core.VideoStep;
 public final class GrayLook implements VideoMod {
     @Override public String id() { return "gray"; }
     @Override public String label() { return "Grayscale"; }
-    @Override public String name(Context c) { return c.getString(R.string.gray_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.gray_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "gray_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "gray_hint"); }
 
     @Override
     public VideoStep step() {

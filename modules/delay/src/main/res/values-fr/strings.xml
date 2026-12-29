@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="delay_name">Retard du son</string>
-    <string name="delay_hint">Retarde le son pour l\'aligner sur une image en retard ; l\'image n\'est pas retardée</string>
-</resources>

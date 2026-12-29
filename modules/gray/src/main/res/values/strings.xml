@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="gray_name">Grayscale</string>
-    <string name="gray_hint">What a gray screen such as e-ink shows, and less data</string>
-</resources>

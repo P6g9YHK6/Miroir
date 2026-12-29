@@ -23,8 +23,8 @@ public final class TextMod implements VideoMod {
 
     @Override public String id() { return "text"; }
     @Override public String label() { return "Text"; }
-    @Override public String name(Context c) { return c.getString(R.string.text_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.text_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "text_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "text_hint"); }
     @Override public VideoStep step() { return new Text(); }
 
     /** One text: "tl medium Front door", its corner and size, then the words. */
@@ -62,8 +62,8 @@ public final class TextMod implements VideoMod {
 
         @Override
         public List<String> picks(Context c) {
-            return Arrays.asList(c.getString(R.string.text_tl), c.getString(R.string.text_tr),
-                c.getString(R.string.text_bl), c.getString(R.string.text_br));
+            return Arrays.asList(com.miroir.core.Words.get(c, "text_tl"), com.miroir.core.Words.get(c, "text_tr"),
+                com.miroir.core.Words.get(c, "text_bl"), com.miroir.core.Words.get(c, "text_br"));
         }
 
         @Override public int picked() { return corner; }
@@ -75,8 +75,8 @@ public final class TextMod implements VideoMod {
 
         @Override
         public List<List<String>> rows(Context c) {
-            return java.util.Collections.singletonList(Arrays.asList(c.getString(R.string.text_size),
-                c.getString(R.string.text_small), c.getString(R.string.text_medium), c.getString(R.string.text_large)));
+            return java.util.Collections.singletonList(Arrays.asList(com.miroir.core.Words.get(c, "text_size"),
+                com.miroir.core.Words.get(c, "text_small"), com.miroir.core.Words.get(c, "text_medium"), com.miroir.core.Words.get(c, "text_large")));
         }
 
         @Override public int rowPicked(int row) { return size; }

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="leveler_name">Leveler</string>
-    <string name="leveler_hint">Evens out loud and quiet parts, never clips</string>
-    <string name="leveler_light">Light</string>
-    <string name="leveler_medium">Medium</string>
-    <string name="leveler_strong">Strong</string>
-</resources>

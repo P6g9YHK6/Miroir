@@ -13,8 +13,8 @@ import com.miroir.core.AudioStep;
 public final class BalanceMod implements AudioMod {
     @Override public String id() { return "balance"; }
     @Override public String label() { return "Balance"; }
-    @Override public String name(Context c) { return c.getString(R.string.balance_name); }
-    @Override public String hint(Context c) { return c.getString(R.string.balance_hint); }
+    @Override public String name(Context c) { return com.miroir.core.Words.get(c, "balance_name"); }
+    @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "balance_hint"); }
     @Override public AudioStep step() { return new Balance(); }
 
     /** One balance: "-100" left only, "0" the middle, "100" right only. */
@@ -41,7 +41,7 @@ public final class BalanceMod implements AudioMod {
             if (l != null && l.length > 0) set(String.valueOf(l[0]));
         }
 
-        @Override public String[] levelNames(Context c) { return new String[]{c.getString(R.string.balance_name)}; }
+        @Override public String[] levelNames(Context c) { return new String[]{com.miroir.core.Words.get(c, "balance_name")}; }
         @Override public int levelMin() { return -100; }
         @Override public int levelMax() { return 100; }
         @Override public int levelStep() { return 5; }

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="dlna_label">DLNA</string>
-    <string name="dlna_hint">Смарт-телевизоры, Kodi и другие DLNA-плееры в этой сети. На это время трансляция переходит на H.264, с отставанием в несколько секунд</string>
-</resources>
