@@ -200,9 +200,10 @@ def detail(img, r):
     w, h, px = img
     x0, y0, x1, y1 = box(w, h, r)
     total = n = 0
-    for y in range(y0, y1 - 1, 2):
+    # Every pixel: stepping over some lets small squares' edges fall between the samples
+    for y in range(y0, y1 - 1):
         row, below = y * w, (y + 1) * w
-        for x in range(x0, x1 - 1, 2):
+        for x in range(x0, x1 - 1):
             p = px[row + x]
             total += abs(p - px[row + x + 1]) + abs(p - px[below + x])
             n += 1
@@ -225,11 +226,21 @@ def change(a, b, r):
     return total / max(1, n)
 
 if what == 'pattern':
-    # The checkerboard: high detail across the middle, whatever a step drew over a corner
+    # The checkerboard, at any size: across the middle about half dark, nearly all near black or
+    # white, and some detail. Miroir's own screen is mostly light, so it fails
     img = grey(files[0])
+    w, h, px = img
+    x0, y0, x1, y1 = box(w, h, (.12, .5, .88, .88))
+    dark = ends = n = 0
+    for y in range(y0, y1, 2):
+        for x in range(x0, x1, 2):
+            p = px[y * w + x]
+            dark += p < 128
+            ends += p < 60 or p > 195
+            n += 1
     d = detail(img, (.12, .5, .88, .88))
-    print(f"{d:.1f}")
-    sys.exit(0 if d >= 10 else 1)
+    print(f"{d:.1f}, {100 * dark / n:.0f} % dark, {100 * ends / n:.0f} % near black or white")
+    sys.exit(0 if d >= 3 and .3 <= dark / n <= .7 and ends / n >= .7 else 1)
 
 if what == 'hello':
     # Before, with Hello, without again: its words at the top left (3 % in, 5 % of the short side high)
@@ -253,7 +264,7 @@ if what == 'area':
     # And the area keeps the picture's colours: blocks of white and black, not all black
     light, plain_light = mean(img, want), mean(plain, want)
     print(f"{inside:.1f} {elsewhere:.1f} {base:.1f} {light:.0f} {plain_light:.0f}")
-    sys.exit(0 if base >= 10 and inside <= .35 * elsewhere and elsewhere >= .6 * base and light >= .3 * plain_light else 1)
+    sys.exit(0 if base >= 3 and inside <= .35 * elsewhere and elsewhere >= .6 * base and light >= .3 * plain_light else 1)
 PY
 }
 
