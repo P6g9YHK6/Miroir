@@ -14,6 +14,12 @@ public interface Rtp extends Module {
     /** A new track with its payload type, clock rate, SSRC and first sequence number. */
     Track track(int payloadType, int clockRate, int ssrc, int firstSeq);
 
+    /** It tells how its slowest viewer keeps up ({@link #worstDelivered}): auto quality follows it. */
+    default boolean reportsPace() { return false; }
+
+    /** The worst share delivered by one track since the last look, -1 with nothing to judge: as Format's. */
+    default float worstDelivered() { return -1; }
+
     interface Out { void packet(byte[] data, int length) throws IOException; }
 
     interface Track {
@@ -27,5 +33,14 @@ public interface Rtp extends Module {
 
         /** A Sender Report saying the stream's time {@code ts} is {@code nowMs}, or null before the first packet. */
         byte[] senderReport(long nowMs, long ts);
+
+        /** Frames the viewer lost for falling behind (its queue overflowed), never sent. */
+        default void missed(int frames) {}
+
+        /** RTCP the viewer sent back: its Receiver Reports tell what it lost on the way. */
+        default void rtcp(byte[] data, int offset, int length) {}
+
+        /** The viewer is gone. */
+        default void close() {}
     }
 }

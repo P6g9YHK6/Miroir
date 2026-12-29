@@ -1577,6 +1577,12 @@ public class MiroirService extends Service {
             float d = f.worstDelivered();
             if (d >= 0) delivered = delivered < 0 ? d : Math.min(delivered, d);
         }
+        // RTSP viewers, by the rtp module that cuts their tracks
+        com.miroir.core.Module rtp = com.miroir.core.Modules.find("rtp");
+        if (rtp instanceof com.miroir.core.Rtp && ((com.miroir.core.Rtp) rtp).reportsPace()) {
+            float d = ((com.miroir.core.Rtp) rtp).worstDelivered();
+            if (d >= 0) delivered = delivered < 0 ? d : Math.min(delivered, d);
+        }
         if (!sessionH264) {
             if (lookedAt != 0) load = (spent - encodeNanosSeen) / (float) Math.max(1, nowNs - lookedAt);
         }

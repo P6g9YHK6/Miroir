@@ -126,12 +126,18 @@ final class RtspServer {
             }
         }
 
+        /** What the client sends in the connection: RTCP on a track's channel goes to its track. */
+        void rtcpIn(int channel, byte[] data) {
+            for (Track t : tracks) if (t != null && t.tcp && t.rtcpChannel == channel) t.rtp.rtcp(data, 0, data.length);
+        }
+
         void flush() throws IOException { synchronized (out) { out.flush(); } }
 
         void close() {
             try { socket.close(); } catch (IOException ignored) {}
             for (Track t : tracks) {
                 if (t == null) continue;
+                t.rtp.close();
                 if (t.rtpSocket != null) t.rtpSocket.close();
                 if (t.rtcpSocket != null) t.rtcpSocket.close();
             }
@@ -153,7 +159,8 @@ final class RtspServer {
             socket.setTcpNoDelay(true);
             c = new Connection(socket);
             while (!socket.isClosed()) {
-                Request r = readRequest(c.in);
+                final Connection conn = c;
+                Request r = readRequest(c.in, conn::rtcpIn);
                 if (r == null) break;
                 if (!handle(c, r)) break;
             }
@@ -183,19 +190,37 @@ final class RtspServer {
         String cseq() { String s = headers.get("cseq"); return s != null ? s : "0"; }
     }
 
+    /** RTP or RTCP the client sends in the connection. */
+    interface Interleaved { void data(int channel, byte[] data); }
+
+    static Request readRequest(InputStream in) throws IOException { return readRequest(in, null); }
+
     /**
-     * The next request, skipping RTP and RTCP the client sends in the connection ('$', channel,
-     * 16-bit length, data). Null at the end of the connection.
+     * The next request, handing RTP and RTCP the client sends in the connection ('$', channel,
+     * 16-bit length, data) to {@code interleaved}, or skipping it. Null at the end of the connection.
      */
-    static Request readRequest(InputStream in) throws IOException {
+    static Request readRequest(InputStream in, Interleaved interleaved) throws IOException {
         while (true) {
             int b = in.read();
             if (b < 0) return null;
             if (b == '$') {
-                if (in.read() < 0) return null;
+                int channel = in.read();
+                if (channel < 0) return null;
                 int hi = in.read(), lo = in.read();
                 if (hi < 0 || lo < 0) return null;
-                skip(in, (hi << 8) | lo);
+                int n = (hi << 8) | lo;
+                if (interleaved == null) {
+                    skip(in, n);
+                    continue;
+                }
+                byte[] data = new byte[n];
+                int got = 0;
+                while (got < n) {
+                    int k = in.read(data, got, n - got);
+                    if (k < 0) return null;
+                    got += k;
+                }
+                interleaved.data(channel, data);
                 continue;
             }
             if (b == '\r' || b == '\n') continue;
@@ -424,6 +449,7 @@ final class RtspServer {
         }
         Track old = c.tracks[index];
         if (old != null) {
+            old.rtp.close();
             if (old.rtpSocket != null) old.rtpSocket.close();
             if (old.rtcpSocket != null) old.rtcpSocket.close();
         }
@@ -463,9 +489,16 @@ final class RtspServer {
             + (c.tracks[0] != null && c.tracks[0].tcp ? " (TCP)" : " (UDP)"));
 
         Track video = c.tracks[0], audio = c.tracks[1];
-        if (video != null) startThread("RtspVideo", () -> host.videoFeed().serve(c.socket, chunk -> sendVideo(c, video, chunk), true));
-        if (audio != null) startThread("RtspAudio", () -> host.audioFeed().serve(c.socket, chunk -> sendAudio(c, audio, chunk), false));
+        if (video != null) startThread("RtspVideo", () -> host.videoFeed().serve(c.socket, new FanOut.Sink() {
+            @Override public void write(byte[] chunk) throws IOException { sendVideo(c, video, chunk); }
+            @Override public void missed(int chunks) { video.rtp.missed(chunks); }
+        }, true));
+        if (audio != null) startThread("RtspAudio", () -> host.audioFeed().serve(c.socket, new FanOut.Sink() {
+            @Override public void write(byte[] chunk) throws IOException { sendAudio(c, audio, chunk); }
+            @Override public void missed(int chunks) { audio.rtp.missed(chunks); }
+        }, false));
         startThread("RtspReports", () -> reports(c));
+        for (Track t : c.tracks) if (t != null && t.rtcpSocket != null) startThread("RtspRtcp", () -> rtcpIn(c, t));
         return true;
     }
 
@@ -498,6 +531,22 @@ final class RtspServer {
         t.rtp.audio(chunk, 8, chunk.length - 8, ts, opus ? 0 : 2 * c.audioChannels,
             (data, length) -> c.send(t, false, data, length));
         if (t.tcp) c.flush();
+    }
+
+    /** Over UDP, the client's Receiver Reports come to the track's RTCP port: only from the client. */
+    private static void rtcpIn(Connection c, Track t) {
+        byte[] buf = new byte[1500];
+        DatagramPacket p = new DatagramPacket(buf, buf.length);
+        InetAddress peer = c.socket.getInetAddress();
+        try {
+            while (!c.socket.isClosed() && !t.rtcpSocket.isClosed()) {
+                p.setLength(buf.length);
+                t.rtcpSocket.receive(p);
+                if (peer.equals(p.getAddress())) t.rtp.rtcp(buf, 0, p.getLength());
+            }
+        } catch (IOException ignored) {
+            // the socket closed with the session
+        }
     }
 
     private void reports(Connection c) {

@@ -59,9 +59,13 @@ public class ModuleMapTest {
     @Test
     public void aFormatReportsPaceExactlyWhenItMeasuresIt() throws Exception {
         for (Module m : AppModules.create()) {
-            if (!(m instanceof Format)) continue;
-            boolean measures = m.getClass().getMethod("worstDelivered").getDeclaringClass() != Format.class;
-            assertEquals(m.id(), measures, ((Format) m).reportsPace());
+            if (m instanceof Format) {
+                boolean measures = m.getClass().getMethod("worstDelivered").getDeclaringClass() != Format.class;
+                assertEquals(m.id(), measures, ((Format) m).reportsPace());
+            } else if (m instanceof com.miroir.core.Rtp) {
+                boolean measures = m.getClass().getMethod("worstDelivered").getDeclaringClass() != com.miroir.core.Rtp.class;
+                assertEquals(m.id(), measures, ((com.miroir.core.Rtp) m).reportsPace());
+            }
         }
     }
 }

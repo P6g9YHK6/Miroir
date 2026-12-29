@@ -267,4 +267,15 @@ public class RtspServerTest {
         Map<String, String> h = r.headers;
         assertEquals("9", h.get("cseq"));
     }
+
+    @Test
+    public void interleavedDataGoesToItsChannel() throws Exception {
+        byte[] wire = ("$\u0003\u0000\u0003abcOPTIONS rtsp://h/ RTSP/1.0\r\nCSeq: 2\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1);
+        int[] channel = {-1};
+        byte[][] got = {null};
+        RtspServer.Request r = RtspServer.readRequest(new ByteArrayInputStream(wire), (ch, data) -> { channel[0] = ch; got[0] = data; });
+        assertEquals("OPTIONS", r.method);
+        assertEquals(3, channel[0]);
+        assertEquals("abc", new String(got[0], StandardCharsets.ISO_8859_1));
+    }
 }

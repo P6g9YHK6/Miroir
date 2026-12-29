@@ -128,7 +128,9 @@ public final class Part {
         }
         if (m instanceof Rtp) {
             Rtp r = (Rtp) m;
-            return new Part(Kind.FORMAT, m.id(), m.label(), null, Collections.singletonMap(r.route(), r.carries()), NONE, Collections.emptyList(), true);
+            Part p = new Part(Kind.FORMAT, m.id(), m.label(), null, Collections.singletonMap(r.route(), r.carries()), NONE, Collections.emptyList(), true);
+            p.pace = r.reportsPace();
+            return p;
         }
         if (m instanceof Target) {
             Target t = (Target) m;

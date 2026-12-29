@@ -38,6 +38,9 @@ public final class FanOut {
         public volatile int sent;
         public int sentSeen;
         public boolean seen;
+        /** Chunks it lost for falling behind, not yet told to its sink; and whether it still is. */
+        public final AtomicInteger missed = new AtomicInteger();
+        public volatile boolean behind;
         public Client(int capacity, boolean needKey) { this.queue = new ArrayBlockingQueue<>(capacity); this.needKey = needKey; }
     }
 
@@ -61,13 +64,19 @@ public final class FanOut {
         boolean wantKey = false;
         for (Client c : clients) {
             if (c.needKey) {
-                if (!key) continue;
+                if (!key) {
+                    if (c.behind) c.missed.incrementAndGet();
+                    continue;
+                }
                 c.needKey = false;
+                c.behind = false;
             }
             if (!c.queue.offer(chunk)) {
                 // Too far behind: drop the backlog and restart from the next keyframe
+                c.missed.addAndGet(c.queue.size() + 1);
                 c.queue.clear();
                 c.needKey = true;
+                c.behind = true;
                 wantKey = true;
             }
         }
@@ -109,7 +118,12 @@ public final class FanOut {
     }
 
     /** Where a viewer's chunks go, for viewers that aren't a plain stream of bytes (RTSP). */
-    public interface Sink { void write(byte[] chunk) throws IOException; }
+    public interface Sink {
+        void write(byte[] chunk) throws IOException;
+
+        /** Chunks this viewer lost for falling behind, told before the next one it gets. */
+        default void missed(int chunks) {}
+    }
 
     /**
      * Writes {@code header} and then queued chunks to {@code os} until the viewer leaves or
@@ -139,6 +153,8 @@ public final class FanOut {
                 Chunk chunk = c.queue.poll(1, TimeUnit.SECONDS);
                 if (chunk == null) continue;
                 if (chunk == CLOSE) break;
+                int lost = c.missed.getAndSet(0);
+                if (lost > 0) sink.missed(lost);
                 sink.write(chunk.data);
                 BYTES_SENT.addAndGet(chunk.data.length);
                 c.sent++;

@@ -5,7 +5,8 @@ import java.io.IOException;
 /**
  * Cuts one track into RTP packets (RFC 3550): H.264 by RFC 6184, one NAL unit per packet or
  * split into FU-A fragments, and audio as it comes, one chunk per packet. Also writes the
- * Sender Reports that let a player line the tracks up.
+ * Sender Reports that let a player line the tracks up, and reads the viewer's Receiver Reports
+ * to tell how well it keeps up.
  */
 public final class RtpPacketizer implements com.miroir.core.Rtp.Track {
 
@@ -21,6 +22,9 @@ public final class RtpPacketizer implements com.miroir.core.Rtp.Track {
     private long lastTs = -1;
     private long lastSentMs;
     private int packets, octets;
+    // Since the last look: frames sent and lost for falling behind, and the worst RTCP fraction lost (of 256)
+    private int framesSent, framesMissed, worstLost = -1;
+    private volatile boolean closed;
 
     public RtpPacketizer(int payloadType, int clockRate, int ssrc, int firstSeq) {
         this.payloadType = payloadType;
@@ -33,6 +37,7 @@ public final class RtpPacketizer implements com.miroir.core.Rtp.Track {
 
     /** An encoded frame, Annex B, as packets with the marker on the last one. */
     @Override public synchronized void h264(byte[] annexB, int offset, int length, long timestamp, com.miroir.core.Rtp.Out out) throws IOException {
+        framesSent++;
         // Straight from the encoder's bytes into the packet: no copy of each unit or piece first
         int count = nals.scan(annexB, offset, length);
         for (int n = 0; n < count; n++) {
@@ -64,6 +69,7 @@ public final class RtpPacketizer implements com.miroir.core.Rtp.Track {
 
     /** Audio: one packet per chunk, split if it's too big, each part with its own timestamp. */
     @Override public synchronized void audio(byte[] data, int offset, int length, long timestamp, int bytesPerSample, com.miroir.core.Rtp.Out out) throws IOException {
+        framesSent++;
         if (bytesPerSample <= 0 || length <= MAX_PAYLOAD) {
             send(data, offset, length, timestamp, true, out);
             return;
@@ -124,6 +130,50 @@ public final class RtpPacketizer implements com.miroir.core.Rtp.Track {
         putInt(sr, 20, packets);
         putInt(sr, 24, octets);
         return sr;
+    }
+
+    @Override public synchronized void missed(int frames) { framesMissed += frames; }
+
+    /** Reads the report blocks about this track in Receiver and Sender Reports (RFC 3550 6.4). */
+    @Override public void rtcp(byte[] data, int offset, int length) {
+        int end = offset + Math.min(length, data.length - offset);
+        int at = offset;
+        while (at + 8 <= end) {
+            if ((data[at] & 0xc0) != 0x80) return; // not version 2
+            int count = data[at] & 0x1f, type = data[at + 1] & 0xff;
+            int size = (((data[at + 2] & 0xff) << 8 | (data[at + 3] & 0xff)) + 1) * 4;
+            if (at + size > end) return;
+            int blocks = type == 201 ? at + 8 : type == 200 ? at + 28 : -1;
+            for (int i = 0; blocks >= 0 && i < count && blocks + 24 * (i + 1) <= at + size; i++) {
+                int b = blocks + 24 * i;
+                if (getInt(data, b) == ssrc) lost(data[b + 4] & 0xff);
+            }
+            at += size;
+        }
+    }
+
+    private synchronized void lost(int fraction) { worstLost = Math.max(worstLost, fraction); }
+
+    /**
+     * Since the last call: the share of frames sent rather than lost for falling behind, and of
+     * packets that reached the viewer by its reports, whichever is worse; -1 with neither.
+     */
+    synchronized float delivered() {
+        float share = -1;
+        int made = framesSent + framesMissed;
+        if (made > 0) share = framesSent / (float) made;
+        if (worstLost >= 0) share = Math.min(share < 0 ? 1 : share, 1 - worstLost / 256f);
+        framesSent = framesMissed = 0;
+        worstLost = -1;
+        return share;
+    }
+
+    @Override public void close() { closed = true; }
+
+    boolean closed() { return closed; }
+
+    static int getInt(byte[] b, int at) {
+        return (b[at] & 0xff) << 24 | (b[at + 1] & 0xff) << 16 | (b[at + 2] & 0xff) << 8 | (b[at + 3] & 0xff);
     }
 
     static void putInt(byte[] b, int at, int v) {
