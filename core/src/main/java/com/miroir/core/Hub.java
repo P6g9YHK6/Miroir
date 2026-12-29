@@ -17,6 +17,9 @@ public interface Hub {
     /** A module sends the stream out by itself while on: the capture and the recording go on as for a viewer. */
     void pushing(String who, boolean on);
 
+    /** What RTSP sends, for a push that sends RTP too (WHIP); null without. */
+    default Rtsp.Feed rtpFeed() { return null; }
+
     /** The live MP4 address a device on the network loads without the PIN: a one-time link while {@code who} uses it. */
     String liveUrl(InetAddress phone, String who);
 

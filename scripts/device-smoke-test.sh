@@ -30,9 +30,14 @@ PREFS_SAVED=
 A11Y_BEFORE=
 RTMP_SERVER=
 RTMP_PORT=
+MTX_PID=
 cleanup() {
     [ -z "$RTMP_SERVER" ] || kill "$RTMP_SERVER" 2>/dev/null || true
     [ -z "$RTMP_PORT" ] || adb reverse --remove tcp:$RTMP_PORT >/dev/null 2>&1 || true
+    if [ -n "$MTX_PID" ]; then
+        kill "$MTX_PID" 2>/dev/null || true
+        adb reverse --remove tcp:18889 >/dev/null 2>&1 || true
+    fi
     [ -z "$STUCK" ] || kill "$STUCK" 2>/dev/null || true
     # Give the debug build its own settings back after the codec session
     if [ -n "$PREFS_SAVED" ]; then
@@ -476,6 +481,58 @@ else
 fi
 change
 wait_event '"video":"mjpeg"' || fail "the stream didn't go back to MJPEG with RTSP off"
+
+# WHIP: the phone pushes H.264 and Opus to a MediaMTX on this computer ($MEDIAMTX or mediamtx in
+# the PATH). The HTTP goes through adb reverse; UDP can't, so the media goes to the emulator's
+# alias of this computer, 10.0.2.2 (WHIP_HOST for a real phone: this computer's address on its
+# network). MediaMTX offers only that address; the phone's checks reach it, it answers their
+# source (a peer-reflexive candidate), and ICE works through the emulator's NAT.
+MTX=${MEDIAMTX:-$(command -v mediamtx || true)}
+if [ -n "$MTX" ] && [ -x "$MTX" ]; then
+    printf '%s\n' 'logLevel: info' 'rtspAddress: :18554' 'rtspTransports: [tcp]' 'rtmp: no' 'hls: no' 'srt: no' 'moq: no' \
+        'webrtcAddress: :18889' 'webrtcLocalUDPAddress: :18189' 'webrtcIPsFromInterfaces: no' \
+        "webrtcAdditionalHosts: [${WHIP_HOST:-10.0.2.2}]" 'paths:' '  all_others:' > "$TMP/mediamtx.yml"
+    "$MTX" "$TMP/mediamtx.yml" > "$TMP/mediamtx.log" 2>&1 &
+    MTX_PID=$!
+    adb reverse tcp:18889 tcp:18889 >/dev/null
+    sleep 1
+    change --ez EXTRA_WHIP true --es EXTRA_WHIP_URL http://127.0.0.1:18889/miroir/whip --es EXTRA_WHIP_TOKEN smoke-token \
+        --es EXTRA_AUDIO_CODEC opus
+    for _ in $(seq 1 30); do grep -q "is publishing to path 'miroir'" "$TMP/mediamtx.log" && break; sleep 1; done
+    grep -q "is publishing to path 'miroir'" "$TMP/mediamtx.log" || { keep "$TMP/mediamtx.log" mediamtx.log; fail "WHIP didn't publish to MediaMTX in 30 s"; }
+    ( sleep 3; adb shell am broadcast -n "$PKG/com.miroir.TestTone" --ei seconds 5 >/dev/null ) &
+    TONE=$!
+    timeout 40 ffmpeg -hide_banner -nostats -rtsp_transport tcp -i rtsp://127.0.0.1:18554/miroir -t 9 \
+        -af volumedetect -f null - > "$TMP/whip.txt" 2>&1 || true
+    wait $TONE 2>/dev/null || true
+    keep "$TMP/whip.txt" whip.txt
+    grep -q 'Video: h264' "$TMP/whip.txt" || fail "MediaMTX got no H.264 over WHIP"
+    grep -q 'Audio: opus' "$TMP/whip.txt" || fail "MediaMTX got no Opus over WHIP"
+    frames=$(grep -o 'frame= *[0-9]*' "$TMP/whip.txt" | tail -1 | grep -o '[0-9]*$')
+    [ "${frames:-0}" -ge 10 ] || fail "WHIP's picture decoded only ${frames:-0} frames in 9 s"
+    peak=$(sed -n 's/.*max_volume: \(-*[0-9.]*\) dB.*/\1/p' "$TMP/whip.txt" | tail -1)
+    if [ "$sdk" -ge 29 ]; then
+        python3 -c "import sys; sys.exit(0 if float('${peak:--99}') > -30 else 1)" \
+            || fail "the tone didn't come through WHIP's Opus (peak ${peak:-none} dB)"
+        pass "WHIP publishes to MediaMTX: $frames H.264 frames, and the tone in Opus (peak $peak dB)" whip rtp h264 opus sound
+    else
+        pass "WHIP publishes to MediaMTX: $frames H.264 frames, with Opus (API $sdk can't record what plays)" whip rtp h264 opus
+    fi
+    # The token never reaches the phone's log
+    if adb logcat -d | grep -q 'smoke-token'; then fail "the WHIP token shows in the log"; fi
+    # Off: the session is ended with DELETE, not left to time out
+    change
+    for _ in $(seq 1 10); do grep -q 'closed: terminated' "$TMP/mediamtx.log" && break; sleep 1; done
+    keep "$TMP/mediamtx.log" mediamtx.log
+    grep -q 'closed: terminated' "$TMP/mediamtx.log" || fail "turning WHIP off didn't end its session"
+    pass "WHIP off ends its session with DELETE" whip
+    kill "$MTX_PID" 2>/dev/null || true
+    MTX_PID=
+    adb reverse --remove tcp:18889 >/dev/null 2>&1 || true
+    wait_event '"video":"mjpeg"' || fail "the stream didn't go back to MJPEG with WHIP off"
+else
+    echo "skip WHIP: no MediaMTX (set MEDIAMTX)"
+fi
 
 # A size of its own: exactly that many pixels, whatever the phone's shape
 change --ez EXTRA_SIZE_PX true --ez EXTRA_EXACT_SIZE true --ei EXTRA_MAX_WIDTH 640 --ei EXTRA_MAX_HEIGHT 360

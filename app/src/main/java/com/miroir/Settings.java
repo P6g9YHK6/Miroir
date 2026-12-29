@@ -49,6 +49,10 @@ public class Settings {
     public static final String KEY_RTMP                 = "rtmp";
     public static final String KEY_RTMP_URL             = "rtmp_url";
     public static final String KEY_RTMP_KEY             = "rtmp_key";
+    // WHIP: pushed to a WebRTC server while on, to its URL with its Bearer token
+    public static final String KEY_WHIP                 = "whip";
+    public static final String KEY_WHIP_URL             = "whip_url";
+    public static final String KEY_WHIP_TOKEN           = "whip_token";
     public static final String KEY_BROWSERS             = "browsers";
     // Apps that open an address themselves (OctoPrint, VLC); unset, it follows Browsers
     public static final String KEY_DIRECT_LINKS         = "direct_links";

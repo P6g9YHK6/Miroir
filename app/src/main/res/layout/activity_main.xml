@@ -1205,6 +1205,13 @@
                                     </LinearLayout>
                                     <ImageView style="@style/Chevron"/>
                                 </LinearLayout>
+                                <LinearLayout android:id="@+id/row_target_whip" style="@style/SettingRow">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/RowTitle" android:text="@string/whip_label"/>
+                                        <TextView android:id="@+id/summary_whip" style="@style/RowSummary"/>
+                                    </LinearLayout>
+                                    <ImageView style="@style/Chevron"/>
+                                </LinearLayout>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
                         <!-- One block per TV target this build has (Google Cast, DLNA...), dividers between -->
@@ -1419,6 +1426,47 @@
                         </androidx.cardview.widget.CardView>
                         <!-- Who can watch is moved here while this page shows -->
                         <LinearLayout android:id="@+id/slot_who_rtsp" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+                    </LinearLayout>
+
+                    <!-- WHIP: the stream pushed to a WebRTC server -->
+                    <LinearLayout android:id="@+id/section_whip" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <androidx.cardview.widget.CardView android:id="@+id/card_whip" style="@style/Card">
+                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp">
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:labelFor="@+id/switch_whip" android:text="@string/whip_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/whip_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_whip" style="@style/Toggle"/>
+                                </LinearLayout>
+                                <TextView style="@style/Label" android:layout_marginTop="10dp" android:labelFor="@+id/edit_whip_url" android:text="@string/whip_url"/>
+                                <EditText
+                                    android:id="@+id/edit_whip_url"
+                                    style="@style/Field"
+                                    android:layout_width="match_parent"
+                                    android:gravity="start|center_vertical"
+                                    android:autofillHints=""
+                                    android:hint="@string/whip_url_example"
+                                    android:imeOptions="actionNext"
+                                    android:inputType="textUri"/>
+                                <TextView style="@style/Label" android:layout_marginTop="6dp" android:labelFor="@+id/edit_whip_token" android:text="@string/whip_token"/>
+                                <EditText
+                                    android:id="@+id/edit_whip_token"
+                                    style="@style/Field"
+                                    android:layout_width="match_parent"
+                                    android:gravity="start|center_vertical"
+                                    android:autofillHints=""
+                                    android:imeOptions="actionDone"
+                                    android:inputType="textPassword"/>
+                                <TextView
+                                    android:id="@+id/tv_whip_status"
+                                    style="@style/Hint"
+                                    android:layout_width="match_parent"
+                                    android:layout_marginTop="6dp"
+                                    android:accessibilityLiveRegion="polite"
+                                    tools:text="Live, 2.4 Mb/s"/>
+                            </LinearLayout>
+                        </androidx.cardview.widget.CardView>
                     </LinearLayout>
 
                     <!-- Found by NVRs (ONVIF), and what the NVR may do through it -->

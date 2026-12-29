@@ -546,6 +546,12 @@
     <string name="rtsp_label">供 NVR 使用的 RTSP</string>
     <string name="rtsp_hint">Frigate、Scrypted、Blue Iris、VLC。会把直播切换为 H.264</string>
     <string name="rtsp_address">填入 NVR：%1$s</string>
+    <string name="whip_label">直播到 WebRTC (WHIP)</string>
+    <string name="whip_hint">WebRTC 服务器：MediaMTX、Cloudflare Stream、LiveKit。串流改为 H.264，声音为 Opus</string>
+    <string name="whip_url">服务器 URL</string>
+    <string name="whip_token">令牌（如需要）</string>
+    <string name="whip_no_url">添加服务器的 WHIP URL</string>
+    <string name="whip_no_opus">没有声音：在“声音”中选择 Opus</string>
     <string name="onvif_label">可被 NVR 发现 (ONVIF)</string>
     <string name="onvif_hint">NVR 和摄像头应用会自动找到并添加这部手机</string>
     <string name="section_nvr">监控摄像头</string>

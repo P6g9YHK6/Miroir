@@ -341,7 +341,8 @@ public class ShortcutActionsTest {
             .putExtra("grayscale", "true").putExtra("flip", "vertical").putExtra("sound_only", "true")
             .putExtra("av_mode", "sync").putExtra("front_app", "true")
             .putExtra("camera_second", "true").putExtra("camera_layout", "side")
-            .putExtra("rtmp", "true").putExtra("rtmp_url", "rtmp://example.com/live").putExtra("rtmp_key", "Key-1")));
+            .putExtra("rtmp", "true").putExtra("rtmp_url", "rtmp://example.com/live").putExtra("rtmp_key", "Key-1")
+            .putExtra("whip", "true").putExtra("whip_url", "https://example.com/live/whip").putExtra("whip_token", "Secret")));
         java.util.Map<String, ?> after = prefs.getAll();
         java.util.Set<String> untouched = new java.util.TreeSet<>();
         for (String k : kept) if (java.util.Objects.equals(before.get(k), after.get(k))) untouched.add(k);

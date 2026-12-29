@@ -175,6 +175,10 @@ public class MiroirService extends Service {
     public static final String EXTRA_RTMP        = "EXTRA_RTMP";
     public static final String EXTRA_RTMP_URL    = "EXTRA_RTMP_URL";
     public static final String EXTRA_RTMP_KEY    = "EXTRA_RTMP_KEY";
+    // WHIP: on, where to, and its Bearer token (never logged)
+    public static final String EXTRA_WHIP        = "EXTRA_WHIP";
+    public static final String EXTRA_WHIP_URL    = "EXTRA_WHIP_URL";
+    public static final String EXTRA_WHIP_TOKEN  = "EXTRA_WHIP_TOKEN";
     /** ONVIF: NVRs find the phone on the network and learn its stream by themselves. */
     public static final String EXTRA_ONVIF       = "EXTRA_ONVIF";
     /** Browsers off: the viewer page is closed. */
@@ -287,6 +291,8 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  httpsUserCert   = new AtomicBoolean(false);
     private static final AtomicBoolean  mdnsEnabled     = new AtomicBoolean(true);
     private static final AtomicBoolean  rtspEnabled     = new AtomicBoolean(false);
+    private static final AtomicBoolean  whipEnabled     = new AtomicBoolean(false);
+    private static volatile String      whipUrl = "", whipToken = "";
     private static final AtomicBoolean  onvifEnabled    = new AtomicBoolean(false);
     private static final AtomicBoolean  rtmpEnabled     = new AtomicBoolean(false);
     private static volatile String      rtmpUrl = "", rtmpKey = "";
@@ -1044,6 +1050,9 @@ public class MiroirService extends Service {
         rtmpUrl = url != null ? url.trim() : "";
         rtmpKey = key != null ? key.trim() : "";
         rtmpEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_RTMP, false) && !rtmpUrl.isEmpty());
+        whipUrl = nonNull(i.getStringExtra(EXTRA_WHIP_URL));
+        whipToken = nonNull(i.getStringExtra(EXTRA_WHIP_TOKEN));
+        whipEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_WHIP, false) && !whipUrl.isEmpty());
         userH264 = CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC));
         // RTSP and Cast TVs only take H.264, so it takes the whole stream there
         videoCodec.set(wantedCodec());
@@ -3379,6 +3388,8 @@ public class MiroirService extends Service {
             else if (rebuildExecutor != null) rebuildExecutor.execute(MiroirService.this::useH264ForModules);
         }
 
+        @Override public com.miroir.core.Rtsp.Feed rtpFeed() { return rtspFeed; }
+
         @Override public void pushing(String who, boolean on) {
             boolean changed = on ? pushers.add(who) : pushers.remove(who);
             if (!changed) return;
@@ -3592,7 +3603,7 @@ public class MiroirService extends Service {
     }
 
     private static String wantedCodec() {
-        return userH264 || rtspEnabled.get() || rtmpEnabled.get() || !h264Needed.isEmpty() ? CODEC_H264 : CODEC_MJPEG;
+        return userH264 || rtspEnabled.get() || rtmpEnabled.get() || whipEnabled.get() || !h264Needed.isEmpty() ? CODEC_H264 : CODEC_MJPEG;
     }
 
     private void stopCasts() {
@@ -3970,16 +3981,24 @@ public class MiroirService extends Service {
         }
     }
 
-    /** Starts, moves or stops the pushes (RTMP) to match the settings. */
+    /** Starts, moves or stops the pushes (RTMP, WHIP) to match the settings. */
     private synchronized void syncPush() {
         if (Light.ON) return;
         for (com.miroir.core.Push p : pushTargets()) {
             if (running && rtmpEnabled.get() && "rtmp".equals(p.id())) p.start(rtmpUrl, rtmpKey);
+            else if (running && whipEnabled.get() && "whip".equals(p.id())) p.start(whipUrl, whipToken);
             else p.stop();
         }
     }
 
+    /** The whip module, null in builds without it. */
+    static com.miroir.core.Push whip() {
+        com.miroir.core.Module m = com.miroir.core.Modules.find("whip");
+        return m instanceof com.miroir.core.Push ? (com.miroir.core.Push) m : null;
+    }
+
     static java.util.List<com.miroir.core.Push> pushTargets() { return com.miroir.core.Modules.of(com.miroir.core.Push.class); }
+    private static String nonNull(String s) { return s == null ? "" : s.trim(); }
 
     /** Starts, restarts or stops ONVIF discovery to match the settings and the address. */
     private synchronized void syncOnvif() {

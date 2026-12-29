@@ -1,0 +1,17 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace = 'com.miroir.whip'
+}
+
+apply from: rootProject.file('gradle/module.gradle')
+
+dependencies {
+    implementation project(':core')
+    // DTLS 1.2 for the keys of SRTP; its bcprov is the one remote control has
+    implementation 'org.bouncycastle:bctls-jdk15to18:1.87'
+    // The real packets in the tests
+    testImplementation project(':modules:rtp')
+}

@@ -202,6 +202,8 @@ dependencies {
     fullImplementation project(':modules:rtsp')
     fullImplementation project(':modules:onvif')
     fullImplementation project(':modules:rtmp')
+    // WHIP: pushed to WebRTC servers
+    fullImplementation project(':modules:whip')
     // HLS: the live MP4 in segments, for Safari and players
     fullImplementation project(':modules:hls')
     // Remote control, with wireless debugging's libraries

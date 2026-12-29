@@ -71,6 +71,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `direct_links` | bool: off, apps can't open `/stream`, `/snapshot.jpg`, `/video.mp4`, `/live.mp4`, `/audio` themselves |
 | `rtsp` | bool |
 | `onvif` | bool |
+| `whip` | bool: pushes to the WebRTC server while streaming; needs `whip_url` (full Miroir) |
 | `motion` | bool |
 | `motion_sensitivity` | `1` to `100` |
 | `motion_hold` | `1` to `600` seconds |
@@ -97,6 +98,8 @@ Locked until Protection over ADB is on:
 | `rtmp` | bool: pushes to the RTMP server while streaming; needs `rtmp_url` (full Miroir) |
 | `rtmp_url` | `rtmp://` or `rtmps://` server address, such as `rtmp://a.rtmp.youtube.com/live2` |
 | `rtmp_key` | the stream key, as typed; empty when it ends `rtmp_url` |
+| `whip_url` | the server's WHIP endpoint, `http://` or `https://`, as given (full Miroir) |
+| `whip_token` | its Bearer token, as given; empty for none. Never shown or logged |
 
 ## Examples
 
@@ -106,5 +109,6 @@ $A.SET --es codec mjpeg --ei fps 10 --es percent 50 --ez audio false     # OctoP
 $A.SET --ez rtsp true --ez onvif true --es camera instead --es size 1280x720 --ez exact true   # NVR
 $A.SET --es codec h264 --ei fps 60 --ez auto_quality true --es auto_locks fps                  # games
 $A.SET --es rtmp_url rtmp://a.rtmp.youtube.com/live2 --es rtmp_key xxxx-xxxx --ez rtmp true   # YouTube Live, with Protection over ADB on
+$A.SET --es whip_url https://example.com/live/whip --es whip_token T0KEN --ez whip true      # WebRTC server (Protection over ADB on)
 $A.START_STREAM
 ```

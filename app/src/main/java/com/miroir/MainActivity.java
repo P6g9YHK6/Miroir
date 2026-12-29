@@ -243,6 +243,7 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             if (MiroirService.ACTION_VIEWERS_CHANGED.equals(intent.getAction())) {
+                if (whipPage != null) whipPage.refresh();
                 if (isStreaming) refreshViewers();
                 return;
             }
@@ -312,6 +313,8 @@ public class MainActivity extends AppCompatActivity {
             if (then != null) then.accept(granted);
         });
     private CameraPage cameraPage;
+    /** Null in builds without the whip module. */
+    private WhipPage whipPage;
     private TvPage castPage;
     private DiagnosticsPage diagnosticsPage;
 
@@ -507,15 +510,21 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** A value as a refusal may say it: never the RTMP key or the WHIP token. */
+    private static String shown(String key, Object raw) {
+        if (raw == null) return "";
+        return key.equals(Settings.KEY_WHIP_TOKEN) || key.equals(Settings.KEY_RTMP_KEY) ? "\u2026" : String.valueOf(raw);
+    }
+
     /** What com.miroir.SET takes, open to any app: nothing here turns protection down. */
     static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
         "browsers", "direct_links", "rtsp", "onvif", "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
         "crop", "grayscale", "flip", "sound_only", "sound_source", "eq", "eq_bands", "video_mods", "audio_mods", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
-        "camera_second", "camera_layout", "camera_swap"};
+        "camera_second", "camera_layout", "camera_swap", "whip"};
     /** Only once the app's own switch allows it: any app can send SET. */
     static final String[] PROTECTION_KEYS = {"auth", "pin", "user", "password", "https", "control", "share_diagnostics",
-        "networks", "internet", "front_app", "rtmp", "rtmp_url", "rtmp_key"};
+        "networks", "internet", "front_app", "rtmp", "rtmp_url", "rtmp_key", "whip_url", "whip_token"};
 
     /**
      * Changes settings the way their controls do: checked, saved, shown and sent to a running
@@ -537,7 +546,7 @@ public class MainActivity extends AppCompatActivity {
             String v = raw == null ? "" : String.valueOf(raw).trim().toLowerCase(Locale.ROOT);
             // Light takes only the settings on its list, as if the others didn't exist
             if (!Light.key(this, key)) {
-                refused.add(key + "=" + (raw == null ? "" : "rtmp_key".equals(key) ? "…" : raw));
+                refused.add(key + "=" + shown(key, raw));
                 continue;
             }
             if (Arrays.asList(PROTECTION_KEYS).contains(key) && !protectionAllowed) {
@@ -859,6 +868,17 @@ public class MainActivity extends AppCompatActivity {
                     if (ok) setInternetViewers(b);
                     break;
                 }
+                case "whip": case "whip_url": case "whip_token":
+                    // The switch after the URL and token, which may come in the same command
+                    if (key.equals("whip") && whipPage != null) {
+                        for (String k : new String[]{"whip_url", "whip_token"}) {
+                            if (extras.containsKey(k) && (protectionAllowed || !Arrays.asList(PROTECTION_KEYS).contains(k))) {
+                                whipPage.set(k, String.valueOf(extras.get(k)));
+                            }
+                        }
+                    }
+                    ok = whipPage != null && whipPage.set(key, raw == null ? null : String.valueOf(raw));
+                    break;
                 case "control": {
                     int i = Arrays.asList("off", "ask", "anyone").indexOf(v);
                     ok = i == 0 || (i > 0 && getResources().getBoolean(R.bool.control_supported));
@@ -868,7 +888,7 @@ public class MainActivity extends AppCompatActivity {
                 default:
                     ok = false;
             }
-            if (!ok) refused.add(key + "=" + (raw == null ? "" : "rtmp_key".equals(key) ? "…" : raw));
+            if (!ok) refused.add(key + "=" + shown(key, raw));
         }
         if (!Light.ON && (cameraChanged || cameraMode >= 0)) cameraPage.fromIntent(cameraMode >= 0 ? cameraMode : cameraPage.mode(), camera, null);
         if (!refused.isEmpty()) {
@@ -1139,6 +1159,7 @@ public class MainActivity extends AppCompatActivity {
         checkWireless();
         // The fields of a page being left keep what was typed in them
         saveFocusedField();
+        if (whipPage != null && layout.page() == AdaptiveLayout.WHIP) whipPage.watch();
     }
 
     /** A choice's name, and below it in smaller grey what it means. */
@@ -1242,11 +1263,19 @@ public class MainActivity extends AppCompatActivity {
         editRtmpUrl        = findViewById(R.id.edit_rtmp_url);
         editRtmpKey        = findViewById(R.id.edit_rtmp_key);
         tvRtmpState        = findViewById(R.id.tv_rtmp_state);
-        String[] targetIds = {"browsers", "links", "rtsp", "onvif", "rtmp"};
-        int[] targetRows = {R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif, R.id.row_target_rtmp};
+        String[] targetIds = {"browsers", "links", "rtsp", "onvif", "rtmp", "whip"};
+        int[] targetRows = {R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif, R.id.row_target_rtmp, R.id.row_target_whip};
         for (int t = 0; t < targetIds.length; t++) {
             if (com.miroir.core.Modules.find(targetIds[t]) == null) findViewById(targetRows[t]).setVisibility(View.GONE);
         }
+        if (MiroirService.whip() != null) whipPage = new WhipPage(this, settings, new WhipPage.Host() {
+            @Override public void changed() {
+                refreshSummaries();
+                applyToStream();
+            }
+            @Override public boolean last(android.widget.CompoundButton b) { return lastTarget(b); }
+            @Override public String state(com.miroir.core.Push p) { return pushStateText(p); }
+        });
         tvNvrDetails       = findViewById(R.id.tv_nvr_details);
         tvMotionNow        = findViewById(R.id.tv_motion_now);
         valueMotionSensitivity = findViewById(R.id.value_motion_sensitivity);
@@ -2071,14 +2100,17 @@ public class MainActivity extends AppCompatActivity {
         if (rtmpEnabled) tvRtmpState.postDelayed(rtmpTick, 1000);
     }
 
-    String rtmpStateText() {
-        com.miroir.core.Push p = rtmpModule();
+    String rtmpStateText() { return pushStateText(rtmpModule()); }
+
+    /** A push's state in words (RTMP, WHIP), for its page, its row and Diagnostics. */
+    String pushStateText(com.miroir.core.Push p) {
         com.miroir.core.Push.State s = p != null && isStreaming ? p.state() : com.miroir.core.Push.State.OFF;
         switch (s) {
             case LIVE: return getString(R.string.rtmp_live, getString(R.string.mbps, p.kbps() / 1000f));
             case CONNECTING: return getString(R.string.rtmp_connecting);
             case RETRYING: return getString(R.string.rtmp_retrying, p.error() != null ? p.error() : "");
-            default: return getString(isStreaming && p != null && p.error() != null ? R.string.rtmp_bad_url : R.string.rtmp_with_stream);
+            default: return getString(isStreaming && p != null && p.error() != null && "rtmp".equals(p.id())
+                ? R.string.rtmp_bad_url : R.string.rtmp_with_stream);
         }
     }
 
@@ -2087,9 +2119,10 @@ public class MainActivity extends AppCompatActivity {
         return m instanceof com.miroir.core.Push ? (com.miroir.core.Push) m : null;
     }
 
-    /** Turning off the last of Browsers, Direct links, RTSP, ONVIF and RTMP: refused, the switch goes back on. */
+    /** Turning off the last of Browsers, Direct links, RTSP, ONVIF, RTMP and WHIP: refused, the switch goes back on. */
     private boolean lastTarget(android.widget.CompoundButton turnedOff) {
-        int on = (browsersEnabled ? 1 : 0) + (directLinksEnabled ? 1 : 0) + (rtspEnabled ? 1 : 0) + (onvifEnabled ? 1 : 0) + (rtmpEnabled ? 1 : 0);
+        int on = (browsersEnabled ? 1 : 0) + (directLinksEnabled ? 1 : 0) + (rtspEnabled ? 1 : 0) + (onvifEnabled ? 1 : 0) + (rtmpEnabled ? 1 : 0)
+            + (whipPage != null && whipPage.on() ? 1 : 0);
         if (on > 1) return false;
         turnedOff.post(() -> turnedOff.setChecked(true));
         Toast.makeText(this, R.string.targets_one_on, Toast.LENGTH_SHORT).show();
@@ -2162,6 +2195,7 @@ public class MainActivity extends AppCompatActivity {
         if (rtspEnabled) to.add("rtsp://" + host + ":" + selectedPort + "/live");
         if (onvifEnabled) to.add("ONVIF");
         if (rtmpEnabled) to.add("RTMP");
+        if (whipPage != null && whipPage.on()) to.add(getString(R.string.whip_label));
         if (castPage != null) to.addAll(castPage.tvs());
         ((TextView) findViewById(R.id.tv_browsers_off_to)).setText(getString(R.string.browsers_off_to, android.text.TextUtils.join(", ", to)));
     }
@@ -3496,6 +3530,7 @@ public class MainActivity extends AppCompatActivity {
         layout.setSummary(AdaptiveLayout.ONVIF, !onvifEnabled ? off : getString(R.string.summary_pair, on,
             motionEnabled ? getString(R.string.nvr_summary_motion) : who));
         refreshRtmpState();
+        if (whipPage != null) layout.setSummary(AdaptiveLayout.WHIP, whipPage.summary(on, off));
         // Light serves browsers alone: its row says who may watch
         if (Light.ON) layout.setSummary(AdaptiveLayout.TARGETS, who);
         if (cameraPage != null) layout.setSummary(AdaptiveLayout.CAMERA, cameraPage.summary());
@@ -3508,6 +3543,7 @@ public class MainActivity extends AppCompatActivity {
             if (rtspEnabled) to.add("RTSP");
             if (onvifEnabled) to.add("ONVIF");
             if (rtmpEnabled) to.add("RTMP");
+            if (whipPage != null && whipPage.on()) to.add(getString(R.string.whip_label));
             layout.setSummary(AdaptiveLayout.TARGETS, android.text.TextUtils.join(", ", to));
         }
         String theme = settings.getString(Settings.KEY_THEME, "system");
@@ -3732,6 +3768,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_RTMP, rtmpEnabled);
         svc.putExtra(MiroirService.EXTRA_RTMP_URL, rtmpUrl);
         svc.putExtra(MiroirService.EXTRA_RTMP_KEY, rtmpKey);
+        if (whipPage != null) whipPage.putExtras(svc);
         svc.putExtra(MiroirService.EXTRA_BROWSERS, browsersEnabled);
         svc.putExtra(MiroirService.EXTRA_DIRECT_LINKS, directLinksEnabled);
         svc.putExtra(MiroirService.EXTRA_MOTION, motionEnabled);

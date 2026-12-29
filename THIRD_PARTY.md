@@ -11,4 +11,4 @@ Shipped inside the app, each under its own licence. The full texts are in [app/s
 | Bouncy Castle | Bouncy Castle Licence (MIT) |
 | Conscrypt | Apache-2.0 |
 
-The last four are only used by remote control through wireless debugging.
+The last four are only used by remote control through wireless debugging, and Bouncy Castle (its TLS part) by WHIP for DTLS.

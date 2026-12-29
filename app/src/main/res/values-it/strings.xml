@@ -548,6 +548,12 @@
     <string name="rtsp_label">RTSP per NVR</string>
     <string name="rtsp_hint">Frigate, Scrypted, Blue Iris, VLC. Passa la trasmissione in H.264</string>
     <string name="rtsp_address">Per il tuo NVR: %1$s</string>
+    <string name="whip_label">In diretta su WebRTC (WHIP)</string>
+    <string name="whip_hint">Server WebRTC: MediaMTX, Cloudflare Stream, LiveKit. Passa lo streaming in H.264, audio in Opus</string>
+    <string name="whip_url">URL del server</string>
+    <string name="whip_token">Token, se richiesto</string>
+    <string name="whip_no_url">Aggiungi l\'URL WHIP del server</string>
+    <string name="whip_no_opus">Niente audio: scegli Opus in Audio</string>
     <string name="onvif_label">Visibile agli NVR (ONVIF)</string>
     <string name="onvif_hint">Gli NVR e le app per telecamere trovano il telefono e lo aggiungono da soli</string>
     <string name="section_nvr">Videocamera di sicurezza</string>

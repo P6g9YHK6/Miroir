@@ -61,6 +61,7 @@ final class AppModules {
             new RtspTarget(R.string.rtsp_label),
             new OnvifTarget(R.string.onvif_label),
             new RtmpTarget(R.string.rtmp_label),
+            new com.miroir.whip.WhipTarget(R.string.whip_label),
             new CameraModule(),
             // Control: the screen's above the camera's, like Screen and Camera
             new RemoteControlModule(AccessibilityInput.class, MiroirService::isStreamActive),

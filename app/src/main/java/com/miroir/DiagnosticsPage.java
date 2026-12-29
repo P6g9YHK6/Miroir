@@ -161,11 +161,11 @@ final class DiagnosticsPage {
                 sb.append(l.name()).append(": ").append(activity.getString(t.title()));
             }
         }
-        // A push (RTMP) is no viewer: its state, as on its page
+        // A push (RTMP, WHIP) is no viewer: its state, as on its page
         for (com.miroir.core.Push p : MiroirService.pushTargets()) {
             if (p.state() == com.miroir.core.Push.State.OFF) continue;
             if (sb.length() > 0) sb.append('\n');
-            sb.append(activity.getString(p.title())).append(": ").append(activity.rtmpStateText());
+            sb.append(activity.getString(p.title())).append(": ").append(activity.pushStateText(p));
         }
         setIfChanged(viewersText, sb.length() > 0 ? sb.toString() : activity.getString(R.string.viewers_none));
     }
