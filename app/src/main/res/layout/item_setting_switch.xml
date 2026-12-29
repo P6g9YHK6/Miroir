@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A declared switch: its name, its hint and the switch. TargetPage fills it in. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Row">
+    <LinearLayout style="@style/RowText">
+        <TextView android:id="@+id/setting_label" style="@style/Label" android:labelFor="@+id/setting_switch"/>
+        <TextView android:id="@+id/setting_hint" style="@style/Hint"/>
+    </LinearLayout>
+    <androidx.appcompat.widget.SwitchCompat android:id="@+id/setting_switch" style="@style/Toggle"/>
+</LinearLayout>

@@ -21,7 +21,7 @@ public final class LinksTarget implements DirectLinks {
 
     @Override public String id() { return "links"; }
     /** Its settings under the names they always had; a push's also as push_ and its id. */
-    @Override public java.util.List<com.miroir.core.Setting> settings() { return java.util.Collections.singletonList(com.miroir.core.Setting.toggle("direct_links", null, false)); }
+    @Override public java.util.List<com.miroir.core.Setting> settings() { return java.util.Arrays.asList(com.miroir.core.Setting.toggle("direct_links", null, false).hint("direct_links_hint").view("switch_direct_links"), com.miroir.core.Setting.status("links").view("tv_direct_links").mono(), com.miroir.core.Setting.who().view("slot_who_direct")); }
     @Override public String label() { return "Direct links"; }
     @Override public String title(android.content.Context c) { return com.miroir.core.Words.get(c, "direct_links_label"); }
     @Override public Set<String> links() { return LINKS; }

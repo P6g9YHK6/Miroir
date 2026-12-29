@@ -655,4 +655,5 @@
     <!-- Plugins (Full only) -->
     <string name="plugins">Wtyczki</string>
     <string name="plugins_hint">Części z zewnątrz, wyłączone do czasu zezwolenia</string>
+    <string name="setting_starts_with">Zaczyna się od %1$s</string>
 </resources>

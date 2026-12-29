@@ -652,4 +652,5 @@
     <!-- Plugins (Full only) -->
     <string name="plugins">Extensions</string>
     <string name="plugins_hint">Des pièces d\'ailleurs, désactivées tant qu\'elles ne sont pas permises</string>
+    <string name="setting_starts_with">Commence par %1$s</string>
 </resources>

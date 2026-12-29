@@ -651,4 +651,5 @@
     <!-- Plugins (Full only) -->
     <string name="plugins">Plugins</string>
     <string name="plugins_hint">Teile von anderswo, aus bis erlaubt</string>
+    <string name="setting_starts_with">Beginnt mit %1$s</string>
 </resources>

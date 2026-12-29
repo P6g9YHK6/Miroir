@@ -2,14 +2,12 @@ package com.miroir;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
 
 import com.miroir.core.Push;
@@ -22,9 +20,9 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Push targets with no page of their own (SRT and others from plugins): a row each under
- * RTMP and WHIP, set in a dialog with a switch, the server's address and a key. Kept as
- * push_&lt;id&gt;, push_&lt;id&gt;_url and push_&lt;id&gt;_key, which adb sets too.
+ * Push targets from plugins (SRT...): a row each under RTMP and WHIP, opening a page drawn from
+ * what the push declares, as RTMP's is ({@link TargetPage}). Kept as push_&lt;id&gt;,
+ * push_&lt;id&gt;_url and push_&lt;id&gt;_key, which adb sets too.
  */
 final class PushPage {
     /** These have their own pages */
@@ -34,6 +32,9 @@ final class PushPage {
         void changed();
 
         String state(Push p);
+
+        /** Shows the push page, just drawn, under {@code title}. */
+        void open(String title);
     }
 
     private final Activity activity;
@@ -116,6 +117,7 @@ final class PushPage {
     }
 
     void refresh() {
+        if (shown != null && status != null) status.setText(host.state(shown));
         for (int i = 0; i < pushes.size(); i++) {
             Push p = pushes.get(i);
             summaries.get(i).setText(on(p) ? activity.getString(R.string.summary_pair, activity.getString(R.string.control_on), host.state(p))
@@ -123,43 +125,58 @@ final class PushPage {
         }
     }
 
-    private void open(Push p) {
-        int pad = Math.round(20 * activity.getResources().getDisplayMetrics().density);
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, pad / 2, pad, 0);
-        SwitchCompat toggle = new SwitchCompat(activity);
-        toggle.setText(R.string.rtmp_with_stream);
-        toggle.setChecked(settings.getBoolean("push_" + p.id(), false));
-        EditText url = field(R.string.rtmp_url_label, url(p), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        EditText key = field(R.string.rtmp_key_label, key(p), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        TextView state = new TextView(activity);
-        state.setText(host.state(p));
-        box.addView(toggle);
-        box.addView(url);
-        box.addView(key);
-        box.addView(state);
-        new AlertDialog.Builder(activity)
-            .setTitle(p.title(activity))
-            .setView(box)
-            .setPositiveButton(android.R.string.ok, (d, w) -> {
-                settings.putString("push_" + p.id() + "_url", url.getText().toString().trim());
-                settings.putString("push_" + p.id() + "_key", key.getText().toString().trim());
-                settings.putBoolean("push_" + p.id(), toggle.isChecked());
-                refresh();
-                host.changed();
-            })
-            .setNegativeButton(android.R.string.cancel, null)
-            .show();
-    }
+    /** The push whose page is drawn, and its status line */
+    private Push shown;
+    private TextView status;
 
-    private EditText field(int hint, String text, int type) {
-        EditText e = new EditText(activity);
-        e.setHint(hint);
-        e.setText(text);
-        e.setInputType(type);
-        e.setSingleLine(true);
-        return e;
+    private void open(Push p) {
+        ViewGroup body = activity.findViewById(R.id.body_push);
+        body.removeAllViews();
+        shown = p;
+        status = null;
+        java.util.Map<String, View> views = TargetPage.draw(activity, body, p, p.settings());
+        for (com.miroir.core.Setting s : p.settings()) {
+            View v = views.get(s.key);
+            switch (s.kind) {
+                case SWITCH: {
+                    SwitchCompat toggle = (SwitchCompat) v;
+                    toggle.setChecked(settings.getBoolean(s.key, false));
+                    toggle.setOnCheckedChangeListener((b, on) -> {
+                        if (on && url(p).isEmpty()) {
+                            // Nowhere to send it yet
+                            b.setChecked(false);
+                            Toast.makeText(activity, R.string.rtmp_url_label, Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        settings.putBoolean(s.key, on);
+                        refresh();
+                        host.changed();
+                    });
+                    break;
+                }
+                case STATUS:
+                    status = (TextView) v;
+                    break;
+                case WHO:
+                    break;
+                default: {
+                    EditText field = (EditText) v;
+                    field.setText(settings.getString(s.key, ""));
+                    field.addTextChangedListener(new android.text.TextWatcher() {
+                        @Override public void beforeTextChanged(CharSequence c, int a, int b, int n) {}
+                        @Override public void onTextChanged(CharSequence c, int a, int b, int n) {}
+                        @Override public void afterTextChanged(android.text.Editable e) {
+                            // As typed: keys tell capitals apart
+                            settings.putString(s.key, e.toString().trim());
+                            refresh();
+                            host.changed();
+                        }
+                    });
+                }
+            }
+        }
+        refresh();
+        host.open(p.title(activity));
     }
 
     /** For the service. */

@@ -649,4 +649,5 @@
     <!-- Plugins (Full only) -->
     <string name="plugins">플러그인</string>
     <string name="plugins_hint">외부 구성 요소, 허용 전까지 꺼짐</string>
+    <string name="setting_starts_with">%1$s(으)로 시작합니다</string>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A declared status line, which the app fills in. TargetPage places it. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/setting_status"
+    style="@style/Hint"
+    android:layout_width="match_parent"
+    android:layout_marginTop="4dp"/>

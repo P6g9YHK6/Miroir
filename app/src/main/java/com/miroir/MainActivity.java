@@ -343,6 +343,8 @@ public class MainActivity extends AppCompatActivity {
         prepareWindow(this, settings);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        // The targets' pages, drawn from what their modules declare
+        TargetPage.drawAll(this);
 
         padForBars(this);
 
@@ -484,10 +486,11 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** A value as a refusal may say it: never the RTMP key or the WHIP token. */
+    /** A value as a refusal may say it: never a declared secret (the RTMP key, the WHIP token...). */
     private static String shown(String key, Object raw) {
         if (raw == null) return "";
-        return key.equals(Settings.KEY_WHIP_TOKEN) || key.equals(Settings.KEY_RTMP_KEY) ? "\u2026" : String.valueOf(raw);
+        com.miroir.core.Setting d = declared(key);
+        return d != null && d.kind == com.miroir.core.Setting.Kind.SECRET ? "\u2026" : String.valueOf(raw);
     }
 
     /** What com.miroir.SET takes, open to any app: nothing here turns protection down. */
@@ -503,8 +506,22 @@ public class MainActivity extends AppCompatActivity {
     /** The settings the modules declare, with what adb calls each (see {@link com.miroir.core.Setting}). */
     static List<com.miroir.core.Setting> declared(List<com.miroir.core.Module> modules) {
         List<com.miroir.core.Setting> out = new ArrayList<>();
-        for (com.miroir.core.Module m : modules) out.addAll(m.settings());
+        for (com.miroir.core.Module m : modules) for (com.miroir.core.Setting s : m.settings()) if (s.stored()) out.add(s);
         return out;
+    }
+
+    /**
+     * A row a target's declaration names; where that target isn't in the build, one off screen,
+     * so the code around it runs the same.
+     */
+    private <T extends View> T drawn(int id, Class<T> type) {
+        View v = findViewById(id);
+        if (type.isInstance(v)) return type.cast(v);
+        try {
+            return type.getConstructor(android.content.Context.class).newInstance(this);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Puts any value adb sent, keeping its type. */
@@ -1251,21 +1268,21 @@ public class MainActivity extends AppCompatActivity {
         switchBoot         = findViewById(R.id.switch_boot);
         tvBootHint         = findViewById(R.id.tv_boot_hint);
         tvNetworksSummary  = findViewById(R.id.tv_networks_summary);
-        switchRtsp         = findViewById(R.id.switch_rtsp);
-        switchOnvif        = findViewById(R.id.switch_onvif);
-        switchBrowsers     = findViewById(R.id.switch_browsers);
-        switchDirectLinks  = findViewById(R.id.switch_direct_links);
-        tvDirectLinks      = findViewById(R.id.tv_direct_links);
+        switchRtsp         = drawn(R.id.switch_rtsp, SwitchCompat.class);
+        switchOnvif        = drawn(R.id.switch_onvif, SwitchCompat.class);
+        switchBrowsers     = drawn(R.id.switch_browsers, SwitchCompat.class);
+        switchDirectLinks  = drawn(R.id.switch_direct_links, SwitchCompat.class);
+        tvDirectLinks      = drawn(R.id.tv_direct_links, TextView.class);
         findViewById(R.id.btn_browsers_on).setOnClickListener(v -> switchBrowsers.setChecked(true));
         blockNvrOnvif      = findViewById(R.id.block_nvr_onvif);
-        tvRtspAddress      = findViewById(R.id.tv_rtsp_address);
+        tvRtspAddress      = drawn(R.id.tv_rtsp_address, TextView.class);
         switchMotion       = findViewById(R.id.switch_motion);
         switchNvrControl   = findViewById(R.id.switch_nvr_control);
         // Where the stream goes: only the targets this build has
-        switchRtmp         = findViewById(R.id.switch_rtmp);
-        editRtmpUrl        = findViewById(R.id.edit_rtmp_url);
-        editRtmpKey        = findViewById(R.id.edit_rtmp_key);
-        tvRtmpState        = findViewById(R.id.tv_rtmp_state);
+        switchRtmp         = drawn(R.id.switch_rtmp, SwitchCompat.class);
+        editRtmpUrl        = drawn(R.id.edit_rtmp_url, EditText.class);
+        editRtmpKey        = drawn(R.id.edit_rtmp_key, EditText.class);
+        tvRtmpState        = drawn(R.id.tv_rtmp_state, TextView.class);
         String[] targetIds = {"browsers", "links", "rtsp", "onvif", "rtmp", "whip"};
         int[] targetRows = {R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif, R.id.row_target_rtmp, R.id.row_target_whip};
         for (int t = 0; t < targetIds.length; t++) {
@@ -1285,12 +1302,13 @@ public class MainActivity extends AppCompatActivity {
                 applyToStream();
             }
             @Override public String state(com.miroir.core.Push p) { return pushStateText(p); }
+            @Override public void open(String title) { layout.openPush(title); }
         }, findViewById(R.id.row_target_whip));
-        tvNvrDetails       = findViewById(R.id.tv_nvr_details);
+        tvNvrDetails       = drawn(R.id.tv_nvr_details, TextView.class);
         tvMotionNow        = findViewById(R.id.tv_motion_now);
         valueMotionSensitivity = findViewById(R.id.value_motion_sensitivity);
         valueMotionHold    = findViewById(R.id.value_motion_hold);
-        blockOnvif         = findViewById(R.id.block_onvif);
+        blockOnvif         = drawn(R.id.block_onvif, LinearLayout.class);
         blockMotion        = findViewById(R.id.block_motion);
         barMotionSensitivity = findViewById(R.id.bar_motion_sensitivity);
         barMotionHold      = findViewById(R.id.bar_motion_hold);

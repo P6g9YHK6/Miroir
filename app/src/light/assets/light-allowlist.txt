@@ -221,7 +221,6 @@ view caption_access
 view header_targets
 view summary_targets
 view section_browsers
-view slot_who_browsers
 view card_source
 view btn_source_screen
 view btn_source_none

@@ -655,4 +655,5 @@
     <!-- Plugins (Full only) -->
     <string name="plugins">Плагіни</string>
     <string name="plugins_hint">Частини ззовні, вимкнені до дозволу</string>
+    <string name="setting_starts_with">Починається з %1$s</string>
 </resources>

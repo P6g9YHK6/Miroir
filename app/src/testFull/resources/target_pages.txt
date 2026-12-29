@@ -1,0 +1,45 @@
+== card_browsers
+text id=made text=Browsers hint= input=0 size=15 top=0 width=-2 mono=false select=false live=0 label=switch_browsers
+text id=- text=The viewer page. Off: nobody can open it hint= input=0 size=13 top=2 width=-2 mono=false select=false live=0 label=-
+switch id=switch_browsers text= hint= input=0 size=14 top=0 width=-2 mono=false select=false live=0 label=-
+== card_direct
+text id=made text=Direct links hint= input=0 size=15 top=0 width=-2 mono=false select=false live=0 label=switch_direct_links
+text id=- text=OctoPrint, VLC, Home Assistant and other apps that open an address hint= input=0 size=13 top=2 width=-2 mono=false select=false live=0 label=-
+switch id=switch_direct_links text= hint= input=0 size=14 top=0 width=-2 mono=false select=false live=0 label=-
+text id=tv_direct_links text=http://miroir.local:8080/stream
+…/snapshot.jpg
+…/video.mp4
+…/live.mp4
+…/audio
+…/live.m3u8 hint= input=0 size=13 top=4 width=-1 mono=true select=true live=0 label=-
+== card_rtsp
+text id=made text=RTSP for NVRs hint= input=0 size=15 top=0 width=-2 mono=false select=false live=0 label=switch_rtsp
+text id=- text=Frigate, Scrypted, Blue Iris, VLC. Puts the stream in H.264 hint= input=0 size=13 top=2 width=-2 mono=false select=false live=0 label=-
+switch id=switch_rtsp text= hint= input=0 size=14 top=0 width=-2 mono=false select=false live=0 label=-
+text id=tv_rtsp_address text=For the NVR: rtsp://miroir.local:8080/live hint= input=0 size=13 top=4 width=-1 mono=false select=false live=0 label=-
+== card_onvif
+text id=made text=Found by NVRs (ONVIF) hint= input=0 size=15 top=0 width=-2 mono=false select=false live=0 label=switch_onvif
+text id=- text=NVRs and camera apps find the phone and add it by themselves hint= input=0 size=13 top=2 width=-2 mono=false select=false live=0 label=-
+switch id=switch_onvif text= hint= input=0 size=14 top=0 width=-2 mono=false select=false live=0 label=-
+text id=- text=To add it in an NVR or Home Assistant hint= input=0 size=15 top=10 width=-2 mono=false select=false live=0 label=-
+text id=tv_nvr_details text=Address miroir.local, port 8080. No login needed. hint= input=0 size=13 top=2 width=-1 mono=false select=false live=0 label=-
+text id=- text=Not found by itself? The Wi-Fi may block discovery: add it by address. hint= input=0 size=13 top=4 width=-1 mono=false select=false live=0 label=-
+== card_rtmp
+text id=made text=Live to a server (RTMP) hint= input=0 size=15 top=0 width=-2 mono=false select=false live=0 label=switch_rtmp
+text id=- text=YouTube, Twitch, MediaMTX, nginx-rtmp. Puts the stream in H.264 hint= input=0 size=13 top=2 width=-2 mono=false select=false live=0 label=-
+switch id=switch_rtmp text= hint= input=0 size=14 top=0 width=-2 mono=false select=false live=0 label=-
+text id=made text=Server address hint= input=0 size=15 top=10 width=-2 mono=false select=false live=0 label=edit_rtmp_url
+field id=edit_rtmp_url text= hint=rtmp://a.rtmp.youtube.com/live2 input=17 size=14 top=0 width=-1 mono=true select=false live=0 label=-
+text id=made text=Stream key hint= input=0 size=15 top=6 width=-2 mono=false select=false live=0 label=edit_rtmp_key
+field id=edit_rtmp_key text= hint= input=129 size=14 top=0 width=-1 mono=true select=false live=0 label=-
+text id=tv_rtmp_state text=Sends while the stream runs hint= input=0 size=13 top=6 width=-1 mono=false select=false live=1 label=-
+== card_whip
+text id=made text=Live to WebRTC (WHIP) hint= input=0 size=15 top=0 width=-2 mono=false select=false live=0 label=switch_whip
+text id=- text=WebRTC servers: MediaMTX, Cloudflare Stream, LiveKit. Puts the stream in H.264, sound in Opus hint= input=0 size=13 top=2 width=-2 mono=false select=false live=0 label=-
+switch id=switch_whip text= hint= input=0 size=14 top=0 width=-2 mono=false select=false live=0 label=-
+text id=made text=Server URL hint= input=0 size=15 top=10 width=-2 mono=false select=false live=0 label=edit_whip_url
+field id=edit_whip_url text= hint=https://example.com/live/whip input=17 size=14 top=0 width=-1 mono=true select=false live=0 label=-
+text id=made text=Token, if it asks for one hint= input=0 size=15 top=6 width=-2 mono=false select=false live=0 label=edit_whip_token
+field id=edit_whip_token text= hint= input=129 size=14 top=0 width=-1 mono=true select=false live=0 label=-
+text id=tv_whip_status text=Sends while the stream runs
+No sound: pick Opus in Sound hint= input=0 size=13 top=6 width=-1 mono=false select=false live=1 label=-

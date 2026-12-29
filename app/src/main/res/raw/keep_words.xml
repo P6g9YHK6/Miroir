@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Words modules look up by name: the shrinker can't see them used -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@string/preset_*,@string/targets_browsers,@string/rtsp_label,@string/onvif_label,@string/rtmp_label,@string/whip_label,@string/direct_links_label" />
+    tools:keep="@string/preset_*,@string/targets_browsers,@string/rtsp_label,@string/onvif_label,@string/rtmp_label,@string/whip_label,@string/direct_links_label,@string/rtsp_hint,@string/whip_url_example,@string/whip_hint,@string/whip_url,@string/whip_token,@string/onvif_hint,@string/nvr_add_title,@string/nvr_add_discovery,@string/direct_links_hint,@string/browsers_hint,@string/rtmp_hint,@string/rtmp_url_example,@string/rtmp_key_label,@string/rtmp_url_label" />

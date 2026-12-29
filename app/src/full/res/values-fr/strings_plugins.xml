@@ -48,4 +48,6 @@
     <string name="plugin_pixelate_right">Droite</string>
     <string name="plugin_pixelate_bottom">Bas</string>
     <string name="plugin_pixelate_block">Bloc</string>
+    <string name="plugin_srt_hint">OBS, vMix, serveurs SRT. Envoie l\'image en H.264, le son en AAC</string>
+    <string name="plugin_srt_key">Identifiant du flux, s\'il en demande un</string>
 </resources>

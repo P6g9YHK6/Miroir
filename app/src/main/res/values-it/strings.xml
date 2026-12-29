@@ -652,4 +652,5 @@
     <!-- Plugins (Full only) -->
     <string name="plugins">Plugin</string>
     <string name="plugins_hint">Parti da altrove, spente finché non permesse</string>
+    <string name="setting_starts_with">Inizia con %1$s</string>
 </resources>

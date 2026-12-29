@@ -1196,6 +1196,11 @@
                                     </LinearLayout>
                                     <ImageView style="@style/Chevron"/>
                                 </LinearLayout>
+                                <!-- The page of the push opened from its row (PushPage): no row of its own -->
+                                <LinearLayout android:id="@+id/header_push" style="@style/SettingRow" android:visibility="gone">
+                                    <TextView style="@style/RowTitle" android:text="@string/section_targets"/>
+                                    <TextView android:id="@+id/summary_push" style="@style/RowSummary"/>
+                                </LinearLayout>
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
                         <!-- Play on a TV: one row over every TV target this build has (Cast, DLNA...) -->
@@ -1210,18 +1215,9 @@
                     <!-- Browsers: the viewer page, who can watch it, and remote control -->
                     <LinearLayout android:id="@+id/section_browsers" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                         <androidx.cardview.widget.CardView android:id="@+id/card_browsers" style="@style/Card">
-                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp">
-                                <LinearLayout style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/switch_browsers" android:text="@string/targets_browsers"/>
-                                    <TextView style="@style/Hint" android:text="@string/browsers_hint"/>
-                                </LinearLayout>
-                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_browsers" style="@style/Toggle"/>
-                            </LinearLayout>
-                            </LinearLayout>
+                            <!-- Drawn from what the browsers module declares (TargetPage) -->
+                            <LinearLayout android:id="@+id/body_browsers" style="@style/SectionBody" android:paddingTop="14dp"/>
                         </androidx.cardview.widget.CardView>
-                        <!-- Who can watch is moved here while this page shows -->
-                        <LinearLayout android:id="@+id/slot_who_browsers" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                         <!-- Remote control: hidden on Android 6, which can't be controlled -->
                         <LinearLayout android:id="@+id/section_control" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                             <TextView android:id="@+id/caption_control" style="@style/GroupCaption" android:text="@string/section_control"/>
@@ -1365,121 +1361,33 @@
                     <!-- Direct links: the addresses apps open -->
                     <LinearLayout android:id="@+id/section_direct" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                         <androidx.cardview.widget.CardView android:id="@+id/card_direct" style="@style/Card">
-                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp">
-                                <LinearLayout style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/switch_direct_links" android:text="@string/direct_links_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/direct_links_hint"/>
-                                </LinearLayout>
-                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_direct_links" style="@style/Toggle"/>
-                            </LinearLayout>
-                                <TextView
-                                android:id="@+id/tv_direct_links"
-                                style="@style/Hint"
-                                android:layout_width="match_parent"
-                                android:layout_marginTop="4dp"
-                                android:fontFamily="monospace"
-                                android:textIsSelectable="true"
-                                android:visibility="gone"
-                                tools:text="http://miroir.local:8080/stream"/>
-                            </LinearLayout>
+                            <!-- Drawn from what the links module declares (TargetPage) -->
+                            <LinearLayout android:id="@+id/body_links" style="@style/SectionBody" android:paddingTop="14dp"/>
                         </androidx.cardview.widget.CardView>
-                        <!-- Who can watch is moved here while this page shows -->
-                        <LinearLayout android:id="@+id/slot_who_direct" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                     </LinearLayout>
 
                     <!-- RTSP for NVRs -->
                     <LinearLayout android:id="@+id/section_rtsp" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                         <androidx.cardview.widget.CardView android:id="@+id/card_rtsp" style="@style/Card">
-                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp">
-                                <LinearLayout style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/switch_rtsp" android:text="@string/rtsp_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/rtsp_hint"/>
-                                </LinearLayout>
-                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_rtsp" style="@style/Toggle"/>
-                            </LinearLayout>
-                                <TextView
-                                android:id="@+id/tv_rtsp_address"
-                                style="@style/Hint"
-                                android:layout_width="match_parent"
-                                android:layout_marginTop="4dp"
-                                android:visibility="gone"
-                                tools:text="For your NVR: rtsp://miroir.local:8080/live"/>
-                            </LinearLayout>
+                            <!-- Drawn from what the rtsp module declares (TargetPage) -->
+                            <LinearLayout android:id="@+id/body_rtsp" style="@style/SectionBody" android:paddingTop="14dp"/>
                         </androidx.cardview.widget.CardView>
-                        <!-- Who can watch is moved here while this page shows -->
-                        <LinearLayout android:id="@+id/slot_who_rtsp" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                     </LinearLayout>
 
                     <!-- WHIP: the stream pushed to a WebRTC server -->
                     <LinearLayout android:id="@+id/section_whip" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                         <androidx.cardview.widget.CardView android:id="@+id/card_whip" style="@style/Card">
-                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp">
-                                <LinearLayout style="@style/Row">
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:labelFor="@+id/switch_whip" android:text="@string/whip_label"/>
-                                        <TextView style="@style/Hint" android:text="@string/whip_hint"/>
-                                    </LinearLayout>
-                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_whip" style="@style/Toggle"/>
-                                </LinearLayout>
-                                <TextView style="@style/Label" android:layout_marginTop="10dp" android:labelFor="@+id/edit_whip_url" android:text="@string/whip_url"/>
-                                <EditText
-                                    android:id="@+id/edit_whip_url"
-                                    style="@style/Field"
-                                    android:layout_width="match_parent"
-                                    android:gravity="start|center_vertical"
-                                    android:autofillHints=""
-                                    android:hint="@string/whip_url_example"
-                                    android:imeOptions="actionNext"
-                                    android:inputType="textUri"/>
-                                <TextView style="@style/Label" android:layout_marginTop="6dp" android:labelFor="@+id/edit_whip_token" android:text="@string/whip_token"/>
-                                <EditText
-                                    android:id="@+id/edit_whip_token"
-                                    style="@style/Field"
-                                    android:layout_width="match_parent"
-                                    android:gravity="start|center_vertical"
-                                    android:autofillHints=""
-                                    android:imeOptions="actionDone"
-                                    android:inputType="textPassword"/>
-                                <TextView
-                                    android:id="@+id/tv_whip_status"
-                                    style="@style/Hint"
-                                    android:layout_width="match_parent"
-                                    android:layout_marginTop="6dp"
-                                    android:accessibilityLiveRegion="polite"
-                                    tools:text="Live, 2.4 Mb/s"/>
-                            </LinearLayout>
+                            <!-- Drawn from what the whip module declares (TargetPage) -->
+                            <LinearLayout android:id="@+id/body_whip" style="@style/SectionBody" android:paddingTop="14dp"/>
                         </androidx.cardview.widget.CardView>
                     </LinearLayout>
 
                     <!-- Found by NVRs (ONVIF), and what the NVR may do through it -->
                     <LinearLayout android:id="@+id/section_onvif" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                         <androidx.cardview.widget.CardView android:id="@+id/card_onvif" style="@style/Card">
-                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp">
-                                <LinearLayout style="@style/Row">
-                                <LinearLayout style="@style/RowText">
-                                    <TextView style="@style/Label" android:labelFor="@+id/switch_onvif" android:text="@string/onvif_label"/>
-                                    <TextView style="@style/Hint" android:text="@string/onvif_hint"/>
-                                </LinearLayout>
-                                <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_onvif" style="@style/Toggle"/>
-                            </LinearLayout>
-                                <LinearLayout
-                                android:id="@+id/block_onvif"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="vertical"
-                                android:visibility="gone">
-                                <TextView style="@style/Label" android:layout_marginTop="10dp" android:text="@string/nvr_add_title"/>
-                                <TextView android:id="@+id/tv_nvr_details" style="@style/Hint" android:layout_width="match_parent"
-                                    android:layout_marginTop="2dp" tools:text="Address 192.168.1.193, port 8080. Any user name, the PIN as password."/>
-                                <TextView style="@style/Hint" android:layout_width="match_parent" android:layout_marginTop="4dp"
-                                    android:text="@string/nvr_add_discovery"/>
-                            </LinearLayout>
-                            </LinearLayout>
+                            <!-- Drawn from what the onvif module declares (TargetPage) -->
+                            <LinearLayout android:id="@+id/body_onvif" style="@style/SectionBody" android:paddingTop="14dp"/>
                         </androidx.cardview.widget.CardView>
-                        <!-- Who can watch is moved here while this page shows -->
-                        <LinearLayout android:id="@+id/slot_who_onvif" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
                         <!-- Shown while ONVIF is on -->
                         <LinearLayout android:id="@+id/block_nvr" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                             <TextView android:id="@+id/caption_nvr" style="@style/GroupCaption" android:text="@string/section_nvr"/>
@@ -1533,44 +1441,18 @@
                         </LinearLayout>
                     </LinearLayout>
 
+                    <!-- A push from a plugin (SRT...): drawn from what it declares, one at a time (PushPage) -->
+                    <LinearLayout android:id="@+id/section_push" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <androidx.cardview.widget.CardView android:id="@+id/card_push" style="@style/Card">
+                            <LinearLayout android:id="@+id/body_push" style="@style/SectionBody" android:paddingTop="14dp"/>
+                        </androidx.cardview.widget.CardView>
+                    </LinearLayout>
+
                     <!-- RTMP: the stream pushed to a server, its address, key and state -->
                     <LinearLayout android:id="@+id/section_rtmp" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                         <androidx.cardview.widget.CardView android:id="@+id/card_rtmp" style="@style/Card">
-                            <LinearLayout style="@style/SectionBody" android:paddingTop="14dp">
-                                <LinearLayout style="@style/Row">
-                                    <LinearLayout style="@style/RowText">
-                                        <TextView style="@style/Label" android:labelFor="@+id/switch_rtmp" android:text="@string/rtmp_label"/>
-                                        <TextView style="@style/Hint" android:text="@string/rtmp_hint"/>
-                                    </LinearLayout>
-                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_rtmp" style="@style/Toggle"/>
-                                </LinearLayout>
-                                <TextView style="@style/Label" android:layout_marginTop="10dp" android:labelFor="@+id/edit_rtmp_url" android:text="@string/rtmp_url_label"/>
-                                <EditText
-                                    android:id="@+id/edit_rtmp_url"
-                                    style="@style/Field"
-                                    android:layout_width="match_parent"
-                                    android:gravity="start|center_vertical"
-                                    android:autofillHints=""
-                                    android:hint="@string/rtmp_url_example"
-                                    android:imeOptions="actionNext"
-                                    android:inputType="textUri"/>
-                                <TextView style="@style/Label" android:layout_marginTop="6dp" android:labelFor="@+id/edit_rtmp_key" android:text="@string/rtmp_key_label"/>
-                                <EditText
-                                    android:id="@+id/edit_rtmp_key"
-                                    style="@style/Field"
-                                    android:layout_width="match_parent"
-                                    android:gravity="start|center_vertical"
-                                    android:autofillHints=""
-                                    android:imeOptions="actionDone"
-                                    android:inputType="textPassword"/>
-                                <TextView
-                                    android:id="@+id/tv_rtmp_state"
-                                    style="@style/Hint"
-                                    android:layout_width="match_parent"
-                                    android:layout_marginTop="6dp"
-                                    android:accessibilityLiveRegion="polite"
-                                    tools:text="Live, 2.4 Mb/s"/>
-                            </LinearLayout>
+                            <!-- Drawn from what the rtmp module declares (TargetPage) -->
+                            <LinearLayout android:id="@+id/body_rtmp" style="@style/SectionBody" android:paddingTop="14dp"/>
                         </androidx.cardview.widget.CardView>
                     </LinearLayout>
 

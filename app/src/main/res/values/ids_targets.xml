@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The rows the targets' declarations name, given to the drawn views so the app's code finds them -->
+<resources>
+    <item name="switch_browsers" type="id"/>
+    <item name="switch_direct_links" type="id"/>
+    <item name="tv_direct_links" type="id"/>
+    <item name="switch_rtsp" type="id"/>
+    <item name="tv_rtsp_address" type="id"/>
+    <item name="switch_onvif" type="id"/>
+    <item name="block_onvif" type="id"/>
+    <item name="tv_nvr_details" type="id"/>
+    <item name="switch_rtmp" type="id"/>
+    <item name="edit_rtmp_url" type="id"/>
+    <item name="edit_rtmp_key" type="id"/>
+    <item name="tv_rtmp_state" type="id"/>
+    <item name="switch_whip" type="id"/>
+    <item name="edit_whip_url" type="id"/>
+    <item name="edit_whip_token" type="id"/>
+    <item name="tv_whip_status" type="id"/>
+    <item name="slot_who_browsers" type="id"/>
+    <item name="slot_who_direct" type="id"/>
+    <item name="slot_who_rtsp" type="id"/>
+    <item name="slot_who_onvif" type="id"/>
+</resources>

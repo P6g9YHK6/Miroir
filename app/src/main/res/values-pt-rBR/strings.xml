@@ -652,4 +652,5 @@
     <!-- Plugins (Full only) -->
     <string name="plugins">Plugins</string>
     <string name="plugins_hint">Partes de fora, desligadas até serem permitidas</string>
+    <string name="setting_starts_with">Começa com %1$s</string>
 </resources>

@@ -16,7 +16,7 @@ public final class RtspTarget implements Rtsp {
 
     @Override public String id() { return "rtsp"; }
     /** Its settings under the names they always had; a push's also as push_ and its id. */
-    @Override public java.util.List<com.miroir.core.Setting> settings() { return java.util.Collections.singletonList(com.miroir.core.Setting.toggle("rtsp", null, false)); }
+    @Override public java.util.List<com.miroir.core.Setting> settings() { return java.util.Arrays.asList(com.miroir.core.Setting.toggle("rtsp", null, false).hint("rtsp_hint").view("switch_rtsp"), com.miroir.core.Setting.status("address").view("tv_rtsp_address"), com.miroir.core.Setting.who().view("slot_who_rtsp")); }
     @Override public String label() { return "RTSP"; }
     @Override public String title(android.content.Context c) { return com.miroir.core.Words.get(c, "rtsp_label"); }
 

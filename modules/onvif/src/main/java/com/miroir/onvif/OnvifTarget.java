@@ -19,7 +19,7 @@ public final class OnvifTarget implements OnvifCamera {
 
     @Override public String id() { return "onvif"; }
     /** Its settings under the names they always had; a push's also as push_ and its id. */
-    @Override public java.util.List<com.miroir.core.Setting> settings() { return java.util.Collections.singletonList(com.miroir.core.Setting.toggle("onvif", null, false)); }
+    @Override public java.util.List<com.miroir.core.Setting> settings() { return java.util.Arrays.asList(com.miroir.core.Setting.toggle("onvif", null, false).hint("onvif_hint").view("switch_onvif"), com.miroir.core.Setting.status("add").view("tv_nvr_details").around("nvr_add_title", "nvr_add_discovery", "block_onvif"), com.miroir.core.Setting.who().view("slot_who_onvif")); }
     @Override public String label() { return "ONVIF"; }
     /** NVRs move the zoom and switch the light, focus, date stamp and pause. */
     @Override public boolean controls() { return true; }

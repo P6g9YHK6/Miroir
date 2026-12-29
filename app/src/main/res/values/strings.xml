@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Miroir</string>
     <string name="github" translatable="false">GitHub</string>
     <string name="version_label" translatable="false">v%1$s</string>
@@ -531,25 +531,25 @@
     <string name="viewer_screen_off">The phone\'s screen is off</string>
     <string name="viewer_screen_off_body">The picture comes back when it turns on</string>
     <string name="rtsp_label">RTSP for NVRs</string>
-    <string name="rtsp_hint">Frigate, Scrypted, Blue Iris, VLC. Puts the stream in H.264</string>
+    <string name="rtsp_hint" tools:ignore="UnusedResources">Frigate, Scrypted, Blue Iris, VLC. Puts the stream in H.264</string>
     <string name="rtsp_address">For the NVR: %1$s</string>
     <string name="whip_label">Live to WebRTC (WHIP)</string>
-    <string name="whip_url_example" translatable="false">https://example.com/live/whip</string>
-    <string name="whip_hint">WebRTC servers: MediaMTX, Cloudflare Stream, LiveKit. Puts the stream in H.264, sound in Opus</string>
-    <string name="whip_url">Server URL</string>
-    <string name="whip_token">Token, if it asks for one</string>
+    <string name="whip_url_example" tools:ignore="UnusedResources" translatable="false">https://example.com/live/whip</string>
+    <string name="whip_hint" tools:ignore="UnusedResources">WebRTC servers: MediaMTX, Cloudflare Stream, LiveKit. Puts the stream in H.264, sound in Opus</string>
+    <string name="whip_url" tools:ignore="UnusedResources">Server URL</string>
+    <string name="whip_token" tools:ignore="UnusedResources">Token, if it asks for one</string>
     <string name="whip_no_url">Add the server\'s WHIP URL</string>
     <string name="whip_no_opus">No sound: pick Opus in Sound</string>
     <string name="onvif_label">Found by NVRs (ONVIF)</string>
-    <string name="onvif_hint">NVRs and camera apps find the phone and add it by themselves</string>
+    <string name="onvif_hint" tools:ignore="UnusedResources">NVRs and camera apps find the phone and add it by themselves</string>
     <string name="section_nvr">Security camera</string>
     <string name="nvr_summary_motion">motion</string>
-    <string name="nvr_add_title">To add it in an NVR or Home Assistant</string>
+    <string name="nvr_add_title" tools:ignore="UnusedResources">To add it in an NVR or Home Assistant</string>
     <string name="nvr_add_details">Address %1$s, port %2$d. %3$s</string>
     <string name="nvr_login_none">No login needed.</string>
     <string name="nvr_login_pin">Any user name, the PIN as password.</string>
     <string name="nvr_login_password">User %1$s, and its password.</string>
-    <string name="nvr_add_discovery">Not found by itself? The Wi-Fi may block discovery: add it by address.</string>
+    <string name="nvr_add_discovery" tools:ignore="UnusedResources">Not found by itself? The Wi-Fi may block discovery: add it by address.</string>
     <string name="motion_label">Motion detection</string>
     <string name="motion_hint">Tells NVRs and Home Assistant when something moves in the picture</string>
     <string name="motion_sensitivity_label">Sensitivity</string>
@@ -620,8 +620,8 @@
     <string name="cast_starting">Starting…</string>
     <string name="cast_stop_named">Stop casting to %1$s</string>
     <string name="direct_links_label">Direct links</string>
-    <string name="direct_links_hint">OctoPrint, VLC, Home Assistant and other apps that open an address</string>
-    <string name="browsers_hint">The viewer page. Off: nobody can open it</string>
+    <string name="direct_links_hint" tools:ignore="UnusedResources">OctoPrint, VLC, Home Assistant and other apps that open an address</string>
+    <string name="browsers_hint" tools:ignore="UnusedResources">The viewer page. Off: nobody can open it</string>
     <string name="targets_one_on">One stays on: Browsers, Direct links, RTSP or ONVIF</string>
     <string name="browsers_off">Browsers are off</string>
     <string name="browsers_off_to">The stream goes to: %1$s</string>
@@ -650,10 +650,10 @@
     <string name="composer_more">More for %1$s</string>
     <string name="composer_drag">Drag to move %1$s</string>
     <string name="rtmp_label">Live to a server (RTMP)</string>
-    <string name="rtmp_hint">YouTube, Twitch, MediaMTX, nginx-rtmp. Puts the stream in H.264</string>
-    <string name="rtmp_url_label">Server address</string>
-    <string name="rtmp_url_example" translatable="false">rtmp://a.rtmp.youtube.com/live2</string>
-    <string name="rtmp_key_label">Stream key</string>
+    <string name="rtmp_hint" tools:ignore="UnusedResources">YouTube, Twitch, MediaMTX, nginx-rtmp. Puts the stream in H.264</string>
+    <string name="rtmp_url_label" tools:ignore="UnusedResources">Server address</string>
+    <string name="rtmp_url_example" tools:ignore="UnusedResources" translatable="false">rtmp://a.rtmp.youtube.com/live2</string>
+    <string name="rtmp_key_label" tools:ignore="UnusedResources">Stream key</string>
     <string name="rtmp_with_stream">Sends while the stream runs</string>
     <string name="rtmp_connecting">Connecting…</string>
     <string name="rtmp_live">Live, %1$s</string>
@@ -690,4 +690,5 @@
     <!-- Plugins (Full only) -->
     <string name="plugins">Plugins</string>
     <string name="plugins_hint">Parts from elsewhere, off until allowed</string>
+    <string name="setting_starts_with">Starts with %1$s</string>
 </resources>

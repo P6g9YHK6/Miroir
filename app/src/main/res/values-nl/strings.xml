@@ -651,4 +651,5 @@
     <!-- Plugins (Full only) -->
     <string name="plugins">Plug-ins</string>
     <string name="plugins_hint">Onderdelen van elders, uit tot ze zijn toegestaan</string>
+    <string name="setting_starts_with">Begint met %1$s</string>
 </resources>

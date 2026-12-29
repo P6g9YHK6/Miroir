@@ -649,4 +649,5 @@
     <!-- Plugins (Full only) -->
     <string name="plugins">プラグイン</string>
     <string name="plugins_hint">外部の部品。許可するまでオフ</string>
+    <string name="setting_starts_with">%1$s で始まります</string>
 </resources>

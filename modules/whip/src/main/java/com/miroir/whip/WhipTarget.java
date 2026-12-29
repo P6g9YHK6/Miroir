@@ -37,7 +37,7 @@ public final class WhipTarget implements Push {
 
     @Override public String id() { return "whip"; }
     /** Its settings under the names they always had; a push's also as push_ and its id. */
-    @Override public java.util.List<com.miroir.core.Setting> settings() { return java.util.Arrays.asList(com.miroir.core.Setting.toggle("whip", null, false, "push_whip"), com.miroir.core.Setting.text("whip_url", "whip_url", true, "push_whip_url"), com.miroir.core.Setting.secret("whip_token", "whip_token", "push_whip_key")); }
+    @Override public java.util.List<com.miroir.core.Setting> settings() { return java.util.Arrays.asList(com.miroir.core.Setting.toggle("whip", null, false, "push_whip").hint("whip_hint").view("switch_whip"), com.miroir.core.Setting.text("whip_url", "whip_url", true, "push_whip_url").example("whip_url_example").schemes("https://", "http://").view("edit_whip_url"), com.miroir.core.Setting.secret("whip_token", "whip_token", "push_whip_key").view("edit_whip_token"), com.miroir.core.Setting.status("state").view("tv_whip_status")); }
     @Override public String label() { return "WHIP"; }
     @Override public String title(android.content.Context c) { return com.miroir.core.Words.get(c, "whip_label"); }
 

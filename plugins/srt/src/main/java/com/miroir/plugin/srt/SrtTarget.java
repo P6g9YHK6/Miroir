@@ -32,6 +32,16 @@ final class SrtTarget implements Push, VideoListener, SoundListener {
 
     @Override public String id() { return "srt"; }
     @Override public String label() { return "SRT"; }
+
+    /** As any push's, with its own words: the address and its stream id */
+    @Override
+    public List<com.miroir.core.Setting> settings() {
+        return Arrays.asList(
+            com.miroir.core.Setting.toggle("push_srt", null, true).hint("plugin_srt_hint"),
+            com.miroir.core.Setting.text("push_srt_url", "rtmp_url_label", true).example("plugin_srt_example").schemes("srt://"),
+            com.miroir.core.Setting.secret("push_srt_key", "plugin_srt_key"),
+            com.miroir.core.Setting.status("state"));
+    }
     @Override public String title(Context c) { return context.text("plugin_srt_title"); }
 
     @Override public Map<String, List<String>> plays() {

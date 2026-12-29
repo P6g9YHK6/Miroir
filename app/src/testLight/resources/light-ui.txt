@@ -338,5 +338,4 @@ targets scroll_settings
 targets section_access
 targets section_browsers
 targets slot_detail
-targets slot_who_browsers
 targets tv_detail_title "Browsers"

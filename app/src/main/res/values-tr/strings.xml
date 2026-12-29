@@ -651,4 +651,5 @@
     <!-- Plugins (Full only) -->
     <string name="plugins">Eklentiler</string>
     <string name="plugins_hint">Dışarıdan parçalar, izin verilene dek kapalı</string>
+    <string name="setting_starts_with">%1$s ile başlar</string>
 </resources>
