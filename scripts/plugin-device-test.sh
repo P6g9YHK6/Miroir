@@ -31,7 +31,10 @@ DIR=/data/data/$PKG/cache/test-plugins
 SRT_SERVER=
 WATCHER=
 PREFS_SAVED=
+STAY_ON=
 cleanup() {
+    # The phone's own "stay awake" setting back as it was
+    [ -z "$STAY_ON" ] || adb shell settings put global stay_on_while_plugged_in "$STAY_ON" >/dev/null 2>&1 || true
     [ -z "$SRT_SERVER" ] || kill "$SRT_SERVER" 2>/dev/null || true
     [ -z "$WATCHER" ] || kill "$WATCHER" 2>/dev/null || true
     if [ -n "$PREFS_SAVED" ]; then
@@ -95,6 +98,15 @@ adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null || t
 adb shell appops set "$PKG" PROJECT_MEDIA allow
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard 2>/dev/null || true
+sleep 1
+# A phone locked with a PIN shows nothing of the test pattern: it has to be unlocked by hand
+if adb shell dumpsys window | grep -q 'isKeyguardShowing=true'; then
+    fail "the phone is locked: unlock it, then run again"
+fi
+# Awake for the whole run, whatever its screen timeout: its own setting is saved and put back
+STAY_ON=$(adb shell settings get global stay_on_while_plugged_in | tr -d '\r')
+case $STAY_ON in ''|null) STAY_ON=0;; esac
+adb shell svc power stayon true
 adb logcat -G 16M >/dev/null 2>&1 || true
 
 start_stream() {
@@ -159,10 +171,12 @@ checks() {
     done
     fail "the test pattern won't stay in front: $(adb shell dumpsys activity activities | grep -m1 ResumedActivity)"
 }
+# A JPEG, not an error page: ffprobe takes plain text for a picture too
+is_jpeg() { [ "$(head -c 3 "$1" | od -An -tx1 | tr -d ' \n')" = ffd8ff ]; }
 snap() {
     local i
     for i in 1 2 3; do
-        curl -s -m 5 "$BASE/snapshot.jpg" -o "$TMP/$1.jpg" && ffprobe -v error "$TMP/$1.jpg" >/dev/null 2>&1 && { keep "$TMP/$1.jpg" "$1.jpg"; return 0; }
+        curl -s -m 5 "$BASE/snapshot.jpg" -o "$TMP/$1.jpg" && is_jpeg "$TMP/$1.jpg" && { keep "$TMP/$1.jpg" "$1.jpg"; return 0; }
         sleep 1
     done
     fail "no snapshot for $1"
