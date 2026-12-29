@@ -37,8 +37,8 @@ public interface Rtp extends Module {
         /** Frames the viewer lost for falling behind (its queue overflowed), never sent. */
         default void missed(int frames) {}
 
-        /** RTCP the viewer sent back: its Receiver Reports tell what it lost on the way. */
-        default void rtcp(byte[] data, int offset, int length) {}
+        /** RTCP the viewer sent back: its Receiver Reports tell what it lost on the way. True if one was about this track. */
+        default boolean rtcp(byte[] data, int offset, int length) { return false; }
 
         /** The viewer is gone. */
         default void close() {}

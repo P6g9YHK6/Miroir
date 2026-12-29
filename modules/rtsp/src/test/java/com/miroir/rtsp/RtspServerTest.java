@@ -278,4 +278,73 @@ public class RtspServerTest {
         assertEquals(3, channel[0]);
         assertEquals("abc", new String(got[0], StandardCharsets.ISO_8859_1));
     }
+
+    /** A Receiver Report with one block about {@code ssrc}. */
+    private static byte[] receiverReport(int ssrc) {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(32);
+        b.put((byte) 0x81).put((byte) 201).putShort((short) 7).putInt(0x0badcafe).putInt(ssrc);
+        return b.array();
+    }
+
+    private static int ssrcIn(String setup) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("ssrc=([0-9A-F]{8})").matcher(setup);
+        assertTrue(setup, m.find());
+        return (int) Long.parseLong(m.group(1), 16);
+    }
+
+    private static boolean logged(String line) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 3000;
+        while (System.currentTimeMillis() < deadline) {
+            for (com.miroir.core.ErrorReporter.AppError e : com.miroir.core.ErrorReporter.get().getRecentErrors()) {
+                if (e.message.equals(line)) return true;
+            }
+            Thread.sleep(20);
+        }
+        return false;
+    }
+
+    @Test
+    public void receiverReportsInTheConnectionAreRead() throws Exception {
+        int port = start(null);
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(5000);
+            String url = "rtsp://127.0.0.1:" + port + "/live";
+            ask(s, "DESCRIBE " + url + " RTSP/1.0\r\nCSeq: 1\r\n\r\n");
+            String setup = ask(s, "SETUP " + url + "/trackID=0 RTSP/1.0\r\nCSeq: 2\r\nTransport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n\r\n");
+            java.util.regex.Matcher session = java.util.regex.Pattern.compile("Session: (\\w+)").matcher(setup);
+            assertTrue(session.find());
+            ask(s, "PLAY " + url + " RTSP/1.0\r\nCSeq: 3\r\nSession: " + session.group(1) + "\r\n\r\n");
+            byte[] rr = receiverReport(ssrcIn(setup));
+            OutputStream out = s.getOutputStream();
+            out.write(new byte[]{'$', 1, 0, (byte) rr.length});
+            out.write(rr);
+            out.flush();
+            assertTrue(logged("RTSP client reports back (TCP)"));
+        }
+    }
+
+    @Test
+    public void receiverReportsOverUdpAreRead() throws Exception {
+        int port = start(null);
+        try (Socket s = new Socket("127.0.0.1", port); java.net.DatagramSocket udp = new java.net.DatagramSocket(0, java.net.InetAddress.getByName("127.0.0.1"))) {
+            s.setSoTimeout(5000);
+            String url = "rtsp://127.0.0.1:" + port + "/live";
+            ask(s, "DESCRIBE " + url + " RTSP/1.0\r\nCSeq: 1\r\n\r\n");
+            String setup = ask(s, "SETUP " + url + "/trackID=0 RTSP/1.0\r\nCSeq: 2\r\nTransport: RTP/AVP;unicast;client_port=" + udp.getLocalPort() + "-" + (udp.getLocalPort() + 1) + "\r\n\r\n");
+            java.util.regex.Matcher ports = java.util.regex.Pattern.compile("server_port=(\\d+)-(\\d+)").matcher(setup);
+            assertTrue(setup, ports.find());
+            java.util.regex.Matcher session = java.util.regex.Pattern.compile("Session: (\\w+)").matcher(setup);
+            assertTrue(session.find());
+            ask(s, "PLAY " + url + " RTSP/1.0\r\nCSeq: 3\r\nSession: " + session.group(1) + "\r\n\r\n");
+            byte[] rr = receiverReport(ssrcIn(setup));
+            java.net.InetSocketAddress to = new java.net.InetSocketAddress("127.0.0.1", Integer.parseInt(ports.group(2)));
+            // The reader starts with PLAY: a few tries in case it isn't there yet
+            boolean read = false;
+            for (int i = 0; i < 3 && !read; i++) {
+                udp.send(new java.net.DatagramPacket(rr, rr.length, to));
+                read = logged("RTSP client reports back (UDP)");
+            }
+            assertTrue(read);
+        }
+    }
 }

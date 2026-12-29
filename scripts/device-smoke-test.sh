@@ -593,6 +593,82 @@ pass "a locked size stays as set" screen
 action AUTO_QUALITY --ez on false
 change
 
+# A slow RTSP viewer brings auto quality down too: it reads 20 KB/s, under the PCM sound alone, so
+# its queue overflows. It sends Receiver Reports in the connection as VLC and GStreamer do (ffmpeg
+# sends them over UDP only, which adb forward can't carry)
+mark_log
+action AUTO_QUALITY
+tap_id btn_settings
+sleep 3
+change $AUTO --ez EXTRA_RTSP true
+wait_event '"video":"h264"' || fail "turning RTSP on didn't switch the stream to H.264"
+python3 - "$LOCAL" 60 20000 > "$TMP/rtsp-slow.txt" 2>&1 <<'PY' &
+import re, socket, struct, sys, time
+port, seconds, rate = int(sys.argv[1]), float(sys.argv[2]), int(sys.argv[3])
+url = 'rtsp://127.0.0.1:%d/live' % port
+s = socket.socket()
+s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+s.connect(('127.0.0.1', port))
+s.settimeout(10)
+f = s.makefile('rb', buffering=0)
+cseq = 0
+def ask(line, headers=''):
+    global cseq
+    cseq += 1
+    s.sendall(('%s RTSP/1.0\r\nCSeq: %d\r\n%s\r\n' % (line, cseq, headers)).encode())
+    head = b''
+    while not head.endswith(b'\r\n\r\n'):
+        b = f.read(1)
+        if not b: sys.exit('closed')
+        head += b
+    n = re.search(rb'Content-Length: (\d+)', head)
+    body = f.read(int(n.group(1))) if n else b''
+    if not head.startswith(b'RTSP/1.0 200'): sys.exit(head.decode())
+    return (head + body).decode()
+sdp = ask('DESCRIBE ' + url, 'Accept: application/sdp\r\n')
+session, ssrcs = '', {}
+for track in sorted(set(int(t) for t in re.findall(r'a=control:trackID=(\d+)', sdp))):
+    r = ask('SETUP %s/trackID=%d' % (url, track),
+            'Transport: RTP/AVP/TCP;unicast;interleaved=%d-%d\r\n%s' % (2 * track, 2 * track + 1, session))
+    session = 'Session: %s\r\n' % re.search(r'Session: (\w+)', r).group(1)
+    ssrcs[2 * track + 1] = int(re.search(r'ssrc=([0-9A-Fa-f]+)', r).group(1), 16)
+ask('PLAY ' + url, session)
+print('playing', len(ssrcs), 'tracks', flush=True)
+# Reads only rate bytes a second, and sends a Receiver Report on each track's RTCP channel every second, as players do over TCP
+s.settimeout(0.1)
+end, report = time.time() + seconds, 0
+got = 0
+while time.time() < end:
+    if time.time() >= report:
+        report = time.time() + 1
+        for ch, ssrc in ssrcs.items():
+            rr = struct.pack('>BBHII', 0x81, 201, 7, 0x51040e, ssrc) + bytes(20)
+            s.sendall(b'$' + bytes([ch]) + struct.pack('>H', len(rr)) + rr)
+    try:
+        got += len(s.recv(rate // 10))
+    except socket.timeout:
+        pass
+    time.sleep(0.1)
+print('read', got, 'bytes', flush=True)
+PY
+STUCK=$!
+( for _ in $(seq 1 40); do scroll_around; done ) >/dev/null 2>&1 &
+MOVING=$!
+wait_log 'RTSP client reports back (TCP)' 15 || fail "a viewer's Receiver Reports didn't reach RTP: $(cat "$TMP/rtsp-slow.txt")"
+pass "a viewer's Receiver Reports over TCP reach RTP" rtsp rtp
+# Quality under the 40% set: only a viewer falling behind lowers it in H.264
+wait_log 'Auto quality [1-3]\?[0-9]%,' 40 || fail "a slow RTSP viewer didn't bring the quality down: $(cat "$TMP/rtsp-slow.txt")"
+dropped=$(since_mark | grep -o 'Auto quality [0-9]*%, size [0-9]*%, [0-9]* fps (slowest viewer got [0-9]*%' | tail -1)
+kill $STUCK $MOVING 2>/dev/null || true
+wait $STUCK $MOVING 2>/dev/null || true
+STUCK=
+keep "$TMP/rtsp-slow.txt" rtsp-slow.txt
+adb shell input keyevent KEYCODE_BACK
+action AUTO_QUALITY --ez on false
+change
+wait_event '"video":"mjpeg"' || fail "the stream didn't go back to MJPEG with RTSP off"
+pass "auto quality follows a slow RTSP viewer ($dropped)" rtsp rtp
+
 # The picture mods, on the app's own screen (still, with colour): grayscale takes the colour out,
 # a horizontal flip mirrors the picture, and the date stamp writes in the bottom left corner
 set_mod() { adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET "$@" >/dev/null; sleep 2; }

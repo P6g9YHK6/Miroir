@@ -103,6 +103,8 @@ final class RtspServer {
         String audioCodec;
         int audioRate, audioChannels;
         boolean soundOnly;
+        /** Its first report about a track was logged: once per viewer. */
+        volatile boolean heard;
 
         Connection(Socket socket) throws IOException {
             this.socket = socket;
@@ -128,7 +130,14 @@ final class RtspServer {
 
         /** What the client sends in the connection: RTCP on a track's channel goes to its track. */
         void rtcpIn(int channel, byte[] data) {
-            for (Track t : tracks) if (t != null && t.tcp && t.rtcpChannel == channel) t.rtp.rtcp(data, 0, data.length);
+            for (Track t : tracks) if (t != null && t.tcp && t.rtcpChannel == channel && t.rtp.rtcp(data, 0, data.length)) reported(true);
+        }
+
+        /** Logs the viewer's first Receiver Report, which the device test looks for. */
+        void reported(boolean tcp) {
+            if (heard) return;
+            heard = true;
+            ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "RTSP client reports back (" + (tcp ? "TCP" : "UDP") + ")");
         }
 
         void flush() throws IOException { synchronized (out) { out.flush(); } }
@@ -542,7 +551,7 @@ final class RtspServer {
             while (!c.socket.isClosed() && !t.rtcpSocket.isClosed()) {
                 p.setLength(buf.length);
                 t.rtcpSocket.receive(p);
-                if (peer.equals(p.getAddress())) t.rtp.rtcp(buf, 0, p.getLength());
+                if (peer.equals(p.getAddress()) && t.rtp.rtcp(buf, 0, p.getLength())) c.reported(false);
             }
         } catch (IOException ignored) {
             // the socket closed with the session

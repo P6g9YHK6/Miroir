@@ -135,21 +135,26 @@ public final class RtpPacketizer implements com.miroir.core.Rtp.Track {
     @Override public synchronized void missed(int frames) { framesMissed += frames; }
 
     /** Reads the report blocks about this track in Receiver and Sender Reports (RFC 3550 6.4). */
-    @Override public void rtcp(byte[] data, int offset, int length) {
+    @Override public boolean rtcp(byte[] data, int offset, int length) {
+        boolean about = false;
         int end = offset + Math.min(length, data.length - offset);
         int at = offset;
         while (at + 8 <= end) {
-            if ((data[at] & 0xc0) != 0x80) return; // not version 2
+            if ((data[at] & 0xc0) != 0x80) return about; // not version 2
             int count = data[at] & 0x1f, type = data[at + 1] & 0xff;
             int size = (((data[at + 2] & 0xff) << 8 | (data[at + 3] & 0xff)) + 1) * 4;
-            if (at + size > end) return;
+            if (at + size > end) return about;
             int blocks = type == 201 ? at + 8 : type == 200 ? at + 28 : -1;
             for (int i = 0; blocks >= 0 && i < count && blocks + 24 * (i + 1) <= at + size; i++) {
                 int b = blocks + 24 * i;
-                if (getInt(data, b) == ssrc) lost(data[b + 4] & 0xff);
+                if (getInt(data, b) == ssrc) {
+                    lost(data[b + 4] & 0xff);
+                    about = true;
+                }
             }
             at += size;
         }
+        return about;
     }
 
     private synchronized void lost(int fraction) { worstLost = Math.max(worstLost, fraction); }

@@ -4,6 +4,7 @@ import com.miroir.core.Rtp;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class RtpPaceTest {
@@ -60,8 +61,8 @@ public class RtpPaceTest {
         RtpFormat f = new RtpFormat();
         Rtp.Track t = f.track(96, 90_000, 0x1234, 0);
         frames(t, 30);
-        t.rtcp(receiverReport(0x5678, 200), 0, 32); // about another track: ignored
-        t.rtcp(receiverReport(0x1234, 64), 0, 32);
+        assertFalse(t.rtcp(receiverReport(0x5678, 200), 0, 32)); // about another track: ignored
+        assertTrue(t.rtcp(receiverReport(0x1234, 64), 0, 32));
         assertEquals(.75f, f.worstDelivered(), 1e-6);
         // Stale: a report counts for one look only
         frames(t, 30);
@@ -86,9 +87,9 @@ public class RtpPaceTest {
     public void garbageIsIgnored() throws Exception {
         RtpFormat f = new RtpFormat();
         Rtp.Track t = f.track(96, 90_000, 7, 0);
-        t.rtcp(new byte[]{1, 2, 3}, 0, 3);
+        assertFalse(t.rtcp(new byte[]{1, 2, 3}, 0, 3));
         byte[] cut = receiverReport(7, 255);
-        t.rtcp(cut, 0, 20);
+        assertFalse(t.rtcp(cut, 0, 20));
         assertEquals(-1f, f.worstDelivered(), 0);
     }
 
