@@ -9,6 +9,10 @@ import java.util.List;
  * turns commute with drawing over the picture, so a look after drawn steps is drawn into the
  * screen and into each overlay before it instead of taking the picture so far through one more
  * pass. Only a crop after something drawn needs a pass. Reused each frame, on the GL thread.
+ * <p>
+ * The source (the screen or the camera) fills the picture at its place in the chain, at its own
+ * size: whatever the steps above it drew, cut or turned is covered. So they aren't run at all,
+ * and with the source first (as in every chain that never moved it) the plan is the same.
  */
 final class ChainPlan {
 
@@ -18,6 +22,8 @@ final class ChainPlan {
      */
     static final int GRAY = 1, FLIP_X = 2, FLIP_Y = 4, SWAP = 8;
 
+    /** How many steps come before the source: none of them runs. */
+    int from;
     /** The first step that draws (the size of the chain for none). */
     int first;
     /** The crops up to {@link #first}, cut off the screen at no cost. */
@@ -57,14 +63,20 @@ final class ChainPlan {
     }
 
     ChainPlan plan(List<VideoStep> steps) {
+        return plan(steps, 0);
+    }
+
+    /** As {@link #plan(List)}, with the source under the first {@code source} steps. */
+    ChainPlan plan(List<VideoStep> steps, int source) {
         int n = steps.size();
+        from = Math.max(0, Math.min(n, source));
         if (drawLook.length < n) {
             drawLook = new int[n];
             passLook = new int[n];
         }
         int l = 0;
         Crop c = Crop.NONE;
-        int f = 0;
+        int f = from;
         for (; f < n; f++) {
             VideoStep s = steps.get(f);
             float[] e = s.crop();
