@@ -9,7 +9,8 @@ import com.miroir.core.VideoCodec;
 
 /** H.265 in the phone's hardware encoder: about a third less data than H.264 for the same picture. */
 public final class HevcCodec implements VideoCodec {
-    private static volatile Boolean available;
+    // Looked up once: the phone's encoders don't change while it runs
+    private volatile Boolean available;
 
     @Override public String id() { return "h265"; }
     @Override public int tuned() { return Tuned.QUALITY | Tuned.FRAME_RATE; }

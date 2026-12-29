@@ -35,9 +35,9 @@ public class HevcCodecTest {
 
     @Test
     public void framesFromBeforeARestGetTheWakingTime() {
-        assertTrue(HevcEncoder.fromBeforeRest(5_000_000, 4_000_000, 9_000_000, 100));
-        assertFalse(HevcEncoder.fromBeforeRest(9_500_000, 4_000_000, 9_000_000, 100));
-        assertFalse(HevcEncoder.fromBeforeRest(5_000_000, 4_000_000, 9_000_000, 2000));
+        assertTrue(com.miroir.core.SurfaceEncoder.fromBeforeRest(5_000_000, 4_000_000, 9_000_000, 100));
+        assertFalse(com.miroir.core.SurfaceEncoder.fromBeforeRest(9_500_000, 4_000_000, 9_000_000, 100));
+        assertFalse(com.miroir.core.SurfaceEncoder.fromBeforeRest(5_000_000, 4_000_000, 9_000_000, 2000));
     }
 
     /** Robolectric's phone lists no encoder: no H.265 */
