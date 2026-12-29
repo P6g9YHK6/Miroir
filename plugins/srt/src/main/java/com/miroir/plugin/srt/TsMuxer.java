@@ -12,5 +12,5 @@ final class TsMuxer implements Muxer {
     @Override public String id() { return ID; }
     @Override public String label() { return "MPEG-TS"; }
     @Override public String route() { return "srt://\u2026"; }
-    @Override public List<String> carries() { return Arrays.asList("h264", "aac"); }
+    @Override public List<String> carries() { return Arrays.asList("h264", "h265", "aac"); }
 }

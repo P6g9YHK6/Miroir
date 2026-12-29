@@ -1216,7 +1216,6 @@ public class MainActivity extends AppCompatActivity {
         btnCodecMjpeg    = findViewById(R.id.btn_codec_mjpeg);
         btnCodecH264     = findViewById(R.id.btn_codec_h264);
         btnCodecH265     = findViewById(R.id.btn_codec_h265);
-        if (MiroirService.codec(MiroirService.CODEC_H265) != null) btnCodecH265.setVisibility(View.VISIBLE);
         // A build with one picture codec offers only that one
         if (MiroirService.codec(MiroirService.CODEC_H264) == null) btnCodecH264.setVisibility(View.GONE);
         if (MiroirService.jpegCodec() == null) btnCodecMjpeg.setVisibility(View.GONE);
@@ -2996,8 +2995,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** H.264 turns the quality slider into a bitrate; Opus fixes the sample rate and encoding. */
-    private void refreshCodecViews() {
+    void refreshCodecViews() {
         boolean h264 = h264Now();
+        // Only with the H.265 plugin, on a phone whose encoder has it
+        btnCodecH265.setVisibility(MiroirService.codec(MiroirService.CODEC_H265) != null ? View.VISIBLE : View.GONE);
         boolean h265 = h265Now();
         tvVideoCodecHint.setText(h265 ? R.string.video_codec_hint_h265 : rtspEnabled ? R.string.video_codec_hint_rtsp
             : rtmpEnabled ? R.string.video_codec_hint_rtmp : h264 ? R.string.video_codec_hint_h264 : R.string.video_codec_hint_mjpeg);

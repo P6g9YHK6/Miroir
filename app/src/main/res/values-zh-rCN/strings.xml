@@ -651,5 +651,5 @@
     <string name="plugins_hint">来自外部的部件，允许前保持关闭</string>
     <string name="setting_starts_with">以 %1$s 开头</string>
     <string name="viewer_hevc_stills">此浏览器无法播放 H.265：改为每秒显示一张静态画面。要看动态画面，请在 Miroir 中选择 H.264。</string>
-    <string name="video_codec_hint_h265">数据量比 H.264 少约三分之一。不支持 H.265 的浏览器每秒收到一张静态画面；WHIP、SRT 和电视只接受 H.264</string>
+    <string name="video_codec_hint_h265">数据量比 H.264 少约三分之一。不支持 H.265 的浏览器每秒收到一张静态画面；WHIP 和电视只接受 H.264</string>
 </resources>

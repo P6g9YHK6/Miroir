@@ -48,6 +48,6 @@
     <string name="plugin_pixelate_right">Справа</string>
     <string name="plugin_pixelate_bottom">Снизу</string>
     <string name="plugin_pixelate_block">Блок</string>
-    <string name="plugin_srt_hint">OBS, vMix, SRT-серверы. Передаёт видео в H.264, звук в AAC</string>
+    <string name="plugin_srt_hint">OBS, vMix, SRT-серверы. Передаёт видео в H.264 или H.265, звук в AAC</string>
     <string name="plugin_srt_key">ID потока, если его просят</string>
 </resources>

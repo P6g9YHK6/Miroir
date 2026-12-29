@@ -21,12 +21,11 @@ final class Sender {
 
     /** What the encoder settled on */
     static final class Picture {
-        final byte[] sps, pps;
+        final com.miroir.core.CodecConfig config;
 
-        Picture(byte[] sps, byte[] pps) {
-            this.sps = sps;
-            this.pps = pps;
-        }
+        Picture(byte[] sps, byte[] pps) { this(com.miroir.core.CodecConfig.h264(sps, pps)); }
+
+        Picture(com.miroir.core.CodecConfig config) { this.config = config; }
     }
 
     private static final class Item {
@@ -90,8 +89,10 @@ final class Sender {
 
     long kbps() { return state == Push.State.LIVE ? kbps : 0; }
 
-    void videoFormat(byte[] sps, byte[] pps) {
-        picture = new Picture(sps, pps);
+    void videoFormat(byte[] sps, byte[] pps) { videoConfig(com.miroir.core.CodecConfig.h264(sps, pps)); }
+
+    void videoConfig(com.miroir.core.CodecConfig config) {
+        picture = new Picture(config);
         waitKey = true;
     }
 
@@ -226,7 +227,7 @@ final class Sender {
             long pts = 90_000 + (it.ptsUs - base) * 9 / 100;
             out.reset();
             if (it.video) {
-                ts.video(it.body, it.body.length, pts, it.key, it.picture.sps, it.picture.pps, out);
+                ts.video(it.body, it.body.length, pts, it.key, it.picture.config, out);
             } else {
                 track = it.track;
                 ts.sound(true);

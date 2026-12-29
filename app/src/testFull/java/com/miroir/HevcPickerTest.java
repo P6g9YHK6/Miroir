@@ -1,7 +1,5 @@
 package com.miroir;
 
-import android.media.MediaCodecInfo;
-import android.media.MediaFormat;
 import android.view.View;
 
 import org.junit.After;
@@ -12,33 +10,29 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.MediaCodecInfoBuilder;
-import org.robolectric.shadows.ShadowMediaCodecList;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-/** H.265 shows in the picker with its plugin on a phone whose encoder has video/hevc (without one: HevcCodecTest). */
+/** H.265 shows in the picker with its plugin on a phone whose encoder has video/hevc (the encoder check: HevcCodecTest). */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class HevcPickerTest {
     @After
-    public void tearDown() {
-        com.miroir.pluginhost.Plugins.forget();
-        ShadowMediaCodecList.reset();
-    }
+    public void tearDown() { com.miroir.pluginhost.Plugins.forget(); }
 
     private static int shown() throws Exception {
-        {
-            ShadowMediaCodecList.addCodec(MediaCodecInfoBuilder.newBuilder().setName("c2.test.hevc.encoder").setIsEncoder(true)
-                .setCapabilities(MediaCodecInfoBuilder.CodecCapabilitiesBuilder.newBuilder()
-                    .setMediaFormat(MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_HEVC, 1920, 1080))
-                    .setIsEncoder(true)
-                    .setColorFormats(new int[]{MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface}).build()).build());
-        }
-        PluginTestRepo.install(RuntimeEnvironment.getApplication(), "com.miroir.plugin.hevc");
+        java.util.List<com.miroir.core.Module> modules = PluginTestRepo.install(RuntimeEnvironment.getApplication(), "com.miroir.plugin.hevc");
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
         try {
+            // As the activity has them, whatever a test before left running; and a phone with the
+            // encoder (MediaCodecList keeps the list it first read, so it's told here)
+            com.miroir.core.Module hevc = PluginTestRepo.find(modules, "h265");
+            java.lang.reflect.Field f = hevc.getClass().getDeclaredField("available");
+            f.setAccessible(true);
+            f.set(hevc, Boolean.TRUE);
+            com.miroir.core.Modules.install(modules);
+            c.get().refreshCodecViews();
             return c.get().findViewById(R.id.btn_codec_h265).getVisibility();
         } finally {
             c.destroy();

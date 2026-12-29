@@ -653,5 +653,5 @@
     <string name="plugins_hint">Onderdelen van elders, uit tot ze zijn toegestaan</string>
     <string name="setting_starts_with">Begint met %1$s</string>
     <string name="viewer_hevc_stills">Deze browser speelt geen H.265 af: in plaats daarvan een stilstaand beeld per seconde. Kies H.264 in Miroir voor bewegend beeld.</string>
-    <string name="video_codec_hint_h265">Ongeveer een derde minder data dan H.264. Browsers zonder H.265 krijgen een stilstaand beeld per seconde; WHIP, SRT en de tv\'s nemen alleen H.264</string>
+    <string name="video_codec_hint_h265">Ongeveer een derde minder data dan H.264. Browsers zonder H.265 krijgen een stilstaand beeld per seconde; WHIP en de tv\'s nemen alleen H.264</string>
 </resources>

@@ -48,6 +48,6 @@
     <string name="plugin_pixelate_right">오른쪽</string>
     <string name="plugin_pixelate_bottom">아래</string>
     <string name="plugin_pixelate_block">블록</string>
-    <string name="plugin_srt_hint">OBS, vMix, SRT 서버. 영상은 H.264, 소리는 AAC로 보냅니다</string>
+    <string name="plugin_srt_hint">OBS, vMix, SRT 서버. 영상은 H.264 또는 H.265, 소리는 AAC로 보냅니다</string>
     <string name="plugin_srt_key">스트림 ID(요구하는 경우)</string>
 </resources>

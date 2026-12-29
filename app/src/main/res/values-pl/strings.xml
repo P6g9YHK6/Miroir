@@ -657,5 +657,5 @@
     <string name="plugins_hint">Części z zewnątrz, wyłączone do czasu zezwolenia</string>
     <string name="setting_starts_with">Zaczyna się od %1$s</string>
     <string name="viewer_hevc_stills">Ta przeglądarka nie odtwarza H.265: zamiast tego jedna klatka na sekundę. Wybierz H.264 w Miroir, aby obraz był płynny.</string>
-    <string name="video_codec_hint_h265">Około jednej trzeciej mniej danych niż H.264. Przeglądarki bez H.265 dostają jedną klatkę na sekundę; WHIP, SRT i telewizory przyjmują tylko H.264</string>
+    <string name="video_codec_hint_h265">Około jednej trzeciej mniej danych niż H.264. Przeglądarki bez H.265 dostają jedną klatkę na sekundę; WHIP i telewizory przyjmują tylko H.264</string>
 </resources>

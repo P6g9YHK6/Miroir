@@ -48,6 +48,6 @@
     <string name="plugin_pixelate_right">右</string>
     <string name="plugin_pixelate_bottom">下</string>
     <string name="plugin_pixelate_block">ブロック</string>
-    <string name="plugin_srt_hint">OBS、vMix、SRT サーバー。映像は H.264、音声は AAC で送ります</string>
+    <string name="plugin_srt_hint">OBS、vMix、SRT サーバー。映像は H.264 か H.265、音声は AAC で送ります</string>
     <string name="plugin_srt_key">ストリーム ID（求められた場合）</string>
 </resources>

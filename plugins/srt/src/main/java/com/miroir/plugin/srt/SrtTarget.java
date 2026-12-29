@@ -77,7 +77,7 @@ final class SrtTarget implements Push, VideoListener, SoundListener {
         badUrl = null;
         s = new Sender(url, k, where, h);
         Sender.Picture now = picture;
-        if (now != null) s.videoFormat(now.sps, now.pps);
+        if (now != null) s.videoConfig(now.config);
         sender = s;
         // Before the first frame: H.264, the capture and the sound stay on while it pushes
         h.needH264(id(), true);
@@ -115,10 +115,16 @@ final class SrtTarget implements Push, VideoListener, SoundListener {
     @Override public String error() {
         if (badUrl != null) return badUrl;
         Sender s = sender;
-        Hub h = hub;
-        // Its MPEG-TS carries H.264: in H.265 nothing goes
-        if (s != null && h != null && "h265".equals(h.pictureCodec())) return "SRT takes H.264 only: pick H.264 in Picture";
         return s == null ? null : s.error();
+    }
+
+    /** H.264, or H.265 in its MPEG-TS (stream type 0x24) */
+    @Override public boolean takes(String codec) { return "h264".equals(codec) || "h265".equals(codec); }
+
+    @Override public void videoConfig(com.miroir.core.CodecConfig config, int width, int height) {
+        picture = new Sender.Picture(config);
+        Sender s = sender;
+        if (s != null) s.videoConfig(config);
     }
 
     @Override public void videoFormat(byte[] sps, byte[] pps, int width, int height) {

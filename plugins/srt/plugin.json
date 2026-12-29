@@ -6,5 +6,5 @@
   "apiVersion": "1.0",
   "author": "Miroir",
   "entryClass": "com.miroir.plugin.srt.SrtPlugin",
-  "description": "Pushes the stream to an SRT server in MPEG-TS, H.264 and AAC, beside RTMP and WHIP"
+  "description": "Pushes the stream to an SRT server in MPEG-TS, H.264 or H.265 and AAC, beside RTMP and WHIP"
 }

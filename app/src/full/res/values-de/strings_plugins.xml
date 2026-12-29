@@ -48,6 +48,6 @@
     <string name="plugin_pixelate_right">Rechts</string>
     <string name="plugin_pixelate_bottom">Unten</string>
     <string name="plugin_pixelate_block">Block</string>
-    <string name="plugin_srt_hint">OBS, vMix, SRT-Server. Sendet den Stream in H.264, den Ton in AAC</string>
+    <string name="plugin_srt_hint">OBS, vMix, SRT-Server. Sendet den Stream in H.264 oder H.265, den Ton in AAC</string>
     <string name="plugin_srt_key">Stream-ID, falls verlangt</string>
 </resources>

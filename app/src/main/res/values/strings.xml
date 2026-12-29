@@ -693,5 +693,5 @@
     <string name="plugins_hint">Parts from elsewhere, off until allowed</string>
     <string name="setting_starts_with">Starts with %1$s</string>
     <string name="viewer_hevc_stills">This browser can\'t play H.265: a still each second instead. Pick H.264 in Miroir for a moving picture.</string>
-    <string name="video_codec_hint_h265">About a third less data than H.264. Browsers without H.265 get a still each second; WHIP, SRT and the TVs take H.264 only</string>
+    <string name="video_codec_hint_h265">About a third less data than H.264. Browsers without H.265 get a still each second; WHIP and the TVs take H.264 only</string>
 </resources>

@@ -48,6 +48,6 @@
     <string name="plugin_pixelate_right">右</string>
     <string name="plugin_pixelate_bottom">下</string>
     <string name="plugin_pixelate_block">色块</string>
-    <string name="plugin_srt_hint">OBS、vMix、SRT 服务器。画面用 H.264，声音用 AAC</string>
+    <string name="plugin_srt_hint">OBS、vMix、SRT 服务器。画面用 H.264 或 H.265，声音用 AAC</string>
     <string name="plugin_srt_key">流 ID（如有要求）</string>
 </resources>

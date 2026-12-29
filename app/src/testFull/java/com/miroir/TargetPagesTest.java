@@ -100,7 +100,7 @@ public class TargetPagesTest {
             dump(body, b);
             String rows = b.toString().replaceAll(" id=\\S+", "").replaceAll(" label=\\S+", "");
             assertEquals("text text=Live to a server (SRT) hint= input=0 size=15 top=0 width=-2 mono=false select=false live=0\n"
-                + "text text=OBS, vMix, SRT servers. Puts the stream in H.264, sound in AAC hint= input=0 size=13 top=2 width=-2 mono=false select=false live=0\n"
+                + "text text=OBS, vMix, SRT servers. Puts the stream in H.264 or H.265, sound in AAC hint= input=0 size=13 top=2 width=-2 mono=false select=false live=0\n"
                 + "switch text= hint= input=0 size=14 top=0 width=-2 mono=false select=false live=0\n"
                 + "text text=Server address hint= input=0 size=15 top=10 width=-2 mono=false select=false live=0\n"
                 + "field text= hint=srt://192.168.1.20:9000 input=17 size=14 top=0 width=-1 mono=true select=false live=0\n"

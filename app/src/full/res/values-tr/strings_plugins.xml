@@ -48,6 +48,6 @@
     <string name="plugin_pixelate_right">Sağ</string>
     <string name="plugin_pixelate_bottom">Alt</string>
     <string name="plugin_pixelate_block">Blok</string>
-    <string name="plugin_srt_hint">OBS, vMix, SRT sunucuları. Görüntüyü H.264, sesi AAC olarak gönderir</string>
+    <string name="plugin_srt_hint">OBS, vMix, SRT sunucuları. Görüntüyü H.264 ya da H.265, sesi AAC olarak gönderir</string>
     <string name="plugin_srt_key">İsterse yayın kimliği</string>
 </resources>

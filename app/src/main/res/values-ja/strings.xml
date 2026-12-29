@@ -651,5 +651,5 @@
     <string name="plugins_hint">外部の部品。許可するまでオフ</string>
     <string name="setting_starts_with">%1$s で始まります</string>
     <string name="viewer_hevc_stills">このブラウザは H.265 を再生できません。代わりに 1 秒ごとの静止画を表示します。動画にするには Miroir で H.264 を選びます。</string>
-    <string name="video_codec_hint_h265">H.264 より約 3 分の 1 少ないデータ量。H.265 非対応のブラウザには 1 秒ごとの静止画。WHIP、SRT、テレビは H.264 のみ</string>
+    <string name="video_codec_hint_h265">H.264 より約 3 分の 1 少ないデータ量。H.265 非対応のブラウザには 1 秒ごとの静止画。WHIP とテレビは H.264 のみ</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.miroir.plugin.srt;
 
+import com.miroir.core.CodecConfig;
+
 import java.io.ByteArrayOutputStream;
 
 /**
@@ -10,11 +12,15 @@ final class Ts {
     static final int PACKET = 188, PMT_PID = 0x1000, VIDEO_PID = 0x100, AUDIO_PID = 0x101;
     /** An access unit delimiter, which some decoders want in TS */
     private static final byte[] AUD = {0, 0, 0, 1, 9, (byte) 0xF0};
+    /** H.265's: type 35, any picture type */
+    private static final byte[] AUD_HEVC = {0, 0, 0, 1, 0x46, 0x01, 0x50};
 
     private final int[] counters = new int[0x2000];
     private boolean sound;
     private int pmtVersion;
     private boolean tablesSent;
+    // The picture in H.265 (stream type 0x24), else H.264 (0x1B)
+    private boolean hevc;
 
     /** Whether the tables list a sound track; a change sends new ones. */
     void sound(boolean on) {
@@ -29,14 +35,24 @@ final class Ts {
      * goes 100 ms behind it.
      */
     void video(byte[] frame, int length, long pts, boolean key, byte[] sps, byte[] pps, ByteArrayOutputStream out) {
+        video(frame, length, pts, key, sps != null && pps != null ? CodecConfig.h264(sps, pps) : null, out);
+    }
+
+    /** The same for either codec: H.265 gets its VPS, SPS and PPS in front of keyframes. */
+    void video(byte[] frame, int length, long pts, boolean key, CodecConfig config, ByteArrayOutputStream out) {
+        boolean h265 = config != null && config.isH265();
+        if (h265 != hevc) {
+            hevc = h265;
+            pmtVersion = (pmtVersion + 1) & 31;
+            tablesSent = false;
+        }
         if (key || !tablesSent) tables(out);
         ByteArrayOutputStream es = new ByteArrayOutputStream(length + 64);
-        es.write(AUD, 0, AUD.length);
-        if (key && sps != null && pps != null) {
-            es.write(0); es.write(0); es.write(0); es.write(1);
-            es.write(sps, 0, sps.length);
-            es.write(0); es.write(0); es.write(0); es.write(1);
-            es.write(pps, 0, pps.length);
+        byte[] aud = hevc ? AUD_HEVC : AUD;
+        es.write(aud, 0, aud.length);
+        if (key && config != null) {
+            byte[] sets = config.annexB();
+            es.write(sets, 0, sets.length);
         }
         es.write(frame, 0, length);
         // Video PES may leave its length at 0: unbounded
@@ -87,7 +103,7 @@ final class Ts {
         pmt[i++] = (byte) VIDEO_PID;
         pmt[i++] = (byte) 0xF0;
         pmt[i++] = 0;
-        i = stream(pmt, i, 0x1B, VIDEO_PID);
+        i = stream(pmt, i, hevc ? 0x24 : 0x1B, VIDEO_PID);
         if (sound) i = stream(pmt, i, 0x0F, AUDIO_PID);
         section(PMT_PID, pmt, out);
         tablesSent = true;
