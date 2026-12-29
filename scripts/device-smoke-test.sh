@@ -689,6 +689,36 @@ python3 -c "import sys; c, r = map(float, sys.argv[1:]); sys.exit(0 if c >= 4 an
     || fail "the text mod isn't at the bottom (changed by $corner there, $rest elsewhere)"
 pass "the text mod writes its words at the bottom (changed by $corner there, $rest elsewhere)" text
 
+# Crop: a step that cuts what's above it. Alone, a right half off halves the stream's width
+chain '[]'
+sleep 2
+read -r full_w full_h <<<"$(stream_size)"
+chain '[{"kind":"crop","set":"0,0,50,0"}]'
+half_w=
+for _ in $(seq 1 10); do
+    read -r half_w half_h <<<"$(stream_size)"
+    [ -n "$half_w" ] && [ $((half_w * 10)) -le $((full_w * 6)) ] && break
+    sleep 1
+done
+chain '[]'
+[ -n "$half_w" ] && [ $((half_w * 10)) -le $((full_w * 6)) ] && [ $((half_w * 10)) -ge $((full_w * 4)) ] \
+    || fail "cropping the right half left the stream ${half_w:-?} wide (from $full_w)"
+pass "a crop of the right half halves the stream ($full_w to $half_w wide)" crop
+# In order: a stamp above a crop of the bottom is cut away with it; below it, the stamp stays
+chain '[{"kind":"crop","set":"0,0,0,30"}]'
+check_frame frame-crop-alone portrait
+crop_rgb=$(frame_rgb "$TMP/shape.jpg")
+chain '[{"kind":"stamp","set":"bl"},{"kind":"crop","set":"0,0,0,30"}]'
+check_frame frame-stamp-then-crop portrait
+read -r cut_corner cut_rest <<<"$(mods_measure stamp "$crop_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
+chain '[{"kind":"crop","set":"0,0,0,30"},{"kind":"stamp","set":"bl"}]'
+check_frame frame-crop-then-stamp portrait
+read -r kept_corner kept_rest <<<"$(mods_measure stamp "$crop_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
+chain '[]'
+python3 -c "import sys; c, k = map(float, sys.argv[1:]); sys.exit(0 if k >= 4 and k >= 2 * c else 1)" "$cut_corner" "$kept_corner" \
+    || fail "the crop's place didn't matter to the stamp (above it: $cut_corner at the bottom; below it: $kept_corner)"
+pass "a crop cuts what's above it: a stamp above it goes ($cut_corner), below it stays ($kept_corner)" crop stamp
+
 # An NVR setting the clock is only noted: the phone keeps its own time, and the mods are the app's alone
 chain '[{"kind":"stamp","set":"tl"}]'
 set_mod --ez onvif true --ez nvr_control true
@@ -962,6 +992,28 @@ PY
 ) || fail "raw H.264 stream is malformed"
     [ "${records:-0}" -ge 2 ] || fail "raw H.264 stream sent ${records:-0} frames, expected at least 2"
     pass "raw H.264 starts with a keyframe ($records frames)" h264 annexb
+    if [ "$PKG" = "${PKG%.light*}" ]; then
+        # HLS: a playlist of short fMP4 segments; the first comes after a keyframe or two
+        seg=
+        for _ in $(seq 1 12); do
+            curl -s -m 3 "$BASE/live.m3u8?pin=123456" -o "$TMP/live.m3u8" || true
+            seg=$(grep -v '^#' "$TMP/live.m3u8" | grep . | head -1)
+            [ -n "$seg" ] && break
+            sleep 1
+        done
+        keep "$TMP/live.m3u8" live.m3u8
+        grep -q '^#EXTM3U' "$TMP/live.m3u8" || fail "/live.m3u8 isn't a playlist: $(head -c 200 "$TMP/live.m3u8")"
+        [ -n "$seg" ] || fail "the HLS playlist got no segment in 12 s"
+        init=$(grep -o 'EXT-X-MAP:URI="[^"]*"' "$TMP/live.m3u8" | head -1 | sed 's/.*URI="//; s/"$//')
+        curl -s -m 4 "$BASE/${init#/}" -o "$TMP/hls-init.mp4" || true
+        curl -s -m 4 "$BASE/${seg#/}" -o "$TMP/hls-seg.m4s" || true
+        cat "$TMP/hls-init.mp4" "$TMP/hls-seg.m4s" > "$TMP/hls.mp4"
+        keep "$TMP/hls.mp4" hls.mp4
+        hls_frames=$(ffprobe -v error -select_streams v -count_frames -show_entries stream=codec_name,nb_read_frames -of csv=p=0 "$TMP/hls.mp4" 2>/dev/null | head -1)
+        [[ "$hls_frames" == h264,* ]] && [ "${hls_frames#h264,}" -ge 2 ] \
+            || fail "the HLS segment doesn't play as H.264 (${hls_frames:-nothing})"
+        pass "HLS: a playlist, and its segment plays (${hls_frames#h264,} H.264 frames)" hls h264
+    fi
     code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/stream?pin=123456") || true
     [ "$code" = 503 ] || fail "/stream returned $code in H.264 mode, expected 503"
     pass "H.264 session sends fragmented MP4 ($boxes)" h264 mp4
