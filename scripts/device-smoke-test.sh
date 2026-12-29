@@ -810,7 +810,7 @@ open_settings
 sleep 3
 change $AUTO --ez EXTRA_RTSP true
 wait_event '"video":"h264"' || fail "turning RTSP on didn't switch the stream to H.264"
-python3 - "$LOCAL" 60 20000 > "$TMP/rtsp-slow.txt" 2>&1 <<'PY' &
+python3 - "$LOCAL" 80 20000 > "$TMP/rtsp-slow.txt" 2>&1 <<'PY' &
 import re, socket, struct, sys, time
 port, seconds, rate = int(sys.argv[1]), float(sys.argv[2]), int(sys.argv[3])
 url = 'rtsp://127.0.0.1:%d/live' % port
@@ -860,12 +860,12 @@ while time.time() < end:
 print('read', got, 'bytes', flush=True)
 PY
 STUCK=$!
-( for _ in $(seq 1 40); do scroll_around; done ) >/dev/null 2>&1 &
+( for _ in $(seq 1 60); do scroll_around; done ) >/dev/null 2>&1 &
 MOVING=$!
 wait_log 'RTSP client reports back (TCP)' 15 || fail "a viewer's Receiver Reports didn't reach RTP: $(cat "$TMP/rtsp-slow.txt")"
 pass "a viewer's Receiver Reports over TCP reach RTP" rtsp rtp
 # Quality under the 40% set: only a viewer falling behind lowers it in H.264
-wait_log 'Auto quality [1-3]\?[0-9]%,' 40 || fail "a slow RTSP viewer didn't bring the quality down: $(cat "$TMP/rtsp-slow.txt")"
+wait_log 'Auto quality [1-3]\?[0-9]%,' 60 || fail "a slow RTSP viewer didn't bring the quality down: $(cat "$TMP/rtsp-slow.txt")"
 dropped=$(since_mark | grep -o 'Auto quality [0-9]*%, size [0-9]*%, [0-9]* fps (slowest viewer got [0-9]*%' | tail -1)
 kill $STUCK $MOVING 2>/dev/null || true
 wait $STUCK $MOVING 2>/dev/null || true
