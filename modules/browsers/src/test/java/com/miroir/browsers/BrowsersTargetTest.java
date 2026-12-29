@@ -31,7 +31,7 @@ public class BrowsersTargetTest {
     /** The main thread mustn't touch sockets: pausing crashed the app when it did. */
     @Test
     public void eventsAreQueuedNotWrittenByTheCaller() {
-        BrowsersTarget b = new BrowsersTarget(0, null);
+        BrowsersTarget b = new BrowsersTarget();
         Recorder viewer = new Recorder();
         BrowsersTarget.Page page = new BrowsersTarget.Page(viewer);
         b.pages.add(page);
@@ -45,7 +45,7 @@ public class BrowsersTargetTest {
     /** One page not reading anymore holds up nobody: it's let go, the others keep their news. */
     @Test
     public void aPageThatStopsReadingIsLetGo() throws Exception {
-        BrowsersTarget b = new BrowsersTarget(0, null);
+        BrowsersTarget b = new BrowsersTarget();
         Recorder stuck = new Recorder(), fine = new Recorder();
         BrowsersTarget.Page stuckPage = new BrowsersTarget.Page(stuck), finePage = new BrowsersTarget.Page(fine);
         b.pages.add(stuckPage);

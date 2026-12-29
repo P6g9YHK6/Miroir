@@ -13,18 +13,15 @@ import java.util.Map;
 
 /** ONVIF: discovery, the device, media, imaging, PTZ and events services, and motion for NVRs. */
 public final class OnvifTarget implements OnvifCamera {
-    private final int title;
     private final OnvifEvents events = new OnvifEvents();
     private WsDiscovery discovery;
 
-    /** {@code title}: its name in the app's settings, a string resource of the app's. */
-    public OnvifTarget(int title) { this.title = title; }
 
     @Override public String id() { return "onvif"; }
     @Override public String label() { return "ONVIF"; }
     /** NVRs move the zoom and switch the light, focus, date stamp and pause. */
     @Override public boolean controls() { return true; }
-    @Override public int title() { return title; }
+    @Override public String title(android.content.Context c) { return com.miroir.core.Words.get(c, "onvif_label"); }
 
     /** RTSP when it's on, otherwise the HTTP stream (Onvif.streamUri). */
     @Override public Map<String, List<String>> plays() {

@@ -48,7 +48,7 @@ public class WhipLiveTest {
         FanOut video = new FanOut(30, null), audio = new FanOut(50, null);
         byte[][] sets = parameterSets(frames.get(0));
         Rtsp.Feed feed = feed(video, audio, new Hub.Video(sets[0], sets[1], 640, 360, "avc1"));
-        WhipTarget whip = new WhipTarget(0);
+        WhipTarget whip = new WhipTarget();
         Modules.install(Arrays.asList(new RtpFormat(), whip));
         whip.start(url, System.getenv("WHIP_TEST_TOKEN"), feed);
 

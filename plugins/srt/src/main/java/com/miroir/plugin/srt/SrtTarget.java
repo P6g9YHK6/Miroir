@@ -1,6 +1,5 @@
 package com.miroir.plugin.srt;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 
 import com.miroir.core.ErrorReporter;
@@ -22,22 +21,18 @@ import java.util.Map;
  * AAC, beside RTMP and WHIP. The stream id is never logged.
  */
 final class SrtTarget implements Push, VideoListener, SoundListener {
-    private final int title;
     private volatile Hub hub;
     private volatile Sender sender;
     private volatile String badUrl;
     private volatile Sender.Picture picture;
 
-    SrtTarget(PluginContext context) {
-        Context c = context.context();
-        @SuppressLint("DiscouragedApi")
-        int t = c.getResources().getIdentifier("plugin_srt_title", "string", c.getPackageName());
-        title = t;
-    }
+    private final PluginContext context;
+
+    SrtTarget(PluginContext context) { this.context = context; }
 
     @Override public String id() { return "srt"; }
     @Override public String label() { return "SRT"; }
-    @Override public int title() { return title; }
+    @Override public String title(Context c) { return context.text("plugin_srt_title"); }
 
     @Override public Map<String, List<String>> plays() {
         return Collections.singletonMap(TsMuxer.ID, Arrays.asList("h264", "aac"));

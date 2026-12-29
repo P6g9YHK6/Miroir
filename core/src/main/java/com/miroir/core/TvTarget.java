@@ -26,10 +26,10 @@ public abstract class TvTarget implements Target {
     private volatile Hub hub;
 
     /** The row's hint, under its title, when it's the build's only TV target */
-    public abstract int hint();
+    public abstract String hint(Context c);
 
     /** How a TV plays, tagged beside it in the picker: its title unless shorter */
-    public int tag() { return title(); }
+    public String tag(Context c) { return title(c); }
 
     /** Looks for TVs while the picker is open. */
     public abstract TvFinder finder(Context context, TvFinder.Listener listener);

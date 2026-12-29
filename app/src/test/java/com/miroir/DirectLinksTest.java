@@ -18,7 +18,7 @@ public class DirectLinksTest {
 
     /** Once per process: a no-op when another test installed the app's list, which has it too. */
     @Before
-    public void withLinks() { Modules.install(Collections.singletonList(new LinksTarget(0))); }
+    public void withLinks() { Modules.install(Collections.singletonList(new LinksTarget())); }
 
     @Test
     public void appsGoByDirectLinks() {

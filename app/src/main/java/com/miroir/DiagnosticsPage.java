@@ -158,14 +158,14 @@ final class DiagnosticsPage {
         for (com.miroir.core.TvTarget t : MiroirService.tvTargets()) {
             for (com.miroir.core.TvLink l : t.playing()) {
                 if (sb.length() > 0) sb.append('\n');
-                sb.append(l.name()).append(": ").append(activity.getString(t.title()));
+                sb.append(l.name()).append(": ").append(t.title(activity));
             }
         }
         // A push (RTMP, WHIP) is no viewer: its state, as on its page
         for (com.miroir.core.Push p : MiroirService.pushTargets()) {
             if (p.state() == com.miroir.core.Push.State.OFF) continue;
             if (sb.length() > 0) sb.append('\n');
-            sb.append(activity.getString(p.title())).append(": ").append(activity.pushStateText(p));
+            sb.append(p.title(activity)).append(": ").append(activity.pushStateText(p));
         }
         setIfChanged(viewersText, sb.length() > 0 ? sb.toString() : activity.getString(R.string.viewers_none));
     }

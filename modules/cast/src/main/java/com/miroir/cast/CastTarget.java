@@ -12,9 +12,9 @@ import com.miroir.core.TvTarget;
 /** Google Cast: Chromecast, Google TV and Android TV. */
 public final class CastTarget extends TvTarget {
     @Override public String id() { return "cast"; }
-    @Override public int title() { return R.string.cast_label; }
-    @Override public int hint() { return R.string.cast_hint; }
-    @Override public int tag() { return R.string.cast_tag; }
+    @Override public String title(Context c) { return c.getString(R.string.cast_label); }
+    @Override public String hint(Context c) { return c.getString(R.string.cast_hint); }
+    @Override public String tag(Context c) { return c.getString(R.string.cast_tag); }
 
     @Override public java.util.List<com.miroir.core.Part.Use> worksWith() {
         return com.miroir.core.Part.Use.list(new com.miroir.core.Part.Use("Chromecast, Google TV", "", false));

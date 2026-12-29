@@ -17,6 +17,9 @@ public interface Hub {
     /** A module sends the stream out by itself while on: the capture and the recording go on as for a viewer. */
     void pushing(String who, boolean on);
 
+    /** A stream runs: the capture is on. */
+    default boolean streaming() { return false; }
+
     /** What RTSP sends, for a push that sends RTP too (WHIP); null without. */
     default Rtsp.Feed rtpFeed() { return null; }
 

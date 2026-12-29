@@ -39,7 +39,7 @@ public class ModuleMapTest {
         // Every box comes from a module: the build's own list
         List<Part> parts = new ArrayList<>();
         for (Module m : AppModules.create()) {
-            Part p = Part.of(m, m instanceof Target ? c.getString(((Target) m).title()) : null);
+            Part p = Part.of(m, m instanceof Target ? ((Target) m).title(c) : null);
             if (p != null) parts.add(p);
         }
         String name = light ? "Miroir Light" : "Miroir";

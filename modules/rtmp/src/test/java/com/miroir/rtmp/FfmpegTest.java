@@ -67,7 +67,7 @@ public class FfmpegTest {
         Thread.sleep(800);
 
         if (tls) RtmpSession.tls = trustAll();
-        RtmpTarget t = new RtmpTarget(0);
+        RtmpTarget t = new RtmpTarget();
         SoundTrack[] aac = new SoundTrack[1];
         List<byte[]> sound = adts(Files.readAllBytes(new File(dir, "a.aac").toPath()), aac);
         t.attach((Hub) Proxy.newProxyInstance(Hub.class.getClassLoader(), new Class<?>[]{Hub.class}, (p, m, a) -> {

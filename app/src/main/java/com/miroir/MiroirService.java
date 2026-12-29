@@ -3494,6 +3494,8 @@ public class MiroirService extends Service {
 
         @Override public boolean paused() { return paused.get(); }
 
+        @Override public boolean streaming() { return isStreamActive(); }
+
         @Override public byte[] page(String query, Map<String, String> headers, boolean gzip) throws IOException {
             return pageBytes(languageChoice(query, headers), gzip);
         }

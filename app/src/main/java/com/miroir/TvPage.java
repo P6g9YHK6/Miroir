@@ -68,9 +68,9 @@ public final class TvPage {
             View block = activity.getLayoutInflater().inflate(R.layout.item_tv_target, box, false);
             // One target alone keeps its own name and hint
             boolean one = targets.size() == 1;
-            title = activity.getString(one ? targets.get(0).title() : R.string.tv_label);
+            title = one ? targets.get(0).title(activity) : activity.getString(R.string.tv_label);
             ((TextView) block.findViewById(R.id.tv_target_title)).setText(title);
-            ((TextView) block.findViewById(R.id.tv_target_hint)).setText(one ? targets.get(0).hint() : R.string.tv_hint);
+            ((TextView) block.findViewById(R.id.tv_target_hint)).setText(one ? targets.get(0).hint(activity) : activity.getString(R.string.tv_hint));
             block.findViewById(R.id.btn_tv_target).setOnClickListener(v -> choose());
             playingList = block.findViewById(R.id.list_tv_playing);
             ((LinearLayout) block).getChildAt(0).setVisibility(View.GONE);
@@ -103,7 +103,7 @@ public final class TvPage {
                     View row = activity.getLayoutInflater().inflate(R.layout.item_cast, playingList, false);
                     ((TextView) row.findViewById(R.id.cast_name)).setText(l.name());
                     ((TextView) row.findViewById(R.id.cast_state)).setText(activity.getString(R.string.tv_state_over,
-                        activity.getString(stateText(l.state())), activity.getString(t.tag())));
+                        activity.getString(stateText(l.state())), t.tag(activity)));
                     Button stop = row.findViewById(R.id.cast_stop);
                     stop.setContentDescription(activity.getString(R.string.cast_stop_named, l.name()));
                     String key = l.key();
@@ -185,7 +185,7 @@ public final class TvPage {
             SpannableStringBuilder line = new SpannableStringBuilder(i.tv.name != null ? i.tv.name : i.tv.key);
             line.append("  ");
             int from = line.length();
-            line.append(activity.getString(targets.get(i.target).tag()));
+            line.append(targets.get(i.target).tag(activity));
             line.setSpan(new RelativeSizeSpan(0.8f), from, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             line.setSpan(new ForegroundColorSpan(dim), from, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             names.add(line);

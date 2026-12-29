@@ -33,14 +33,11 @@ public final class WhipTarget implements Push {
     private long kbps, kbpsAt, kbpsBytes;
     private volatile WhipSession session;
     private volatile WhipMedia media;
-    private final int title;
 
-    /** {@code title}: its name in the app, a string resource of the app's. */
-    public WhipTarget(int title) { this.title = title; }
 
     @Override public String id() { return "whip"; }
     @Override public String label() { return "WHIP"; }
-    @Override public int title() { return title; }
+    @Override public String title(android.content.Context c) { return com.miroir.core.Words.get(c, "whip_label"); }
 
     @Override public Map<String, List<String>> plays() {
         return Collections.singletonMap("rtp", Arrays.asList("h264", "opus"));

@@ -34,9 +34,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class WhipTargetTest {
 
     @Test public void declaresWhatItSends() {
-        WhipTarget w = new WhipTarget(7);
+        WhipTarget w = new WhipTarget();
         assertEquals("whip", w.id());
-        assertEquals(7, w.title());
+        assertEquals("whip_label", w.title(org.robolectric.RuntimeEnvironment.getApplication()));
         assertEquals(Arrays.asList("h264", "opus"), w.plays().get("rtp"));
         assertEquals(Arrays.asList("rtp"), w.needs());
         assertFalse(w.throughAccess());
@@ -65,7 +65,7 @@ public class WhipTargetTest {
             });
             t.setDaemon(true);
             t.start();
-            WhipTarget w = new WhipTarget(0);
+            WhipTarget w = new WhipTarget();
             Modules.install(Arrays.asList(new RtpFormat(), w));
             w.start("http://127.0.0.1:" + server.getLocalPort() + "/whip", "TopSecretToken", feed());
             long end = System.currentTimeMillis() + 5000;
@@ -83,7 +83,7 @@ public class WhipTargetTest {
     }
 
     @Test public void noUrlNoConnection() throws Exception {
-        WhipTarget w = new WhipTarget(0);
+        WhipTarget w = new WhipTarget();
         w.start("not a url", "", feed());
         long end = System.currentTimeMillis() + 3000;
         while (w.state() != Push.State.RETRYING && System.currentTimeMillis() < end) Thread.sleep(20);

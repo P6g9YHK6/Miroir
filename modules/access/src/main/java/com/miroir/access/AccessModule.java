@@ -36,19 +36,17 @@ import javax.security.auth.x500.X500Principal;
 public final class AccessModule implements Access {
     private static final String KEY_ALIAS = "airscreen_https_key_v6";
     private volatile AuthLimiter limiter = new AuthLimiter(android.os.SystemClock::elapsedRealtime);
-    private final boolean https;
 
-    /** {@code https}: this build serves HTTPS too. */
-    public AccessModule(boolean https) { this.https = https; }
 
     @Override public String id() { return "access"; }
     @Override public String label() { return "PIN, login"; }
-    @Override public String note() { return https ? "lockout, HTTPS" : "lockout"; }
+    @Override public String note() { return https() ? "lockout, HTTPS" : "lockout"; }
     @Override public AuthLimiter limiter() { return limiter; }
 
     /** A new service starts with nobody locked out, as it always has. */
     @Override public void attach(com.miroir.core.Hub hub) { limiter = new AuthLimiter(android.os.SystemClock::elapsedRealtime); }
-    @Override public boolean https() { return https; }
+    /** Every build but Light serves HTTPS too. */
+    @Override public boolean https() { return !com.miroir.core.AppInfo.light; }
 
     @Override public Answer check(Login login, String client, boolean page, String path, String query, Map<String, String> headers) {
         if (login == null) return new Answer(Verdict.LET, false, 0);

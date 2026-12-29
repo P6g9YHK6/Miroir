@@ -23,7 +23,7 @@ import static org.junit.Assert.assertTrue;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class AccessModuleTest {
-    private final AccessModule access = new AccessModule(true);
+    private final AccessModule access = new AccessModule();
     private static final Login PIN = new Login(null, "123456", true), LOGIN = new Login("viewer", "s3cret", false);
     private static final Map<String, String> NONE = Collections.emptyMap();
 
@@ -76,7 +76,12 @@ public class AccessModuleTest {
     @Test
     public void lightSaysItHasNoHttps() {
         assertEquals("lockout, HTTPS", access.note());
-        assertEquals("lockout", new AccessModule(false).note());
-        assertFalse(new AccessModule(false).https());
+        com.miroir.core.AppInfo.light = true;
+        try {
+            assertEquals("lockout", access.note());
+            assertFalse(access.https());
+        } finally {
+            com.miroir.core.AppInfo.light = false;
+        }
     }
 }

@@ -11,15 +11,12 @@ import java.util.Map;
 
 /** RTSP for NVRs and players: H.264 with Opus or PCM over RTP, on the web port. */
 public final class RtspTarget implements Rtsp {
-    private final int title;
     private volatile RtspServer server;
 
-    /** {@code title}: its name in the app's settings, a string resource of the app's. */
-    public RtspTarget(int title) { this.title = title; }
 
     @Override public String id() { return "rtsp"; }
     @Override public String label() { return "RTSP"; }
-    @Override public int title() { return title; }
+    @Override public String title(android.content.Context c) { return com.miroir.core.Words.get(c, "rtsp_label"); }
 
     @Override public Map<String, List<String>> plays() {
         return Collections.singletonMap("rtp", Arrays.asList("h264", "opus", "pcm"));

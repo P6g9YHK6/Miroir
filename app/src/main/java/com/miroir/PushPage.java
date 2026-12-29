@@ -51,7 +51,7 @@ final class PushPage {
         int at = list.indexOfChild(after) + 1;
         for (Push p : pushes) {
             View row = activity.getLayoutInflater().inflate(R.layout.item_push_target, list, false);
-            ((TextView) row.findViewById(R.id.push_title)).setText(p.title());
+            ((TextView) row.findViewById(R.id.push_title)).setText(p.title(activity));
             summaries.add(row.findViewById(R.id.push_summary));
             row.setOnClickListener(v -> open(p));
             list.addView(row, at++);
@@ -69,7 +69,7 @@ final class PushPage {
 
     List<String> namesOn() {
         List<String> out = new ArrayList<>();
-        for (Push p : pushes) if (on(p)) out.add(activity.getString(p.title()));
+        for (Push p : pushes) if (on(p)) out.add(p.title(activity));
         return out;
     }
 
@@ -140,7 +140,7 @@ final class PushPage {
         box.addView(key);
         box.addView(state);
         new AlertDialog.Builder(activity)
-            .setTitle(p.title())
+            .setTitle(p.title(activity))
             .setView(box)
             .setPositiveButton(android.R.string.ok, (d, w) -> {
                 settings.putString("push_" + p.id() + "_url", url.getText().toString().trim());

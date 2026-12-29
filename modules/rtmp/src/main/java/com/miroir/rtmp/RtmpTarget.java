@@ -18,19 +18,16 @@ import java.util.Map;
  * and AAC, over TLS for rtmps://. The stream key is never logged.
  */
 public final class RtmpTarget implements Push, VideoListener, SoundListener {
-    private final int title;
     private volatile Hub hub;
     private volatile Pusher pusher;
     private volatile String badUrl;
     /** The encoder's last format, for a push that starts after it */
     private volatile Pusher.Picture picture;
 
-    /** {@code title}: its name in the app's settings, a string resource of the app's. */
-    public RtmpTarget(int title) { this.title = title; }
 
     @Override public String id() { return "rtmp"; }
     @Override public String label() { return "RTMP"; }
-    @Override public int title() { return title; }
+    @Override public String title(android.content.Context c) { return com.miroir.core.Words.get(c, "rtmp_label"); }
 
     @Override public Map<String, List<String>> plays() {
         return Collections.singletonMap("flv", Arrays.asList("h264", "aac"));

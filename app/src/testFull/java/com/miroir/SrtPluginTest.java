@@ -34,7 +34,7 @@ public class SrtPluginTest {
         List<Module> all = PluginTestRepo.install(c, "com.miroir.plugin.srt");
         Module srt = PluginTestRepo.find(all, "srt");
         assertTrue(srt instanceof Push);
-        assertEquals("Live to a server (SRT)", c.getString(((Push) srt).title()));
+        assertEquals("Live to a server (SRT)", ((Push) srt).title(c));
         assertEquals(Push.State.OFF, ((Push) srt).state());
         // The container it sends, so its needs are met as RTMP's are by FLV
         Module ts = PluginTestRepo.find(all, "mpegts");

@@ -11,8 +11,8 @@ import com.miroir.core.TvTarget;
 /** DLNA TVs: smart TVs, Kodi and other UPnP players. Keyed by their description URL. */
 public final class DlnaTarget extends TvTarget {
     @Override public String id() { return "dlna"; }
-    @Override public int title() { return R.string.dlna_label; }
-    @Override public int hint() { return R.string.dlna_hint; }
+    @Override public String title(Context c) { return c.getString(R.string.dlna_label); }
+    @Override public String hint(Context c) { return c.getString(R.string.dlna_hint); }
 
     @Override public java.util.List<com.miroir.core.Part.Use> worksWith() {
         return com.miroir.core.Part.Use.list(new com.miroir.core.Part.Use("Smart TVs, Kodi", "", true));

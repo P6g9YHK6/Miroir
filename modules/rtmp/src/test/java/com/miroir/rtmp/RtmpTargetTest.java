@@ -58,7 +58,7 @@ public class RtmpTargetTest {
     @Test
     public void pushesFramesAndSoundThenStopsPolitely() throws Exception {
         try (FakeServer server = new FakeServer()) {
-            RtmpTarget t = new RtmpTarget(0);
+            RtmpTarget t = new RtmpTarget();
             t.attach(hub());
             // The encoder settled before the push started
             t.videoFormat(SPS, PPS, 320, 240);
@@ -110,7 +110,7 @@ public class RtmpTargetTest {
     public void aTurnSendsANewSequenceHeaderInTheSameStream() throws Exception {
         byte[] turnedSps = {0x67, 0x4d, (byte) 0x40, 0x1f};
         try (FakeServer server = new FakeServer()) {
-            RtmpTarget t = new RtmpTarget(0);
+            RtmpTarget t = new RtmpTarget();
             t.attach(hub());
             t.videoFormat(SPS, PPS, 320, 240);
             t.start(server.url(), "k");
@@ -147,7 +147,7 @@ public class RtmpTargetTest {
     @Test
     public void connectsAgainAfterTheServerGoesAway() throws Exception {
         try (FakeServer server = new FakeServer()) {
-            RtmpTarget t = new RtmpTarget(0);
+            RtmpTarget t = new RtmpTarget();
             t.attach(hub());
             t.start(server.url(), "secret-key");
             await(() -> t.state() == Push.State.LIVE, "live");
@@ -167,7 +167,7 @@ public class RtmpTargetTest {
     public void aRefusalIsShownAndTriedAgain() throws Exception {
         try (FakeServer server = new FakeServer()) {
             server.publishCode = "NetStream.Publish.BadName";
-            RtmpTarget t = new RtmpTarget(0);
+            RtmpTarget t = new RtmpTarget();
             t.attach(hub());
             t.start(server.url(), "secret-key");
             await(() -> t.state() == Push.State.RETRYING, "retrying");
@@ -179,7 +179,7 @@ public class RtmpTargetTest {
 
     @Test
     public void notAnAddress() {
-        RtmpTarget t = new RtmpTarget(0);
+        RtmpTarget t = new RtmpTarget();
         t.attach(hub());
         t.start("http://example.com/live", "k");
         assertEquals(Push.State.OFF, t.state());

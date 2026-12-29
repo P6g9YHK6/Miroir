@@ -17,14 +17,11 @@ public final class LinksTarget implements DirectLinks {
         "/stream", "/snapshot.jpg", "/video.mp4", "/live.mp4", "/audio",
         // HLS: the playlist, then what it lists
         "/live.m3u8", "/live-init.mp4", "/live.m4s")));
-    private final int title;
 
-    /** {@code title}: its name in the app's settings, a string resource of the app's. */
-    public LinksTarget(int title) { this.title = title; }
 
     @Override public String id() { return "links"; }
     @Override public String label() { return "Direct links"; }
-    @Override public int title() { return title; }
+    @Override public String title(android.content.Context c) { return com.miroir.core.Words.get(c, "direct_links_label"); }
     @Override public Set<String> links() { return LINKS; }
 
     @Override public Map<String, List<String>> plays() {

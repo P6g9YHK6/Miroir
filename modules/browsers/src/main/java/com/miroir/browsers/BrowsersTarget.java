@@ -31,21 +31,11 @@ import java.util.zip.GZIPOutputStream;
 /** The viewer page, in any browser: the page, its events and its headset script. */
 public final class BrowsersTarget implements Browsers {
     private static final long PING_MS = 2000;
-    private final int title;
-    private final List<Part.Use> uses;
     private Hub hub;
     final List<Page> pages = new CopyOnWriteArrayList<>();
     private final AtomicLong dropped = new AtomicLong();
     private volatile byte[] script;
 
-    /**
-     * {@code title}: its name in the app's settings, a string resource of the app's;
-     * {@code uses}: what it was measured in.
-     */
-    public BrowsersTarget(int title, List<Part.Use> uses) {
-        this.title = title;
-        this.uses = uses;
-    }
 
     static final class Page {
         final OutputStream os;
@@ -55,8 +45,16 @@ public final class BrowsersTarget implements Browsers {
 
     @Override public String id() { return "browsers"; }
     @Override public String label() { return "Browsers"; }
-    @Override public int title() { return title; }
-    @Override public List<Part.Use> worksWith() { return uses; }
+    @Override public String title(android.content.Context c) { return com.miroir.core.Words.get(c, "targets_browsers"); }
+
+    /** Measured in real browsers by scripts/live-mp4-test.mjs; Light streams no sound in MP4. */
+    @Override
+    public List<Part.Use> worksWith() {
+        boolean light = com.miroir.core.AppInfo.light;
+        return Part.Use.list(
+            new Part.Use("Chrome, Edge, Firefox", light ? "" : "Opus or AAC in MP4", true),
+            new Part.Use("Safari", light ? "" : "AAC only in MP4", true));
+    }
     /** The page's remote: touch, keys and the camera's buttons. */
     @Override public boolean controls() { return true; }
     @Override public void attach(Hub hub) { this.hub = hub; }

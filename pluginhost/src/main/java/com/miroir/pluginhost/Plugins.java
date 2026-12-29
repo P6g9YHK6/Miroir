@@ -347,10 +347,7 @@ public final class Plugins {
 
         @Override
         public String text(String name, Object... args) {
-            @SuppressLint("DiscouragedApi")
-            int res = c.getResources().getIdentifier(name, "string", c.getPackageName());
-            if (res == 0) return name;
-            return args == null || args.length == 0 ? c.getString(res) : c.getString(res, args);
+            return com.miroir.core.Words.get(c, name, args == null ? new Object[0] : args);
         }
     }
 

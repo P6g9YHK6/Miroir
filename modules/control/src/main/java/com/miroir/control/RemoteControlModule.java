@@ -17,13 +17,14 @@ public final class RemoteControlModule implements RemoteControl {
 
     /**
      * {@code service}: the accessibility service as the app's manifest declares it, by a name
-     * Android keeps turned on across updates; {@code streamActive}: whether a stream runs, which
-     * wireless debugging's cleanup waits out.
+     * Android keeps turned on across updates (an exception: a plugin can't declare one).
      */
-    public RemoteControlModule(Class<? extends AccessibilityInput> service, WirelessDebugging.Flag streamActive) {
+    public RemoteControlModule(Class<? extends AccessibilityInput> service) {
         InputSources.service = service;
-        WirelessDebugging.streamActive = streamActive;
     }
+
+    /** Wireless debugging's cleanup waits out a running stream, as the hub tells it. */
+    @Override public void attach(com.miroir.core.Hub hub) { WirelessDebugging.streamActive = hub::streaming; }
 
     @Override public String id() { return "control"; }
     @Override public String label() { return "Remote control"; }

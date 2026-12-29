@@ -8,7 +8,6 @@ import com.miroir.aac.AacCodec;
 import com.miroir.annexb.AnnexbFormat;
 import com.miroir.browsers.BrowsersTarget;
 import com.miroir.core.Module;
-import com.miroir.core.Part;
 import com.miroir.dlna.DlnaTarget;
 import com.miroir.eq.EqMod;
 import com.miroir.volume.VolumeMod;
@@ -44,6 +43,8 @@ import java.util.List;
 final class AppModules {
     private AppModules() {}
 
+    static { com.miroir.core.AppInfo.light = Light.ON; }
+
     /** The built-in modules, then those of the plugins installed and allowed, loaded once per process. */
     static List<Module> create(android.content.Context c) {
         List<Module> all = new java.util.ArrayList<>(create());
@@ -61,22 +62,19 @@ final class AppModules {
             new com.miroir.presets.Presets(),
             new com.miroir.diagnostics.Diagnostics(),
             new com.miroir.egg.Egg(),
-            // Who may watch, HTTPS too
-            new com.miroir.access.AccessModule(true),
-            // Measured in real browsers by scripts/live-mp4-test.mjs
-            new BrowsersTarget(R.string.targets_browsers, Part.Use.list(
-                new Part.Use("Chrome, Edge, Firefox", "Opus or AAC in MP4", true),
-                new Part.Use("Safari", "AAC only in MP4", true))),
+            // Who may watch
+            new com.miroir.access.AccessModule(),
+            new BrowsersTarget(),
             // A TV that speaks both plays over Cast, the first
             new CastTarget(),
             new DlnaTarget(),
-            new RtspTarget(R.string.rtsp_label),
-            new OnvifTarget(R.string.onvif_label),
-            new RtmpTarget(R.string.rtmp_label),
-            new com.miroir.whip.WhipTarget(R.string.whip_label),
+            new RtspTarget(),
+            new OnvifTarget(),
+            new RtmpTarget(),
+            new com.miroir.whip.WhipTarget(),
             new CameraModule(),
             // Control: the screen's above the camera's, like Screen and Camera
-            new RemoteControlModule(AccessibilityInput.class, MiroirService::isStreamActive),
+            new RemoteControlModule(AccessibilityInput.class),
             new CameraControls(),
             new StampMod(),
             new TextMod(),
@@ -86,7 +84,7 @@ final class AppModules {
             new TurnMod(),
             new OpusCodec(),
             new AacCodec(),
-            new LinksTarget(R.string.direct_links_label),
+            new LinksTarget(),
             new PcmCodec(),
             new ScreenSource(),
             new RtpFormat(),
