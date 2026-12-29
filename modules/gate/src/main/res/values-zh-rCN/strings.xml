@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_name">噪声门</string>
+    <string name="gate_hint">声音低于阈值时静音</string>
+    <string name="gate_threshold">阈值</string>
+</resources>

@@ -83,6 +83,8 @@ final class AppModules {
             new MicSound(),
             new VolumeMod(),
             new EqMod(),
+            new com.miroir.leveler.LevelerMod(),
+            new com.miroir.gate.GateMod(),
             new Mp4Format(),
             new WavFormat(),
             new WebmFormat(),

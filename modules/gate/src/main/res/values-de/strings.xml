@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_name">Noise Gate</string>
+    <string name="gate_hint">Schaltet stumm, solange es leiser als die Schwelle ist</string>
+    <string name="gate_threshold">Schwelle</string>
+</resources>

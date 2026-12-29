@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_name">Noise gate</string>
+    <string name="gate_hint">Silenzia il suono finché resta sotto la soglia</string>
+    <string name="gate_threshold">Soglia</string>
+</resources>

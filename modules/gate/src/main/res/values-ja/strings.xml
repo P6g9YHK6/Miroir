@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_name">ノイズゲート</string>
+    <string name="gate_hint">しきい値より小さい音をミュートします</string>
+    <string name="gate_threshold">しきい値</string>
+</resources>

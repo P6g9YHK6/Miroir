@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_name">Bramka szumów</string>
+    <string name="gate_hint">Wycisza dźwięk, gdy jest cichszy niż próg</string>
+    <string name="gate_threshold">Próg</string>
+</resources>

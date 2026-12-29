@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_name">Noise gate</string>
+    <string name="gate_hint">Mutes the sound while quieter than the threshold</string>
+    <string name="gate_threshold">Threshold</string>
+</resources>

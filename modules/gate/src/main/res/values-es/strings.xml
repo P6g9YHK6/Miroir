@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_name">Puerta de ruido</string>
+    <string name="gate_hint">Silencia el sonido mientras esté por debajo del umbral</string>
+    <string name="gate_threshold">Umbral</string>
+</resources>

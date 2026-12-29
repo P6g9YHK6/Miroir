@@ -117,6 +117,25 @@ check_sound_mods() {
     [ "${half:-0}" -gt 0 ] && [ $((half * 3)) -le $((base * 2)) ] && [ $((half * 3)) -ge "$base" ] \
         || fail "a volume at 50% took the beeps from $base to ${half:-none}"
     pass "a volume at 50% takes the beeps from $base to $half" volume sound wav
+    # Beeps at a quarter: a gate at -10 dB leaves silence, at -40 dB lets them by; a strong
+    # leveler lifts them toward the loud level, under its -1 dBFS ceiling
+    local q gated open lev
+    set_sound --es audio_mods "'[{\"kind\":\"volume\",\"set\":\"25\"}]'"
+    q=$(tone_until 2 "$rate" "$ch" "$bits" quarter)
+    set_sound --es audio_mods "'[{\"kind\":\"volume\",\"set\":\"25\"},{\"kind\":\"gate\",\"set\":\"-10\"}]'"
+    for try in 1 2 3 4; do
+        gated=$(tone_level "$rate" "$ch" "$bits" gate-shut)
+        [ "${gated:-99}" -eq 0 ] && break
+    done
+    [ "${gated:-99}" -eq 0 ] || fail "a gate at -10 dB let beeps at $q through (level ${gated:-none})"
+    set_sound --es audio_mods "'[{\"kind\":\"volume\",\"set\":\"25\"},{\"kind\":\"gate\",\"set\":\"-40\"}]'"
+    open=$(tone_until "$((q / 2))" "$rate" "$ch" "$bits" gate-open)
+    [ "$((open * 2))" -ge "$q" ] && [ "$open" -le "$((q * 2))" ] || fail "a gate at -40 dB took beeps at $q to ${open:-none}"
+    pass "a gate at -10 dB silences beeps at $q, at -40 dB lets them by ($open)" gate sound wav
+    set_sound --es audio_mods "'[{\"kind\":\"volume\",\"set\":\"25\"},{\"kind\":\"leveler\",\"set\":\"strong\"}]'"
+    lev=$(tone_until "$((q * 3 / 2 + 1))" "$rate" "$ch" "$bits" leveler)
+    [ "$((lev * 2))" -ge "$((q * 3))" ] && [ "$lev" -le 90 ] || fail "a strong leveler took beeps at $q to ${lev:-none} (loud level $base)"
+    pass "a strong leveler lifts beeps at $q to $lev (loud level $base), without clipping" leveler sound wav
     # The phone's sound, a volume at 0, then the microphone: only the microphone is left (silent here)
     if adb shell pm has-feature android.hardware.microphone | grep -q true; then
         set_sound --es audio_mods "'[{\"kind\":\"volume\",\"set\":\"0\"},{\"kind\":\"mic\",\"set\":\"100\"}]'"

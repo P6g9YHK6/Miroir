@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_name">Noise gate</string>
+    <string name="gate_hint">Dempt het geluid zolang het zachter is dan de drempel</string>
+    <string name="gate_threshold">Drempel</string>
+</resources>

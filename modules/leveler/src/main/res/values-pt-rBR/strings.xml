@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="leveler_name">Nivelador</string>
+    <string name="leveler_hint">Equilibra partes altas e baixas, sem distorcer</string>
+    <string name="leveler_light">Leve</string>
+    <string name="leveler_medium">Médio</string>
+    <string name="leveler_strong">Forte</string>
+</resources>

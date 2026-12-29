@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_name">Шумовий гейт</string>
+    <string name="gate_hint">Глушить звук, поки він тихіший за поріг</string>
+    <string name="gate_threshold">Поріг</string>
+</resources>

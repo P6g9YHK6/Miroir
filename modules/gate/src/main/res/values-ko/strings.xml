@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_name">노이즈 게이트</string>
+    <string name="gate_hint">임계값보다 작은 소리를 음소거합니다</string>
+    <string name="gate_threshold">임계값</string>
+</resources>

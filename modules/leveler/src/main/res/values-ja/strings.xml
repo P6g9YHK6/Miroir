@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="leveler_name">レベラー</string>
+    <string name="leveler_hint">大きい音と小さい音をそろえ、音割れさせません</string>
+    <string name="leveler_light">弱</string>
+    <string name="leveler_medium">中</string>
+    <string name="leveler_strong">強</string>
+</resources>
