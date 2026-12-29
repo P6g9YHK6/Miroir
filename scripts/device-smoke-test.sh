@@ -704,14 +704,15 @@ chain '[]'
 [ -n "$half_w" ] && [ $((half_w * 10)) -le $((full_w * 6)) ] && [ $((half_w * 10)) -ge $((full_w * 4)) ] \
     || fail "cropping the right half left the stream ${half_w:-?} wide (from $full_w)"
 pass "a crop of the right half halves the stream ($full_w to $half_w wide)" crop
-# In order: a stamp above a crop of the bottom is cut away with it; below it, the stamp stays
-chain '[{"kind":"crop","set":"0,0,0,30"}]'
+# In order: a stamp above a crop of the bottom is cut away with it; below it, the stamp stays.
+# A fifth off keeps a 320x640 screen portrait (320x512)
+chain '[{"kind":"crop","set":"0,0,0,20"}]'
 check_frame frame-crop-alone portrait
 crop_rgb=$(frame_rgb "$TMP/shape.jpg")
-chain '[{"kind":"stamp","set":"bl"},{"kind":"crop","set":"0,0,0,30"}]'
+chain '[{"kind":"stamp","set":"bl"},{"kind":"crop","set":"0,0,0,20"}]'
 check_frame frame-stamp-then-crop portrait
 read -r cut_corner cut_rest <<<"$(mods_measure stamp "$crop_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
-chain '[{"kind":"crop","set":"0,0,0,30"},{"kind":"stamp","set":"bl"}]'
+chain '[{"kind":"crop","set":"0,0,0,20"},{"kind":"stamp","set":"bl"}]'
 check_frame frame-crop-then-stamp portrait
 read -r kept_corner kept_rest <<<"$(mods_measure stamp "$crop_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
 chain '[]'

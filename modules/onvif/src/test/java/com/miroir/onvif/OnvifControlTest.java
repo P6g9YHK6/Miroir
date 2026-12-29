@@ -327,8 +327,10 @@ public class OnvifControlTest {
     @Test
     public void aPullKeepsTheSubscriptionAlive() throws Exception {
         String id = events.subscribe(1, OnvifEvents.ALL, System.currentTimeMillis());
+        long before = System.currentTimeMillis();
         assertNotNull(events.pull(id, 300, 10));
-        assertTrue(events.expiresMs(id) >= System.currentTimeMillis() + 200);
+        // At least its wait after it answered, so past the wait from before it started, however slow
+        assertTrue(events.expiresMs(id) >= before + 300);
     }
 
     // ---- Push: WS-BaseNotification Subscribe ----
