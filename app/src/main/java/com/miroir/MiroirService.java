@@ -530,6 +530,14 @@ public class MiroirService extends Service {
         sendBroadcast(new Intent(ACTION_MOTION).setPackage(getPackageName())
             .putExtra(EXTRA_MOTION_NOW, on).putExtra(EXTRA_MOTION_LEVEL, level).putExtra(EXTRA_MOTION_THRESHOLD, threshold));
     };
+
+    /** Motion as if the detector saw it, for debug builds' TestMotion; false if nothing streams. */
+    static boolean testMotion(boolean on) {
+        MiroirService s = live;
+        if (s == null || !s.running) return false;
+        s.motionListener.motion(on, true, on ? 1 : 0, 0.5f);
+        return true;
+    }
     private final com.miroir.core.Rtsp.Feed rtspFeed = new com.miroir.core.Rtsp.Feed() {
         @Override public boolean live() { return running; }
         @Override public com.miroir.core.Hub.Video awaitVideo(long ms) throws InterruptedException {

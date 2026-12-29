@@ -4,5 +4,7 @@
         <!-- Device tests only: DUMP is held by adb's shell, not by apps -->
         <receiver android:name="com.miroir.TestTone" android:exported="true"
             android:permission="android.permission.DUMP" />
+        <receiver android:name="com.miroir.TestMotion" android:exported="true"
+            android:permission="android.permission.DUMP" />
     </application>
 </manifest>
