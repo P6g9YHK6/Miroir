@@ -371,7 +371,12 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 29 ]; then
     # With the sound's None, the picture's would be refused: sound on first
     none_set --es audio true
     none_set --es sound_only true
-    curl -s -N -m 3 "$BASE/events" | grep -q '"video":"none"' || fail "Picture None still sends a picture"
+    # The session starts again without the picture: give it time
+    for _ in 1 2 3 4 5; do
+        session=$(curl -s -N -m 2 "$BASE/events" | grep -o '"type":"session"[^}]*' | head -1 || true)
+        case $session in *'"video":"none"'*) break;; esac
+    done
+    case $session in *'"video":"none"'*) ;; *) fail "Picture None still sends a picture: $session, $(pref sound_only) $(pref audio_enabled)";; esac
     code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$BASE/stream") || true
     [ "$code" = 503 ] || fail "/stream answered $code with Picture None, expected 503"
     none_set --es audio false
@@ -470,6 +475,9 @@ pass "with diagnostics shared, the heartbeat lists who watches" browsers
 # no gap over 1.5 s. curl's 28 is its own time limit: the phone never ended the stream
 h264_turn() {
     local raw live raw_end=0 live_end=0
+    # A moving picture: on a still one, an encoder may send nothing for seconds, with nothing lost
+    adb shell am start -W -n "$PKG/com.miroir.TestPattern" >/dev/null
+    sleep 1
     curl -s -N -m 20 "$BASE/video.h264" -o "$TMP/turn.h264raw" & raw=$!
     curl -s -N -m 20 "$BASE/live.mp4" -o "$TMP/turn.mp4" & live=$!
     sleep 3
@@ -480,6 +488,7 @@ h264_turn() {
     wait_shape portrait || fail "H.264: the stream did not follow the rotation back to portrait"
     wait $raw || raw_end=$?
     wait $live || live_end=$?
+    adb shell input keyevent KEYCODE_BACK
     keep "$TMP/turn.h264raw" turn.h264raw
     keep "$TMP/turn.mp4" turn.mp4
     [ "$raw_end" = 28 ] || fail "H.264: /video.h264 ended during the turn (curl $raw_end)"
@@ -523,7 +532,8 @@ wait_event() {
     return 1
 }
 change --ez EXTRA_SIZE_PX true --ei EXTRA_MAX_WIDTH 640 --ei EXTRA_MAX_HEIGHT 360
-wait_event '"w":360,"h":640\|"w":[0-9]*,"h":640' || fail "the resolution didn't change during the stream"
+# Fitted in 640x360 whatever the screen's shape: its short side 360 or its long side 640
+wait_event '"w":360,\|"h":360,\|"w":640,\|"h":640,' || fail "the resolution didn't change during the stream"
 change --es EXTRA_VIDEO_CODEC h264
 if wait_event '"video":"h264"'; then
     code=$(curl -s -m 4 -o /dev/null -w '%{http_code}' "$BASE/video.mp4") || true
