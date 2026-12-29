@@ -549,7 +549,6 @@
     <string name="onvif_label">NVR から検出 (ONVIF)</string>
     <string name="onvif_hint">NVR やカメラアプリがこのスマホを見つけて自動で追加します</string>
     <string name="section_nvr">防犯カメラ</string>
-    <string name="nvr_summary_off">オフ</string>
     <string name="nvr_summary_motion">動き</string>
     <string name="nvr_add_title">NVR や Home Assistant に追加するには</string>
     <string name="nvr_add_details">アドレス %1$s、ポート %2$d。%3$s</string>

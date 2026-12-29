@@ -551,7 +551,6 @@
     <string name="onvif_label">Visível para NVRs (ONVIF)</string>
     <string name="onvif_hint">NVRs e apps de câmera encontram o celular e o adicionam sozinhos</string>
     <string name="section_nvr">Câmera de segurança</string>
-    <string name="nvr_summary_off">Desligada</string>
     <string name="nvr_summary_motion">movimento</string>
     <string name="nvr_add_title">Para adicioná-la em um NVR ou no Home Assistant</string>
     <string name="nvr_add_details">Endereço %1$s, porta %2$d. %3$s</string>

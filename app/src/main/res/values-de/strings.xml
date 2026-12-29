@@ -550,7 +550,6 @@
     <string name="onvif_label">Für NVRs auffindbar (ONVIF)</string>
     <string name="onvif_hint">NVRs und Kamera-Apps finden das Handy und fügen es selbst hinzu</string>
     <string name="section_nvr">Überwachungskamera</string>
-    <string name="nvr_summary_off">Aus</string>
     <string name="nvr_summary_motion">Bewegung</string>
     <string name="nvr_add_title">Zum Hinzufügen in einem NVR oder Home Assistant</string>
     <string name="nvr_add_details">Adresse %1$s, Port %2$d. %3$s</string>

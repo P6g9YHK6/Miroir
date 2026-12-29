@@ -618,6 +618,9 @@ final class Compositor {
      * step's place, and the place of the last step after it that changes the look of what's
      * drawn before it (-1 for none: then everything goes straight into the stream).
      */
+    // Reused each frame; only the GL thread plans
+    private final int[] planOut = new int[2];
+
     private int[] plan(java.util.List<com.miroir.core.VideoStep> steps) {
         boolean g = false, x = false, y = false;
         int first = 0;
@@ -633,7 +636,9 @@ final class Compositor {
         flipY = y;
         int lastLook = -1;
         for (int i = first + 1; i < steps.size(); i++) if (looks(steps.get(i))) lastLook = i;
-        return new int[]{first, lastLook};
+        planOut[0] = first;
+        planOut[1] = lastLook;
+        return planOut;
     }
 
     private static boolean looks(com.miroir.core.VideoStep s) {

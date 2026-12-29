@@ -552,7 +552,6 @@
     <string name="onvif_label">Виден регистраторам (ONVIF)</string>
     <string name="onvif_hint">Регистраторы и приложения для камер сами находят телефон и добавляют его</string>
     <string name="section_nvr">Камера наблюдения</string>
-    <string name="nvr_summary_off">Выкл.</string>
     <string name="nvr_summary_motion">движение</string>
     <string name="nvr_add_title">Чтобы добавить её в NVR или Home Assistant</string>
     <string name="nvr_add_details">Адрес %1$s, порт %2$d. %3$s</string>

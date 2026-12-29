@@ -551,7 +551,6 @@
     <string name="onvif_label">Visible para NVR (ONVIF)</string>
     <string name="onvif_hint">Los NVR y las apps de cámaras encuentran el teléfono y lo añaden solos</string>
     <string name="section_nvr">Cámara de seguridad</string>
-    <string name="nvr_summary_off">Desactivada</string>
     <string name="nvr_summary_motion">movimiento</string>
     <string name="nvr_add_title">Para añadirla en un NVR o Home Assistant</string>
     <string name="nvr_add_details">Dirección %1$s, puerto %2$d. %3$s</string>

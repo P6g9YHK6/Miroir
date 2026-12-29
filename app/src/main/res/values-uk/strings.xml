@@ -552,7 +552,6 @@
     <string name="onvif_label">Видимий для реєстраторів (ONVIF)</string>
     <string name="onvif_hint">Реєстратори та застосунки для камер самі знаходять телефон і додають його</string>
     <string name="section_nvr">Камера спостереження</string>
-    <string name="nvr_summary_off">Вимк.</string>
     <string name="nvr_summary_motion">рух</string>
     <string name="nvr_add_title">Щоб додати її в NVR або Home Assistant</string>
     <string name="nvr_add_details">Адреса %1$s, порт %2$d. %3$s</string>

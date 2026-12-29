@@ -71,11 +71,27 @@ public final class Composer<S extends Step> {
         return false;
     }
 
-    /** The steps that are on, in order. */
+    /** The steps that are on, in order; made again only when the chain changes. */
     public List<S> on() {
-        List<S> out = new ArrayList<>();
-        for (Entry<S> e : chain) if (e.on) out.add(e.step);
-        return out;
+        List<Entry<S>> c = chain;
+        OnSteps<S> o = onSteps;
+        if (o == null || o.of != c) onSteps = o = new OnSteps<>(c);
+        return o.steps;
+    }
+
+    // The frame loop asks for the steps that are on many times a second
+    private volatile OnSteps<S> onSteps;
+
+    private static final class OnSteps<S extends Step> {
+        final List<Entry<S>> of;
+        final List<S> steps;
+
+        OnSteps(List<Entry<S>> of) {
+            this.of = of;
+            List<S> out = new ArrayList<>();
+            for (Entry<S> e : of) if (e.on) out.add(e.step);
+            steps = Collections.unmodifiableList(out);
+        }
     }
 
     /** Whether a step of this kind is on. */

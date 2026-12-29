@@ -550,7 +550,6 @@
     <string name="onvif_label">Vindbaar voor NVR\'s (ONVIF)</string>
     <string name="onvif_hint">NVR\'s en camera-apps vinden de telefoon en voegen hem zelf toe</string>
     <string name="section_nvr">Beveiligingscamera</string>
-    <string name="nvr_summary_off">Uit</string>
     <string name="nvr_summary_motion">beweging</string>
     <string name="nvr_add_title">Om hem toe te voegen in een NVR of Home Assistant</string>
     <string name="nvr_add_details">Adres %1$s, poort %2$d. %3$s</string>

@@ -4,6 +4,7 @@ import com.miroir.core.ErrorReporter;
 import com.miroir.core.RemoteControl.Wireless;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -88,6 +89,8 @@ public final class WirelessDebugging {
     private static final Set<Object> holders = new HashSet<>();
 
     private static volatile Wireless state = Wireless.OFF;
+    // Holds only the application context
+    @SuppressLint("StaticFieldLeak")
     private static volatile Remote remote;
     private static ScheduledFuture<?> retry;
     private static int failures;

@@ -550,7 +550,6 @@
     <string name="onvif_label">NVR\'ler bulabilir (ONVIF)</string>
     <string name="onvif_hint">NVR\'ler ve kamera uygulamaları telefonu bulup kendileri ekler</string>
     <string name="section_nvr">Güvenlik kamerası</string>
-    <string name="nvr_summary_off">Kapalı</string>
     <string name="nvr_summary_motion">hareket</string>
     <string name="nvr_add_title">Bir NVR veya Home Assistant\'a eklemek için</string>
     <string name="nvr_add_details">Adres %1$s, bağlantı noktası %2$d. %3$s</string>

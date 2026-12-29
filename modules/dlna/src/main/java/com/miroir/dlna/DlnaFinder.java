@@ -47,7 +47,7 @@ public final class DlnaFinder implements TvFinder {
     @Override public void start() {
         if (running) return;
         running = true;
-        WifiManager wifi = (WifiManager) context.getSystemService(Context.WIFI_SERVICE);
+        WifiManager wifi = (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         if (wifi != null) {
             lock = wifi.createMulticastLock("miroir-dlna");
             lock.setReferenceCounted(false);

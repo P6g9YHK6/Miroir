@@ -552,7 +552,6 @@
     <string name="onvif_label">Widoczny dla NVR (ONVIF)</string>
     <string name="onvif_hint">Rejestratory NVR i aplikacje kamer same znajdą telefon i go dodadzą</string>
     <string name="section_nvr">Kamera monitoringu</string>
-    <string name="nvr_summary_off">Wyłączone</string>
     <string name="nvr_summary_motion">ruch</string>
     <string name="nvr_add_title">Aby dodać ją w NVR lub Home Assistant</string>
     <string name="nvr_add_details">Adres %1$s, port %2$d. %3$s</string>

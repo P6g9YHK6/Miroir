@@ -66,7 +66,7 @@ public class BootReceiver extends BroadcastReceiver {
             nm.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
                 context.getString(R.string.boot_channel), NotificationManager.IMPORTANCE_HIGH));
         }
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent open = PendingIntent.getActivity(context, 0,
             new Intent(context, MainActivity.class).setAction(ACTION_BOOT_START), flags);
         try {

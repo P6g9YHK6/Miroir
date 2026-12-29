@@ -2903,8 +2903,11 @@ public class MiroirService extends Service {
                     }
                     consecutiveErrors.set(0);
                     // The microphone goes to the chain's microphone steps, each where it sits
+                    // One read of the chain per block, walked by index: no iterator each time
+                    java.util.List<com.miroir.core.Composer.Entry<com.miroir.core.AudioStep>> chain = audioMods.chain();
+                    int steps = chain.size();
                     boolean micSteps = false;
-                    for (com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> m : audioMods.chain()) micSteps |= m.on && m.step.takesMic();
+                    for (int i = 0; i < steps; i++) { com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> m = chain.get(i); micSteps |= m.on && m.step.takesMic(); }
                     int micGot = 0;
                     if (mixIn != null && read > 0) {
                         // The same format at the same pace: as much as was just read; a short read is added in as far as it goes
@@ -2919,11 +2922,15 @@ public class MiroirService extends Service {
                     }
                     if (micSteps && micGot > 0) {
                         byte[] from = mixIn != null ? micBuf : onlyMic;
-                        for (com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> m : audioMods.chain())
+                        for (int i = 0; i < steps; i++) {
+                            com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> m = chain.get(i);
                             if (m.on && m.step.takesMic()) m.step.mic(from, micGot);
+                        }
                     }
-                    if (read > 0) for (com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> m : audioMods.chain())
+                    if (read > 0) for (int i = 0; i < steps; i++) {
+                        com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> m = chain.get(i);
                         if (m.on) m.step.process(buf, read, finalEnc, finalSr, finalCh);
+                    }
                     long ptsUs = read > 0 ? clock.start(AudioClock.nowUs(), read / (bitsPerSample / 8 * finalCh)) : 0;
                     if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read, ptsUs);
                     com.miroir.core.AudioCodec.Encoder a = aac;

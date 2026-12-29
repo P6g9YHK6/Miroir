@@ -549,7 +549,6 @@
     <string name="onvif_label">可被 NVR 发现 (ONVIF)</string>
     <string name="onvif_hint">NVR 和摄像头应用会自动找到并添加这部手机</string>
     <string name="section_nvr">监控摄像头</string>
-    <string name="nvr_summary_off">关闭</string>
     <string name="nvr_summary_motion">移动侦测</string>
     <string name="nvr_add_title">在 NVR 或 Home Assistant 中添加</string>
     <string name="nvr_add_details">地址 %1$s，端口 %2$d。%3$s</string>

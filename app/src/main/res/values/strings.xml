@@ -586,7 +586,6 @@
     <string name="onvif_label">Found by NVRs (ONVIF)</string>
     <string name="onvif_hint">NVRs and camera apps find the phone and add it by themselves</string>
     <string name="section_nvr">Security camera</string>
-    <string name="nvr_summary_off">Off</string>
     <string name="nvr_summary_motion">motion</string>
     <string name="nvr_add_title">To add it in an NVR or Home Assistant</string>
     <string name="nvr_add_details">Address %1$s, port %2$d. %3$s</string>
