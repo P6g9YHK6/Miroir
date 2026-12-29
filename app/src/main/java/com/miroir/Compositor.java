@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit;
  * Mixes the screen and a camera into the stream's surface, the H.264 encoder's or the JPEG
  * reader's, with OpenGL. The virtual display draws into {@link #screenInput}, the camera into
  * {@link #cameraInput}. It can also put the date and time in the picture, hand small grey
- * copies of it to a {@link MotionDetector}, and keep only a {@link Crop} of the screen. Only used while one of these is on: otherwise the
+ * copies of it to a {@link MotionDetector}, and run the video chain over it, crops too. Only used while one of these is on: otherwise the
  * screen goes straight into the stream.
  */
 final class Compositor {
@@ -111,13 +111,20 @@ final class Compositor {
     private EGLConfig config;
     private EGLSurface out = EGL14.EGL_NO_SURFACE, spare = EGL14.EGL_NO_SURFACE;
     private int outW, outH;
+    /**
+     * The size of the picture the chain is at now: the stream's, or bigger before a crop that comes
+     * after something drawn, so that what's left of it fills the stream.
+     */
+    private int cw, ch;
+    /** Biggest side a picture before a crop may have. */
+    private int maxSide = 4096;
 
     private int program, aPos, uRect, uOut, uTex, uSize, uRadius, uFlip, uGray;
     private int program2d, aPos2d, uRect2d, uOut2d, uTex2d, uFlip2d, uGray2d;
 
     // How the picture looks as it's drawn: the looks of the steps before the first one that draws
     private boolean gray, flipX, flipY;
-    private final float[] flip = new float[16], identity = new float[16];
+    private final float[] flip = new float[16];
 
     // The video composer's chain, run top to bottom over the picture
     private volatile com.miroir.core.Composer<com.miroir.core.VideoStep> mods;
@@ -140,10 +147,11 @@ final class Compositor {
     private Surface screenSurface, cameraSurface, camera2Surface;
     private final float[] screenMatrix = new float[16], cameraMatrix = new float[16], camera2Matrix = new float[16];
     private final float[] turn = new float[16], mixed = new float[16];
-    private final float[] cut = new float[16], cropped = new float[16];
-    /** The whole screen's size as the virtual display draws it, and what is cut off it. */
+    private final float[] cut = new float[16], cropped = new float[16], passMatrix = new float[16];
+    /** The whole screen's size as the virtual display draws it. */
     private volatile int screenW, screenH;
-    private volatile Crop crop = Crop.NONE;
+    /** What the crops before the chain's first drawing cut off the screen, at no cost. */
+    private Crop crop = Crop.NONE;
     private boolean screenNew, cameraNew, camera2New, haveScreen, haveCamera, haveCamera2, drawPending;
     private long lastDraw;
 
@@ -154,16 +162,15 @@ final class Compositor {
     private boolean lostOutput;
 
     Compositor(Surface output, int w, int h, int fps) throws Exception {
-        this(output, w, h, w, h, Crop.NONE, fps);
+        this(output, w, h, w, h, fps);
     }
 
-    /** The screen comes {@code screenW} by {@code screenH}, and {@code crop} of it fills the {@code w} by {@code h} stream. */
-    Compositor(Surface output, int w, int h, int screenW, int screenH, Crop crop, int fps) throws Exception {
+    /** The screen comes {@code screenW} by {@code screenH}, and what the chain's crops leave of it fills the {@code w} by {@code h} stream. */
+    Compositor(Surface output, int w, int h, int screenW, int screenH, int fps) throws Exception {
         this.fps = fps;
         this.frameMs = 1000L / Math.max(1, fps);
         this.screenW = screenW;
         this.screenH = screenH;
-        this.crop = crop;
         thread.start();
         handler = new Handler(thread.getLooper());
         try {
@@ -210,14 +217,13 @@ final class Compositor {
 
     /** A new stream surface after a rotation or a new setting; the screen comes at its new size. */
     void setOutput(Surface output, int w, int h) throws Exception {
-        setOutput(output, w, h, w, h, Crop.NONE);
+        setOutput(output, w, h, w, h);
     }
 
-    /** As {@link #setOutput(Surface, int, int)}, with the screen at its own size and a crop of it in the stream. */
-    void setOutput(Surface output, int w, int h, int screenW, int screenH, Crop crop) throws Exception {
+    /** As {@link #setOutput(Surface, int, int)}, with the screen at its own size and what the crops leave of it in the stream. */
+    void setOutput(Surface output, int w, int h, int screenW, int screenH) throws Exception {
         this.screenW = screenW;
         this.screenH = screenH;
-        this.crop = crop;
         onThread(() -> {
             screenTexture.setDefaultBufferSize(screenW, screenH);
             attach(output, w, h);
@@ -423,7 +429,9 @@ final class Compositor {
         uTex2d = GLES20.glGetUniformLocation(program2d, "uTex");
         uFlip2d = GLES20.glGetUniformLocation(program2d, "uFlip");
         uGray2d = GLES20.glGetUniformLocation(program2d, "uGray");
-        Matrix.setIdentityM(identity, 0);
+        int[] most = new int[1];
+        GLES20.glGetIntegerv(GLES20.GL_MAX_TEXTURE_SIZE, most, 0);
+        if (most[0] > 0) maxSide = Math.min(maxSide, most[0]);
         // A bitmap's first row is its top: undo the flip the vertex shader makes for camera pictures
         Matrix.setIdentityM(flip, 0);
         Matrix.translateM(flip, 0, 0, 1, 0);
@@ -531,11 +539,11 @@ final class Compositor {
             int[] plan = plan(steps);
             target = plan[1] >= 0 ? passes(0) : 0;
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, target);
-            GLES20.glViewport(0, 0, outW, outH);
+            GLES20.glViewport(0, 0, cw, ch);
             GLES20.glClearColor(0, 0, 0, 1);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
             GLES20.glUseProgram(program);
-            GLES20.glUniform2f(uOut, outW, outH);
+            GLES20.glUniform2f(uOut, cw, ch);
             look();
             GLES20.glEnableVertexAttribArray(aPos);
             GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad);
@@ -547,7 +555,7 @@ final class Compositor {
             int m = screenOff && camera ? INSTEAD : mode;
             sampleMotion(m, camera);
             GLES20.glUseProgram(program);
-            GLES20.glUniform2f(uOut, outW, outH);
+            GLES20.glUniform2f(uOut, cw, ch);
             look();
             if (m != INSTEAD && haveScreen) drawScreen();
             if (camera) drawCameras(m, true);
@@ -587,7 +595,7 @@ final class Compositor {
         GLES20.glViewport(0, 0, SAMPLE_W, SAMPLE_H);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         GLES20.glUseProgram(program);
-        GLES20.glUniform2f(uOut, outW, outH);
+        GLES20.glUniform2f(uOut, cw, ch);
         look();
         if (m != INSTEAD && haveScreen) drawScreen();
         if (camera) drawCameras(m, false);
@@ -596,7 +604,7 @@ final class Compositor {
         sampleBuf.position(0);
         GLES20.glReadPixels(0, 0, SAMPLE_W, SAMPLE_H, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, sampleBuf);
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, target);
-        GLES20.glViewport(0, 0, outW, outH);
+        GLES20.glViewport(0, 0, cw, ch);
         for (int i = 0, n = SAMPLE_W * SAMPLE_H; i < n; i++) {
             int r = sampleBuf.get(i * 4) & 0xff, g = sampleBuf.get(i * 4 + 1) & 0xff, b = sampleBuf.get(i * 4 + 2) & 0xff;
             sampleLuma[i] = (byte) ((r * 77 + g * 150 + b * 29) >> 8);
@@ -613,19 +621,23 @@ final class Compositor {
     }
 
     /**
-     * Where the chain's work goes. The looks before the first step that draws are the picture's
-     * own (into {@link #gray}, {@link #flipX}, {@link #flipY}), which costs nothing. Returns that
-     * step's place, and the place of the last step after it that changes the look of what's
-     * drawn before it (-1 for none: then everything goes straight into the stream).
+     * Where the chain's work goes. The looks and crops before the first step that draws are the
+     * picture's own (into {@link #gray}, {@link #flipX}, {@link #flipY}, {@link #crop}), which costs
+     * nothing. Returns that step's place, and the place of the last step after it that changes the
+     * look of what's drawn before it or crops it (-1 for none: then everything goes straight into
+     * the stream). Sets the size the chain starts drawing at, {@link #cw} by {@link #ch}.
      */
     // Reused each frame; only the GL thread plans
     private final int[] planOut = new int[2];
 
     private int[] plan(java.util.List<com.miroir.core.VideoStep> steps) {
         boolean g = false, x = false, y = false;
+        Crop c = Crop.NONE;
         int first = 0;
         for (; first < steps.size(); first++) {
             com.miroir.core.VideoStep s = steps.get(first);
+            float[] e = s.crop();
+            if (e != null) c = c.then(e, x, y);
             g |= s.gray();
             x ^= s.flipX();
             y ^= s.flipY();
@@ -634,10 +646,28 @@ final class Compositor {
         gray = g;
         flipX = x;
         flipY = y;
-        int lastLook = -1;
-        for (int i = first + 1; i < steps.size(); i++) if (looks(steps.get(i))) lastLook = i;
+        crop = c;
+        int last = -1;
+        // A crop after something drawn cuts a bigger picture, so what's left of it fills the stream
+        float kx = 1, ky = 1;
+        for (int i = first + 1; i < steps.size(); i++) {
+            com.miroir.core.VideoStep s = steps.get(i);
+            float[] e = s.crop();
+            if (e != null) {
+                kx *= 1 - e[0] - e[2];
+                ky *= 1 - e[1] - e[3];
+            }
+            if (e != null || looks(s)) last = i;
+        }
+        float w = outW / Math.max(.01f, kx), h = outH / Math.max(.01f, ky), most = Math.max(w, h);
+        if ((kx < 1 || ky < 1) && most > maxSide) {
+            w = w * maxSide / most;
+            h = h * maxSide / most;
+        }
+        cw = Math.max(1, Math.round(w));
+        ch = Math.max(1, Math.round(h));
         planOut[0] = first;
-        planOut[1] = lastLook;
+        planOut[1] = last;
         return planOut;
     }
 
@@ -650,26 +680,37 @@ final class Compositor {
      * something drawn takes what's there so far into the other picture, changed; the last one
      * goes into the stream itself, and what's drawn after it too.
      */
-    private void drawMods(java.util.List<com.miroir.core.VideoStep> steps, int first, int lastLook) {
+    private void drawMods(java.util.List<com.miroir.core.VideoStep> steps, int first, int last) {
         long now = System.currentTimeMillis();
         int cur = 0;
         boolean g = false, x = false, y = false;
         int drawing = 0;
         for (int i = first; i < steps.size(); i++) {
             com.miroir.core.VideoStep s = steps.get(i);
-            // The first one's look is already in the picture
+            // The first one's look and crop are already in the picture
+            float[] e = i > first ? s.crop() : null;
+            if (e != null) {
+                // What's there so far, with the looks still to come, cut
+                if (i == last) {
+                    pass(cur, -1, e, g, x, y);
+                } else {
+                    pass(cur, 1 - cur, e, g, x, y);
+                    cur = 1 - cur;
+                }
+                g = x = y = false;
+            }
             if (i > first) {
                 g |= s.gray();
                 x ^= s.flipX();
                 y ^= s.flipY();
             }
-            if (i == lastLook) {
-                pass(passTex[cur], 0, g, x, y);
+            if (i == last && e == null) {
+                pass(cur, -1, null, g, x, y);
                 g = x = y = false;
             }
             if (!s.draws()) continue;
             if (target != 0 && (g || x || y)) {
-                pass(passTex[cur], passFbo[1 - cur], g, x, y);
+                pass(cur, 1 - cur, null, g, x, y);
                 cur = 1 - cur;
                 g = x = y = false;
             }
@@ -689,15 +730,15 @@ final class Compositor {
         }
     }
 
-    /** The two pictures the chain draws into, at the stream's size; returns the first one's framebuffer. */
+    /** The two pictures the chain draws into, at the size it starts at; returns the first one's framebuffer. */
     private int passes(int which) {
-        if (passFbo[0] == 0 || passW != outW || passH != outH) {
+        if (passFbo[0] == 0 || passW != cw || passH != ch) {
             freePasses();
             GLES20.glGenTextures(2, passTex, 0);
             GLES20.glGenFramebuffers(2, passFbo, 0);
             for (int i = 0; i < 2; i++) {
                 GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, passTex[i]);
-                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, outW, outH, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, cw, ch, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
@@ -705,8 +746,8 @@ final class Compositor {
                 GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, passFbo[i]);
                 GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, passTex[i], 0);
             }
-            passW = outW;
-            passH = outH;
+            passW = cw;
+            passH = ch;
         }
         return passFbo[which];
     }
@@ -718,30 +759,53 @@ final class Compositor {
         passFbo[0] = passFbo[1] = 0;
     }
 
-    /** All of {@code tex} into {@code fbo} (0: the stream), gray and flipped as asked. */
-    private void pass(int tex, int fbo, boolean g, boolean x, boolean y) {
+    /**
+     * The picture so far, in pass picture {@code from}, into pass picture {@code to} (-1: the
+     * stream), gray and flipped as asked, and {@code e} cut off it first when given (left, top,
+     * right, bottom, as the picture looks once flipped). Cut, it's drawn bigger: what's left
+     * fills as much as the whole did.
+     */
+    private void pass(int from, int to, float[] e, boolean g, boolean x, boolean y) {
+        float l = 0, t = 0, r = 0, b = 0;
+        if (e != null) {
+            l = x ? e[2] : e[0];
+            r = x ? e[0] : e[2];
+            t = y ? e[3] : e[1];
+            b = y ? e[1] : e[3];
+        }
+        // The picture so far fills the bottom left cw by ch of its texture, whose rows go up
+        float sx = cw / (float) passW, sy = ch / (float) passH;
+        Matrix.setIdentityM(passMatrix, 0);
+        Matrix.translateM(passMatrix, 0, l * sx, b * sy, 0);
+        Matrix.scaleM(passMatrix, 0, (1 - l - r) * sx, (1 - t - b) * sy, 1);
+        int fbo = to < 0 ? 0 : passFbo[to];
+        int w = to < 0 ? outW : Math.max(1, Math.round(cw * (1 - l - r)));
+        int h = to < 0 ? outH : Math.max(1, Math.round(ch * (1 - t - b)));
+        int tex = passTex[from];
         target = fbo;
+        cw = w;
+        ch = h;
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo);
-        GLES20.glViewport(0, 0, outW, outH);
+        GLES20.glViewport(0, 0, w, h);
         GLES20.glDisable(GLES20.GL_BLEND);
         GLES20.glUseProgram(program2d);
-        GLES20.glUniform2f(uOut2d, outW, outH);
+        GLES20.glUniform2f(uOut2d, w, h);
         GLES20.glUniform2f(uFlip2d, x ? -1f : 1f, y ? -1f : 1f);
         GLES20.glUniform1f(uGray2d, g ? 1f : 0f);
         GLES20.glEnableVertexAttribArray(aPos2d);
         GLES20.glVertexAttribPointer(aPos2d, 2, GLES20.GL_FLOAT, false, 0, quad);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
-        GLES20.glUniform4f(uRect2d, 0, 0, outW, outH);
-        GLES20.glUniformMatrix4fv(uTex2d, 1, false, identity, 0);
+        GLES20.glUniform4f(uRect2d, 0, 0, w, h);
+        GLES20.glUniformMatrix4fv(uTex2d, 1, false, passMatrix, 0);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
         GLES20.glEnable(GLES20.GL_BLEND);
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
     private final com.miroir.core.Overlay overlay = new com.miroir.core.Overlay() {
-        @Override public int width() { return outW; }
-        @Override public int height() { return outH; }
+        @Override public int width() { return cw; }
+        @Override public int height() { return ch; }
 
         @Override
         public void image(Object owner, Bitmap b, boolean fresh, float x, float y) {
@@ -762,7 +826,7 @@ final class Compositor {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
             if (fresh) GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
             GLES20.glUseProgram(program2d);
-            GLES20.glUniform2f(uOut2d, outW, outH);
+            GLES20.glUniform2f(uOut2d, cw, ch);
             GLES20.glUniform2f(uFlip2d, 1f, 1f);
             GLES20.glUniform1f(uGray2d, 0f);
             GLES20.glEnableVertexAttribArray(aPos2d);
@@ -779,7 +843,7 @@ final class Compositor {
             // The camera alone is the whole picture already; a second one shows once it sends
             if (mode != OVER || !haveCamera || (which == 1 && !haveCamera2)) return;
             GLES20.glUseProgram(program);
-            GLES20.glUniform2f(uOut, outW, outH);
+            GLES20.glUniform2f(uOut, cw, ch);
             // What's before it in the chain is already in the picture: it comes in as it is
             GLES20.glUniform2f(uFlip, 1f, 1f);
             GLES20.glUniform1f(uGray, 0f);
@@ -799,7 +863,7 @@ final class Compositor {
     private void drawScreen() {
         Crop c = crop;
         if (c.none()) {
-            quad(screenTex, screenMatrix, 0, 0, outW, outH, 0);
+            quad(screenTex, screenMatrix, 0, 0, cw, ch, 0);
             return;
         }
         // The texture's own coordinates have their origin at the bottom left
@@ -807,7 +871,7 @@ final class Compositor {
         Matrix.translateM(cut, 0, c.left / 100f, c.bottom / 100f, 0);
         Matrix.scaleM(cut, 0, (100 - c.left - c.right) / 100f, (100 - c.top - c.bottom) / 100f, 1);
         Matrix.multiplyMM(cropped, 0, screenMatrix, 0, cut, 0);
-        float[] r = c.place(outW, outH, screenW, screenH);
+        float[] r = c.place(cw, ch, screenW, screenH);
         quad(screenTex, cropped, r[0], r[1], r[2], r[3], 0);
     }
 
@@ -832,9 +896,9 @@ final class Compositor {
         // Without the bubble module: the camera alone, full frame, and nothing over the screen
         if (l == null && m != INSTEAD) return;
         boolean two = haveCamera2 && l != null;
-        float[][] r = l != null ? l.place(m, layout, two, outW, outH, corner, size,
+        float[][] r = l != null ? l.place(m, layout, two, cw, ch, corner, size,
             upright(cameraRotation, cameraW, cameraH), upright(camera2Rotation, camera2W, camera2H))
-            : new float[][]{{0, 0, outW, outH, 0}, null};
+            : new float[][]{{0, 0, cw, ch, 0}, null};
         fit(r[0][2] / r[0][3], cameraRotation, cameraW, cameraH, cameraMatrix);
         quad(cameraTex, mixed, r[0][0], r[0][1], r[0][2], r[0][3], round ? r[0][4] : 0);
         if (!two) return;

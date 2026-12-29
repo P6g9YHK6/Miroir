@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crop_name">裁剪</string>
+    <string name="crop_hint">按手机当前方向以百分比裁掉上方所有内容的边缘，例如状态栏。下方的步骤画在剩下的部分上。触控位置仍然准确</string>
+    <string name="crop_left">左</string>
+    <string name="crop_top">上</string>
+    <string name="crop_right">右</string>
+    <string name="crop_bottom">下</string>
+    <string name="crop_nothing">未裁剪</string>
+</resources>

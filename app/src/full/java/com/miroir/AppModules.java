@@ -23,6 +23,7 @@ import com.miroir.rtp.RtpFormat;
 import com.miroir.mjpeg.MjpegFormat;
 import com.miroir.mp4.Mp4Format;
 import com.miroir.onvif.OnvifTarget;
+import com.miroir.crop.CropMod;
 import com.miroir.flip.FlipLook;
 import com.miroir.gray.GrayLook;
 import com.miroir.opus.OpusCodec;
@@ -65,6 +66,7 @@ final class AppModules {
             new TextMod(),
             new GrayLook(),
             new FlipLook(),
+            new CropMod(),
             new OpusCodec(),
             new AacCodec(),
             new LinksTarget(R.string.direct_links_label),

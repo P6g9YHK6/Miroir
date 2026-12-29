@@ -146,8 +146,6 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvQualityLabel, tvVideoCodecHint;
     private ImageButton  btnTheme;
     private EditText editPort, editBasicUser, editBasicPass;
-    private EditText[] editCrop;
-    private Crop cropPref = Crop.NONE;
     // Sound without the picture
     private boolean soundOnly;
     private SwitchCompat switchSoundOnly;
@@ -720,8 +718,7 @@ public class MainActivity extends AppCompatActivity {
                 }
                 case "crop": {
                     Crop c = Crop.parse(v);
-                    ok = c != null;
-                    if (ok) setCrop(c);
+                    ok = c != null && turnCrop(c);
                     break;
                 }
                 case "av_mode": {
@@ -1180,8 +1177,6 @@ public class MainActivity extends AppCompatActivity {
         spinnerChannels   = findViewById(R.id.spinner_channels);
         spinnerEncoding   = findViewById(R.id.spinner_encoding);
         editPort          = findViewById(R.id.edit_port);
-        editCrop          = new EditText[]{findViewById(R.id.edit_crop_left), findViewById(R.id.edit_crop_top),
-            findViewById(R.id.edit_crop_right), findViewById(R.id.edit_crop_bottom)};
         groupAuth             = findViewById(R.id.group_auth);
         btnIpDropdown         = findViewById(R.id.btn_ip_dropdown);
         layoutPinRow          = findViewById(R.id.layout_pin_row);
@@ -1280,7 +1275,6 @@ public class MainActivity extends AppCompatActivity {
         setupResolution();
         setupCodecs();
         setupPort();
-        setupCrop();
         setupAutoRestart();
         setupAuth();
         setupHttps();
@@ -2740,8 +2734,9 @@ public class MainActivity extends AppCompatActivity {
     /** What the stream would be right now, in pixels. */
     private int[] streamSize() {
         int[] screen = screenSize();
-        // The part a crop leaves is sized as the whole screen would be
-        screen = new int[]{cropPref.width(screen[0]), cropPref.height(screen[1])};
+        // The part the chain's crops leave is sized as the whole screen would be
+        Crop crop = videoPage != null ? Crop.chain(videoPage.composer().on()) : Crop.NONE;
+        screen = new int[]{crop.width(screen[0]), crop.height(screen[1])};
         if (!sizePx) return MiroirService.scaled(screen[0], screen[1], sizePercent);
         if (exactSize) return new int[]{maxWidthPref, maxHeightPref};
         return MiroirService.computeCapSize(screen[0], screen[1], maxWidthPref, maxHeightPref);
@@ -2959,41 +2954,6 @@ public class MainActivity extends AppCompatActivity {
         applyOnDone(editPort);
     }
 
-    private void setupCrop() {
-        Crop saved = Crop.parse(settings.getString(Settings.KEY_CROP, "off"));
-        cropPref = saved != null ? saved : Crop.NONE;
-        showCrop();
-        for (EditText field : editCrop) {
-            field.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) validateAndApplyCrop(); });
-            applyOnDone(field);
-        }
-    }
-
-    private void showCrop() {
-        int[] edges = {cropPref.left, cropPref.top, cropPref.right, cropPref.bottom};
-        for (int i = 0; i < 4; i++) editCrop[i].setText(String.valueOf(edges[i]));
-    }
-
-    /** All four edges are checked together: what one may take depends on the one across from it. */
-    private void validateAndApplyCrop() {
-        int[] edges = new int[4];
-        for (int i = 0; i < 4; i++) {
-            String text = editCrop[i].getText().toString().trim();
-            try {
-                edges[i] = text.isEmpty() ? 0 : Integer.parseInt(text);
-            } catch (NumberFormatException e) {
-                edges[i] = -1;
-            }
-        }
-        Crop c = Crop.of(edges[0], edges[1], edges[2], edges[3]);
-        if (c == null) {
-            Toast.makeText(this, getString(R.string.crop_invalid), Toast.LENGTH_SHORT).show();
-            showCrop();
-            return;
-        }
-        setCrop(c);
-    }
-
     /** The two composers' pages; each shows only when the build has a kind of mod for it. */
     private void setupComposers() {
         ComposerPage.Host changed = () -> {
@@ -3013,6 +2973,8 @@ public class MainActivity extends AppCompatActivity {
                 cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA);
             }
             changed.changed();
+            // A crop changes the stream's size
+            refreshSizeViews();
         };
         videoPage = new ComposerPage<>(this, settings, Settings.KEY_VIDEO_MODS, com.miroir.core.Composer.video(),
             R.id.list_video_mods, R.id.btn_add_video_mod, videoChanged);
@@ -3055,14 +3017,23 @@ public class MainActivity extends AppCompatActivity {
         return b.toString();
     }
 
-    private void setCrop(Crop c) {
-        boolean changed = !c.equals(cropPref);
-        cropPref = c;
-        settings.putString(Settings.KEY_CROP, c.toString());
-        showCrop();
-        if (!changed) return;
-        refreshSizeViews();
-        applyToStream();
+    /**
+     * Adb's crop as a switch over the video chain: off turns every crop step off; edges set the first
+     * one, or add one first in the chain, where it cuts the screen alone at no cost. False when the
+     * build has no crop.
+     */
+    private boolean turnCrop(Crop c) {
+        if (videoPage == null || videoPage.composer().kind("crop") == null) return false;
+        com.miroir.core.Composer<com.miroir.core.VideoStep> chain = videoPage.composer();
+        boolean had = false;
+        for (com.miroir.core.Composer.Entry<com.miroir.core.VideoStep> e : chain.chain()) had |= e.kind.id().equals("crop");
+        if (c.none()) return turnMod(videoPage, "crop", false, null);
+        if (!had) {
+            chain.insert(chain.kind("crop"), 0, c.toString());
+            videoPage.changedOutside();
+            return true;
+        }
+        return turnMod(videoPage, "crop", true, c.toString());
     }
 
     /** Fields are saved when they lose focus, which Done alone doesn't do. */
@@ -3647,7 +3618,6 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_MOTION_HOLD, motionHold);
         svc.putExtra(MiroirService.EXTRA_NVR_CONTROL, nvrControlEnabled);
         svc.putExtra(MiroirService.EXTRA_VIDEO_MODS, settings.getString(Settings.KEY_VIDEO_MODS, "[]"));
-        svc.putExtra(MiroirService.EXTRA_CROP, cropPref.toString());
         svc.putExtra(MiroirService.EXTRA_SOUND_ONLY, soundOnly);
         svc.putExtra(MiroirService.EXTRA_AV_MODE, avMode);
         svc.putExtra(MiroirService.EXTRA_SHARE_DIAGNOSTICS, shareDiagnostics);

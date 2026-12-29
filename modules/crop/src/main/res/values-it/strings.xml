@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crop_name">Ritaglia</string>
+    <string name="crop_hint">Esclude bordi come la barra di stato da tutto ciò che sta sopra, in percentuale secondo come è ruotato ora il telefono. I passi sotto disegnano su ciò che resta. I tocchi arrivano sempre al punto giusto</string>
+    <string name="crop_left">Sinistra</string>
+    <string name="crop_top">Alto</string>
+    <string name="crop_right">Destra</string>
+    <string name="crop_bottom">Basso</string>
+    <string name="crop_nothing">Niente ritagliato</string>
+</resources>

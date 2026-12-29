@@ -570,13 +570,6 @@
     <string name="motion_waiting">Pendant le flux, la barre montre ce qui bouge ; sa marque est la sensibilité qui le détecterait.</string>
     <string name="nvr_control_label">Laisser le NVR piloter la caméra</string>
     <string name="nvr_control_hint">Lumière, zoom, mise au point, horodatage, pause et redémarrage depuis un NVR. Rechargez-y la caméra après un changement.</string>
-    <string name="crop_label">Rogner les bords</string>
-    <string name="crop_hint">Retire des bords comme la barre d\'état, en pourcentage selon l\'orientation actuelle du téléphone. Les touchers tombent toujours juste.</string>
-    <string name="crop_left">Gauche %</string>
-    <string name="crop_top">Haut %</string>
-    <string name="crop_right">Droite %</string>
-    <string name="crop_bottom">Bas %</string>
-    <string name="crop_invalid">Les bords sont en pourcentage, et au moins 10 % de l\'écran doit rester en largeur et en hauteur</string>
     <string name="video_codec_hint_rtsp">H.264 tant que RTSP est actif, le seul format qu\'il envoie. /stream est coupé</string>
     <string name="gray_summary">gris</string>
     <string name="preset_eink">Liseuse e-ink</string>

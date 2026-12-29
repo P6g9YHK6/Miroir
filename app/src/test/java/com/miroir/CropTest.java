@@ -120,4 +120,28 @@ public class CropTest {
         assertEquals(.37f, screenX(.37f), 1e-6);
         assertEquals(.91f, screenY(.91f), 1e-6);
     }
+
+    private static com.miroir.core.VideoStep step(float[] crop, boolean flipX) {
+        return new com.miroir.core.VideoStep() {
+            @Override public String value() { return ""; }
+            @Override public void set(String value) {}
+            @Override public String summary(android.content.Context c) { return ""; }
+            @Override public float[] crop() { return crop; }
+            @Override public boolean flipX() { return flipX; }
+        };
+    }
+
+    /** Each crop cuts what the ones before it left; a flip before one turns its edges round. */
+    @Test
+    public void cropsInTheChainCutOneAfterAnother() {
+        assertSame(Crop.NONE, Crop.chain(java.util.Collections.emptyList()));
+        Crop one = Crop.chain(java.util.Collections.singletonList(step(new float[]{0, .04f, 0, .06f}, false)));
+        assertEquals(Crop.parse("0,4,0,6").toString(), one.toString());
+        Crop two = Crop.chain(java.util.Arrays.asList(step(new float[]{.5f, 0, 0, 0}, false), step(new float[]{.5f, 0, 0, 0}, false)));
+        assertEquals("75,0,0,0", two.toString());
+        assertEquals(250, two.width(1000));
+        // Mirrored first: its left is the screen's right
+        Crop flipped = Crop.chain(java.util.Arrays.asList(step(null, true), step(new float[]{.1f, 0, 0, 0}, false)));
+        assertEquals("0,0,10,0", flipped.toString());
+    }
 }

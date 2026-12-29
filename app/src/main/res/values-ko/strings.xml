@@ -568,13 +568,6 @@
     <string name="motion_waiting">스트리밍 중 막대에 움직임 양이 표시되고, 표시가 그것을 잡을 감도입니다.</string>
     <string name="nvr_control_label">NVR이 카메라를 제어하도록 허용</string>
     <string name="nvr_control_hint">NVR에서 조명, 줌, 초점, 날짜 표시, 일시정지, 재시작을 조작합니다. 바꾼 뒤에는 그쪽에서 카메라를 다시 불러오세요.</string>
-    <string name="crop_label">가장자리 자르기</string>
-    <string name="crop_hint">상태 표시줄 같은 가장자리를 지금 휴대폰 방향 기준으로 비율만큼 뺍니다. 터치 위치는 그대로 맞습니다.</string>
-    <string name="crop_left">왼쪽 %</string>
-    <string name="crop_top">위 %</string>
-    <string name="crop_right">오른쪽 %</string>
-    <string name="crop_bottom">아래 %</string>
-    <string name="crop_invalid">가장자리는 퍼센트이며, 가로와 세로 모두 화면의 10% 이상이 남아야 합니다</string>
     <string name="video_codec_hint_rtsp">RTSP가 켜져 있는 동안 H.264, RTSP가 보내는 유일한 형식입니다. /stream은 꺼집니다</string>
     <string name="gray_summary">흑백</string>
     <string name="preset_eink">전자잉크 리더</string>

@@ -569,13 +569,6 @@
     <string name="motion_waiting">Yayın sırasında çubuk ne kadar hareket olduğunu gösterir; işareti onu yakalayacak hassasiyettir.</string>
     <string name="nvr_control_label">NVR kamerayı kontrol edebilsin</string>
     <string name="nvr_control_hint">Bir NVR\'den ışık, yakınlaştırma, odak, tarih damgası, duraklatma ve yeniden başlatma. Değişiklikten sonra kamerayı orada yenileyin.</string>
-    <string name="crop_label">Kenarları kırp</string>
-    <string name="crop_hint">Durum çubuğu gibi kenarları, telefonun şu anki dönüşüne göre yüzde olarak dışarıda bırakır. Dokunmalar yine doğru yere düşer.</string>
-    <string name="crop_left">Sol %</string>
-    <string name="crop_top">Üst %</string>
-    <string name="crop_right">Sağ %</string>
-    <string name="crop_bottom">Alt %</string>
-    <string name="crop_invalid">Kenarlar yüzde olarak verilir ve ekranın enine ve boyuna en az %10\'u kalmalıdır</string>
     <string name="video_codec_hint_rtsp">RTSP açıkken H.264, gönderdiği tek biçim. /stream kapalı</string>
     <string name="gray_summary">gri</string>
     <string name="preset_eink">E-ink okuyucu</string>

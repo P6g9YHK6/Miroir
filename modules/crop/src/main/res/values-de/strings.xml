@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crop_name">Zuschneiden</string>
+    <string name="crop_hint">Lässt Ränder wie die Statusleiste von allem darüber weg, in Prozent so, wie das Telefon gerade gedreht ist. Schritte darunter zeichnen auf den Rest. Berührungen landen weiter richtig</string>
+    <string name="crop_left">Links</string>
+    <string name="crop_top">Oben</string>
+    <string name="crop_right">Rechts</string>
+    <string name="crop_bottom">Unten</string>
+    <string name="crop_nothing">Nichts abgeschnitten</string>
+</resources>

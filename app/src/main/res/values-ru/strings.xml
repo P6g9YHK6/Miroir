@@ -571,13 +571,6 @@
     <string name="motion_waiting">Во время трансляции полоса показывает движение; метка — чувствительность, которая его поймает.</string>
     <string name="nvr_control_label">Разрешить NVR управлять камерой</string>
     <string name="nvr_control_hint">Свет, зум, фокус, метка даты, пауза и перезапуск с NVR. После изменения перезагрузите там камеру.</string>
-    <string name="crop_label">Обрезать края</string>
-    <string name="crop_hint">Убирает края, например строку состояния, в процентах при текущем повороте телефона. Касания попадают куда нужно.</string>
-    <string name="crop_left">Слева %</string>
-    <string name="crop_top">Сверху %</string>
-    <string name="crop_right">Справа %</string>
-    <string name="crop_bottom">Снизу %</string>
-    <string name="crop_invalid">Края задаются в процентах, и по ширине и высоте должно остаться не меньше 10% экрана</string>
     <string name="video_codec_hint_rtsp">H.264, пока включён RTSP: это единственный формат, который он передаёт. /stream выключен</string>
     <string name="gray_summary">серое</string>
     <string name="preset_eink">Электронная книга</string>

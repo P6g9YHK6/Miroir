@@ -320,7 +320,11 @@ final class ComposerPage<S extends Step> {
                 if (l == null) return;
                 l[band] = x;
                 step.levels(l);
-                value.setText(step.levelText(x));
+                // A step may hold a level back, as a crop that would leave too little
+                int[] held = step.levels();
+                int got = held != null ? held[band] : x;
+                if (got != x) bar.setValue(got);
+                value.setText(step.levelText(got));
                 save();
             });
             into.addView(row);

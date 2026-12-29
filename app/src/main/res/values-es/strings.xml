@@ -570,13 +570,6 @@
     <string name="motion_waiting">Al transmitir, la barra muestra cuánto se mueve; su marca es la sensibilidad que lo detectaría.</string>
     <string name="nvr_control_label">Dejar que el NVR controle la cámara</string>
     <string name="nvr_control_hint">Luz, zoom, enfoque, fecha, pausa y reinicio desde un NVR. Recarga la cámara allí tras un cambio.</string>
-    <string name="crop_label">Recortar los bordes</string>
-    <string name="crop_hint">Quita bordes como la barra de estado, en porcentaje según cómo está girado el teléfono ahora. Los toques siguen cayendo bien.</string>
-    <string name="crop_left">Izquierda %</string>
-    <string name="crop_top">Arriba %</string>
-    <string name="crop_right">Derecha %</string>
-    <string name="crop_bottom">Abajo %</string>
-    <string name="crop_invalid">Los bordes van en porcentaje, y debe quedar al menos un 10 % de la pantalla a lo ancho y a lo alto</string>
     <string name="video_codec_hint_rtsp">H.264 mientras RTSP está activo, el único formato que envía. /stream está desactivado</string>
     <string name="gray_summary">gris</string>
     <string name="preset_eink">Lector de tinta electrónica</string>

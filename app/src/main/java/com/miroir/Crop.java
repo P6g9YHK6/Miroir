@@ -1,11 +1,14 @@
 package com.miroir;
 
+import com.miroir.core.VideoStep;
+
+import java.util.List;
 import java.util.Locale;
 
 /**
  * What is cut off each edge of the screen before it is streamed, in percent of the screen as it is
- * turned now. The part left is sized like the whole screen would be, so a crop also means fewer
- * pixels to encode and send. Immutable.
+ * turned now: the video chain's crop steps, one after another. The part left is sized like the whole
+ * screen would be, so a crop also means fewer pixels to encode and send. Immutable.
  */
 final class Crop {
 
@@ -14,9 +17,9 @@ final class Crop {
 
     static final Crop NONE = new Crop(0, 0, 0, 0);
 
-    final int left, top, right, bottom;
+    final float left, top, right, bottom;
 
-    private Crop(int left, int top, int right, int bottom) {
+    private Crop(float left, float top, float right, float bottom) {
         this.left = left;
         this.top = top;
         this.right = right;
@@ -46,6 +49,30 @@ final class Crop {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /**
+     * The part of the screen the chain keeps: each crop step that's on cuts what's left before it,
+     * as the flips before it turned it. In the screen's own way round, as the remote control maps it.
+     */
+    static Crop chain(List<VideoStep> on) {
+        Crop c = NONE;
+        boolean x = false, y = false;
+        for (VideoStep s : on) {
+            float[] e = s.crop();
+            if (e != null) c = c.then(e, x, y);
+            x ^= s.flipX();
+            y ^= s.flipY();
+        }
+        return c;
+    }
+
+    /** This, then {@code e} (shares of what's left: left, top, right, bottom) cut off it, mirrored as asked. */
+    Crop then(float[] e, boolean flipX, boolean flipY) {
+        float l = flipX ? e[2] : e[0], r = flipX ? e[0] : e[2], t = flipY ? e[3] : e[1], b = flipY ? e[1] : e[3];
+        float w = 100 - left - right, h = 100 - top - bottom;
+        Crop c = new Crop(left + l * w, top + t * h, right + r * w, bottom + b * h);
+        return c.none() ? NONE : c;
     }
 
     boolean none() { return left == 0 && top == 0 && right == 0 && bottom == 0; }
@@ -82,14 +109,18 @@ final class Crop {
 
     /** As {@link #parse} takes it. */
     @Override public String toString() {
-        return none() ? "off" : left + "," + top + "," + right + "," + bottom;
+        return none() ? "off" : percent(left) + "," + percent(top) + "," + percent(right) + "," + percent(bottom);
+    }
+
+    private static String percent(float v) {
+        return v == Math.round(v) ? String.valueOf(Math.round(v)) : String.format(Locale.ROOT, "%.2f", v);
     }
 
     @Override public boolean equals(Object o) {
         if (!(o instanceof Crop)) return false;
         Crop c = (Crop) o;
-        return c.left == left && c.top == top && c.right == right && c.bottom == bottom;
+        return Float.compare(c.left, left) == 0 && Float.compare(c.top, top) == 0 && Float.compare(c.right, right) == 0 && Float.compare(c.bottom, bottom) == 0;
     }
 
-    @Override public int hashCode() { return ((left * 31 + top) * 31 + right) * 31 + bottom; }
+    @Override public int hashCode() { return java.util.Arrays.hashCode(new float[]{left, top, right, bottom}); }
 }

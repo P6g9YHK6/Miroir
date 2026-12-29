@@ -187,8 +187,6 @@ public class MiroirService extends Service {
     public static final String EXTRA_NVR_CONTROL = "EXTRA_NVR_CONTROL";
     /** The video composer's chain, as {@link com.miroir.core.Composer} keeps it. */
     public static final String EXTRA_VIDEO_MODS  = "EXTRA_VIDEO_MODS";
-    /** What is cut off the screen's edges, as {@link Crop#parse} takes it. */
-    public static final String EXTRA_CROP        = "EXTRA_CROP";
     // The phone's sound alone: no picture is drawn or encoded (Android 10+, which can record it)
     public static final String EXTRA_SOUND_ONLY  = "EXTRA_SOUND_ONLY";
     /** How the viewer page plays picture and sound together: {@link #AV_SYNC} or {@link #AV_LOW_DELAY}. */
@@ -1018,11 +1016,10 @@ public class MiroirService extends Service {
         motionSensitivity = Math.max(1, Math.min(100, i.getIntExtra(EXTRA_MOTION_SENSITIVITY, 50)));
         motionHoldS = Math.max(1, Math.min(600, i.getIntExtra(EXTRA_MOTION_HOLD, 5)));
         com.miroir.core.Control.allow("onvif", i.getBooleanExtra(EXTRA_NVR_CONTROL, true));
-        // Light streams the screen straight, without the compositor a crop needs
-        Crop c = Light.ON ? null : Crop.parse(i.getStringExtra(EXTRA_CROP));
-        crop = c != null ? c : Crop.NONE;
         // Light has no compositor, and no kinds to draw with
         videoMods.load(i.getStringExtra(EXTRA_VIDEO_MODS));
+        // What the chain's crops leave of the screen sizes the stream
+        crop = Light.ON ? Crop.NONE : Crop.chain(videoMods.on());
         RemoteControl remote = remoteControl();
         boolean[] flips = com.miroir.core.Composer.flips(videoMods.on());
         if (remote != null) remote.setFlip(flips[0], flips[1]);
@@ -1813,7 +1810,7 @@ public class MiroirService extends Service {
         try {
             // A surface takes pictures from one source at a time: the display lets go first
             if (vd != null) vd.setSurface(null);
-            Compositor c = new Compositor(output, capWidth, capHeight, screenW, screenH, crop, fps());
+            Compositor c = new Compositor(output, capWidth, capHeight, screenW, screenH, fps());
             c.setFrameMs(frameMs());
             c.setLayout(cameraMode, cameraCorner, cameraSize, cameraLayout);
             c.setScreenOff(screenOff);
@@ -2182,7 +2179,7 @@ public class MiroirService extends Service {
                     virtualDisplay.resize(newScreenW, newScreenH, lDpi);
                     Compositor c = compositor;
                     if (c != null) {
-                        c.setOutput(captureSurface(), lW, lH, newScreenW, newScreenH, crop);
+                        c.setOutput(captureSurface(), lW, lH, newScreenW, newScreenH);
                         turnCamera();
                     }
                     virtualDisplay.setSurface(displaySurface());
@@ -2204,7 +2201,7 @@ public class MiroirService extends Service {
                 // Nothing of the screen to resize: only the compositor draws, into the new size
                 Compositor c = compositor;
                 if (c != null) {
-                    c.setOutput(captureSurface(), lW, lH, newScreenW, newScreenH, crop);
+                    c.setOutput(captureSurface(), lW, lH, newScreenW, newScreenH);
                     turnCamera();
                 }
                 if (sessionH264 != wasH264) pushSseEvent(sessionJson(sessionId.get()));

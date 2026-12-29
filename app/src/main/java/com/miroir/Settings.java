@@ -63,8 +63,8 @@ public class Settings {
     private static final String OLD_SOUND_SOURCE = "sound_source";
     private static final String OLD_TIMESTAMP = "timestamp", OLD_GRAYSCALE = "grayscale", OLD_FLIP = "flip",
         OLD_EQ = "eq", OLD_EQ_BANDS = "eq_bands";
-    // What is cut off the screen's edges, in percent: "off" or "left,top,right,bottom"
-    public static final String KEY_CROP                 = "crop";
+    /** What was cut off the screen's edges, "off" or "left,top,right,bottom": now a crop step first in the video chain */
+    private static final String OLD_CROP = "crop";
     public static final String KEY_SOUND_ONLY           = "sound_only";
     public static final String KEY_AV_MODE              = "av_mode";
     /** apps, mic or both: what the phone plays, its microphone, or the two mixed */
@@ -94,6 +94,22 @@ public class Settings {
         moveSwitchesIntoChains();
         moveBubbleIntoChain();
         moveMicIntoChain();
+        moveCropIntoChain();
+    }
+
+    /** The crop was a screen setting; now it's a crop step, first in the video chain, as it was cut before the rest. */
+    private void moveCropIntoChain() {
+        String old = prefs.getString(OLD_CROP, null);
+        if (old == null) return;
+        Crop c = Crop.parse(old);
+        try {
+            org.json.JSONArray was = new org.json.JSONArray(prefs.getString(KEY_VIDEO_MODS, "[]")), now = new org.json.JSONArray();
+            if (c != null && !c.none()) now.put(step("crop", c.toString()));
+            for (int i = 0; i < was.length(); i++) now.put(was.get(i));
+            prefs.edit().putString(KEY_VIDEO_MODS, now.toString()).remove(OLD_CROP).apply();
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**

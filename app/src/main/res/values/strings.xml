@@ -605,14 +605,6 @@
     <string name="motion_waiting">While streaming, the bar shows how much moves; its mark is the sensitivity that would catch it.</string>
     <string name="nvr_control_label">Let the NVR control the camera</string>
     <string name="nvr_control_hint">Light, zoom, focus, date stamp, pause and restart from an NVR. Reload the camera there after a change.</string>
-    <string name="crop_label">Crop the edges</string>
-    <string name="crop_hint">Leave out edges such as the status bar, in percent as the phone is turned now. Touches still land right.</string>
-    <string name="crop_left">Left %</string>
-    <string name="crop_top">Top %</string>
-    <string name="crop_right">Right %</string>
-    <string name="crop_bottom">Bottom %</string>
-    <string name="crop_zero" translatable="false">0</string>
-    <string name="crop_invalid">Edges are in percent, and at least 10% of the screen must be left across and down</string>
     <string name="video_codec_hint_rtsp">H.264 while RTSP is on, the one format it sends. /stream is off</string>
     <string name="gray_summary">gray</string>
     <string name="preset_eink">E-ink reader</string>

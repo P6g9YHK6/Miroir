@@ -570,13 +570,6 @@
     <string name="motion_waiting">Durante lo stream la barra mostra quanto si muove; il segno è la sensibilità che lo rileverebbe.</string>
     <string name="nvr_control_label">Lascia che l\'NVR controlli la videocamera</string>
     <string name="nvr_control_hint">Luce, zoom, messa a fuoco, data, pausa e riavvio da un NVR. Ricarica lì la telecamera dopo una modifica.</string>
-    <string name="crop_label">Ritaglia i bordi</string>
-    <string name="crop_hint">Escludi bordi come la barra di stato, in percentuale secondo come è ruotato ora il telefono. I tocchi arrivano sempre al punto giusto.</string>
-    <string name="crop_left">Sinistra %</string>
-    <string name="crop_top">Alto %</string>
-    <string name="crop_right">Destra %</string>
-    <string name="crop_bottom">Basso %</string>
-    <string name="crop_invalid">I bordi sono in percentuale, e deve restare almeno il 10% dello schermo in larghezza e in altezza</string>
     <string name="video_codec_hint_rtsp">H.264 finché RTSP è attivo, l\'unico formato che invia. /stream è spento</string>
     <string name="gray_summary">grigio</string>
     <string name="preset_eink">Lettore e-ink</string>

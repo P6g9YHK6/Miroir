@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crop_name">Kırp</string>
+    <string name="crop_hint">Üstündeki her şeyden durum çubuğu gibi kenarları, telefonun şu anki dönüşüne göre yüzde olarak dışarıda bırakır. Altındaki adımlar kalan kısma çizer. Dokunmalar yine doğru yere düşer</string>
+    <string name="crop_left">Sol</string>
+    <string name="crop_top">Üst</string>
+    <string name="crop_right">Sağ</string>
+    <string name="crop_bottom">Alt</string>
+    <string name="crop_nothing">Kırpılan yok</string>
+</resources>

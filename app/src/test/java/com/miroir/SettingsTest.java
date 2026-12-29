@@ -101,4 +101,24 @@ public class SettingsTest {
         s.moveModsIntoChains();
         assertEquals(3, s.getString(Settings.KEY_AUDIO_MODS, "").split("kind").length - 1);
     }
+
+    /** The old crop becomes a crop step first in the chain, where it cut the screen alone; "off" adds none. */
+    @Test
+    public void theCropMovesIntoTheChain() {
+        Settings s = new Settings(RuntimeEnvironment.getApplication());
+        s.putString(Settings.KEY_VIDEO_MODS, "[{\"kind\":\"stamp\",\"on\":true,\"set\":\"bl\"}]");
+        s.putString(Settings.KEY_AUDIO_MODS, "[]");
+        s.putString("crop", "0,4,0,6");
+        s.moveModsIntoChains();
+        assertEquals("[{\"kind\":\"crop\",\"on\":true,\"set\":\"0,4,0,6\"},{\"kind\":\"stamp\",\"on\":true,\"set\":\"bl\"}]",
+            s.getString(Settings.KEY_VIDEO_MODS, null));
+        assertEquals(null, s.getString("crop", null));
+        // Once
+        s.moveModsIntoChains();
+        assertEquals(2, s.getString(Settings.KEY_VIDEO_MODS, "").split("kind").length - 1);
+        s.putString("crop", "off");
+        s.moveModsIntoChains();
+        assertEquals(2, s.getString(Settings.KEY_VIDEO_MODS, "").split("kind").length - 1);
+        assertEquals(null, s.getString("crop", null));
+    }
 }

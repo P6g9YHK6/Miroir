@@ -568,13 +568,6 @@
     <string name="motion_waiting">配信中はバーに動きの量が表示され、その印が検知できる感度です。</string>
     <string name="nvr_control_label">NVR からのカメラ操作を許可</string>
     <string name="nvr_control_hint">ライト、ズーム、フォーカス、日時表示、一時停止、再起動を NVR から操作。変更後は NVR でカメラを再読み込みしてください。</string>
-    <string name="crop_label">端を切り取る</string>
-    <string name="crop_hint">ステータスバーなどの端を、今の端末の向きを基準に割合で除きます。タッチの位置はずれません。</string>
-    <string name="crop_left">左 %</string>
-    <string name="crop_top">上 %</string>
-    <string name="crop_right">右 %</string>
-    <string name="crop_bottom">下 %</string>
-    <string name="crop_invalid">各辺は割合（%）で指定し、横と縦それぞれ画面の 10% 以上を残してください</string>
     <string name="video_codec_hint_rtsp">RTSP がオンの間は H.264（RTSP が送る唯一の形式）。/stream はオフです</string>
     <string name="gray_summary">グレー</string>
     <string name="preset_eink">電子ペーパー</string>

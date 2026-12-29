@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crop_name">Rogner</string>
+    <string name="crop_hint">Retire des bords comme la barre d\'état de tout ce qui est au-dessus, en pourcentage selon l\'orientation actuelle du téléphone. Les étapes en dessous dessinent sur le reste. Les touchers tombent toujours juste</string>
+    <string name="crop_left">Gauche</string>
+    <string name="crop_top">Haut</string>
+    <string name="crop_right">Droite</string>
+    <string name="crop_bottom">Bas</string>
+    <string name="crop_nothing">Rien de rogné</string>
+</resources>

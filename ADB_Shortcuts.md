@@ -60,8 +60,8 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `camera_second` | bool |
 | `camera_layout` | `bubble`, `side`, `stack` |
 | `camera_swap` | `true` |
-| `crop` | `off`, or `LEFT,TOP,RIGHT,BOTTOM` in percent |
-| `video_mods` | the video composer's whole chain, top to bottom, JSON: `[{"kind":"flip","set":"horizontal"},{"kind":"stamp","set":"tl Front door"}]`. Kinds: `stamp` (`bl`, `br`, `tl`, `tr`, then words), `text` (`tl`, `tr`, `bl`, `br`, then `small`, `medium`, `large`, then words), `gray`, `flip` (`horizontal`, `vertical`), `bubble` (a corner, a size and `main` or `second`, in any order) |
+| `crop` | `off`, or `LEFT,TOP,RIGHT,BOTTOM` in percent: the first crop step, added first in the chain when there's none; `off` turns them off (full Miroir) |
+| `video_mods` | the video composer's whole chain, top to bottom, JSON: `[{"kind":"flip","set":"horizontal"},{"kind":"stamp","set":"tl Front door"}]`. Kinds: `stamp` (`bl`, `br`, `tl`, `tr`, then words), `text` (`tl`, `tr`, `bl`, `br`, then `small`, `medium`, `large`, then words), `gray`, `flip` (`horizontal`, `vertical`), `crop` (`LEFT,TOP,RIGHT,BOTTOM` percent, cuts everything above it), `bubble` (a corner, a size and `main` or `second`, in any order) |
 | `grayscale` | bool: the first gray step, as `eq` |
 | `flip` | `none`, `horizontal`, `vertical`: the first flip step, as `eq` |
 | `port` | `1` to `65535` |

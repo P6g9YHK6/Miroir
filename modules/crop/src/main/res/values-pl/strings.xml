@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crop_name">Przytnij</string>
+    <string name="crop_hint">Pomija krawędzie, np. pasek stanu, wszystkiego powyżej, w procentach według obecnego obrotu telefonu. Kroki poniżej rysują na tym, co zostało. Dotknięcia nadal trafiają we właściwe miejsce</string>
+    <string name="crop_left">Lewo</string>
+    <string name="crop_top">Góra</string>
+    <string name="crop_right">Prawo</string>
+    <string name="crop_bottom">Dół</string>
+    <string name="crop_nothing">Nic nie przycięto</string>
+</resources>
