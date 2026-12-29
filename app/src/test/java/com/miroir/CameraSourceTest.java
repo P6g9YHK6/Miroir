@@ -51,7 +51,7 @@ public class CameraSourceTest {
     }
 
     @Test
-    public void aBubbleGoesToTheStreamAndShowsTheLens() {
+    public void aBubbleGoesToTheStreamWithTheLensPickedLast() {
         Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CAMERA);
         Settings s = settings();
         s.putString(Settings.KEY_VIDEO_MODS, "[{\"kind\":\"bubble\",\"on\":true,\"set\":\"tl large main\"}]");
@@ -61,9 +61,9 @@ public class CameraSourceTest {
         source(c.get()).putExtras(i);
         assertEquals(Compositor.OVER, i.getIntExtra(MiroirService.EXTRA_CAMERA, -1));
         assertTrue(i.getBooleanExtra(MiroirService.EXTRA_CAMERA_FRONT, false));
-        // The screen stays the source; bubbles use the lens
+        // The screen stays the source, and the lens row is the camera source's alone
         assertTrue(c.get().findViewById(R.id.btn_source_screen).isSelected());
-        assertEquals(View.VISIBLE, c.get().findViewById(R.id.block_lens).getVisibility());
+        assertEquals(View.GONE, c.get().findViewById(R.id.block_lens).getVisibility());
         c.destroy();
     }
 
