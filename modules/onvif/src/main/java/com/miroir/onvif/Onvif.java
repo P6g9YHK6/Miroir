@@ -613,7 +613,7 @@ final class Onvif {
             + "</" + tag + ">";
     }
 
-    // ---- Events service: motion, for clients that pull ----------------------------------------
+    // ---- Events service: motion, for clients that pull and clients that are posted to ---------
 
     private static Response eventsAction(Request r, String base, Device d, OnvifEvents events) {
         long now = System.currentTimeMillis();
@@ -621,7 +621,8 @@ final class Onvif {
             case "GetServiceCapabilities":
                 return new Response(200, envelope("<tev:GetServiceCapabilitiesResponse><tev:Capabilities"
                     + " WSSubscriptionPolicySupport=\"false\" WSPullPointSupport=\"true\""
-                    + " WSPausableSubscriptionManagerInterfaceSupport=\"false\" MaxNotificationProducers=\"0\""
+                    + " WSPausableSubscriptionManagerInterfaceSupport=\"false\""
+                    + " MaxNotificationProducers=\"" + OnvifEvents.MAX_SUBSCRIPTIONS + "\""
                     + " MaxPullPoints=\"" + OnvifEvents.MAX_SUBSCRIPTIONS + "\" PersistentNotificationStorage=\"false\"/>"
                     + "</tev:GetServiceCapabilitiesResponse>"));
             case "GetEventProperties":
@@ -634,8 +635,10 @@ final class Onvif {
                     + "<tev:MessageContentSchemaLocation>http://www.onvif.org/onvif/ver10/schema/onvif.xsd</tev:MessageContentSchemaLocation>"
                     + "</tev:GetEventPropertiesResponse>"));
             case "CreatePullPointSubscription": {
-                String id = events.subscribe(OnvifEvents.spanMs(r.value("InitialTerminationTime"), now), now);
-                if (id == null) return fault(true, "ter:ActionNotSupported", "Too many subscriptions");
+                int topics = OnvifEvents.topics(r.value("Filter/TopicExpression"));
+                if (topics == 0) return noTopic();
+                String id = events.subscribe(OnvifEvents.spanMs(r.value("InitialTerminationTime"), now), topics, now);
+                if (id == null) return tooMany();
                 return new Response(200, envelope("<tev:CreatePullPointSubscriptionResponse>"
                     + "<tev:SubscriptionReference><wsa:Address>" + xml(base + EVENTS_PATH + id) + "</wsa:Address></tev:SubscriptionReference>"
                     + "<wsnt:CurrentTime>" + OnvifEvents.time(now) + "</wsnt:CurrentTime>"
@@ -643,10 +646,32 @@ final class Onvif {
                     + "</tev:CreatePullPointSubscriptionResponse>",
                     "http://www.onvif.org/ver10/events/wsdl/EventPortType/CreatePullPointSubscriptionResponse"));
             }
+            case "Subscribe": {
+                // WS-BaseNotification push: the phone posts a Notify to the client on each change
+                String consumer = OnvifEvents.consumer(r.value("ConsumerReference/Address"));
+                if (consumer == null) return fault(false, "ter:InvalidArgVal", "The consumer must be an http address");
+                int topics = OnvifEvents.topics(r.value("Filter/TopicExpression"));
+                if (topics == 0) return noTopic();
+                String id = events.subscribe(OnvifEvents.spanMs(r.value("InitialTerminationTime"), now), topics, consumer, base, now);
+                if (id == null) return tooMany();
+                return new Response(200, envelope("<wsnt:SubscribeResponse>"
+                    + "<wsnt:SubscriptionReference><wsa:Address>" + xml(base + EVENTS_PATH + id) + "</wsa:Address></wsnt:SubscriptionReference>"
+                    + "<wsnt:CurrentTime>" + OnvifEvents.time(now) + "</wsnt:CurrentTime>"
+                    + "<wsnt:TerminationTime>" + OnvifEvents.time(events.expiresMs(id)) + "</wsnt:TerminationTime>"
+                    + "</wsnt:SubscribeResponse>",
+                    "http://docs.oasis-open.org/wsn/bw-2/NotificationProducer/SubscribeResponse"));
+            }
             default:
-                // Subscribe would have the phone call the client: pulling is the way here
                 return notOffered(r);
         }
+    }
+
+    private static Response noTopic() {
+        return fault(false, "ter:InvalidArgVal", "The filter names no topic the phone has");
+    }
+
+    private static Response tooMany() {
+        return fault(true, "ter:ActionNotSupported", "Too many subscriptions");
     }
 
     /** What a client sends to its own subscription's address. */

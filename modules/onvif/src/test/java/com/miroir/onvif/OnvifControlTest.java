@@ -24,7 +24,13 @@ public class OnvifControlTest {
 
     private com.miroir.core.Login login;
     private final AuthLimiter limiter = new AuthLimiter(System::currentTimeMillis);
-    private final OnvifEvents events = new OnvifEvents();
+    /** Posts to push consumers, kept here instead of sent; {@code consumerUp} is whether they take them. */
+    private final java.util.List<String[]> posted = new java.util.ArrayList<>();
+    private boolean consumerUp = true;
+    private final OnvifEvents events = new OnvifEvents((url, body) -> {
+        posted.add(new String[] {url, body});
+        return consumerUp;
+    }, Runnable::run);
     private boolean control = true, motion = true, camera = true, torch, autoFocus = true;
     private int syncs;
     private float zoom, zoomSpeed;
@@ -272,16 +278,167 @@ public class OnvifControlTest {
     }
 
     @Test
-    public void renewUnsubscribeAndNoWebhooks() {
+    public void renewUnsubscribeAndSynchronize() {
         String at = subscribe();
+        pull(at, "PT1S");
         assertEquals(200, ask(at, "<Renew xmlns=\"" + WSNT + "\"><TerminationTime>PT20M</TerminationTime></Renew>").status);
         assertEquals(200, ask(at, "<SetSynchronizationPoint xmlns=\"" + EV + "\"/>").status);
+        assertTrue(pull(at, "PT1S").body.contains("PropertyOperation=\"Initialized\""));
         assertEquals(200, ask(at, "<Unsubscribe xmlns=\"" + WSNT + "\"/>").status);
         assertEquals(400, pull(at, "PT1S").status);
         assertEquals(0, events.count());
-        OnvifCamera.Response webhook = ask("/onvif/events_service", "<Subscribe xmlns=\"" + WSNT + "\"><ConsumerReference>"
-            + "<Address xmlns=\"http://www.w3.org/2005/08/addressing\">http://ha/hook</Address></ConsumerReference></Subscribe>");
-        assertEquals(500, webhook.status);
+    }
+
+    @Test
+    public void bothMotionTopicsGoOut() {
+        String at = subscribe();
+        String first = pull(at, "PT1S").body;
+        assertTrue(first.contains(OnvifEvents.ALARM));
+        assertTrue(first.contains("Name=\"Source\" Value=\"screen\""));
+        assertTrue(first.contains("Name=\"State\" Value=\"false\""));
+        events.motion(true, System.currentTimeMillis());
+        String on = pull(at, "PT1S").body;
+        assertTrue(on.contains("Name=\"State\" Value=\"true\""));
+        assertTrue(on.contains("Name=\"IsMotion\" Value=\"true\""));
+        events.motion(false, System.currentTimeMillis());
+        assertTrue(pull(at, "PT1S").body.contains("Name=\"State\" Value=\"false\""));
+    }
+
+    @Test
+    public void aTopicFilterPicksTheTopics() {
+        OnvifCamera.Response r = ask("/onvif/events_service", "<CreatePullPointSubscription xmlns=\"" + EV + "\">"
+            + "<Filter><TopicExpression xmlns=\"" + WSNT + "\" Dialect=\"http://www.onvif.org/ver10/tev/topicExpression/ConcreteSet\""
+            + " xmlns:t=\"http://www.onvif.org/ver10/topics\">t:VideoSource//.</TopicExpression></Filter></CreatePullPointSubscription>");
+        assertEquals(200, r.status);
+        Matcher m = Pattern.compile("(/onvif/events/[0-9a-f]+)<").matcher(r.body);
+        assertTrue(m.find());
+        String first = pull(m.group(1), "PT1S").body;
+        assertTrue(first.contains(OnvifEvents.ALARM));
+        assertFalse(first.contains(OnvifEvents.TOPIC));
+
+        assertEquals(OnvifEvents.ALL, OnvifEvents.topics(null));
+        assertEquals(OnvifEvents.ALL, OnvifEvents.topics("tns1:RuleEngine/CellMotionDetector/Motion|tns1:VideoSource/MotionAlarm"));
+        assertEquals(1, OnvifEvents.topics("tns1:RuleEngine//."));
+        assertEquals(0, OnvifEvents.topics("tns1:Device/Trigger/DigitalInput"));
+        assertEquals(400, ask("/onvif/events_service", "<CreatePullPointSubscription xmlns=\"" + EV + "\"><Filter>"
+            + "<TopicExpression xmlns=\"" + WSNT + "\">tns1:Device/Trigger</TopicExpression></Filter></CreatePullPointSubscription>").status);
+    }
+
+    @Test
+    public void aPullKeepsTheSubscriptionAlive() throws Exception {
+        String id = events.subscribe(1, OnvifEvents.ALL, System.currentTimeMillis());
+        assertNotNull(events.pull(id, 300, 10));
+        assertTrue(events.expiresMs(id) >= System.currentTimeMillis() + 200);
+    }
+
+    // ---- Push: WS-BaseNotification Subscribe ----
+
+    private String pushSubscribe(String consumer) {
+        OnvifCamera.Response r = ask("/onvif/events_service", "<Subscribe xmlns=\"" + WSNT + "\"><ConsumerReference>"
+            + "<Address xmlns=\"http://www.w3.org/2005/08/addressing\">" + consumer + "</Address></ConsumerReference>"
+            + "<InitialTerminationTime>PT10M</InitialTerminationTime></Subscribe>");
+        assertEquals(r.body, 200, r.status);
+        assertTrue(r.body.contains("<wsnt:CurrentTime>"));
+        assertTrue(r.body.contains("<wsnt:TerminationTime>"));
+        Matcher m = Pattern.compile("<wsnt:SubscriptionReference><wsa:Address>http://192\\.168\\.1\\.30:8080(/onvif/events/[0-9a-f]+)</wsa:Address>").matcher(r.body);
+        assertTrue(r.body, m.find());
+        return m.group(1);
+    }
+
+    @Test
+    public void aPushSubscriptionIsPostedTheStateThenChanges() {
+        String at = pushSubscribe("http://192.168.1.40:8123/api/webhook/onvif");
+        assertEquals(1, posted.size());
+        assertEquals("http://192.168.1.40:8123/api/webhook/onvif", posted.get(0)[0]);
+        String first = posted.get(0)[1];
+        assertTrue(first.contains("<wsa:Action>http://docs.oasis-open.org/wsn/bw-2/NotificationConsumer/Notify</wsa:Action>"));
+        assertTrue(first.contains("<wsnt:Notify>"));
+        assertTrue(first.contains("PropertyOperation=\"Initialized\""));
+        assertTrue(first.contains(OnvifEvents.TOPIC));
+        assertTrue(first.contains(OnvifEvents.ALARM));
+        assertTrue(first.contains("<wsnt:SubscriptionReference><wsa:Address>http://192.168.1.30:8080" + at + "</wsa:Address>"));
+
+        events.motion(true, System.currentTimeMillis());
+        assertEquals(2, posted.size());
+        assertTrue(posted.get(1)[1].contains("PropertyOperation=\"Changed\""));
+        assertTrue(posted.get(1)[1].contains("Name=\"IsMotion\" Value=\"true\""));
+
+        // The same manager address renews, synchronizes and ends it; pulls are for pull points
+        assertEquals(200, ask(at, "<Renew xmlns=\"" + WSNT + "\"><TerminationTime>PT20M</TerminationTime></Renew>").status);
+        assertEquals(200, ask(at, "<SetSynchronizationPoint xmlns=\"" + EV + "\"/>").status);
+        assertEquals(3, posted.size());
+        assertTrue(posted.get(2)[1].contains("PropertyOperation=\"Initialized\""));
+        assertEquals(400, pull(at, "PT1S").status);
+        assertEquals(200, ask(at, "<Unsubscribe xmlns=\"" + WSNT + "\"/>").status);
+        events.motion(false, System.currentTimeMillis());
+        assertEquals(3, posted.size());
+    }
+
+    @Test
+    public void aConsumerThatKeepsFailingIsDropped() {
+        consumerUp = false;
+        pushSubscribe("http://192.168.1.40/hook");
+        for (int i = 1; i < OnvifEvents.MAX_FAILURES; i++) events.motion(i % 2 == 1, System.currentTimeMillis());
+        assertEquals(0, events.count());
+        int sent = posted.size();
+        events.motion(!events.motion(), System.currentTimeMillis());
+        assertEquals(sent, posted.size());
+    }
+
+    @Test
+    public void pushNeedsAnHttpConsumerAndTheLogin() {
+        assertEquals(400, ask("/onvif/events_service", "<Subscribe xmlns=\"" + WSNT + "\"><ConsumerReference>"
+            + "<Address xmlns=\"http://www.w3.org/2005/08/addressing\">file:///etc/passwd</Address></ConsumerReference></Subscribe>").status);
+        assertEquals(400, ask("/onvif/events_service", "<Subscribe xmlns=\"" + WSNT + "\"/>").status);
+        login = new com.miroir.core.Login(null, "123456", true);
+        assertEquals(400, ask("/onvif/events_service", "<Subscribe xmlns=\"" + WSNT + "\"><ConsumerReference>"
+            + "<Address xmlns=\"http://www.w3.org/2005/08/addressing\">http://192.168.1.40/hook</Address></ConsumerReference></Subscribe>").status);
+        assertEquals(0, events.count());
+        assertTrue(posted.isEmpty());
+        String caps = ask("/onvif/events_service", "<GetServiceCapabilities xmlns=\"" + EV + "\"/>").body;
+        assertTrue(caps.contains("MaxNotificationProducers=\"" + OnvifEvents.MAX_SUBSCRIPTIONS + "\""));
+    }
+
+    @Test
+    public void subscriptionsShareOneCap() {
+        for (int i = 0; i < OnvifEvents.MAX_SUBSCRIPTIONS / 2; i++) subscribe();
+        for (int i = 0; i < OnvifEvents.MAX_SUBSCRIPTIONS / 2; i++) pushSubscribe("http://192.168.1.40/hook");
+        assertEquals(500, ask("/onvif/events_service", "<Subscribe xmlns=\"" + WSNT + "\"><ConsumerReference>"
+            + "<Address xmlns=\"http://www.w3.org/2005/08/addressing\">http://192.168.1.40/hook</Address></ConsumerReference></Subscribe>").status);
+        assertEquals(500, ask("/onvif/events_service", "<CreatePullPointSubscription xmlns=\"" + EV + "\"/>").status);
+    }
+
+    @Test
+    public void theNotifyIsAPlainHttpPost() throws Exception {
+        try (java.net.ServerSocket server = new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
+            String[] got = new String[1];
+            Thread t = new Thread(() -> {
+                try (java.net.Socket c = server.accept()) {
+                    java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), "UTF-8"));
+                    StringBuilder head = new StringBuilder();
+                    int length = 0;
+                    for (String line; (line = in.readLine()) != null && !line.isEmpty(); ) {
+                        head.append(line).append('\n');
+                        if (line.toLowerCase(java.util.Locale.ROOT).startsWith("content-length:")) length = Integer.parseInt(line.substring(15).trim());
+                    }
+                    char[] body = new char[length];
+                    for (int n = 0; n < length; ) n += in.read(body, n, length - n);
+                    got[0] = head + "\n" + new String(body);
+                    c.getOutputStream().write("HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\n\r\n".getBytes("US-ASCII"));
+                } catch (java.io.IOException ignored) {}
+            });
+            t.start();
+            String url = "http://127.0.0.1:" + server.getLocalPort() + "/api/webhook/x?y=1";
+            assertTrue(OnvifEvents.httpPost(url, "<x/>"));
+            t.join(5_000);
+            assertTrue(got[0], got[0].startsWith("POST /api/webhook/x?y=1 HTTP/1.1\n"));
+            assertTrue(got[0].contains("Content-Type: application/soap+xml"));
+            assertTrue(got[0].endsWith("\n<x/>"));
+        }
+        // Nobody there: false, quickly
+        assertFalse(OnvifEvents.httpPost("http://127.0.0.1:1/", "<x/>"));
+        assertEquals(null, OnvifEvents.consumer("https://192.168.1.40/hook"));
+        assertEquals(null, OnvifEvents.consumer("http:///nohost"));
     }
 
     @Test
@@ -290,6 +447,9 @@ public class OnvifControlTest {
         assertTrue(p.contains("<tns1:RuleEngine"));
         assertTrue(p.contains("<CellMotionDetector"));
         assertTrue(p.contains("Name=\"IsMotion\""));
+        assertTrue(p.contains("<tns1:VideoSource"));
+        assertTrue(p.contains("<MotionAlarm"));
+        assertTrue(p.contains("Name=\"State\""));
     }
 
     @Test
