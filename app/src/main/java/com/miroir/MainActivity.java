@@ -102,7 +102,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView valueQuality, valueSize, valueFps, nowQuality, nowSize, nowFps, tvFpsHint;
     private ValueBar barQuality, barSize, barFps;
     private TextView tvSizeHint;
-    private Button   btnUnitPercent, btnUnitPx, btnCodecMjpeg, btnCodecH264;
+    private Button   btnUnitPercent, btnUnitPx, btnCodecMjpeg, btnCodecH264, btnCodecH265;
     // Auto, Baseline, Main, High, in com.miroir.core.VideoCodec.PROFILES's order
     private final Button[] btnProfiles = new Button[com.miroir.core.VideoCodec.PROFILES.length];
     private View     blockProfile;
@@ -600,12 +600,13 @@ public class MainActivity extends AppCompatActivity {
             switch (key) {
                 case "codec": {
                     ok = (v.equals(MiroirService.CODEC_MJPEG) && MiroirService.jpegCodec() != null)
-                        || (v.equals(MiroirService.CODEC_H264) && MiroirService.h264Codec() != null);
-                    if (ok && !v.equals(videoCodec)) (v.equals(MiroirService.CODEC_H264) ? btnCodecH264 : btnCodecMjpeg).performClick();
+                        || (v.equals(MiroirService.CODEC_H264) && MiroirService.codec(MiroirService.CODEC_H264) != null)
+                        || (v.equals(MiroirService.CODEC_H265) && MiroirService.codec(MiroirService.CODEC_H265) != null);
+                    if (ok && !v.equals(videoCodec)) codecButton(v).performClick();
                     break;
                 }
                 case "h264_profile": {
-                    com.miroir.core.VideoCodec vc = MiroirService.h264Codec();
+                    com.miroir.core.VideoCodec vc = MiroirService.codec(MiroirService.CODEC_H264);
                     String p = vc != null ? vc.parseProfile(v) : null;
                     ok = p != null && vc.offers(p);
                     if (ok) setH264Profile(p);
@@ -1214,8 +1215,10 @@ public class MainActivity extends AppCompatActivity {
         barFps           = findViewById(R.id.bar_fps);
         btnCodecMjpeg    = findViewById(R.id.btn_codec_mjpeg);
         btnCodecH264     = findViewById(R.id.btn_codec_h264);
+        btnCodecH265     = findViewById(R.id.btn_codec_h265);
+        if (MiroirService.codec(MiroirService.CODEC_H265) != null) btnCodecH265.setVisibility(View.VISIBLE);
         // A build with one picture codec offers only that one
-        if (MiroirService.h264Codec() == null) btnCodecH264.setVisibility(View.GONE);
+        if (MiroirService.codec(MiroirService.CODEC_H264) == null) btnCodecH264.setVisibility(View.GONE);
         if (MiroirService.jpegCodec() == null) btnCodecMjpeg.setVisibility(View.GONE);
         groupAv          = findViewById(R.id.group_av);
         btnAvSync        = findViewById(R.id.btn_av_sync);
@@ -2259,7 +2262,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** RTSP only sends H.264, so the stream is in H.264 while it's on, whatever the choice. */
-    private boolean h264Now() { return rtspEnabled || rtmpEnabled || MiroirService.CODEC_H264.equals(videoCodec); }
+    /** The picture is encoded (H.264, or H.265 when picked): a bitrate, not a JPEG quality. */
+    private boolean h264Now() { return rtspEnabled || rtmpEnabled || MiroirService.CODEC_H264.equals(videoCodec) || h265Now(); }
+
+    private boolean h265Now() { return MiroirService.CODEC_H265.equals(videoCodec) && MiroirService.codec(MiroirService.CODEC_H265) != null; }
+
+    private Button codecButton(String codec) {
+        return MiroirService.CODEC_H265.equals(codec) ? btnCodecH265 : MiroirService.CODEC_H264.equals(codec) ? btnCodecH264 : btnCodecMjpeg;
+    }
 
     private void setupNetworks() {
         networks = NetworkGate.parseOrDefault(settings.getString(Settings.KEY_NETWORKS, NetworkGate.DEFAULT_CSV));
@@ -2924,13 +2934,13 @@ public class MainActivity extends AppCompatActivity {
 
     private String join(String a, String b) { return a == null ? b : getString(R.string.summary_pair, a, b); }
 
-    private static final String[] VIDEO_CODECS = {MiroirService.CODEC_MJPEG, MiroirService.CODEC_H264};
+    private static final String[] VIDEO_CODECS = {MiroirService.CODEC_MJPEG, MiroirService.CODEC_H264, MiroirService.CODEC_H265};
 
     private void setupCodecs() {
         videoCodec = settings.getString(Settings.KEY_VIDEO_CODEC, MiroirService.CODEC_MJPEG);
         for (int i = 0; i < VIDEO_CODECS.length; i++) {
             String codec = VIDEO_CODECS[i];
-            (i == 0 ? btnCodecMjpeg : btnCodecH264).setOnClickListener(v -> {
+            codecButton(codec).setOnClickListener(v -> {
                 if (codec.equals(videoCodec)) return;
                 videoCodec = codec;
                 settings.putString(Settings.KEY_VIDEO_CODEC, codec);
@@ -2939,7 +2949,7 @@ public class MainActivity extends AppCompatActivity {
                 refreshCodecViews();
             });
         }
-        com.miroir.core.VideoCodec vc = MiroirService.h264Codec();
+        com.miroir.core.VideoCodec vc = MiroirService.codec(MiroirService.CODEC_H264);
         String profile = vc != null ? vc.parseProfile(settings.getString(Settings.KEY_H264_PROFILE, com.miroir.core.VideoCodec.AUTO)) : null;
         h264Profile = profile != null ? profile : com.miroir.core.VideoCodec.AUTO;
         for (int i = 0; i < btnProfiles.length; i++) {
@@ -2962,7 +2972,7 @@ public class MainActivity extends AppCompatActivity {
         if (blockProfile == null) return;
         blockProfile.setVisibility(h264 ? View.VISIBLE : View.GONE);
         if (!h264) return;
-        com.miroir.core.VideoCodec vc = MiroirService.h264Codec();
+        com.miroir.core.VideoCodec vc = MiroirService.codec(MiroirService.CODEC_H264);
         StringBuilder missing = new StringBuilder();
         for (int i = 0; i < btnProfiles.length; i++) {
             String p = com.miroir.core.VideoCodec.PROFILES[i];
@@ -2988,12 +2998,15 @@ public class MainActivity extends AppCompatActivity {
     /** H.264 turns the quality slider into a bitrate; Opus fixes the sample rate and encoding. */
     private void refreshCodecViews() {
         boolean h264 = h264Now();
-        tvVideoCodecHint.setText(rtspEnabled ? R.string.video_codec_hint_rtsp : rtmpEnabled ? R.string.video_codec_hint_rtmp
-            : h264 ? R.string.video_codec_hint_h264 : R.string.video_codec_hint_mjpeg);
+        boolean h265 = h265Now();
+        tvVideoCodecHint.setText(h265 ? R.string.video_codec_hint_h265 : rtspEnabled ? R.string.video_codec_hint_rtsp
+            : rtmpEnabled ? R.string.video_codec_hint_rtmp : h264 ? R.string.video_codec_hint_h264 : R.string.video_codec_hint_mjpeg);
         highlight(btnCodecMjpeg, !h264);
-        highlight(btnCodecH264, h264);
+        highlight(btnCodecH264, h264 && !h265);
+        highlight(btnCodecH265, h265);
         btnCodecMjpeg.setEnabled(!rtspEnabled && !rtmpEnabled);
-        refreshProfileViews(h264);
+        // The profiles are H.264's
+        refreshProfileViews(h264 && !h265);
         refreshAvViews();
         refreshPictureViews();
         refreshSummaries();

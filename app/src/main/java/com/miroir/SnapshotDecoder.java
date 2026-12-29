@@ -13,7 +13,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 
 /**
- * Turns one H.264 keyframe into a JPEG, for /snapshot.jpg while the stream is in H.264 mode,
+ * Turns one H.264 or H.265 keyframe into a JPEG, for /snapshot.jpg while the stream is encoded,
  * where the phone never has the picture as pixels. A decoder is made for each picture: snapshots
  * are rare and cached, and a decoder kept open would hold memory for nothing.
  */
@@ -27,11 +27,23 @@ final class SnapshotDecoder {
     /** {@code keyframe} is Annex B with its SPS and PPS first. Null if the phone couldn't decode it. */
     static byte[] toJpeg(byte[] sps, byte[] pps, byte[] keyframe, int width, int height, int quality)
             throws IOException {
-        MediaCodec codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
+        return toJpeg(com.miroir.core.CodecConfig.h264(sps, pps), keyframe, width, height, quality);
+    }
+
+    /** The same for either codec: H.265's VPS, SPS and PPS go together as csd-0. */
+    static byte[] toJpeg(com.miroir.core.CodecConfig config, byte[] keyframe, int width, int height, int quality)
+            throws IOException {
+        boolean hevc = config.isH265();
+        String mime = hevc ? MediaFormat.MIMETYPE_VIDEO_HEVC : MediaFormat.MIMETYPE_VIDEO_AVC;
+        MediaCodec codec = MediaCodec.createDecoderByType(mime);
         try {
-            MediaFormat f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height);
-            f.setByteBuffer("csd-0", ByteBuffer.wrap(com.miroir.core.RawRecord.withStartCodes(sps)));
-            f.setByteBuffer("csd-1", ByteBuffer.wrap(com.miroir.core.RawRecord.withStartCodes(pps)));
+            MediaFormat f = MediaFormat.createVideoFormat(mime, width, height);
+            if (hevc) {
+                f.setByteBuffer("csd-0", ByteBuffer.wrap(config.annexB()));
+            } else {
+                f.setByteBuffer("csd-0", ByteBuffer.wrap(com.miroir.core.RawRecord.withStartCodes(config.get(0))));
+                f.setByteBuffer("csd-1", ByteBuffer.wrap(com.miroir.core.RawRecord.withStartCodes(config.get(1))));
+            }
             f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
             codec.configure(f, null, null, 0);
             codec.start();

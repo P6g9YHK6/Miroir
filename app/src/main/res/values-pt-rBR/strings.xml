@@ -653,4 +653,6 @@
     <string name="plugins">Plugins</string>
     <string name="plugins_hint">Partes de fora, desligadas até serem permitidas</string>
     <string name="setting_starts_with">Começa com %1$s</string>
+    <string name="viewer_hevc_stills">Este navegador não reproduz H.265: em vez disso, uma imagem parada por segundo. Escolha H.264 no Miroir para ver movimento.</string>
+    <string name="video_codec_hint_h265">Cerca de um terço a menos de dados que o H.264. Navegadores sem H.265 recebem uma imagem parada por segundo; WHIP, SRT e as TVs só aceitam H.264</string>
 </resources>

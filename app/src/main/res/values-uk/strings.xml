@@ -656,4 +656,6 @@
     <string name="plugins">Плагіни</string>
     <string name="plugins_hint">Частини ззовні, вимкнені до дозволу</string>
     <string name="setting_starts_with">Починається з %1$s</string>
+    <string name="viewer_hevc_stills">Цей браузер не відтворює H.265: натомість один кадр на секунду. Для рухомого зображення виберіть H.264 у Miroir.</string>
+    <string name="video_codec_hint_h265">Приблизно на третину менше даних, ніж H.264. Браузери без H.265 отримують один кадр на секунду; WHIP, SRT і телевізори приймають лише H.264</string>
 </resources>

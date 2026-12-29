@@ -200,6 +200,8 @@ public final class WhipTarget implements Push {
         boolean video = !feed.soundOnly();
         Hub.Video v = video ? feed.awaitVideo(10_000) : null;
         if (video && v == null) throw new IOException("No H.264 from the encoder");
+        // WebRTC here is H.264: a picture in H.265 isn't sent
+        if (video && !v.config.isH264()) throw new IOException("WHIP takes H.264 only: pick H.264 in Picture");
         // Sound that is starting again (a new recording) has no codec for a moment
         for (int i = 0; i < 15 && feed.audioCodec() == null; i++) Thread.sleep(100);
         boolean audio = "opus".equals(feed.audioCodec());

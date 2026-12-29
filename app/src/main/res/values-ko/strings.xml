@@ -650,4 +650,6 @@
     <string name="plugins">플러그인</string>
     <string name="plugins_hint">외부 구성 요소, 허용 전까지 꺼짐</string>
     <string name="setting_starts_with">%1$s(으)로 시작합니다</string>
+    <string name="viewer_hevc_stills">이 브라우저는 H.265를 재생할 수 없습니다. 대신 1초마다 정지 화면을 보여 줍니다. 움직이는 화면은 Miroir에서 H.264를 선택하세요.</string>
+    <string name="video_codec_hint_h265">H.264보다 데이터가 약 3분의 1 적습니다. H.265를 못 쓰는 브라우저는 1초마다 정지 화면, WHIP, SRT, TV는 H.264만 받습니다</string>
 </resources>

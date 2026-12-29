@@ -1,0 +1,10 @@
+{
+  "pluginId": "com.miroir.plugin.hevc",
+  "name": "H.265",
+  "versionCode": 1,
+  "versionName": "1.0",
+  "apiVersion": "1.0",
+  "author": "Miroir",
+  "entryClass": "com.miroir.plugin.hevc.HevcPlugin",
+  "description": "Encodes the picture in H.265 (HEVC) where the phone's encoder has it, for MP4, raw, RTSP and RTMP"
+}

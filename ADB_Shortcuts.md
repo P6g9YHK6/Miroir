@@ -32,7 +32,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 
 | Key | Values |
 | --- | --- |
-| `codec` | `mjpeg`, `h264` |
+| `codec` | `mjpeg`, `h264`, `h265` (with the H.265 plugin, on phones that encode it) |
 | `h264_profile` | `auto`, `baseline`, `main`, `high` |
 | `fps` | `0.01` to `120` (below 1: MJPEG only) |
 | `quality` | `10` to `100` |

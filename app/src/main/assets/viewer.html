@@ -867,7 +867,7 @@ function rawPipe(url,onPlaying,onFail){
 var liveSync="",syncBroken=false;
 function liveCodec(){
   if(!MS||syncBroken||session.video!=="h264"||session.audio==="none"||session.av!=="sync")return "";
-  var b='video/mp4; codecs="avc1.42e01f, ';
+  var b='video/mp4; codecs="'+(session.hevc?"hvc1.1.6.L93.B0":"avc1.42e01f")+', ';
   return session.audio==="opus"&&MS.isTypeSupported(b+'opus"')?"opus":MS.isTypeSupported(b+'mp4a.40.2"')?"aac":"";
 }
 $("btn-pip").onclick=function(){
@@ -913,12 +913,24 @@ function connectH264(){
   },function(){return 0.1;},goLive,function(reason){
     h264Pipe=null;
     if(session.video!=="h264")return;
+    // A browser without H.265: a still each second, from the phone's own decoder
+    if(reason==="unsupported"&&session.hevc){startStills();return;}
     if(reason==="unsupported"){live=false;setStatus("dead",t("unsupported_short"));showVeil("solid",t("unsupported_title"),t("unsupported_h264"));return;}
     retryVideo();
   });
 }
 
+var stillsTimer=0;
+function stopStills(){if(stillsTimer){clearInterval(stillsTimer);stillsTimer=0;}}
+function startStills(){
+  stopStills();
+  video.classList.remove("on");canvas.classList.remove("on");img.classList.add("on");
+  var load=function(){if(!paused&&!sleeping)img.src="/snapshot.jpg?t="+Date.now()+q();};
+  load();stillsTimer=setInterval(load,1000);
+  toast(t("hevc_stills"));goLive();
+}
 function connectVideo(){
+  stopStills();
   if(sleeping||held)return;
   var was=soundOnlyMode;
   soundOnlyMode=session.video==="none";
@@ -974,7 +986,7 @@ function sse(){
       var changed=d.id!==session.id,first=session.id===0;
       var av=d.av||"",videoChanged=first||changed||d.video!==session.video||av!==session.av
         ||(av==="sync"&&d.audio!==session.audio),audioChanged=videoChanged||d.audio!==session.audio;
-      session={id:d.id,video:d.video||"mjpeg",audio:d.audio||"pcm",av:av};
+      session={id:d.id,video:d.video||"mjpeg",audio:d.audio||"pcm",av:av,hevc:!!d.hevc};
       if(videoChanged){
         if(!first)showVeil("connecting","Miroir",t("restarted"));
         clearTimeout(vTimer);vTimer=null;vRetry=0;

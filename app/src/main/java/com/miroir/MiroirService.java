@@ -224,7 +224,7 @@ public class MiroirService extends Service {
     /** The share of the screen's own resolution, 10 to 100. */
     public static final String EXTRA_SIZE_PERCENT  = "EXTRA_SIZE_PERCENT";
 
-    public static final String CODEC_MJPEG = "mjpeg", CODEC_H264 = "h264";
+    public static final String CODEC_MJPEG = "mjpeg", CODEC_H264 = "h264", CODEC_H265 = "h265";
     public static final String CODEC_PCM   = "pcm",   CODEC_OPUS = "opus";
 
     public static final String EXTRA_MAX_WIDTH  = "EXTRA_MAX_WIDTH";
@@ -777,6 +777,14 @@ public class MiroirService extends Service {
         return false;
     }
 
+    /** The picture encoder {@code id} ("h264", "h265"), if installed and this phone has it. */
+    static com.miroir.core.VideoCodec codec(String id) {
+        for (com.miroir.core.VideoCodec c : com.miroir.core.Modules.of(com.miroir.core.VideoCodec.class)) {
+            if (c.id().equals(id) && c.available()) return c;
+        }
+        return null;
+    }
+
     /** The picture encoder the setting names by id, or this build's first; null without any. */
     static com.miroir.core.VideoCodec h264Codec() {
         java.util.List<com.miroir.core.VideoCodec> all = com.miroir.core.Modules.of(com.miroir.core.VideoCodec.class);
@@ -1056,7 +1064,13 @@ public class MiroirService extends Service {
         pushes = Light.ON ? java.util.Collections.emptyMap() : readPushes(i.getStringExtra(EXTRA_PUSHES));
         String asked = i.getStringExtra(EXTRA_VIDEO_CODEC);
         userH264 = false;
-        for (com.miroir.core.VideoCodec c : com.miroir.core.Modules.of(com.miroir.core.VideoCodec.class)) if (c.id().equals(asked)) userH264 = true;
+        askedEncoder = null;
+        for (com.miroir.core.VideoCodec c : com.miroir.core.Modules.of(com.miroir.core.VideoCodec.class)) {
+            if (c.id().equals(asked) && c.available()) {
+                userH264 = true;
+                askedEncoder = c.id();
+            }
+        }
         // RTSP and Cast TVs only take H.264, so it takes the whole stream there
         videoCodec.set(wantedCodec());
     }
@@ -1482,6 +1496,8 @@ public class MiroirService extends Service {
     private String sessionJson(int sid) {
         return "{\"type\":\"session\",\"id\":" + sid + "," + sizeJson()
             + ",\"video\":\"" + (soundOnly ? "none" : sessionH264 ? CODEC_H264 : CODEC_MJPEG) + "\""
+            // An encoded picture in H.265: the page checks the browser can play it
+            + (sessionH264 && !soundOnly && !CODEC_H264.equals(sessionEncoder()) ? ",\"hevc\":true" : "")
             + ",\"audio\":\"" + (opus != null ? CODEC_OPUS : audioRecord != null ? CODEC_PCM : "none") + "\""
             + ",\"av\":\"" + avMode + "\"}";
     }
@@ -1665,6 +1681,7 @@ public class MiroirService extends Service {
         int fps = fps();
         com.miroir.core.VideoCodec codec = h264Codec();
         if (codec == null) throw new UnsupportedOperationException("no H.264 in this build");
+        String id = codec.id();
         com.miroir.core.VideoCodec.Encoder s = codec.create(w, h, fps, codec.bitrateFor(w, h, fps, quality()), h264Profile.get(),
             new com.miroir.core.VideoCodec.Sink() {
                 @Override public void onEncoded(int bytes, boolean key) {
@@ -1673,11 +1690,12 @@ public class MiroirService extends Service {
                     framesEncoded.incrementAndGet();
                     frameBytes.addAndGet(bytes);
                 }
+                // Only to what takes this codec: an H.264-only format never gets H.265
                 @Override public void onConfig(com.miroir.core.CodecConfig config) {
-                    for (com.miroir.core.VideoListener l : videoListeners) l.videoConfig(config, w, h);
+                    for (com.miroir.core.VideoListener l : videoListeners) if (l.takes(id)) l.videoConfig(config, w, h);
                 }
                 @Override public void onFrame(byte[] frame, int length, long ptsUs, boolean key) {
-                    for (com.miroir.core.VideoListener l : videoListeners) l.videoFrame(frame, length, ptsUs, key);
+                    for (com.miroir.core.VideoListener l : videoListeners) if (l.takes(id)) l.videoFrame(frame, length, ptsUs, key);
                 }
                 @Override public void onResumed() {
                     for (com.miroir.core.VideoListener l : videoListeners) l.videoResumed();
@@ -3427,6 +3445,8 @@ public class MiroirService extends Service {
     private static volatile String liveToken;
     /** H.264 as chosen in the app, before RTSP or a module asks for it */
     private static volatile boolean userH264;
+    /** The encoder picked in the app (h264, h265), or null for MJPEG */
+    private static volatile String askedEncoder;
     /** When a rebuild last ended the live streams */
     static volatile long tvStreamsCut;
     private volatile Thread rebuildThread;
@@ -3532,7 +3552,7 @@ public class MiroirService extends Service {
             return pingJson(fps, kbps, bytesPerFrame, socket, forwarded != null ? forwarded : socket.getInetAddress().getHostAddress());
         }
 
-        @Override public String pictureCodec() { return !running ? null : sessionH264 ? "h264" : "jpeg"; }
+        @Override public String pictureCodec() { return !running ? null : sessionH264 ? sessionEncoder() : "jpeg"; }
 
         @Override public com.miroir.core.JpegFrames.Frame awaitJpeg(long lastSeq, boolean fresh) throws InterruptedException {
             // A browser shows a part only once the next one's headers arrive: when the screen
@@ -3644,6 +3664,12 @@ public class MiroirService extends Service {
             for (com.miroir.core.TvTarget t : tvTargets()) t.stop(key);
             return;
         }
+        if (sessionH264 && !CODEC_H264.equals(sessionEncoder())) {
+            // The TVs are sent H.264 (MP4, HLS): in H.265 they'd get nothing
+            ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "Cast and DLNA TVs take H.264 only: pick H.264 in Picture");
+            sendBroadcast(new Intent(ACTION_CASTS_CHANGED).setPackage(getPackageName()));
+            return;
+        }
         com.miroir.core.Module m = com.miroir.core.Modules.find(kind != null ? kind : "cast");
         if (m instanceof com.miroir.core.TvTarget) {
             ((com.miroir.core.TvTarget) m).play(key, i.getIntExtra(EXTRA_CAST_PORT, 0), i.getStringExtra(EXTRA_CAST_NAME));
@@ -3665,7 +3691,12 @@ public class MiroirService extends Service {
             CODEC_H264.equals(codec) ? "Casting: the stream is in H.264 for the TV" : "Casting over: back to MJPEG");
     }
 
+    private static String codecName(String codec) { return "h265".equals(codec) ? "H.265" : "H.264"; }
+
     private static String wantedCodec() {
+        // An encoder picked (H.265 too) stays: what takes H.264 only says so
+        String asked = askedEncoder;
+        if (asked != null) return asked;
         return userH264 || rtspEnabled.get() || rtmpEnabled.get() || whipEnabled.get() || !pushes.isEmpty() || !h264Needed.isEmpty() ? CODEC_H264 : CODEC_MJPEG;
     }
 
@@ -4312,9 +4343,10 @@ public class MiroirService extends Service {
             if (h != null) h.post(this::requestH264Frame);
             key = s.awaitKeyframe(1000, 2500);
         }
-        if (key == null || s.sps() == null) return null;
+        com.miroir.core.CodecConfig config = s.config();
+        if (key == null || config == null) return null;
         try {
-            byte[] jpeg = SnapshotDecoder.toJpeg(s.sps(), s.pps(), key, s.width(), s.height(), quality());
+            byte[] jpeg = SnapshotDecoder.toJpeg(config, key, s.width(), s.height(), quality());
             if (jpeg != null) {
                 snapshotJpeg = jpeg;
                 snapshotAt = android.os.SystemClock.uptimeMillis();
@@ -4380,10 +4412,23 @@ public class MiroirService extends Service {
         b.serve(path, socket, headers, query);
     }
 
+    /** The picture encoder's codec this stream ("h264", "h265"). */
+    private static String sessionEncoder() {
+        com.miroir.core.VideoCodec c = h264Codec();
+        return c != null ? c.id() : CODEC_H264;
+    }
+
     /** A format serves {@code path}: it keeps the connection. False when no format has it. */
     private boolean serveFormat(String path, Socket socket, Map<String, String> headers, String query) throws IOException {
         for (com.miroir.core.Format f : formats) {
             if (f.paths().contains(path)) {
+                // A picture format that can't carry this stream's codec (HLS, TS in H.265) says so
+                java.util.List<String> carries = f.carries(path);
+                String codec = sessionH264 ? sessionEncoder() : null;
+                if (codec != null && !carries.contains(codec) && carries.contains(CODEC_H264)) {
+                    sendHttpError(socket, 415, "This stream is in " + codecName(codec) + "; this format takes H.264 only");
+                    return true;
+                }
                 f.serve(path, socket, headers, query);
                 return true;
             }

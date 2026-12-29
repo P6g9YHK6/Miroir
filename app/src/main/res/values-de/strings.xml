@@ -652,4 +652,6 @@
     <string name="plugins">Plugins</string>
     <string name="plugins_hint">Teile von anderswo, aus bis erlaubt</string>
     <string name="setting_starts_with">Beginnt mit %1$s</string>
+    <string name="viewer_hevc_stills">Dieser Browser kann kein H.265: stattdessen ein Standbild pro Sekunde. Für ein bewegtes Bild in Miroir H.264 wählen.</string>
+    <string name="video_codec_hint_h265">Etwa ein Drittel weniger Daten als H.264. Browser ohne H.265 bekommen ein Standbild pro Sekunde; WHIP, SRT und die Fernseher nehmen nur H.264</string>
 </resources>

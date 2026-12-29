@@ -739,6 +739,9 @@
                                         android:layout_marginEnd="6dp" android:text="@string/codec_mjpeg"/>
                                     <Button android:id="@+id/btn_codec_h264" style="@style/FlatButton.Choice" android:layout_height="48dp"
                                         android:text="@string/codec_h264"/>
+                                    <!-- Only where the H.265 plugin is allowed and the phone has the encoder -->
+                                    <Button android:id="@+id/btn_codec_h265" style="@style/FlatButton.Choice" android:layout_height="48dp"
+                                        android:layout_marginStart="6dp" android:visibility="gone" android:text="@string/codec_h265"/>
                                 </LinearLayout>
                                 <TextView
                                     android:id="@+id/tv_video_codec_hint"

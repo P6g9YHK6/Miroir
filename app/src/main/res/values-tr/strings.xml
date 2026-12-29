@@ -652,4 +652,6 @@
     <string name="plugins">Eklentiler</string>
     <string name="plugins_hint">Dışarıdan parçalar, izin verilene dek kapalı</string>
     <string name="setting_starts_with">%1$s ile başlar</string>
+    <string name="viewer_hevc_stills">Bu tarayıcı H.265 oynatamıyor: bunun yerine saniyede bir sabit kare. Hareketli görüntü için Miroir\'de H.264\'ü seçin.</string>
+    <string name="video_codec_hint_h265">H.264\'ten yaklaşık üçte bir daha az veri. H.265 oynatamayan tarayıcılar saniyede bir sabit kare alır; WHIP, SRT ve TV\'ler yalnızca H.264 alır</string>
 </resources>

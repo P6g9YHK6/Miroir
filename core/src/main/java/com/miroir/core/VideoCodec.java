@@ -17,6 +17,9 @@ public interface VideoCodec extends Module {
     /** One of {@link #PROFILES} from what was typed, or null. */
     String parseProfile(String typed);
 
+    /** Whether this phone has its encoder: the picker shows it only then. */
+    default boolean available() { return true; }
+
     /** Whether this phone's encoder makes {@code profile}. */
     boolean offers(String profile);
 
