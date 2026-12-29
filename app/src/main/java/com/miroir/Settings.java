@@ -150,11 +150,16 @@ public class Settings {
             corner = corner >= 0 && corner < 4 ? corner : Compositor.BOTTOM_RIGHT;
             size = size >= 0 && size < 3 ? size : Compositor.MEDIUM;
             org.json.JSONArray was = new org.json.JSONArray(prefs.getString(KEY_VIDEO_MODS, "[]")), now = new org.json.JSONArray();
-            now.put(step("bubble", corners[corner] + " " + sizes[size] + " main"));
-            if (prefs.getBoolean(CameraPage.KEY_SECOND, false)) {
-                // Across, on the same edge, as the two bubbles were
-                now.put(step("bubble", corners[corner ^ 1] + " " + sizes[size] + " second"));
+            // Not again after a trip to an older build: a bubble already there stays the one
+            java.util.Set<String> there = new java.util.HashSet<>();
+            for (int i = 0; i < was.length(); i++) {
+                org.json.JSONObject o = was.optJSONObject(i);
+                if (o != null && "bubble".equals(o.optString("kind"))) there.add(o.optString("set"));
             }
+            String main = corners[corner] + " " + sizes[size] + " main", second = corners[corner ^ 1] + " " + sizes[size] + " second";
+            if (!there.contains(main)) now.put(step("bubble", main));
+            // Across, on the same edge, as the two bubbles were
+            if (prefs.getBoolean(CameraPage.KEY_SECOND, false) && !there.contains(second)) now.put(step("bubble", second));
             for (int i = 0; i < was.length(); i++) now.put(was.get(i));
             prefs.edit().putString(KEY_VIDEO_MODS, now.toString()).putInt(CameraPage.KEY_MODE, 0).apply();
         } catch (org.json.JSONException e) {

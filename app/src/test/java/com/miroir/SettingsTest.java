@@ -80,6 +80,11 @@ public class SettingsTest {
         assertEquals("[{\"kind\":\"bubble\",\"on\":true,\"set\":\"tl large main\"},{\"kind\":\"bubble\",\"on\":true,\"set\":\"tr large second\"},"
             + "{\"kind\":\"gray\",\"on\":true,\"set\":\"\"}]", s.getString(Settings.KEY_VIDEO_MODS, null));
         assertEquals(0, s.getInt(CameraPage.KEY_MODE, -1));
+        // Set again by an older build, nothing doubles
+        String once = s.getString(Settings.KEY_VIDEO_MODS, null);
+        s.putInt(CameraPage.KEY_MODE, Compositor.OVER);
+        s.moveModsIntoChains();
+        assertEquals(once, s.getString(Settings.KEY_VIDEO_MODS, null));
         // The camera alone stays a mode of the camera
         s.putInt(CameraPage.KEY_MODE, Compositor.INSTEAD);
         s.moveModsIntoChains();
