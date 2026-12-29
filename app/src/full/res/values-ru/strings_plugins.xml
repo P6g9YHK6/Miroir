@@ -35,4 +35,5 @@
     <string name="plugin_hello_name">Привет</string>
     <string name="plugin_hello_hint">Здоровается в левом верхнем углу: самый маленький плагин</string>
     <string name="plugin_hello_words">Привет</string>
+    <string name="plugin_srt_title">Эфир на сервер (SRT)</string>
 </resources>

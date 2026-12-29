@@ -174,6 +174,8 @@ public class MiroirService extends Service {
     public static final String EXTRA_RTMP        = "EXTRA_RTMP";
     public static final String EXTRA_RTMP_URL    = "EXTRA_RTMP_URL";
     public static final String EXTRA_RTMP_KEY    = "EXTRA_RTMP_KEY";
+    /** Push targets with no page of their own: {"srt": {"on": true, "url": "...", "key": "..."}} */
+    public static final String EXTRA_PUSHES      = "EXTRA_PUSHES";
     // WHIP: on, where to, and its Bearer token (never logged)
     public static final String EXTRA_WHIP        = "EXTRA_WHIP";
     public static final String EXTRA_WHIP_URL    = "EXTRA_WHIP_URL";
@@ -285,6 +287,8 @@ public class MiroirService extends Service {
     private static final AtomicBoolean  onvifEnabled    = new AtomicBoolean(false);
     private static final AtomicBoolean  rtmpEnabled     = new AtomicBoolean(false);
     private static volatile String      rtmpUrl = "", rtmpKey = "";
+    /** By push id: its address and key, for those on */
+    private static volatile java.util.Map<String, String[]> pushes = java.util.Collections.emptyMap();
     /** The modules sending the stream out by themselves (Hub.pushing): viewers of a kind */
     private static final java.util.Set<String> pushers = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
     private static final AtomicBoolean  browsersEnabled = new AtomicBoolean(true);
@@ -1042,6 +1046,7 @@ public class MiroirService extends Service {
         whipUrl = nonNull(i.getStringExtra(EXTRA_WHIP_URL));
         whipToken = nonNull(i.getStringExtra(EXTRA_WHIP_TOKEN));
         whipEnabled.set(!Light.ON && i.getBooleanExtra(EXTRA_WHIP, false) && !whipUrl.isEmpty());
+        pushes = Light.ON ? java.util.Collections.emptyMap() : readPushes(i.getStringExtra(EXTRA_PUSHES));
         userH264 = CODEC_H264.equals(i.getStringExtra(EXTRA_VIDEO_CODEC));
         // RTSP and Cast TVs only take H.264, so it takes the whole stream there
         videoCodec.set(wantedCodec());
@@ -3644,7 +3649,7 @@ public class MiroirService extends Service {
     }
 
     private static String wantedCodec() {
-        return userH264 || rtspEnabled.get() || rtmpEnabled.get() || whipEnabled.get() || !h264Needed.isEmpty() ? CODEC_H264 : CODEC_MJPEG;
+        return userH264 || rtspEnabled.get() || rtmpEnabled.get() || whipEnabled.get() || !pushes.isEmpty() || !h264Needed.isEmpty() ? CODEC_H264 : CODEC_MJPEG;
     }
 
     private void stopCasts() {
@@ -4028,8 +4033,28 @@ public class MiroirService extends Service {
         for (com.miroir.core.Push p : pushTargets()) {
             if (running && rtmpEnabled.get() && "rtmp".equals(p.id())) p.start(rtmpUrl, rtmpKey);
             else if (running && whipEnabled.get() && "whip".equals(p.id())) p.start(whipUrl, whipToken);
+            else if (running && pushes.containsKey(p.id())) p.start(pushes.get(p.id())[0], pushes.get(p.id())[1]);
             else p.stop();
         }
+    }
+
+    /** The pushes on, from {@link #EXTRA_PUSHES}. */
+    static java.util.Map<String, String[]> readPushes(String json) {
+        java.util.Map<String, String[]> out = new java.util.HashMap<>();
+        if (json == null) return out;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(json);
+            for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
+                String id = it.next();
+                org.json.JSONObject p = o.optJSONObject(id);
+                if (id.equals("rtmp") || id.equals("whip") || p == null || !p.optBoolean("on")) continue;
+                String url = p.optString("url").trim();
+                if (!url.isEmpty()) out.put(id, new String[]{url, p.optString("key").trim()});
+            }
+        } catch (org.json.JSONException e) {
+            ErrorReporter.get().warn(ErrorReporter.Source.SYSTEM, "Push settings unreadable");
+        }
+        return out;
     }
 
     /** The whip module, null in builds without it. */

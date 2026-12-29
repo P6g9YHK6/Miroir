@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A push target with no page of its own, such as one from a plugin -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/SettingRow">
+    <LinearLayout style="@style/RowText">
+        <TextView android:id="@+id/push_title" style="@style/RowTitle"/>
+        <TextView android:id="@+id/push_summary" style="@style/RowSummary"/>
+    </LinearLayout>
+    <ImageView style="@style/Chevron"/>
+</LinearLayout>

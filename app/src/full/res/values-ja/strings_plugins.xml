@@ -35,4 +35,5 @@
     <string name="plugin_hello_name">ハロー</string>
     <string name="plugin_hello_hint">左上にあいさつを表示：いちばん小さなプラグイン</string>
     <string name="plugin_hello_words">ハロー</string>
+    <string name="plugin_srt_title">サーバーへライブ配信 (SRT)</string>
 </resources>

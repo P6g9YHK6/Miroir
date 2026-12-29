@@ -35,4 +35,5 @@
     <string name="plugin_hello_name">Ciao</string>
     <string name="plugin_hello_hint">Saluta in alto a sinistra: il plugin più piccolo</string>
     <string name="plugin_hello_words">Ciao</string>
+    <string name="plugin_srt_title">In diretta su un server (SRT)</string>
 </resources>

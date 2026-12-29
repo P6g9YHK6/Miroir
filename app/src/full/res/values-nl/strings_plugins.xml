@@ -35,4 +35,5 @@
     <string name="plugin_hello_name">Hallo</string>
     <string name="plugin_hello_hint">Zegt hallo linksboven: de kleinste plug-in</string>
     <string name="plugin_hello_words">Hallo</string>
+    <string name="plugin_srt_title">Live naar een server (SRT)</string>
 </resources>

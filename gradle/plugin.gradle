@@ -12,6 +12,7 @@ apply from: rootProject.file('gradle/module.gradle')
 dependencies {
     // Never bundled: the app has it
     compileOnly project(':core')
+    testImplementation project(':core')
 }
 
 configurations {

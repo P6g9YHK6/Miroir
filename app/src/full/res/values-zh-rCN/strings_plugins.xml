@@ -35,4 +35,5 @@
     <string name="plugin_hello_name">你好</string>
     <string name="plugin_hello_hint">在左上角打招呼：最小的插件</string>
     <string name="plugin_hello_words">你好</string>
+    <string name="plugin_srt_title">直播到服务器 (SRT)</string>
 </resources>

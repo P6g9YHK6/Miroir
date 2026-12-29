@@ -35,4 +35,5 @@
     <string name="plugin_hello_name">Bonjour</string>
     <string name="plugin_hello_hint">Dit bonjour en haut à gauche : la plus petite extension</string>
     <string name="plugin_hello_words">Bonjour</string>
+    <string name="plugin_srt_title">En direct vers un serveur (SRT)</string>
 </resources>

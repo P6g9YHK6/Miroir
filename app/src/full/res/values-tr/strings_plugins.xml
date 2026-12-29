@@ -35,4 +35,5 @@
     <string name="plugin_hello_name">Merhaba</string>
     <string name="plugin_hello_hint">Sol üstte merhaba der: en küçük eklenti</string>
     <string name="plugin_hello_words">Merhaba</string>
+    <string name="plugin_srt_title">Sunucuya canlı (SRT)</string>
 </resources>

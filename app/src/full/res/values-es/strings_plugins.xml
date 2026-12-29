@@ -35,4 +35,5 @@
     <string name="plugin_hello_name">Hola</string>
     <string name="plugin_hello_hint">Saluda arriba a la izquierda: el complemento más pequeño</string>
     <string name="plugin_hello_words">Hola</string>
+    <string name="plugin_srt_title">En directo a un servidor (SRT)</string>
 </resources>

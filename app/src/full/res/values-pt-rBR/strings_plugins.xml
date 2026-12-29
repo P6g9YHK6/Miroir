@@ -35,4 +35,5 @@
     <string name="plugin_hello_name">Olá</string>
     <string name="plugin_hello_hint">Diz olá no canto superior esquerdo: o menor plugin</string>
     <string name="plugin_hello_words">Olá</string>
+    <string name="plugin_srt_title">Ao vivo para um servidor (SRT)</string>
 </resources>
