@@ -165,6 +165,8 @@ is_shape() {
         landscape) [ "$2" -gt "$3" ] ;;
         portrait)  [ "$2" -lt "$3" ] && [ $(($2 * 3)) -lt $(($3 * 2)) ] ;;
         unfolded)  [ "$2" -le "$3" ] && [ $(($2 * 3)) -gt $(($3 * 2)) ] ;;
+        # Taller than wide, whatever the screen: a cropped tablet picture (800x1024) is still upright
+        upright)   [ "$2" -lt "$3" ] ;;
     esac
 }
 stream_size() { curl -s -N -m 3 "$BASE/events" | grep -o '"w":[0-9]*,"h":[0-9]*' | head -1 | tr -c '0-9\n' ' '; }
@@ -998,15 +1000,15 @@ chain '[]'
     || fail "cropping the right half left the stream ${half_w:-?} wide (from $full_w)"
 pass "a crop of the right half halves the stream ($full_w to $half_w wide)" crop
 # In order: a stamp above a crop of the bottom is cut away with it; below it, the stamp stays.
-# A fifth off keeps a 320x640 screen portrait (320x512)
+# A fifth off keeps the picture upright (320x640 to 320x512, 800x1280 to 800x1024)
 chain '[{"kind":"crop","set":"0,0,0,20"}]'
-check_frame frame-crop-alone portrait
+check_frame frame-crop-alone upright
 crop_rgb=$(frame_rgb "$TMP/shape.jpg")
 chain '[{"kind":"stamp","set":"bl"},{"kind":"crop","set":"0,0,0,20"}]'
-check_frame frame-stamp-then-crop portrait
+check_frame frame-stamp-then-crop upright
 read -r cut_corner cut_rest <<<"$(mods_measure stamp "$crop_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
 chain '[{"kind":"crop","set":"0,0,0,20"},{"kind":"stamp","set":"bl"}]'
-check_frame frame-crop-then-stamp portrait
+check_frame frame-crop-then-stamp upright
 read -r kept_corner kept_rest <<<"$(mods_measure stamp "$crop_rgb" "$(frame_rgb "$TMP/shape.jpg")")"
 chain '[]'
 python3 -c "import sys; c, k = map(float, sys.argv[1:3]); sys.exit(0 if k >= float(sys.argv[3]) and k >= 2 * c else 1)" "$cut_corner" "$kept_corner" "$STAMP_MIN" \
