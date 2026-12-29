@@ -29,6 +29,9 @@ public class DexCheckTest {
         Path[] built = build();
         Path core = dex(built[0], null, "core"), module = dex(built[1], built[0], "module");
         assertEquals(List.of(), DexCheck.check(List.of(module), List.of(core)));
+        // What release builds must not have: a class, one it refers to, or a string
+        assertEquals(List.of("Lm/Mod; is in it", "Lc/Core; is in it"),
+            DexCheck.check(List.of(module), List.of(core), List.of("Lm/Mod;", "Lc/Core;", "nowhere")));
     }
 
     @Test public void dexedWithoutCoreLacksTheDefault() throws Exception {

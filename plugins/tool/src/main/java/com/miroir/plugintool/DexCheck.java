@@ -40,13 +40,22 @@ final class DexCheck {
     }
 
     private final Map<String, Cls> classes = new HashMap<>();
+    /** Every string in the targets' dex files, class names as descriptors among them */
+    private final Set<String> strings = new HashSet<>();
 
     /** The problems in {@code targets}, one line each; none when the list is empty. */
     static List<String> check(List<Path> targets, List<Path> context) throws IOException {
+        return check(targets, context, List.of());
+    }
+
+    /** And none of {@code absent} (strings, or classes as descriptors) in them: what release builds must not have. */
+    static List<String> check(List<Path> targets, List<Path> context, List<String> absent) throws IOException {
         DexCheck d = new DexCheck();
         for (Path p : context) d.read(p, false);
         for (Path p : targets) d.read(p, true);
-        return d.problems();
+        List<String> out = d.problems();
+        for (String a : absent) if (d.strings.contains(a)) out.add(a + " is in it");
+        return out;
     }
 
     private void read(Path file, boolean checked) throws IOException {
@@ -125,6 +134,7 @@ final class DexCheck {
         ByteBuffer b = ByteBuffer.wrap(dex).order(ByteOrder.LITTLE_ENDIAN);
         String[] strings = new String[b.getInt(0x38)];
         for (int i = 0, off = b.getInt(0x3C); i < strings.length; i++) strings[i] = string(dex, b.getInt(off + 4 * i));
+        if (checked) this.strings.addAll(java.util.Arrays.asList(strings));
         String[] types = new String[b.getInt(0x40)];
         for (int i = 0, off = b.getInt(0x44); i < types.length; i++) types[i] = strings[b.getInt(off + 4 * i)];
         String[] protos = new String[b.getInt(0x48)];

@@ -206,6 +206,11 @@ public final class Plugins {
 
     /** Downloads, checks and keeps a package: it's loaded from the next start. */
     public static void install(Context c, String repository, PluginRepository.Entry e) throws IOException, PluginException {
+        install(c, repository, e, fetcher);
+    }
+
+    /** As above, the package got through {@code from}. */
+    public static void install(Context c, String repository, PluginRepository.Entry e, Fetcher from) throws IOException, PluginException {
         if (!enabled(c)) throw new PluginException("Plugins aren't allowed");
         if (!e.compatible()) throw new PluginException("Needs a newer Miroir (plugin API " + e.apiVersion + ")");
         // The official repository's packages are all signed with the one key the app pins
@@ -223,7 +228,7 @@ public final class Plugins {
         File target = new File(dir, e.pluginId + "-" + e.versionCode + ".miroir");
         try {
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
-                out.write(fetcher.get(e.packageUrl, MAX_PACKAGE));
+                out.write(from.get(e.packageUrl, MAX_PACKAGE));
             }
             PluginPackage.verify(tmp, e.sha256, e.signature, e.publicKey);
             PluginManifest m = PluginPackage.readManifest(tmp);

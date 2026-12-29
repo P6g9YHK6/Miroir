@@ -33,7 +33,9 @@ import java.util.zip.ZipOutputStream;
  * genkey KEY                                     a new Ed25519 key: keep it secret, never commit it
  * pack CLASSES PLUGIN_JSON ANDROID_JARS MIN_API OUT [CLASSPATH... | +BUNDLED_JAR...]
  * repo KEY OUT_DIR NAME PPP...                   copies the packages, writes a signed index.json
- * checkdex APK_OR_PPP... [--context FILE...]     fails on classes missing core's default methods
+ * checkdex APK_OR_PPP... [--context FILE...] [--absent STRING...]
+ *                                                fails on classes missing core's default methods,
+ *                                                or with any of those strings (Lclass; for a class)
  * </pre>
  *
  * A package is a zip with plugin.json, classes.dex for the phone and the same classes as a jar
@@ -64,11 +66,15 @@ public final class Tool {
             }
             case "checkdex": {
                 List<Path> targets = new ArrayList<>(), context = new ArrayList<>();
+                List<String> absent = new ArrayList<>();
                 List<Path> to = targets;
                 for (int i = 1; i < a.length; i++) {
-                    if (a[i].equals("--context")) to = context; else to.add(Paths.get(a[i]));
+                    if (a[i].equals("--context")) to = context;
+                    else if (a[i].equals("--absent")) to = null;
+                    else if (to == null) absent.add(a[i]);
+                    else to.add(Paths.get(a[i]));
                 }
-                List<String> problems = DexCheck.check(targets, context);
+                List<String> problems = DexCheck.check(targets, context, absent);
                 if (!problems.isEmpty()) {
                     for (String p : problems) System.err.println(p);
                     System.exit(1);
@@ -76,7 +82,7 @@ public final class Tool {
                 break;
             }
             default:
-                System.err.println("genkey KEY | pack CLASSES PLUGIN_JSON ANDROID_JARS MIN_API OUT [CP... | +JAR...] | repo KEY OUT_DIR NAME PPP... | checkdex FILE... [--context FILE...]");
+                System.err.println("genkey KEY | pack CLASSES PLUGIN_JSON ANDROID_JARS MIN_API OUT [CP... | +JAR...] | repo KEY OUT_DIR NAME PPP... | checkdex FILE... [--context FILE...] [--absent STRING...]");
                 System.exit(2);
         }
     }

@@ -22,14 +22,20 @@ configurations { dexCheckTool { canBeConsumed = false; canBeResolved = true } }
 dependencies { dexCheckTool project(':plugins:tool') }
 abstract class DexCheckArgs implements CommandLineArgumentProvider {
     @InputFiles @PathSensitive(PathSensitivity.NONE) abstract DirectoryProperty getApkDir()
+    @Input abstract ListProperty<String> getAbsent()
     @Override Iterable<String> asArguments() {
-        ['checkdex'] + apkDir.get().asFile.listFiles().findAll { it.name.endsWith('.apk') }.collect { it.path }
+        ['checkdex'] + apkDir.get().asFile.listFiles().findAll { it.name.endsWith('.apk') }.collect { it.path } +
+            (absent.get() ? ['--absent'] + absent.get() : [])
     }
 }
+// Release builds have none of the device tests' ways in, nor the test key they trust
+def debugOnly = ['Lcom/miroir/TestPlugin;', 'Lcom/miroir/TestSettings;', 'Lcom/miroir/TestTone;', 'Lcom/miroir/TestMotion;',
+                 'Lcom/miroir/TestPattern;', rootProject.file('plugins/test-key.pub').text.trim()]
 androidComponents {
     onVariants(selector().all()) { variant ->
         def args = objects.newInstance(DexCheckArgs)
         args.apkDir.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK.INSTANCE))
+        args.absent.set(variant.buildType == 'release' ? debugOnly : [])
         def marker = layout.buildDirectory.file("dexcheck/${variant.name}.ok")
         def check = tasks.register("check${variant.name.capitalize()}Dex", JavaExec) {
             description = 'Checks the APK for classes missing default methods'
