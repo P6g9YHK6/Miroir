@@ -105,6 +105,45 @@ public class RtmpTargetTest {
         }
     }
 
+    /** The phone turns: the push goes on, with new metadata and a new sequence header before the new keyframe. */
+    @Test
+    public void aTurnSendsANewSequenceHeaderInTheSameStream() throws Exception {
+        byte[] turnedSps = {0x67, 0x4d, (byte) 0x40, 0x1f};
+        try (FakeServer server = new FakeServer()) {
+            RtmpTarget t = new RtmpTarget(0);
+            t.attach(hub());
+            t.videoFormat(SPS, PPS, 320, 240);
+            t.start(server.url(), "k");
+            await(() -> t.state() == Push.State.LIVE, "live");
+            byte[] k = frame(true, 1);
+            t.videoFrame(k, k.length, 1_000_000, true);
+            byte[] p = frame(false, 2);
+            t.videoFrame(p, p.length, 1_033_333, false);
+
+            t.videoReplaced();
+            t.videoFormat(turnedSps, PPS, 240, 320);
+            byte[] early = frame(false, 3);
+            t.videoFrame(early, early.length, 1_400_000, false);   // not a keyframe: the new one comes first
+            byte[] k2 = frame(true, 4);
+            t.videoFrame(k2, k2.length, 1_500_000, true);
+
+            assertEquals(320.0, ((Map<?, ?>) server.next(18).amf().get(2)).get("width"));
+            assertEquals("sequence header", 0, server.next(9).payload[1]);
+            assertEquals(1, server.next(9).payload[1]);
+            assertEquals(0x27, server.next(9).payload[0]);
+            assertEquals("new metadata", 240.0, ((Map<?, ?>) server.next(18).amf().get(2)).get("width"));
+            FakeServer.Msg config = server.next(9);
+            assertEquals("a new sequence header", 0, config.payload[1]);
+            assertEquals("with the new SPS", 0x4d, config.payload[6]);
+            FakeServer.Msg key = server.next(9);
+            assertEquals("then the new keyframe", 0x17, key.payload[0]);
+            assertEquals(1, key.payload[1]);
+            assertEquals("on the same clock", 500, key.timestamp);
+            assertEquals("one connection throughout", 1, server.connections);
+            t.stop();
+        }
+    }
+
     @Test
     public void connectsAgainAfterTheServerGoesAway() throws Exception {
         try (FakeServer server = new FakeServer()) {

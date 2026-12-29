@@ -2,7 +2,10 @@
 // a stand-in for the phone. The MP4s are Miroir's own, made by LiveMp4Test from real H.264, Opus
 // and AAC. Checks which sound the browser picks, that the video plays, and that a click unmutes it.
 //
-//   node scripts/live-mp4-test.mjs <dir with live-opus.mp4 and live-aac.mp4> [safari chrome firefox]
+// Also that a turn of the phone (live-turn-opus.mp4: a second init segment at the new size, made by
+// Mp4FormatTurnTest) plays on in the same connection, and on the page's own decoder (/video.h264).
+//
+//   node scripts/live-mp4-test.mjs <dir with live-opus.mp4, live-aac.mp4, live-turn-opus.mp4> [safari chrome firefox]
 //
 // Drives each browser over WebDriver: safaridriver, chromedriver and geckodriver, as on GitHub's
 // macOS machines. CHROME=/path/to/chrome picks Chrome's binary.
@@ -36,19 +39,49 @@ function split(file) {
   const init = Buffer.concat(parts.slice(0, 2).map(p => p.data));
   const avcC = init.indexOf('avcC');
   const video = 'avc1.' + [1, 2, 3].map(i => init[avcC + 4 + i].toString(16).padStart(2, '0')).join('');
-  // Each moof with its mdat, due when its first sample was recorded
-  const fragments = [];
+  // Each moof with its mdat, due when its first sample was recorded; an init segment (the first
+  // again on each round, or one after a turn) is due with the fragment after it
+  const fragments = [{init: true, data: init}];
   for (let i = 2; i + 1 < parts.length; i += 2) {
+    if (parts[i].type === 'ftyp') { fragments.push({init: true, data: Buffer.concat([parts[i].data, parts[i + 1].data])}); continue; }
     const m = parts[i].data, track = m.readUInt32BE(m.indexOf('tfhd') + 8), tfdt = m.indexOf('tfdt') + 8;
     const scale = track === 1 ? 90000 : 48000, time = Number(m.readBigUInt64BE(tfdt)) / scale;
     fragments.push({time, scale, tfdt, data: Buffer.concat([m, parts[i + 1].data])});
   }
+  for (let i = fragments.length - 1, next = 0; i >= 0; i--) {
+    if (fragments[i].init) fragments[i].time = next; else next = fragments[i].time;
+  }
   const start = fragments[0].time;
   for (const f of fragments) f.time -= start;
-  // The fixtures last whole seconds (4): the last fragment starts just before the end
+  // The fixtures last whole seconds (4, a little more with a turn): the last fragment starts just before the end
   return {init, video, fragments, length: Math.ceil(fragments[fragments.length - 1].time)};
 }
-const media = {opus: split('live-opus.mp4'), aac: split('live-aac.mp4')};
+const media = {opus: split('live-opus.mp4'), aac: split('live-aac.mp4'), turn: split('live-turn-opus.mp4')};
+let turning = false;
+
+// /video.h264 as the phone sends it: records of the test's H.264, 2 s wide then 2 s tall, the
+// keyframes with their SPS and PPS in front
+function records() {
+  const out = [];
+  for (const file of ['picture.h264', 'picture-turned.h264']) {
+    const b = readFileSync(new URL('../modules/mp4/src/test/resources/live/' + file, import.meta.url));
+    const starts = [];
+    for (let i = 0; i + 4 < b.length; i++) if (b[i] === 0 && b[i + 1] === 0 && b[i + 2] === 0 && b[i + 3] === 1 && (b[i + 4] & 31) === 9) starts.push(i);
+    starts.push(b.length);
+    const units = f => { const u = []; for (let i = 0; i + 3 < f.length; i++) if (f[i] === 0 && f[i + 1] === 0 && f[i + 2] === 1) u.push(f[i + 3] & 31); return u; };
+    const first = b.subarray(starts[0], starts[1]);
+    // SPS and PPS of the stream: what's in its first frame between the delimiter and the slice
+    const sets = first.subarray(first.indexOf(Buffer.from([0, 0, 0, 1, 0x67])), first.indexOf(Buffer.from([0, 0, 1, 0x06])));
+    for (let i = 0; i < 48; i++) {
+      let f = b.subarray(starts[i], starts[i + 1]);
+      const u = units(f), key = u.includes(5);
+      if (key && !u.includes(7)) f = Buffer.concat([sets, f]);
+      out.push({key, data: f});
+    }
+  }
+  return out;
+}
+const raw = records();
 
 // ---- The phone ----
 
@@ -67,7 +100,7 @@ function phone() {
     } else if (path === '/live.mp4') {
       // Opus unless asked for AAC; with PCM in the app only AAC can go in an MP4
       const aac = query.includes('audio=aac');
-      const m = media[aac ? 'aac' : 'opus'];
+      const m = media[turning ? 'turn' : aac ? 'aac' : 'opus'];
       res.writeHead(200, {'Content-Type': 'video/mp4', 'X-Video-Codec': m.video, 'X-Audio-Codec': aac ? 'mp4a.40.2' : 'opus',
         'Access-Control-Expose-Headers': 'X-Video-Codec, X-Audio-Codec', 'Cache-Control': 'no-cache'});
       res.write(m.init);
@@ -81,12 +114,27 @@ function phone() {
           if (i === m.fragments.length) { i = 0; round++; }
           const f = m.fragments[i], at = f.time + round * m.length;
           if (at > now) break;
+          i++;
+          // The first init segment went with the answer
+          if (f.init) { if (round || i > 1) res.write(f.data); continue; }
           const data = Buffer.from(f.data);
           data.writeBigUInt64BE(data.readBigUInt64BE(f.tfdt) + BigInt(Math.round(round * m.length * f.scale)), f.tfdt);
           res.write(data);
-          i++;
         }
       }, 20);
+      res.on('close', () => clearInterval(tick));
+    } else if (path === '/video.h264') {
+      res.writeHead(200, {'Content-Type': 'application/octet-stream', 'X-Video-Codec': 'avc1.42c00d',
+        'Access-Control-Expose-Headers': 'X-Video-Codec', 'Cache-Control': 'no-cache'});
+      let i = 0;
+      const tick = setInterval(() => {
+        const r = raw[i % raw.length], head = Buffer.alloc(13);
+        head.writeUInt32BE(r.data.length, 0);
+        head[4] = r.key ? 1 : 0;
+        head.writeBigUInt64BE(BigInt(1_000_000_000 + Math.round(i * 1e6 / 24)), 5);
+        res.write(Buffer.concat([head, r.data]));
+        i++;
+      }, 1000 / 24);
       res.on('close', () => clearInterval(tick));
     } else { res.writeHead(503); res.end('not in this test'); }
   });
@@ -182,6 +230,37 @@ async function scenario(b, server, name, audio) {
   check(`${label}: Play brings it back live`, !r.held && r.playing === 'playing' && !r.paused && r.time > q.time, {q, r});
 }
 
+// The phone turns twice a round: the picture changes shape in the same connection, without a veil.
+// With sound in sync it's /live.mp4 in a <video>; without, the page's own decoder where it has one
+async function turn(b, server, name, audio) {
+  session = {type: 'session', id: 1, w: 320, h: 240, sw: 320, sh: 240, video: 'h264', audio, av: 'sync'};
+  hits = [];
+  turning = true;
+  try {
+    await b.go(`http://127.0.0.1:${server.address().port}/`);
+    await sleep(1500 + (+process.env.SLOW_START_MS || 0));
+    const sizes = new Set();
+    let a = null, z = null;
+    for (let i = 0; i < 40; i++) {
+      z = await b.js(`var v=document.getElementById("h264"),c=document.getElementById("h264raw"),r=c.classList.contains("on");
+        return {raw:r,w:r?c.width:v.videoWidth,h:r?c.height:v.videoHeight,time:r?rawShown/24:v.currentTime,paused:!r&&v.paused,
+        veil:!document.getElementById("veil").hidden,reconnects:reconnects,live:live};`);
+      if (!a) a = z;
+      if (z.w) sizes.add(z.w + 'x' + z.h);
+      await sleep(250);
+    }
+    const path = z.raw ? '/video.h264' : audio === 'none' ? '/video.mp4' : '/live.mp4';
+    const label = `${name}, a turn in ${path}`;
+    if (path === '/video.mp4') { console.log(`skip ${label}: no decoder of its own here`); return; }
+    check(`${label}: both shapes play`, sizes.has('320x240') && sizes.has('240x320'), [...sizes]);
+    check(`${label}: in one connection`, hits.filter(h => h.startsWith(path)).length === 1, hits);
+    check(`${label}: it plays on`, !z.paused && z.time - a.time > 5, {a, z});
+    check(`${label}: no veil, no reconnect`, !z.veil && z.reconnects === 0 && z.live, z);
+  } finally {
+    turning = false;
+  }
+}
+
 const server = await phone();
 for (const name of browsers) {
   let b;
@@ -189,6 +268,8 @@ for (const name of browsers) {
     b = await driver(name);
     await scenario(b, server, name, 'opus');
     await scenario(b, server, name, 'pcm');
+    await turn(b, server, name, 'opus');
+    await turn(b, server, name, 'none');
   } catch (e) {
     check(name + ' runs', false, String(e.message || e));
   } finally {

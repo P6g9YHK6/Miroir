@@ -409,6 +409,53 @@ wait $WATCHER 2>/dev/null || true
 grep -q '"watching":\[[^]]*"device":"curl"' "$TMP/shared.txt" || fail "a viewer isn't listed with diagnostics shared"
 change --ez EXTRA_SHARE_DIAGNOSTICS false
 pass "with diagnostics shared, the heartbeat lists who watches" browsers
+# In H.264 a turn goes on in the same connections: a /video.h264 and a /live.mp4 opened before
+# turning to landscape and back are still open at the end, with frames of both shapes in them and
+# no gap over 1.5 s. curl's 28 is its own time limit: the phone never ended the stream
+h264_turn() {
+    local raw live raw_end=0 live_end=0
+    curl -s -N -m 20 "$BASE/video.h264" -o "$TMP/turn.h264raw" & raw=$!
+    curl -s -N -m 20 "$BASE/live.mp4" -o "$TMP/turn.mp4" & live=$!
+    sleep 3
+    rotate 1
+    wait_shape landscape || fail "H.264: the stream did not follow the rotation to landscape"
+    sleep 3
+    rotate 0
+    wait_shape portrait || fail "H.264: the stream did not follow the rotation back to portrait"
+    wait $raw || raw_end=$?
+    wait $live || live_end=$?
+    keep "$TMP/turn.h264raw" turn.h264raw
+    keep "$TMP/turn.mp4" turn.mp4
+    [ "$raw_end" = 28 ] || fail "H.264: /video.h264 ended during the turn (curl $raw_end)"
+    [ "$live_end" = 28 ] || fail "H.264: /live.mp4 ended during the turn (curl $live_end)"
+    # The raw records as plain Annex B, each frame's time apart
+    python3 - "$TMP/turn.h264raw" "$TMP/turn.h264" > "$TMP/turn-raw-times.txt" <<'PY' || fail "H.264: the raw stream is malformed after a turn"
+import struct, sys
+d = open(sys.argv[1], 'rb').read()
+out = open(sys.argv[2], 'wb')
+i = 0
+while i + 13 <= len(d):
+    size, flags, pts = struct.unpack('>IBQ', d[i:i + 13])
+    if i + 13 + size > len(d): break
+    out.write(d[i + 13:i + 13 + size])
+    print(pts / 1e6)
+    i += 13 + size
+PY
+    turn_sizes() { { ffprobe -v error -select_streams v -show_entries frame=width,height -of csv=p=0 "$@" 2>/dev/null || true; } | sort -u | tr '\n' ' '; }
+    biggest_gap() { awk 'NR > 1 && $1 - p > g { g = $1 - p } { p = $1 } END { printf "%.2f", g }'; }
+    local s gap
+    s=$(turn_sizes -f h264 "$TMP/turn.h264")
+    gap=$(biggest_gap < "$TMP/turn-raw-times.txt")
+    [ "$(wc -w <<<"$s")" -ge 2 ] || fail "H.264: /video.h264 has frames of one size only ($s)"
+    awk -v g="$gap" 'BEGIN { exit !(g < 1.5) }' || fail "H.264: /video.h264 has a gap of $gap s"
+    pass "H.264: /video.h264 goes on through a turn, one connection ($s, longest gap $gap s)" screen h264 annexb
+    s=$(turn_sizes "$TMP/turn.mp4")
+    gap=$({ ffprobe -v error -select_streams v -show_entries frame=pts_time -of csv=p=0 "$TMP/turn.mp4" 2>/dev/null || true; } | biggest_gap)
+    [ "$(wc -w <<<"$s")" -ge 2 ] || fail "H.264: /live.mp4 has frames of one size only ($s)"
+    awk -v g="$gap" 'BEGIN { exit !(g < 1.5) }' || fail "H.264: /live.mp4 has a gap of $gap s"
+    pass "H.264: /live.mp4 goes on through a turn, one connection ($s, longest gap $gap s)" screen h264 mp4
+}
+
 # Waits up to 10s for the event stream to contain $1
 wait_event() {
     for _ in $(seq 1 10); do
@@ -425,6 +472,7 @@ change --es EXTRA_VIDEO_CODEC h264
 if wait_event '"video":"h264"'; then
     code=$(curl -s -m 4 -o /dev/null -w '%{http_code}' "$BASE/video.mp4") || true
     [ "$code" = 200 ] || fail "/video.mp4 returned $code after switching to H.264"
+    h264_turn
 fi
 change --es EXTRA_VIDEO_CODEC mjpeg
 wait_event '"video":"mjpeg"' || fail "the codec didn't change back during the stream"
