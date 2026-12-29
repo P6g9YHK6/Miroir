@@ -607,7 +607,7 @@ wait $TONE 2>/dev/null || true
 keep "$TMP/rtsp.txt" rtsp.txt
 grep -q 'Video: h264' "$TMP/rtsp.txt" || fail "RTSP sent no H.264 picture"
 grep -q 'Audio: pcm_s16be' "$TMP/rtsp.txt" || fail "RTSP sent no PCM sound"
-frames=$(grep -o 'frame= *[0-9]*' "$TMP/rtsp.txt" | tail -1 | grep -o '[0-9]*$')
+frames=$(grep -o 'frame= *[0-9]*' "$TMP/rtsp.txt" | tail -1 | grep -o '[0-9]*$' || true)
 [ "${frames:-0}" -ge 10 ] || fail "RTSP decoded only ${frames:-0} frames in 9 s"
 peak=$(sed -n 's/.*max_volume: \(-*[0-9.]*\) dB.*/\1/p' "$TMP/rtsp.txt" | tail -1)
 if [ "$sdk" -ge 29 ]; then
@@ -647,8 +647,14 @@ if [ -n "$MTX" ] && [ -x "$MTX" ]; then
     wait $TONE 2>/dev/null || true
     keep "$TMP/whip.txt" whip.txt
     grep -q 'Video: h264' "$TMP/whip.txt" || fail "MediaMTX got no H.264 over WHIP"
-    grep -q 'Audio: opus' "$TMP/whip.txt" || fail "MediaMTX got no Opus over WHIP"
-    frames=$(grep -o 'frame= *[0-9]*' "$TMP/whip.txt" | tail -1 | grep -o '[0-9]*$')
+    # Below Android 10 there's no Opus encoder: WHIP goes out without sound, and says so
+    whip_sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+    if [ "$whip_sdk" -ge 29 ]; then
+        grep -q 'Audio: opus' "$TMP/whip.txt" || fail "MediaMTX got no Opus over WHIP"
+    else
+        if grep -q 'Audio: opus' "$TMP/whip.txt"; then fail "Opus over WHIP on API $whip_sdk, which has no Opus encoder"; fi
+    fi
+    frames=$(grep -o 'frame= *[0-9]*' "$TMP/whip.txt" | tail -1 | grep -o '[0-9]*$' || true)
     [ "${frames:-0}" -ge 10 ] || fail "WHIP's picture decoded only ${frames:-0} frames in 9 s"
     peak=$(sed -n 's/.*max_volume: \(-*[0-9.]*\) dB.*/\1/p' "$TMP/whip.txt" | tail -1)
     if [ "$sdk" -ge 29 ]; then
@@ -656,7 +662,7 @@ if [ -n "$MTX" ] && [ -x "$MTX" ]; then
             || fail "the tone didn't come through WHIP's Opus (peak ${peak:-none} dB)"
         pass "WHIP publishes to MediaMTX: $frames H.264 frames, and the tone in Opus (peak $peak dB)" whip rtp h264 opus sound
     else
-        pass "WHIP publishes to MediaMTX: $frames H.264 frames, with Opus (API $sdk can't record what plays)" whip rtp h264 opus
+        pass "WHIP publishes to MediaMTX: $frames H.264 frames, without sound (no Opus encoder before API 29)" whip rtp h264
     fi
     # The token never reaches the phone's log
     if adb logcat -d | grep -q 'smoke-token'; then fail "the WHIP token shows in the log"; fi

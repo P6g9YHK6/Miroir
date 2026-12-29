@@ -178,6 +178,7 @@ final class H264Streamer implements VideoCodec.Encoder {
             restFromUs = System.nanoTime() / 1000;
         } else {
             restToUs = System.nanoTime() / 1000;
+            staleAfterRest = 0;
             restEndedAt = android.os.SystemClock.uptimeMillis();
         }
         if (!on) {
@@ -192,10 +193,12 @@ final class H264Streamer implements VideoCodec.Encoder {
 
     /** The last rest, on the frames' clock, and when it ended. */
     private volatile long restFromUs, restToUs, restEndedAt;
+    /** How many frames from before the last rest were given the time of waking, a millisecond apart. */
+    private int staleAfterRest;
 
     /**
-     * A frame the encoder made before the rest but gives out only after it: the first viewer
-     * would see it last the whole rest. Only just after waking, and only for times inside the
+     * A frame the encoder made before the rest but gives out only after it: with its own time, the
+     * first viewer would see it last the whole rest. Only just after waking, and only for times inside the
      * rest, so an encoder on another clock loses nothing.
      */
     static boolean fromBeforeRest(long ptsUs, long restFromUs, long restToUs, long sinceWakeMs) {
@@ -234,9 +237,13 @@ final class H264Streamer implements VideoCodec.Encoder {
             }
             if (idx < 0) continue;
             try {
-                if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0 && sps != null
-                        && !fromBeforeRest(info.presentationTimeUs, restFromUs, restToUs,
-                            android.os.SystemClock.uptimeMillis() - restEndedAt)) {
+                if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0 && sps != null) {
+                    // Made before the rest, it's given the time of waking: it may be the keyframe a
+                    // new viewer needs, so it stays, but it doesn't last the whole rest
+                    long pts = info.presentationTimeUs;
+                    if (fromBeforeRest(pts, restFromUs, restToUs, android.os.SystemClock.uptimeMillis() - restEndedAt)) {
+                        pts = restToUs + 1000L * staleAfterRest++;
+                    }
                     ByteBuffer buf = codec.getOutputBuffer(idx);
                     if (buf != null) {
                         int size = info.size;
@@ -250,9 +257,9 @@ final class H264Streamer implements VideoCodec.Encoder {
                         if (key) keepKeyframe(frame, size);
                         sink.onEncoded(size, key);
                         if (sink.wantsRaw()) {
-                            sink.onRaw(rawRecord(key ? parameterSets : null, frame, size, info.presentationTimeUs, key), key);
+                            sink.onRaw(rawRecord(key ? parameterSets : null, frame, size, pts, key), key);
                         }
-                        sink.onFrame(frame, size, info.presentationTimeUs, key);
+                        sink.onFrame(frame, size, pts, key);
                     }
                 }
                 codec.releaseOutputBuffer(idx, false);
