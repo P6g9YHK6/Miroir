@@ -30,7 +30,6 @@
     <string name="section_access">Wie mag kijken</string>
     <string name="section_control">Afstandsbediening</string>
     <string name="section_network">Netwerk</string>
-    <string name="sound_off">Uit</string>
     <string name="start_streaming">Uitzending starten</string>
     <string name="stop_streaming">Uitzending stoppen</string>
     <string name="pause">Pauzeren</string>
@@ -61,26 +60,10 @@
     <string name="fps_invalid">Framerate: 0,01 tot %1$d. Onder 1 past bij e-ink (0,2 is een beeld per 5 s)</string>
     <string name="quality_label">Beeldkwaliteit</string>
     <string name="percent">%1$d%%</string>
-    <string name="audio_label">Geluid versturen</string>
     <string name="audio_hint">Neemt het geluid van het apparaat op (Android 10+)</string>
     <string name="sample_rate_label">Samplefrequentie</string>
-    <string-array name="sample_rate_labels">
-        <item>16 kHz (weinig bandbreedte)</item>
-        <item>22 kHz (FM-kwaliteit)</item>
-        <item>44,1 kHz (cd-kwaliteit)</item>
-        <item>48 kHz (studio)</item>
-    </string-array>
     <string name="channels_label">Kanalen</string>
-    <string-array name="channel_labels">
-        <item>Mono</item>
-        <item>Stereo</item>
-    </string-array>
     <string name="encoding_label">Codering</string>
-    <string-array name="encoding_labels">
-        <item>PCM 16-bit (standaard)</item>
-        <item>PCM 8-bit (klein)</item>
-        <item>PCM float (hoge kwaliteit)</item>
-    </string-array>
 
     <string name="video_codec_label">Videoformaat</string>
     <string name="video_codec_hint_mjpeg">Speelt af in elke browser en in programma\'s die het adres /stream lezen</string>
@@ -93,10 +76,6 @@
     <string name="bitrate_label">Bitrate</string>
     <string name="mbps">%1$.1f Mbit/s</string>
     <string name="audio_codec_label">Geluidsformaat</string>
-    <string-array name="audio_codec_labels">
-        <item>PCM (werkt overal)</item>
-        <item>Opus (minder bandbreedte)</item>
-    </string-array>
 
     <!-- Network and behavior -->
     <string name="port_label">Poort</string>
@@ -555,14 +534,10 @@
     <string name="gray_summary">grijs</string>
     <string name="preset_eink">E-ink-lezer</string>
     <string name="preset_eink_hint">Grijs, een beeld per 2 s</string>
-    <string name="sound_only_label">Alleen geluid, geen beeld</string>
-    <string name="sound_only_hint">Luister op andere apparaten. Android vraagt voor het geluid toch om het scherm op te nemen</string>
     <string name="av_label">Beeld en geluid</string>
     <string name="av_sync">Synchroon</string>
     <string name="av_low_delay">Weinig vertraging</string>
     <string name="av_hint">Synchroon: één speler, met beeld-in-beeld. Weinig vertraging: sneller, geluid apart</string>
-    <string name="sound_only_needs_10">Vereist Android 10 of later, waarmee apps het geluid van de telefoon kunnen opnemen</string>
-    <string name="sound_only_summary">Alleen geluid</string>
     <string name="preset_music">Muziek</string>
     <string name="preset_music_hint">Alleen geluid, naar andere apparaten</string>
     <string name="preset_music_spec">Opus, 48 kHz, stereo</string>
@@ -621,17 +596,8 @@
     <!-- Mods -->
     <string name="mods_none">Geen aan</string>
     <!-- Where the sound comes from -->
-    <string name="sound_source_label">Waar het geluid vandaan komt</string>
-    <string name="sound_source_apps">Apps</string>
     <string name="sound_source_mic">Microfoon</string>
-    <string name="sound_source_both">Beide</string>
-    <string name="sound_source_hint_apps">Wat apps afspelen. Android vraagt om het scherm op te nemen</string>
-    <string name="sound_source_hint_mic">De ruimte. Alleen geluid daarvan hoeft het scherm niet op te nemen</string>
-    <string name="sound_source_hint_both">Wat de telefoon afspeelt, met de microfoon erover</string>
-    <string name="sound_only_hint_mic">Luisteren op andere apparaten. Met alleen de microfoon wordt niets van het scherm opgenomen</string>
-    <string name="audio_hint_mic">Wat de telefoon afspeelt of hoort</string>
     <string name="sound_from_mic">microfoon</string>
-    <string name="sound_from_both">apps en microfoon</string>
     <!-- Equalizer -->
     <!-- Settings, in the map's order -->
     <string name="settings_sent">Wat er verstuurd wordt</string>
@@ -660,4 +626,26 @@
     <string name="rtmp_retrying">Niet verbonden: %1$s</string>
     <string name="rtmp_bad_url">Vereist een rtmp://- of rtmps://-adres en een streamsleutel</string>
     <string name="video_codec_hint_rtmp">H.264 zolang RTMP aan staat, het enige formaat dat het verstuurt</string>
+    <string name="sound_source_phone_line">Wat speelt: video\'s, muziek, games</string>
+    <string name="sound_source_mic_line">Wat de telefoon hoort</string>
+    <string name="sound_capture_blocked">Sommige apps blokkeren opnemen (gesprekken, sommige streaming-apps).</string>
+    <string name="sound_level_now">Niveau nu, voor de audiocomposer</string>
+    <string name="sound_level_idle">Het niveau verschijnt tijdens het streamen</string>
+    <string name="sound_test">Test afspelen</string>
+    <string name="sound_quality_label">Kwaliteit</string>
+    <string name="sound_quality_speech">Spraak</string>
+    <string name="sound_quality_music">Muziek</string>
+    <string name="sound_quality_studio">Studio</string>
+    <string name="sound_quality_custom">Aangepast</string>
+    <string name="channels_mono">Mono</string>
+    <string name="channels_stereo">Stereo</string>
+    <string name="encoding_8bit">8-bit</string>
+    <string name="encoding_16bit">16-bit</string>
+    <string name="encoding_float">Float</string>
+    <string name="source_none">Geen</string>
+    <string name="sound_source_none_line">Alleen het beeld</string>
+    <string name="picture_none_hint">Geen beeld: kijkers krijgen alleen het geluid.</string>
+    <string name="no_picture">Geen beeld</string>
+    <string name="no_sound">Geen geluid</string>
+    <string name="both_none_refused">Beeld en geluid kunnen niet allebei Geen zijn</string>
 </resources>

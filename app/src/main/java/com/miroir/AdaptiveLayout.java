@@ -170,7 +170,8 @@ final class AdaptiveLayout {
         stack(find(R.id.row_url_actions), wideCard || activity.getResources().getConfiguration().fontScale >= 1.3f);
         // Three across split their words with big text
         stack(find(R.id.row_av), activity.getResources().getConfiguration().fontScale >= 1.3f);
-        stack(find(R.id.row_sound_source), activity.getResources().getConfiguration().fontScale >= 1.3f);
+        for (int row : new int[]{R.id.row_picture_source, R.id.row_sound_quality, R.id.row_sound_quality2, R.id.row_sound_rate, R.id.row_sound_encoding})
+            stack(find(row), activity.getResources().getConfiguration().fontScale >= 1.3f);
         LinearLayout.LayoutParams qrParams = new LinearLayout.LayoutParams(qr, qr);
         if (wideCard) qrParams.setMarginEnd(px(18)); else qrParams.bottomMargin = px(14);
         find(R.id.iv_qr_inline).setLayoutParams(qrParams);

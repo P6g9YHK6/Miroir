@@ -30,7 +30,6 @@
     <string name="section_access">볼 수 있는 사람</string>
     <string name="section_control">원격 제어</string>
     <string name="section_network">네트워크</string>
-    <string name="sound_off">꺼짐</string>
     <string name="start_streaming">방송 시작</string>
     <string name="stop_streaming">방송 중지</string>
     <string name="pause">일시중지</string>
@@ -61,26 +60,10 @@
     <string name="fps_invalid">프레임 속도: 0.01~%1$d. 1 미만은 전자잉크용 (0.2는 5초에 한 장)</string>
     <string name="quality_label">이미지 품질</string>
     <string name="percent">%1$d%%</string>
-    <string name="audio_label">소리 보내기</string>
     <string name="audio_hint">기기 소리를 캡처합니다(Android 10 이상)</string>
     <string name="sample_rate_label">샘플링 속도</string>
-    <string-array name="sample_rate_labels">
-        <item>16kHz(저대역폭)</item>
-        <item>22kHz(FM 음질)</item>
-        <item>44.1kHz(CD 음질)</item>
-        <item>48kHz(스튜디오)</item>
-    </string-array>
     <string name="channels_label">채널</string>
-    <string-array name="channel_labels">
-        <item>모노</item>
-        <item>스테레오</item>
-    </string-array>
     <string name="encoding_label">인코딩</string>
-    <string-array name="encoding_labels">
-        <item>PCM 16비트(표준)</item>
-        <item>PCM 8비트(작음)</item>
-        <item>PCM 부동소수점(고음질)</item>
-    </string-array>
 
     <string name="video_codec_label">영상 형식</string>
     <string name="video_codec_hint_mjpeg">모든 브라우저와 /stream 주소를 읽는 도구에서 재생됩니다</string>
@@ -93,10 +76,6 @@
     <string name="bitrate_label">비트레이트</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">소리 형식</string>
-    <string-array name="audio_codec_labels">
-        <item>PCM(어디서나 재생)</item>
-        <item>Opus(데이터 절약)</item>
-    </string-array>
 
     <!-- Network and behavior -->
     <string name="port_label">포트</string>
@@ -554,14 +533,10 @@
     <string name="gray_summary">흑백</string>
     <string name="preset_eink">전자잉크 리더</string>
     <string name="preset_eink_hint">흑백, 2초에 한 장</string>
-    <string name="sound_only_label">소리만, 화면 없이</string>
-    <string name="sound_only_hint">다른 기기에서 듣습니다. 소리를 위해 Android는 화면 녹화를 계속 요청합니다</string>
     <string name="av_label">화면과 소리</string>
     <string name="av_sync">동기화</string>
     <string name="av_low_delay">낮은 지연</string>
     <string name="av_hint">동기화: 하나의 플레이어, PIP 지원. 낮은 지연: 더 빠르고 소리는 따로</string>
-    <string name="sound_only_needs_10">휴대전화 소리를 녹음할 수 있는 Android 10 이상이 필요해요</string>
-    <string name="sound_only_summary">소리만</string>
     <string name="preset_music">음악</string>
     <string name="preset_music_hint">소리만, 다른 기기로</string>
     <string name="preset_music_spec">Opus, 48kHz, 스테레오</string>
@@ -619,17 +594,8 @@
     <!-- Mods -->
     <string name="mods_none">켜진 것 없음</string>
     <!-- Where the sound comes from -->
-    <string name="sound_source_label">소리를 가져올 곳</string>
-    <string name="sound_source_apps">앱</string>
     <string name="sound_source_mic">마이크</string>
-    <string name="sound_source_both">둘 다</string>
-    <string name="sound_source_hint_apps">앱이 재생하는 소리. Android가 화면 녹화를 묻습니다</string>
-    <string name="sound_source_hint_mic">방 안의 소리. 이것만 보내면 화면 녹화가 필요 없습니다</string>
-    <string name="sound_source_hint_both">휴대전화 소리에 마이크를 더합니다</string>
-    <string name="sound_only_hint_mic">다른 기기에서 듣습니다. 마이크만 쓰면 화면은 전혀 녹화하지 않습니다</string>
-    <string name="audio_hint_mic">휴대전화가 재생하거나 듣는 소리</string>
     <string name="sound_from_mic">마이크</string>
-    <string name="sound_from_both">앱과 마이크</string>
     <!-- Equalizer -->
     <!-- Settings, in the map's order -->
     <string name="settings_sent">보내는 것</string>
@@ -658,4 +624,26 @@
     <string name="rtmp_retrying">연결 안 됨: %1$s</string>
     <string name="rtmp_bad_url">rtmp:// 또는 rtmps:// 주소와 스트림 키가 필요합니다</string>
     <string name="video_codec_hint_rtmp">RTMP가 켜져 있는 동안 H.264 (보낼 수 있는 유일한 형식)</string>
+    <string name="sound_source_phone_line">재생 중: 동영상, 음악, 게임</string>
+    <string name="sound_source_mic_line">휴대폰이 듣는 소리</string>
+    <string name="sound_capture_blocked">일부 앱은 녹음을 막습니다(통화, 일부 스트리밍 앱).</string>
+    <string name="sound_level_now">현재 레벨, 오디오 편집기 전</string>
+    <string name="sound_level_idle">레벨은 스트리밍 중에 표시됩니다</string>
+    <string name="sound_test">테스트 재생</string>
+    <string name="sound_quality_label">음질</string>
+    <string name="sound_quality_speech">음성</string>
+    <string name="sound_quality_music">음악</string>
+    <string name="sound_quality_studio">스튜디오</string>
+    <string name="sound_quality_custom">사용자 지정</string>
+    <string name="channels_mono">모노</string>
+    <string name="channels_stereo">스테레오</string>
+    <string name="encoding_8bit">8비트</string>
+    <string name="encoding_16bit">16비트</string>
+    <string name="encoding_float">부동소수점</string>
+    <string name="source_none">없음</string>
+    <string name="sound_source_none_line">화면만</string>
+    <string name="picture_none_hint">화면 없음: 시청자는 소리만 받습니다.</string>
+    <string name="no_picture">화면 없음</string>
+    <string name="no_sound">소리 없음</string>
+    <string name="both_none_refused">화면과 소리를 모두 없음으로 할 수 없습니다</string>
 </resources>

@@ -33,8 +33,6 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -43,7 +41,6 @@ import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -93,7 +90,6 @@ public class MainActivity extends AppCompatActivity {
 
     private static final SecureRandom secureRandom = new SecureRandom();
 
-    private static final int[] SAMPLE_RATES = {16000, 22050, 44100, 48000};
     private static final int[][] RESOLUTIONS = {{854, 480}, {1280, 720}, {1920, 1080}};
     /** The shares of the screen offered, in percent: Light, Balanced, Sharp. */
     private static final int[] PERCENTS = {50, 75, 100};
@@ -115,7 +111,6 @@ public class MainActivity extends AppCompatActivity {
     private Button   btnToggle, btnPause;
     private Button   btnPinRegen, btnBasicRegen, btnShare;
     private int          selectedQuality = 70;
-    private SwitchCompat switchAudio;
     private SwitchCompat switchAutoRestart;
     private SwitchCompat switchHttps;
     private View     layoutCert;
@@ -143,16 +138,15 @@ public class MainActivity extends AppCompatActivity {
     /** Set while the service's own change is shown, so it isn't sent back. */
     private boolean showingServiceChange;
     private View       btnPresetPres, btnPresetGaming, btnPresetDashboard, btnPresetLowBW, btnPresetEink, btnPresetMusic;
-    private Spinner  spinnerSampleRate, spinnerChannels, spinnerEncoding;
     private RadioGroup groupAuth, groupControl;
     private View     btnIpDropdown;
-    private Spinner  spinnerAudioCodec;
+    // The Sound page: the audio chain's source and codec
+    private SoundPage soundPage;
     private TextView tvQualityLabel, tvVideoCodecHint;
     private ImageButton  btnTheme;
     private EditText editPort, editBasicUser, editBasicPass;
     // Sound without the picture
     private boolean soundOnly;
-    private SwitchCompat switchSoundOnly;
     // The composers: the picture's and the sound's mods, each a chain
     private ComposerPage<com.miroir.core.VideoStep> videoPage;
     private ComposerPage<com.miroir.core.AudioStep> audioPage;
@@ -194,8 +188,6 @@ public class MainActivity extends AppCompatActivity {
     private String  avMode             = MiroirService.AV_LOW_DELAY;
     private View    groupAv;
     private Button  btnAvSync, btnAvLowDelay;
-    private Button[] btnSources;
-    private static final String[] SOURCES = {MiroirService.SOURCE_APPS, MiroirService.SOURCE_MIC, MiroirService.SOURCE_BOTH};
     private boolean httpsEnabled       = false;
     private boolean keepAwake          = true;
     private boolean autoQuality;
@@ -206,10 +198,6 @@ public class MainActivity extends AppCompatActivity {
     private int motionSensitivity = 50, motionHold = 5;
     private boolean shareDiagnostics   = false;
     private String  videoCodec         = MiroirService.CODEC_MJPEG;
-    private String  audioCodec         = MiroirService.CODEC_PCM;
-    private int     selectedSampleRate = 44100;
-    private int     selectedChannels   = 2;
-    private int     selectedEncoding   = AudioFormat.ENCODING_PCM_16BIT;
     private int     selectedPort       = DEFAULT_PORT;
     private int     maxWidthPref     = 1280;
     private int     maxHeightPref    = 720;
@@ -327,7 +315,11 @@ public class MainActivity extends AppCompatActivity {
             if (!isStreaming && micAlone()) { if (granted) startMicService(); }
             else if (!isStreaming) launchCapturePermission();
             else if (granted) applyToStream();
-            else switchAudio.setChecked(false);
+            else {
+                // Nothing can be recorded: no sound, and so a picture again
+                setSoundOnly(false);
+                setAudio(false);
+            }
         });
 
     /** The app's screen is in front: what only it shows (the live motion level) is worth sending. */
@@ -358,11 +350,6 @@ public class MainActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, backToStart);
         layout = new AdaptiveLayout(this, savedInstanceState, this::onPageChanged);
         if (AdaptiveLayout.isTv(this)) TvFocus.setUp(this);
-        // Most TVs, and some phones, have no camera: nothing to set up then
-        if (MiroirService.cameraModule() == null
-                || !getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
-            findViewById(R.id.card_source).setVisibility(View.GONE);
-        }
         if (com.miroir.core.Modules.of(com.miroir.core.SoundSource.class).isEmpty()) findViewById(R.id.header_sound).setVisibility(View.GONE);
         bindViewsAndListeners();
         onPageChanged();
@@ -627,53 +614,26 @@ public class MainActivity extends AppCompatActivity {
                 }
                 case "audio": {
                     Boolean b = parseBool(v);
-                    ok = b != null;
-                    if (ok) switchAudio.setChecked(b);
+                    // Off is the sound's None: refused while the picture is None too
+                    ok = b != null && setAudio(b);
                     break;
                 }
                 case "audio_codec": {
-                    int i = Arrays.asList(AUDIO_CODECS).indexOf(v);
-                    ok = i >= 0;
-                    if (ok) {
-                        audioCodec = AUDIO_CODECS[i];
-                        settings.putString(Settings.KEY_AUDIO_CODEC, audioCodec);
-                        spinnerAudioCodec.setSelection(i);
-                        refreshCodecViews();
-                        applyToStream();
-                    }
+                    ok = Arrays.asList(SoundEnds.CODECS).contains(v);
+                    if (ok) soundPage.setCodec(v);
                     break;
                 }
                 case "sample_rate": {
-                    int i = indexOf(SAMPLE_RATES, parseInt(v), -1);
-                    ok = i >= 0;
-                    if (ok) {
-                        selectedSampleRate = SAMPLE_RATES[i];
-                        settings.putInt(Settings.KEY_AUDIO_SAMPLE_RATE, selectedSampleRate);
-                        spinnerSampleRate.setSelection(i);
-                        applyToStream();
-                    }
+                    ok = soundPage.setRate(parseInt(v));
                     break;
                 }
                 case "channels": {
-                    int n = parseInt(v);
-                    ok = n == 1 || n == 2;
-                    if (ok) {
-                        selectedChannels = n;
-                        settings.putInt(Settings.KEY_AUDIO_CHANNELS, n);
-                        spinnerChannels.setSelection(n - 1);
-                        applyToStream();
-                    }
+                    ok = soundPage.setChannels(parseInt(v));
                     break;
                 }
                 case "encoding": {
                     int i = Arrays.asList("16bit", "8bit", "float").indexOf(v);
-                    ok = i >= 0;
-                    if (ok) {
-                        selectedEncoding = new int[]{AudioFormat.ENCODING_PCM_16BIT, AudioFormat.ENCODING_PCM_8BIT, AudioFormat.ENCODING_PCM_FLOAT}[i];
-                        settings.putInt(Settings.KEY_AUDIO_ENCODING, selectedEncoding);
-                        spinnerEncoding.setSelection(i);
-                        applyToStream();
-                    }
+                    ok = i >= 0 && soundPage.setEncoding(new int[]{AudioFormat.ENCODING_PCM_16BIT, AudioFormat.ENCODING_PCM_8BIT, AudioFormat.ENCODING_PCM_FLOAT}[i]);
                     break;
                 }
                 case "port": {
@@ -761,13 +721,16 @@ public class MainActivity extends AppCompatActivity {
                 case "sound_only": {
                     Boolean b = parseBool(v);
                     // Android records the phone's sound from 10 on
-                    ok = b != null && (!b || MiroirService.canRecordSound());
-                    if (ok) setSoundOnly(b);
+                    // Off from None is the screen again, not the camera
+                    if (b != null && !b && soundOnly) settings.putInt(CameraSource.KEY_MODE, 0);
+                    ok = b != null && (!b || MiroirService.canRecordSound()) && setSoundOnly(b);
                     break;
                 }
                 case "sound_source": {
-                    ok = java.util.Arrays.asList(SOURCES).contains(v) && MiroirService.hasMic();
-                    if (ok) setSoundSource(v);
+                    // The source alone: the audio chain stays as it is
+                    String source = SoundEnds.parseSource(v);
+                    ok = source != null && MiroirService.hasMic();
+                    if (ok) soundPage.setSource(source);
                     break;
                 }
                 case "motion_sensitivity": {
@@ -942,20 +905,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void applyPreset(Preset preset) {
+        // Sound first: the picture's None needs it
+        if (preset.soundOnly || preset.audio) setAudio(true);
         setSoundOnly(preset.soundOnly);
         if (preset.soundOnly) {
             // Only the sound: the picture settings stay as they were, for when it comes back
-            switchAudio.setChecked(true);
             switchKeepAwake.setChecked(preset.keepAwake);
-            audioCodec = MiroirService.CODEC_OPUS;
-            settings.putString(Settings.KEY_AUDIO_CODEC, audioCodec);
-            spinnerAudioCodec.setSelection(1);
-            selectedSampleRate = preset.sampleRate;
-            selectedChannels   = 2;
-            settings.putInt(Settings.KEY_AUDIO_SAMPLE_RATE, selectedSampleRate);
-            settings.putInt(Settings.KEY_AUDIO_CHANNELS, selectedChannels);
-            spinnerSampleRate.setSelection(indexOf(SAMPLE_RATES, selectedSampleRate, 2));
-            spinnerChannels.setSelection(1);
+            SoundEnds ends = soundPage.ends();
+            ends.codec(MiroirService.CODEC_OPUS);
+            ends.rate(preset.sampleRate);
+            ends.channels(2);
+            soundPage.refresh();
+            refreshCodecViews();
             applyToStream();
             refreshSummaries();
             return;
@@ -965,25 +926,19 @@ public class MainActivity extends AppCompatActivity {
         // Not in Light, which has no compositor to draw gray with
         if (!Light.ON) turnMod(videoPage, "gray", preset.gray, null);
         if (preset.frameMs > 0 && !MiroirService.CODEC_MJPEG.equals(videoCodec)) btnCodecMjpeg.performClick();
-        switchAudio.setChecked(preset.audio);
+        setAudio(preset.audio);
         switchKeepAwake.setChecked(preset.keepAwake);
 
-        // Set directly: the spinners can be in a folded section, and a Spinner that isn't
-        // laid out never fires onItemSelected
         sizePx             = false;
         sizePercent        = preset.percent;
-        selectedSampleRate = preset.sampleRate;
-        selectedChannels   = 2;
-        selectedEncoding   = AudioFormat.ENCODING_PCM_16BIT;
         settings.putBoolean(Settings.KEY_SIZE_PX, false);
         settings.putInt(Settings.KEY_SIZE_PERCENT, sizePercent);
-        settings.putInt(Settings.KEY_AUDIO_SAMPLE_RATE, selectedSampleRate);
-        settings.putInt(Settings.KEY_AUDIO_CHANNELS, selectedChannels);
-        settings.putInt(Settings.KEY_AUDIO_ENCODING, selectedEncoding);
+        SoundEnds ends = soundPage.ends();
+        ends.rate(preset.sampleRate);
+        ends.channels(2);
+        ends.encoding(AudioFormat.ENCODING_PCM_16BIT);
+        soundPage.refresh();
         refreshSizeViews();
-        spinnerSampleRate.setSelection(indexOf(SAMPLE_RATES, selectedSampleRate, 2));
-        spinnerChannels.setSelection(1);
-        spinnerEncoding.setSelection(0);
         applyToStream();
         refreshPictureViews();
         refreshSummaries();
@@ -994,7 +949,7 @@ public class MainActivity extends AppCompatActivity {
         for (Preset p : Preset.values()) {
             if (p.soundOnly != soundOnly) continue;
             if (p.soundOnly) {
-                if (audioEnabled && MiroirService.CODEC_OPUS.equals(audioCodec)) return p;
+                if (audioEnabled && MiroirService.CODEC_OPUS.equals(soundPage.ends().codec())) return p;
                 continue;
             }
             boolean rate = p.frameMs > 0 ? frameMs == p.frameMs && MiroirService.CODEC_MJPEG.equals(videoCodec)
@@ -1211,7 +1166,6 @@ public class MainActivity extends AppCompatActivity {
         if (MiroirService.jpegCodec() == null) btnCodecMjpeg.setVisibility(View.GONE);
         groupAv          = findViewById(R.id.group_av);
         btnAvSync        = findViewById(R.id.btn_av_sync);
-        btnSources       = new Button[]{findViewById(R.id.btn_source_apps), findViewById(R.id.btn_source_mic), findViewById(R.id.btn_source_both)};
         btnAvLowDelay    = findViewById(R.id.btn_av_low_delay);
         btnProfiles[0]   = findViewById(R.id.btn_profile_auto);
         btnProfiles[1]   = findViewById(R.id.btn_profile_baseline);
@@ -1232,11 +1186,7 @@ public class MainActivity extends AppCompatActivity {
         ivQrInline        = findViewById(R.id.iv_qr_inline);
         rowUrlActions     = findViewById(R.id.row_url_actions);
         btnPause          = findViewById(R.id.btn_pause);
-        switchAudio       = findViewById(R.id.switch_audio);
         switchAutoRestart = findViewById(R.id.switch_auto_restart);
-        spinnerSampleRate = findViewById(R.id.spinner_sample_rate);
-        spinnerChannels   = findViewById(R.id.spinner_channels);
-        spinnerEncoding   = findViewById(R.id.spinner_encoding);
         editPort          = findViewById(R.id.edit_port);
         groupAuth             = findViewById(R.id.group_auth);
         btnIpDropdown         = findViewById(R.id.btn_ip_dropdown);
@@ -1309,8 +1259,6 @@ public class MainActivity extends AppCompatActivity {
         btnPresetLowBW     = findViewById(R.id.btn_preset_low_bandwidth);
         btnPresetEink      = findViewById(R.id.btn_preset_eink);
         btnPresetMusic     = findViewById(R.id.btn_preset_music);
-        switchSoundOnly    = findViewById(R.id.switch_sound_only);
-        spinnerAudioCodec  = findViewById(R.id.spinner_audio_codec);
         tvQualityLabel     = findViewById(R.id.tv_quality_label);
         tvVideoCodecHint   = findViewById(R.id.tv_video_codec_hint);
         blockReady         = findViewById(R.id.block_ready);
@@ -1345,7 +1293,6 @@ public class MainActivity extends AppCompatActivity {
         setupQuality();
         setupFps();
         setupAudio();
-        setupSpinners();
         setupResolution();
         setupCodecs();
         setupPort();
@@ -1372,11 +1319,14 @@ public class MainActivity extends AppCompatActivity {
             }
             @Override public int color(int attr) { return themeColor(attr); }
             @Override public boolean bubbles() { return videoPage.composer().on("bubble"); }
+            @Override public boolean noPicture() { return soundOnly; }
+            @Override public void pictureBack() { MainActivity.this.pictureBack(); }
             @Override public boolean secondBubble() { return MainActivity.this.secondBubble(); }
             @Override public void bubble(boolean on, String value) { MainActivity.this.bubble(on, value); }
             @Override public void bubbleWords(String value) { MainActivity.this.bubbleWords(value); }
             @Override public void turn(int degrees) { turnStep(degrees); }
         });
+        setupPictureSource();
         // Made before the Picture page's source: its row names it now
         refreshSourceNames();
         if (!Light.ON) castPage = new TvPage(this, MiroirService.ACTION_CASTS_CHANGED, new TvPage.Caster() {
@@ -1594,101 +1544,65 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupAudio() {
-        audioEnabled = settings.getBoolean(Settings.KEY_AUDIO_ENABLED, true);
-        switchAudio.setChecked(audioEnabled);
         soundOnly = MiroirService.canRecordSound() && settings.getBoolean(Settings.KEY_SOUND_ONLY, false);
-        switchSoundOnly.setChecked(soundOnly);
-        for (int i = 0; i < SOURCES.length; i++) {
-            String which = SOURCES[i];
-            btnSources[i].setOnClickListener(v -> setSoundSource(which));
-        }
-        if (MiroirService.hasMic()) ((TextView) findViewById(R.id.tv_audio_hint)).setText(R.string.audio_hint_mic);
-        // Before Android 10 (without a microphone) there's no sound to stream on its own
-        switchSoundOnly.setEnabled(MiroirService.canRecordSound());
-        if (!MiroirService.canRecordSound()) ((TextView) findViewById(R.id.tv_sound_only_hint)).setText(R.string.sound_only_needs_10);
-        switchSoundOnly.setOnCheckedChangeListener((btn, checked) -> setSoundOnly(checked));
+        // Never both None: the picture's None keeps the sound
+        audioEnabled = soundOnly || settings.getBoolean(Settings.KEY_AUDIO_ENABLED, true);
+        soundPage = new SoundPage(this, settings, new SoundPage.Host() {
+            @Override public void changed() {
+                refreshCodecViews();
+                refreshSourceNames();
+                applyToStream();
+            }
+            @Override public void askMic() {
+                if (isStreaming && audioEnabled && !canRecordAudio()) audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO);
+            }
+            @Override public boolean streaming() { return isStreaming; }
+            @Override public boolean audioOn() { return audioEnabled; }
+            @Override public boolean setAudio(boolean on) { return MainActivity.this.setAudio(on); }
+            @Override public void highlight(Button b, boolean picked) { MainActivity.this.highlight(b, picked); }
+        });
         // Low delay unless asked: in sync, the picture comes 100 to 200 ms later
         avMode = MiroirService.AV_SYNC.equals(settings.getString(Settings.KEY_AV_MODE, MiroirService.AV_LOW_DELAY))
             ? MiroirService.AV_SYNC : MiroirService.AV_LOW_DELAY;
         btnAvSync.setOnClickListener(v -> setAvMode(MiroirService.AV_SYNC));
         btnAvLowDelay.setOnClickListener(v -> setAvMode(MiroirService.AV_LOW_DELAY));
-        switchAudio.setOnCheckedChangeListener((btn, checked) -> {
-            audioEnabled = checked;
-            // Nothing is left to stream without the sound
-            if (!checked && soundOnly) setSoundOnly(false);
-            // Otherwise asked for when a stream starts
-            if (checked && isStreaming && !canRecordAudio()) {
-                audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO);
-            } else {
-                applyToStream();
-            }
-            settings.putBoolean(Settings.KEY_AUDIO_ENABLED, checked);
-            refreshSourceViews();
-            refreshAvViews();
-            refreshSummaries();
-        });
-        refreshSourceViews();
+        soundPage.refresh();
+        refreshPictureSource();
         refreshAvViews();
     }
 
-    /** Where the sound comes from: read from the audio chain, as its microphone and volume steps make it. */
-    private String soundSource() {
-        return audioPage == null ? MiroirService.SOURCE_APPS : MiroirService.sourceOf(audioPage.composer());
-    }
-
     /**
-     * The three buttons as edits of the audio chain. The phone's: no microphone, nothing silenced.
-     * Both: a microphone step on. The microphone alone: under the source, with a volume at 0 before it.
+     * Sound on from a source, or off: the sound's None. Off is refused while the picture is None
+     * too, as nothing would be left to send.
      */
-    private void setSoundSource(String source) {
-        if (source.equals(soundSource())) return;
-        com.miroir.core.Composer<com.miroir.core.AudioStep> c = audioPage.composer();
-        com.miroir.core.ModKind<com.miroir.core.AudioStep> mic = c.kind("mic"), volume = c.kind("volume");
-        if (mic == null) return;
-        boolean wantMic = !MiroirService.SOURCE_APPS.equals(source), alone = MiroirService.SOURCE_MIC.equals(source);
-        if (wantMic && c.first("mic") == null) c.insert(mic, c.top(), null);
-        else if (wantMic) c.turn("mic", true, null);
-        // The first microphone step on, and the first under the source
-        int at = -1, src = c.source(), under = -1;
-        for (int i = 0; i < c.size(); i++) {
-            if (!c.get(i).on || !c.get(i).step.takesMic()) continue;
-            if (at < 0) at = i;
-            if (under < 0 && i > src) under = i;
+    private boolean setAudio(boolean on) {
+        if (!on && soundOnly) {
+            Toast.makeText(this, R.string.both_none_refused, Toast.LENGTH_SHORT).show();
+            return false;
         }
-        // Silencing between the microphone and the source picks one of them; anywhere else it's the person's own
-        int from = Math.min(at, src), to = under >= 0 ? under : Math.max(at, src);
-        for (int i = 0; i < c.size(); i++) {
-            com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> e = c.get(i);
-            if (!e.on) continue;
-            if (!wantMic && e.step.takesMic()) c.on(i, false);
-            else if (e.step.silences() && (!wantMic || (!alone && i > from && i < to))) c.on(i, false);
+        boolean changed = audioEnabled != on;
+        audioEnabled = on;
+        if (changed) {
+            settings.putBoolean(Settings.KEY_AUDIO_ENABLED, on);
+            // Otherwise asked for when a stream starts
+            if (on && isStreaming && !canRecordAudio()) audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO);
+            else applyToStream();
         }
-        if (alone && !MiroirService.SOURCE_MIC.equals(MiroirService.sourceOf(c)) && volume != null) {
-            // Above the source, nothing silences the phone's sound alone: the microphone moves under it
-            if (at < src) {
-                c.move(at, src);
-                at = src;
-            }
-            c.insert(volume, at, "0");
-        }
-        audioPage.changedOutside();
+        soundPage.refresh();
+        refreshSourceNames();
+        refreshAvViews();
+        refreshSummaries();
+        return true;
     }
 
-    /** The choice shows where there is one: a microphone in this build, and Android 10+ for the phone's sound. */
-    private void refreshSourceViews() {
-        boolean choice = MiroirService.hasMic() && MiroirService.canRecordApps() && audioEnabled;
-        findViewById(R.id.block_sound_source).setVisibility(choice ? View.VISIBLE : View.GONE);
-        String now = MiroirService.soundSourceFor(soundSource());
-        for (int i = 0; i < SOURCES.length; i++) highlight(btnSources[i], SOURCES[i].equals(now));
-        if (MiroirService.canRecordSound()) ((TextView) findViewById(R.id.tv_sound_only_hint)).setText(
-            MiroirService.SOURCE_MIC.equals(now) ? R.string.sound_only_hint_mic : R.string.sound_only_hint);
-        ((TextView) findViewById(R.id.tv_sound_source_hint)).setText(MiroirService.SOURCE_MIC.equals(now) ? R.string.sound_source_hint_mic
-            : MiroirService.SOURCE_BOTH.equals(now) ? R.string.sound_source_hint_both : R.string.sound_source_hint_apps);
+    /** Where the sound comes from, as this phone can give the Sound page's pick. */
+    private String soundSource() {
+        return MiroirService.soundSourceFor(soundPage.ends().source());
     }
 
     /** Sound only from the microphone needs nothing of the screen. */
     private boolean micAlone() {
-        return soundOnly && audioEnabled && MiroirService.SOURCE_MIC.equals(MiroirService.soundSourceFor(soundSource()));
+        return soundOnly && audioEnabled && SoundEnds.MIC.equals(soundSource());
     }
 
     private void setAvMode(String mode) {
@@ -1708,16 +1622,63 @@ public class MainActivity extends AppCompatActivity {
         highlight(btnAvLowDelay, MiroirService.AV_LOW_DELAY.equals(avMode));
     }
 
-    private void setSoundOnly(boolean on) {
-        if (switchSoundOnly.isChecked() != on) switchSoundOnly.setChecked(on);
-        if (soundOnly == on) return;
+    /**
+     * The picture's None, kept as sound only: no picture is drawn or sent. Refused while the sound
+     * is None too, as nothing would be left to send.
+     */
+    private boolean setSoundOnly(boolean on) {
+        if (on && !audioEnabled) {
+            Toast.makeText(this, R.string.both_none_refused, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        if (soundOnly == on) return true;
         soundOnly = on;
         settings.putBoolean(Settings.KEY_SOUND_ONLY, on);
-        // The sound is all there is
-        if (on && !audioEnabled) switchAudio.setChecked(true);
         applyToStream();
+        refreshPictureSource();
+        refreshSourceNames();
         refreshAvViews();
         refreshSummaries();
+        return true;
+    }
+
+    /** Screen or Camera picked: a picture again. */
+    private void pictureBack() { setSoundOnly(false); }
+
+    /**
+     * The Picture page's source row: Screen, Camera where there's one, None. CameraSource draws the
+     * first two; the codec cards stay, greyed, with None.
+     */
+    private void refreshPictureSource() {
+        if (cameraSource != null) cameraSource.refresh();
+        else highlight(findViewById(R.id.btn_source_screen), !soundOnly);
+        highlight(findViewById(R.id.btn_source_none), soundOnly);
+        findViewById(R.id.tv_picture_none_hint).setVisibility(soundOnly ? View.VISIBLE : View.GONE);
+        findViewById(R.id.card_picture_quality).setAlpha(soundOnly ? 0.38f : 1f);
+        findViewById(R.id.card_picture_codec).setAlpha(soundOnly ? 0.38f : 1f);
+    }
+
+    /** Most TVs, and some phones, have no camera: nothing to set up then. */
+    private boolean hasCamera() {
+        return MiroirService.cameraModule() != null
+            && getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY);
+    }
+
+    /** None is offered where sound can be sent without the picture: Android 10+, or a microphone. */
+    private void setupPictureSource() {
+        Button none = findViewById(R.id.btn_source_none);
+        none.setVisibility(MiroirService.canRecordSound() ? View.VISIBLE : View.GONE);
+        none.setOnClickListener(v -> setSoundOnly(true));
+        boolean camera = cameraSource != null && hasCamera();
+        if (!camera) findViewById(R.id.btn_source_camera).setVisibility(View.GONE);
+        if (cameraSource == null) {
+            findViewById(R.id.block_lens).setVisibility(View.GONE);
+            findViewById(R.id.tv_source_hint).setVisibility(View.GONE);
+            findViewById(R.id.btn_source_screen).setOnClickListener(v -> pictureBack());
+        }
+        // Only Screen left: nothing to pick
+        if (!MiroirService.canRecordSound() && !camera) findViewById(R.id.card_source).setVisibility(View.GONE);
+        refreshPictureSource();
     }
 
     private void setupHttps() {
@@ -2786,74 +2747,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void setupSpinners() {
-
-        String[] srLabels = getResources().getStringArray(R.array.sample_rate_labels);
-        int[]    srValues = SAMPLE_RATES;
-
-        ArrayAdapter<String> srAdapter = new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_item, srLabels);
-        srAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerSampleRate.setAdapter(srAdapter);
-        selectedSampleRate = settings.getInt(Settings.KEY_AUDIO_SAMPLE_RATE, 44100);
-        spinnerSampleRate.setSelection(indexOf(srValues, selectedSampleRate, 2));
-        spinnerSampleRate.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                selectedSampleRate = srValues[pos];
-                settings.putInt(Settings.KEY_AUDIO_SAMPLE_RATE, selectedSampleRate);
-                applyToStream();
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
-        });
-
-        String[] chLabels = getResources().getStringArray(R.array.channel_labels);
-        int[]    chValues = {1, 2};
-
-        ArrayAdapter<String> chAdapter = new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_item, chLabels);
-        chAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerChannels.setAdapter(chAdapter);
-        selectedChannels = settings.getInt(Settings.KEY_AUDIO_CHANNELS, 2);
-        spinnerChannels.setSelection(indexOf(chValues, selectedChannels, 1));
-        spinnerChannels.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                selectedChannels = chValues[pos];
-                settings.putInt(Settings.KEY_AUDIO_CHANNELS, selectedChannels);
-                applyToStream();
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
-        });
-
-        String[] encLabels = getResources().getStringArray(R.array.encoding_labels);
-        int[]    encValues = {
-            AudioFormat.ENCODING_PCM_16BIT,
-            AudioFormat.ENCODING_PCM_8BIT,
-            AudioFormat.ENCODING_PCM_FLOAT
-        };
-
-        ArrayAdapter<String> encAdapter = new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_item, encLabels);
-        encAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerEncoding.setAdapter(encAdapter);
-        selectedEncoding = settings.getInt(Settings.KEY_AUDIO_ENCODING, AudioFormat.ENCODING_PCM_16BIT);
-        spinnerEncoding.setSelection(indexOf(encValues, selectedEncoding, 0));
-        spinnerEncoding.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                selectedEncoding = encValues[pos];
-                settings.putInt(Settings.KEY_AUDIO_ENCODING, selectedEncoding);
-                applyToStream();
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
-        });
-    }
-
-    private static int indexOf(int[] values, int target, int fallback) {
-        for (int i = 0; i < values.length; i++) {
-            if (values[i] == target) return i;
-        }
-        return fallback;
-    }
-
     private void setupResolution() {
         maxWidthPref  = settings.getInt(Settings.KEY_MAX_WIDTH, 1280);
         maxHeightPref = settings.getInt(Settings.KEY_MAX_HEIGHT, 720);
@@ -2970,11 +2863,9 @@ public class MainActivity extends AppCompatActivity {
     private String join(String a, String b) { return a == null ? b : getString(R.string.summary_pair, a, b); }
 
     private static final String[] VIDEO_CODECS = {MiroirService.CODEC_MJPEG, MiroirService.CODEC_H264};
-    private static final String[] AUDIO_CODECS = {MiroirService.CODEC_PCM, MiroirService.CODEC_OPUS};
 
     private void setupCodecs() {
         videoCodec = settings.getString(Settings.KEY_VIDEO_CODEC, MiroirService.CODEC_MJPEG);
-        audioCodec = settings.getString(Settings.KEY_AUDIO_CODEC, MiroirService.CODEC_PCM);
         for (int i = 0; i < VIDEO_CODECS.length; i++) {
             String codec = VIDEO_CODECS[i];
             (i == 0 ? btnCodecMjpeg : btnCodecH264).setOnClickListener(v -> {
@@ -2993,15 +2884,8 @@ public class MainActivity extends AppCompatActivity {
             String p = com.miroir.core.VideoCodec.PROFILES[i];
             btnProfiles[i].setOnClickListener(v -> setH264Profile(p));
         }
-        bindCodecSpinner(spinnerAudioCodec, R.array.audio_codec_labels, AUDIO_CODECS, audioCodec, picked -> {
-            audioCodec = picked;
-            settings.putString(Settings.KEY_AUDIO_CODEC, picked);
-            applyToStream();
-        });
         refreshCodecViews();
     }
-
-    private interface CodecPicked { void on(String codec); }
 
     private void setH264Profile(String p) {
         if (p.equals(h264Profile)) return;
@@ -3039,22 +2923,6 @@ public class MainActivity extends AppCompatActivity {
         return p;
     }
 
-    private void bindCodecSpinner(Spinner spinner, int labels, String[] values, String current, CodecPicked picked) {
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_item, getResources().getStringArray(labels));
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
-        int idx = java.util.Arrays.asList(values).indexOf(current);
-        spinner.setSelection(Math.max(0, idx));
-        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                picked.on(values[pos]);
-                refreshCodecViews();
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) {}
-        });
-    }
-
     /** H.264 turns the quality slider into a bitrate; Opus fixes the sample rate and encoding. */
     private void refreshCodecViews() {
         boolean h264 = h264Now();
@@ -3066,9 +2934,6 @@ public class MainActivity extends AppCompatActivity {
         refreshProfileViews(h264);
         refreshAvViews();
         refreshPictureViews();
-        boolean pcmOptions = !MiroirService.CODEC_OPUS.equals(audioCodec);
-        spinnerSampleRate.setEnabled(pcmOptions);
-        spinnerEncoding.setEnabled(pcmOptions);
         refreshSummaries();
     }
 
@@ -3142,9 +3007,10 @@ public class MainActivity extends AppCompatActivity {
     /** Each chain's source as the Picture and Sound settings pick it, on its row. */
     private void refreshSourceNames() {
         if (videoPage == null || audioPage == null) return;
-        videoPage.composer().sourceName(getString(cameraSource != null && cameraSource.mode() == Compositor.INSTEAD
-            ? R.string.source_camera : R.string.source_screen));
-        audioPage.composer().sourceName(getString(R.string.source_phone_sound));
+        // None: the chain's steps are kept, and wait for a source
+        videoPage.composer().sourceName(getString(soundOnly ? R.string.no_picture
+            : cameraSource != null && cameraSource.mode() == Compositor.INSTEAD ? R.string.source_camera : R.string.source_screen));
+        if (soundPage != null) audioPage.composer().sourceName(getString(!audioEnabled ? R.string.no_sound : SoundEnds.name(soundSource())));
         videoPage.refresh();
         audioPage.refresh();
     }
@@ -3155,7 +3021,6 @@ public class MainActivity extends AppCompatActivity {
             applyToStream();
             refreshSummaries();
             if (cameraSource != null) cameraSource.refresh();
-            if (btnSources != null) refreshSourceViews();
         };
         ComposerPage.Host videoChanged = () -> {
             // A bubble needs the camera: asked for once one is on
@@ -3547,17 +3412,15 @@ public class MainActivity extends AppCompatActivity {
         // What the encoder makes shows once it has settled, a moment after the stream starts
         refreshProfileViews(h264Now());
         refreshHome();
-        String picture = soundOnly ? getString(R.string.sound_only_summary) : getString(R.string.summary_pair, sizeName(), fpsText());
+        String picture = soundOnly ? getString(R.string.source_none) : getString(R.string.summary_pair, sizeName(), fpsText());
         // Where the phone has a camera to pick, the source first
-        if (!soundOnly && cameraSource != null && findViewById(R.id.card_source).getVisibility() == View.VISIBLE)
+        if (!soundOnly && cameraSource != null && findViewById(R.id.btn_source_camera).getVisibility() == View.VISIBLE)
             picture = getString(R.string.summary_pair, cameraSource.summary(), picture);
         layout.setSummary(AdaptiveLayout.PICTURE, picture);
         refreshMods();
-        String sound = getString(!audioEnabled ? R.string.sound_off
-            : MiroirService.CODEC_OPUS.equals(audioCodec) ? R.string.codec_opus : R.string.codec_pcm);
-        String from = MiroirService.soundSourceFor(soundSource());
-        if (audioEnabled && !MiroirService.SOURCE_APPS.equals(from)) sound = getString(R.string.summary_pair, sound,
-            getString(MiroirService.SOURCE_MIC.equals(from) ? R.string.sound_from_mic : R.string.sound_from_both));
+        String sound = getString(!audioEnabled ? R.string.source_none
+            : MiroirService.CODEC_OPUS.equals(soundPage.ends().codec()) ? R.string.codec_opus : R.string.codec_pcm);
+        if (audioEnabled && SoundEnds.MIC.equals(soundSource())) sound = getString(R.string.summary_pair, sound, getString(R.string.sound_from_mic));
         layout.setSummary(AdaptiveLayout.SOUND, sound);
         String who = getString(authMode == MiroirService.AuthMode.PIN ? R.string.who_pin
             : authMode == MiroirService.AuthMode.BASIC ? R.string.who_password : R.string.who_anyone);
@@ -3829,11 +3692,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_SHARE_DIAGNOSTICS, shareDiagnostics);
         svc.putExtra(MiroirService.EXTRA_FRONT_APP, frontApp);
         svc.putExtra(MiroirService.EXTRA_VIDEO_CODEC, videoCodec);
-        svc.putExtra(MiroirService.EXTRA_AUDIO_CODEC, audioCodec);
-        svc.putExtra(MiroirService.EXTRA_AUDIO_SR, selectedSampleRate);
-        svc.putExtra(MiroirService.EXTRA_AUDIO_CH, selectedChannels);
-        svc.putExtra(MiroirService.EXTRA_AUDIO_ENC, selectedEncoding);
-        svc.putExtra(MiroirService.EXTRA_SOUND_SOURCE, soundSource());
+        soundPage.ends().putExtras(svc);
         svc.putExtra(MiroirService.EXTRA_AUDIO_MODS, settings.getString(Settings.KEY_AUDIO_MODS, "[]"));
         svc.putExtra(MiroirService.EXTRA_MAX_WIDTH, maxWidthPref);
         svc.putExtra(MiroirService.EXTRA_MAX_HEIGHT, maxHeightPref);
@@ -4029,6 +3888,7 @@ public class MainActivity extends AppCompatActivity {
             pendingAutoRestart = false;
             if (!isStreaming) requestCapturePermission();
         }
+        soundPage.meter(true);
     }
 
     @Override
@@ -4040,6 +3900,7 @@ public class MainActivity extends AppCompatActivity {
         checkWireless();
         if (isStreaming) saveFocusedField();
         if (controlDialog != null) { controlDialog.dismiss(); controlDialog = null; }
+        soundPage.meter(false);
     }
 
     @Override

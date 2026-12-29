@@ -30,7 +30,6 @@
     <string name="section_access">視聴できる人</string>
     <string name="section_control">リモート操作</string>
     <string name="section_network">ネットワーク</string>
-    <string name="sound_off">オフ</string>
     <string name="start_streaming">配信を開始</string>
     <string name="stop_streaming">配信を停止</string>
     <string name="pause">一時停止</string>
@@ -61,26 +60,10 @@
     <string name="fps_invalid">フレームレート: 0.01〜%1$d。1 未満は電子ペーパー向け (0.2 で 5 秒に 1 枚)</string>
     <string name="quality_label">画像の品質</string>
     <string name="percent">%1$d%%</string>
-    <string name="audio_label">音声を送る</string>
     <string name="audio_hint">端末の音声をキャプチャ（Android 10 以上）</string>
     <string name="sample_rate_label">サンプリングレート</string>
-    <string-array name="sample_rate_labels">
-        <item>16 kHz（低帯域）</item>
-        <item>22 kHz（FM 音質）</item>
-        <item>44.1 kHz（CD 音質）</item>
-        <item>48 kHz（スタジオ）</item>
-    </string-array>
     <string name="channels_label">チャンネル</string>
-    <string-array name="channel_labels">
-        <item>モノラル</item>
-        <item>ステレオ</item>
-    </string-array>
     <string name="encoding_label">エンコード</string>
-    <string-array name="encoding_labels">
-        <item>PCM 16 ビット（標準）</item>
-        <item>PCM 8 ビット（軽量）</item>
-        <item>PCM 浮動小数点（高音質）</item>
-    </string-array>
 
     <string name="video_codec_label">映像の形式</string>
     <string name="video_codec_hint_mjpeg">どのブラウザでも、/stream を読み込むツールでも再生できます</string>
@@ -93,10 +76,6 @@
     <string name="bitrate_label">ビットレート</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">音声の形式</string>
-    <string-array name="audio_codec_labels">
-        <item>PCM（どこでも再生可）</item>
-        <item>Opus（通信量が少ない）</item>
-    </string-array>
 
     <!-- Network and behavior -->
     <string name="port_label">ポート</string>
@@ -554,14 +533,10 @@
     <string name="gray_summary">グレー</string>
     <string name="preset_eink">電子ペーパー</string>
     <string name="preset_eink_hint">グレー、2 秒に 1 枚</string>
-    <string name="sound_only_label">音声のみ（映像なし）</string>
-    <string name="sound_only_hint">他の機器で聴けます。音声のために Android は画面の録画を求めます</string>
     <string name="av_label">映像と音声</string>
     <string name="av_sync">同期</string>
     <string name="av_low_delay">低遅延</string>
     <string name="av_hint">同期: 1 つのプレーヤーでピクチャー・イン・ピクチャー対応。低遅延: より速く、音声は別</string>
-    <string name="sound_only_needs_10">スマホの音声を録音できる Android 10 以降が必要です</string>
-    <string name="sound_only_summary">音声のみ</string>
     <string name="preset_music">音楽</string>
     <string name="preset_music_hint">音声のみ、ほかの端末へ</string>
     <string name="preset_music_spec">Opus、48 kHz、ステレオ</string>
@@ -619,17 +594,8 @@
     <!-- Mods -->
     <string name="mods_none">なし</string>
     <!-- Where the sound comes from -->
-    <string name="sound_source_label">音の出どころ</string>
-    <string name="sound_source_apps">アプリ</string>
     <string name="sound_source_mic">マイク</string>
-    <string name="sound_source_both">両方</string>
-    <string name="sound_source_hint_apps">アプリの音。Android が画面の録画を確認します</string>
-    <string name="sound_source_hint_mic">部屋の音。これだけの音声なら画面の録画は不要です</string>
-    <string name="sound_source_hint_both">スマホの音にマイクを重ねます</string>
-    <string name="sound_only_hint_mic">ほかの機器で聴きます。マイクだけなら画面は一切録画しません</string>
-    <string name="audio_hint_mic">スマホが再生する音、または拾う音</string>
     <string name="sound_from_mic">マイク</string>
-    <string name="sound_from_both">アプリとマイク</string>
     <!-- Equalizer -->
     <!-- Settings, in the map's order -->
     <string name="settings_sent">送るもの</string>
@@ -658,4 +624,26 @@
     <string name="rtmp_retrying">未接続: %1$s</string>
     <string name="rtmp_bad_url">rtmp:// か rtmps:// のアドレスとストリームキーが必要です</string>
     <string name="video_codec_hint_rtmp">RTMP がオンの間は H.264 (送れる唯一の形式)</string>
+    <string name="sound_source_phone_line">再生中の音: 動画、音楽、ゲーム</string>
+    <string name="sound_source_mic_line">スマホが聞く音</string>
+    <string name="sound_capture_blocked">録音できないアプリもあります（通話、一部の配信アプリ）。</string>
+    <string name="sound_level_now">現在のレベル（オーディオ編集の前）</string>
+    <string name="sound_level_idle">レベルは配信中に表示されます</string>
+    <string name="sound_test">テストを再生</string>
+    <string name="sound_quality_label">音質</string>
+    <string name="sound_quality_speech">会話</string>
+    <string name="sound_quality_music">音楽</string>
+    <string name="sound_quality_studio">スタジオ</string>
+    <string name="sound_quality_custom">カスタム</string>
+    <string name="channels_mono">モノラル</string>
+    <string name="channels_stereo">ステレオ</string>
+    <string name="encoding_8bit">8 ビット</string>
+    <string name="encoding_16bit">16 ビット</string>
+    <string name="encoding_float">浮動小数点</string>
+    <string name="source_none">なし</string>
+    <string name="sound_source_none_line">映像のみ</string>
+    <string name="picture_none_hint">映像なし: 視聴者には音声だけが届きます。</string>
+    <string name="no_picture">映像なし</string>
+    <string name="no_sound">音声なし</string>
+    <string name="both_none_refused">映像と音声を両方「なし」にはできません</string>
 </resources>

@@ -160,7 +160,7 @@ public class ShortcutActionsTest {
         ActivityController<MainActivity> c = launch("PRESET_MUSIC");
         Settings s = settings();
         assertTrue(s.getBoolean(Settings.KEY_SOUND_ONLY, false));
-        assertTrue(((androidx.appcompat.widget.SwitchCompat) c.get().findViewById(R.id.switch_audio)).isChecked());
+        assertTrue(s.getBoolean(Settings.KEY_AUDIO_ENABLED, true));
         assertEquals(MiroirService.CODEC_OPUS, s.getString(Settings.KEY_AUDIO_CODEC, ""));
         // The picture settings wait for the picture to come back
         assertEquals(30, s.getInt(Settings.KEY_FPS, 0));
@@ -168,16 +168,6 @@ public class ShortcutActionsTest {
         c.destroy();
         c = launch("PRESET_GAMING");
         assertFalse(s.getBoolean(Settings.KEY_SOUND_ONLY, true));
-        c.destroy();
-    }
-
-    @Test
-    public void turningTheSoundOffEndsSoundOnly() {
-        ActivityController<MainActivity> c = launch(set().putExtra("sound_only", true));
-        assertTrue(settings().getBoolean(Settings.KEY_SOUND_ONLY, false));
-        c.destroy();
-        c = launch(set().putExtra("audio", false));
-        assertFalse(settings().getBoolean(Settings.KEY_SOUND_ONLY, true));
         c.destroy();
     }
 
@@ -213,23 +203,57 @@ public class ShortcutActionsTest {
         c.destroy();
     }
 
-    /** The three ways, as edits of the audio chain: the microphone alone is a volume at 0 before it. */
+    /** The source alone: the audio chain stays as it is; both is no source any more. */
     @Test
-    public void soundSourceTakesItsThreeWays() throws Exception {
-        ActivityController<MainActivity> c = launch(set().putExtra("sound_source", "both"));
-        assertEquals("mic 100", chain(Settings.KEY_AUDIO_MODS));
+    public void soundSourceSetsTheSourceAlone() throws Exception {
+        String chain = "[{\"kind\":\"eq\",\"on\":true,\"set\":\"voice\"}]";
+        settings().putString(Settings.KEY_AUDIO_MODS, chain);
+        ActivityController<MainActivity> c = launch(set().putExtra("sound_source", "mic"));
+        assertEquals(SoundEnds.MIC, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
+        assertEquals(chain, settings().getString(Settings.KEY_AUDIO_MODS, ""));
         c.destroy();
-        c = launch(set().putExtra("sound_source", "room"));
-        assertEquals("mic 100", chain(Settings.KEY_AUDIO_MODS));
+        for (String refused : new String[]{"both", "room"}) {
+            c = launch(set().putExtra("sound_source", refused));
+            assertEquals(SoundEnds.MIC, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
+            c.destroy();
+        }
+        c = launch(set().putExtra("sound_source", "apps"));
+        assertEquals(SoundEnds.PHONE, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
+        assertEquals(chain, settings().getString(Settings.KEY_AUDIO_MODS, ""));
         c.destroy();
         c = launch(set().putExtra("sound_source", "mic"));
-        assertEquals("volume 0, mic 100", chain(Settings.KEY_AUDIO_MODS));
         c.destroy();
-        c = launch(set().putExtra("sound_source", "both"));
-        assertEquals("mic 100", chain(Settings.KEY_AUDIO_MODS));
+        c = launch(set().putExtra("sound_source", "phone"));
+        assertEquals(SoundEnds.PHONE, settings().getString(Settings.KEY_SOUND_SOURCE, ""));
         c.destroy();
-        c = launch(set().putExtra("sound_source", "apps"));
-        assertEquals("", chain(Settings.KEY_AUDIO_MODS));
+    }
+
+    /** None on both pages: the second None is refused, over adb as on the page. */
+    @Test
+    public void picturesAndSoundsNoneNotBoth() throws Exception {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.RECORD_AUDIO);
+        ActivityController<MainActivity> c = launch(set().putExtra("sound_only", "true"));
+        assertTrue(settings().getBoolean(Settings.KEY_SOUND_ONLY, false));
+        c.destroy();
+        c = launch(set().putExtra("audio", "false"));
+        assertTrue("the sound stays with no picture", settings().getBoolean(Settings.KEY_AUDIO_ENABLED, true));
+        c.get().findViewById(R.id.btn_source_sound_none).performClick();
+        assertTrue(settings().getBoolean(Settings.KEY_AUDIO_ENABLED, true));
+        // Screen again, then no sound
+        c.get().findViewById(R.id.btn_source_screen).performClick();
+        assertFalse(settings().getBoolean(Settings.KEY_SOUND_ONLY, true));
+        c.get().findViewById(R.id.btn_source_sound_none).performClick();
+        assertFalse(settings().getBoolean(Settings.KEY_AUDIO_ENABLED, true));
+        android.widget.LinearLayout list = c.get().findViewById(R.id.list_audio_mods);
+        assertEquals(c.get().getString(R.string.no_sound), ((TextView) list.getChildAt(0).findViewById(R.id.tv_mod_step_name)).getText().toString());
+        c.get().findViewById(R.id.btn_source_none).performClick();
+        assertFalse(settings().getBoolean(Settings.KEY_SOUND_ONLY, true));
+        c.destroy();
+        c = launch(set().putExtra("sound_only", "true"));
+        assertFalse(settings().getBoolean(Settings.KEY_SOUND_ONLY, true));
+        // A source brings the sound back, the last one picked
+        c.get().findViewById(R.id.btn_source_phone).performClick();
+        assertTrue(settings().getBoolean(Settings.KEY_AUDIO_ENABLED, false));
         c.destroy();
     }
 
@@ -246,15 +270,11 @@ public class ShortcutActionsTest {
         c = launch(set().putExtra("crop", "10,0,0,0"));
         assertEquals("stamp bl, source, crop 10,0,0,0", chain(Settings.KEY_VIDEO_MODS));
         c.destroy();
-        // A microphone muted above the phone's sound: the phone's sound alone
+        // The audio chain's source moves the same way; sound_source never touches it
         c = launch(set().putExtra("audio_mods", "[{\"kind\":\"mic\"},{\"kind\":\"volume\",\"set\":\"0\"},{\"kind\":\"source\"}]"));
-        assertEquals(MiroirService.SOURCE_APPS, MiroirService.sourceOf(load(Settings.KEY_AUDIO_MODS)));
         c.destroy();
         c = launch(set().putExtra("sound_source", "mic"));
-        assertEquals("volume 0, source, volume 0, mic 100", chain(Settings.KEY_AUDIO_MODS));
-        c.destroy();
-        c = launch(set().putExtra("sound_source", "both"));
-        assertEquals("volume 0, source, mic 100", chain(Settings.KEY_AUDIO_MODS));
+        assertEquals("mic 100, volume 0, source", chain(Settings.KEY_AUDIO_MODS));
         c.destroy();
     }
 
@@ -357,13 +377,15 @@ public class ShortcutActionsTest {
         // The switch itself is only in the app, or any app could turn it on
         kept.remove(Settings.KEY_ADB_PROTECTION);
         new Settings(RuntimeEnvironment.getApplication()).putBoolean(Settings.KEY_ADB_PROTECTION, true);
+        // Off first, so the sound's switch has a change to make: on, as the picture's None needs it
+        new Settings(RuntimeEnvironment.getApplication()).putBoolean(Settings.KEY_AUDIO_ENABLED, false);
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
         java.util.Map<String, ?> before = new java.util.HashMap<>(prefs.getAll());
         c.newIntent(toApp(set()
             .putExtra("codec", "h264").putExtra("fps", "30").putExtra("quality", "55").putExtra("percent", "60")
             .putExtra("size", "1000x600").putExtra("exact", "true").putExtra("auto_quality", "true").putExtra("auto_locks", "size,fps")
-            .putExtra("audio", "false").putExtra("audio_codec", "opus").putExtra("sample_rate", "48000").putExtra("channels", "1")
-            .putExtra("encoding", "float").putExtra("sound_source", "both").putExtra("eq", "bass").putExtra("eq_bands", "1,2,-3,4,5").putExtra("port", "8099").putExtra("mdns", "false").putExtra("keep_awake", "false")
+            .putExtra("audio", "true").putExtra("audio_codec", "opus").putExtra("sample_rate", "48000").putExtra("channels", "1")
+            .putExtra("encoding", "float").putExtra("sound_source", "mic").putExtra("eq", "bass").putExtra("eq_bands", "1,2,-3,4,5").putExtra("port", "8099").putExtra("mdns", "false").putExtra("keep_awake", "false")
             .putExtra("auto_restart", "true").putExtra("camera", "off").putExtra("camera_lens", "front")
             .putExtra("camera_corner", "bottom_left").putExtra("camera_size", "large").putExtra("camera_turn", "90")
             .putExtra("auth", "password").putExtra("pin", "new").putExtra("user", "someone").putExtra("password", "new")

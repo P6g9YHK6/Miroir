@@ -30,7 +30,6 @@
     <string name="section_access">Кто может смотреть</string>
     <string name="section_control">Удалённое управление</string>
     <string name="section_network">Сеть</string>
-    <string name="sound_off">Выкл.</string>
     <string name="start_streaming">Начать трансляцию</string>
     <string name="stop_streaming">Остановить трансляцию</string>
     <string name="pause">Пауза</string>
@@ -61,26 +60,10 @@
     <string name="fps_invalid">Частота кадров: от 0,01 до %1$d. Меньше 1 подходит для e-ink (0,2 — кадр раз в 5 с)</string>
     <string name="quality_label">Качество изображения</string>
     <string name="percent">%1$d %%</string>
-    <string name="audio_label">Передавать звук</string>
     <string name="audio_hint">Записывает звук устройства (Android 10+)</string>
     <string name="sample_rate_label">Частота дискретизации</string>
-    <string-array name="sample_rate_labels">
-        <item>16 кГц (слабая сеть)</item>
-        <item>22 кГц (как FM-радио)</item>
-        <item>44,1 кГц (как CD)</item>
-        <item>48 кГц (студия)</item>
-    </string-array>
     <string name="channels_label">Каналы</string>
-    <string-array name="channel_labels">
-        <item>Моно</item>
-        <item>Стерео</item>
-    </string-array>
     <string name="encoding_label">Кодирование</string>
-    <string-array name="encoding_labels">
-        <item>PCM 16 бит (стандарт)</item>
-        <item>PCM 8 бит (компактно)</item>
-        <item>PCM float (высокое качество)</item>
-    </string-array>
 
     <string name="video_codec_label">Формат видео</string>
     <string name="video_codec_hint_mjpeg">Работает в любом браузере и в программах, читающих адрес /stream</string>
@@ -93,10 +76,6 @@
     <string name="bitrate_label">Битрейт</string>
     <string name="mbps">%1$.1f Мбит/с</string>
     <string name="audio_codec_label">Формат звука</string>
-    <string-array name="audio_codec_labels">
-        <item>PCM (работает везде)</item>
-        <item>Opus (меньше трафика)</item>
-    </string-array>
 
     <!-- Network and behavior -->
     <string name="port_label">Порт</string>
@@ -557,14 +536,10 @@
     <string name="gray_summary">серое</string>
     <string name="preset_eink">Электронная книга</string>
     <string name="preset_eink_hint">Серое, кадр раз в 2 с</string>
-    <string name="sound_only_label">Только звук, без изображения</string>
-    <string name="sound_only_hint">Слушайте на других устройствах. Ради звука Android всё равно просит записывать экран</string>
     <string name="av_label">Изображение и звук</string>
     <string name="av_sync">Синхронно</string>
     <string name="av_low_delay">Малая задержка</string>
     <string name="av_hint">Синхронно: один плеер, с «картинкой в картинке». Малая задержка: быстрее, звук отдельно</string>
-    <string name="sound_only_needs_10">Нужен Android 10 или новее, где приложения могут записывать звук телефона</string>
-    <string name="sound_only_summary">Только звук</string>
     <string name="preset_music">Музыка</string>
     <string name="preset_music_hint">Только звук, на другие устройства</string>
     <string name="preset_music_spec">Opus, 48 кГц, стерео</string>
@@ -625,17 +600,8 @@
     <!-- Mods -->
     <string name="mods_none">Ни один не включён</string>
     <!-- Where the sound comes from -->
-    <string name="sound_source_label">Откуда звук</string>
-    <string name="sound_source_apps">Телефон</string>
     <string name="sound_source_mic">Микрофон</string>
-    <string name="sound_source_both">Оба</string>
-    <string name="sound_source_hint_apps">То, что играют приложения. Android спросит о записи экрана</string>
-    <string name="sound_source_hint_mic">Комната. Только звук с микрофона не требует записи экрана</string>
-    <string name="sound_source_hint_both">То, что играет телефон, и микрофон поверх</string>
-    <string name="sound_only_hint_mic">Слушайте на других устройствах. Только с микрофоном экран не записывается</string>
-    <string name="audio_hint_mic">То, что телефон воспроизводит или слышит</string>
     <string name="sound_from_mic">микрофон</string>
-    <string name="sound_from_both">приложения и микрофон</string>
     <!-- Equalizer -->
     <!-- Settings, in the map's order -->
     <string name="settings_sent">Что отправляется</string>
@@ -664,4 +630,26 @@
     <string name="rtmp_retrying">Нет связи: %1$s</string>
     <string name="rtmp_bad_url">Нужен адрес rtmp:// или rtmps:// и ключ трансляции</string>
     <string name="video_codec_hint_rtmp">H.264, пока включён RTMP: единственный формат, который он отправляет</string>
+    <string name="sound_source_phone_line">Что играет: видео, музыка, игры</string>
+    <string name="sound_source_mic_line">Что слышит телефон</string>
+    <string name="sound_capture_blocked">Некоторые приложения запрещают запись (звонки, часть стриминговых приложений).</string>
+    <string name="sound_level_now">Уровень сейчас, до аудиоредактора</string>
+    <string name="sound_level_idle">Уровень виден во время трансляции</string>
+    <string name="sound_test">Проиграть тест</string>
+    <string name="sound_quality_label">Качество</string>
+    <string name="sound_quality_speech">Речь</string>
+    <string name="sound_quality_music">Музыка</string>
+    <string name="sound_quality_studio">Студия</string>
+    <string name="sound_quality_custom">Своё</string>
+    <string name="channels_mono">Моно</string>
+    <string name="channels_stereo">Стерео</string>
+    <string name="encoding_8bit">8 бит</string>
+    <string name="encoding_16bit">16 бит</string>
+    <string name="encoding_float">Float</string>
+    <string name="source_none">Нет</string>
+    <string name="sound_source_none_line">Только изображение</string>
+    <string name="picture_none_hint">Без изображения: зрители получают только звук.</string>
+    <string name="no_picture">Без изображения</string>
+    <string name="no_sound">Без звука</string>
+    <string name="both_none_refused">Изображение и звук не могут быть оба «Нет»</string>
 </resources>

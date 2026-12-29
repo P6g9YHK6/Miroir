@@ -96,6 +96,7 @@ network tv_detail_title "Network"
 network tv_networks_summary "Wi-Fi, Ethernet, Hotspot, VPN, other networks"
 picture - "Adjust to the viewers"
 picture - "Lowers quality, size or frame rate when a viewer or the phone can't keep up, never above the settings. Lock any to keep it."
+picture - "Source"
 picture - "Video format"
 picture bar_fps
 picture bar_quality
@@ -104,12 +105,18 @@ picture body_picture
 picture btn_codec_h264 "H.264"
 picture btn_codec_mjpeg "MJPEG"
 picture btn_detail_back
+picture btn_source_none "None"
+picture btn_source_screen "Screen"
 picture btn_unit_percent "%"
 picture btn_unit_px "px"
+picture card_picture_codec
+picture card_picture_quality
+picture card_source
 picture layout_root
 picture layout_settings
 picture page_detail
 picture pane_main
+picture row_picture_source
 picture scroll_settings
 picture section_picture
 picture slot_detail
@@ -169,31 +176,48 @@ settings tv_github "GitHub"
 settings tv_licenses "Licences"
 settings tv_version "..."
 sound - "Channels"
-sound - "Encoding"
-sound - "Sample rate"
-sound - "Send sound"
+sound - "Quality"
 sound - "Sound format"
-sound - "Sound only, no picture"
+sound - "Source"
+sound block_sound_custom
+sound block_sound_source
 sound body_sound
+sound btn_audio_opus "Opus"
+sound btn_audio_pcm "PCM"
+sound btn_channels_mono "Mono"
+sound btn_channels_stereo "Stereo"
 sound btn_detail_back
-sound divider_sound_only
+sound btn_encoding_16bit "16-bit"
+sound btn_encoding_8bit "8-bit"
+sound btn_encoding_float "Float"
+sound btn_quality_custom "Custom"
+sound btn_quality_music "Music"
+sound btn_quality_speech "Speech"
+sound btn_quality_studio "Studio"
+sound btn_rate_16k "16k"
+sound btn_rate_22k "22k"
+sound btn_rate_44k "44.1k"
+sound btn_rate_48k "48k"
+sound btn_source_phone "Phone sound What plays: videos, music, games"
+sound btn_source_sound_none "None The picture alone"
+sound card_sound_codec
 sound layout_root
 sound layout_settings
 sound page_detail
 sound pane_main
-sound row_sound_only
+sound row_sound_encoding
+sound row_sound_quality
+sound row_sound_quality2
+sound row_sound_rate
+sound row_sound_source
 sound scroll_settings
 sound section_sound
 sound slot_detail
-sound spinner_audio_codec
-sound spinner_channels
-sound spinner_encoding
-sound spinner_sample_rate
-sound switch_audio
-sound switch_sound_only
-sound tv_audio_hint "Capture device audio (Android 10+)"
 sound tv_detail_title "Sound"
-sound tv_sound_only_hint "Listen on other devices. Android still asks to record the screen for the sound"
+sound tv_encoding_label "Encoding"
+sound tv_sample_rate_label "Sample rate"
+sound tv_sound_quality "44.1 kHz, Stereo, 16-bit"
+sound tv_sound_source_hint "Some apps block capture (calls, some streaming apps)."
 tablet - "Adjust to the viewers"
 tablet - "Diagnostics"
 tablet - "If the stream is interrupted"
@@ -203,6 +227,7 @@ tablet - "Miroir Light"
 tablet - "Network"
 tablet - "Ready to share the screen"
 tablet - "Sound"
+tablet - "Source"
 tablet - "Start again by itself"
 tablet - "Theme"
 tablet - "Video format"
@@ -223,6 +248,8 @@ tablet btn_preset_gaming
 tablet btn_preset_low_bandwidth
 tablet btn_preset_music
 tablet btn_preset_presentation
+tablet btn_source_none "None"
+tablet btn_source_screen "Screen"
 tablet btn_theme
 tablet btn_toggle "Start streaming"
 tablet btn_unit_percent "%"
@@ -230,6 +257,9 @@ tablet btn_unit_px "px"
 tablet caption_app "This app"
 tablet caption_sent "What is sent"
 tablet caption_where "Where it goes"
+tablet card_picture_codec
+tablet card_picture_quality
+tablet card_source
 tablet column_end
 tablet column_start
 tablet grid_presets
@@ -265,6 +295,7 @@ tablet preset_spec "75%, 15 fps, muted"
 tablet preset_spec "75%, 5 fps, muted"
 tablet preset_spec "Opus, 48 kHz, stereo"
 tablet row_footer
+tablet row_picture_source
 tablet row_presets_1
 tablet row_presets_2
 tablet row_presets_3

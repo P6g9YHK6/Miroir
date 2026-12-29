@@ -30,7 +30,6 @@
     <string name="section_access">Quién puede ver</string>
     <string name="section_control">Control remoto</string>
     <string name="section_network">Red</string>
-    <string name="sound_off">Desactivado</string>
     <string name="start_streaming">Empezar a transmitir</string>
     <string name="stop_streaming">Dejar de transmitir</string>
     <string name="pause">Pausar</string>
@@ -61,26 +60,10 @@
     <string name="fps_invalid">Fotogramas: de 0,01 a %1$d. Menos de 1 va bien para e-ink (0,2 es uno cada 5 s)</string>
     <string name="quality_label">Calidad de imagen</string>
     <string name="percent">%1$d %%</string>
-    <string name="audio_label">Enviar sonido</string>
     <string name="audio_hint">Captura el sonido del dispositivo (Android 10+)</string>
     <string name="sample_rate_label">Frecuencia de muestreo</string>
-    <string-array name="sample_rate_labels">
-        <item>16 kHz (poco ancho de banda)</item>
-        <item>22 kHz (calidad FM)</item>
-        <item>44,1 kHz (calidad CD)</item>
-        <item>48 kHz (estudio)</item>
-    </string-array>
     <string name="channels_label">Canales</string>
-    <string-array name="channel_labels">
-        <item>Mono</item>
-        <item>Estéreo</item>
-    </string-array>
     <string name="encoding_label">Codificación</string>
-    <string-array name="encoding_labels">
-        <item>PCM 16 bits (estándar)</item>
-        <item>PCM 8 bits (ligero)</item>
-        <item>PCM flotante (alta calidad)</item>
-    </string-array>
 
     <string name="video_codec_label">Formato de vídeo</string>
     <string name="video_codec_hint_mjpeg">Se ve en cualquier navegador y en programas que leen la dirección /stream</string>
@@ -93,10 +76,6 @@
     <string name="bitrate_label">Tasa de bits</string>
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">Formato de sonido</string>
-    <string-array name="audio_codec_labels">
-        <item>PCM (funciona en todas partes)</item>
-        <item>Opus (menos ancho de banda)</item>
-    </string-array>
 
     <!-- Network and behavior -->
     <string name="port_label">Puerto</string>
@@ -556,14 +535,10 @@
     <string name="gray_summary">gris</string>
     <string name="preset_eink">Lector de tinta electrónica</string>
     <string name="preset_eink_hint">Gris, una imagen cada 2 s</string>
-    <string name="sound_only_label">Solo sonido, sin imagen</string>
-    <string name="sound_only_hint">Escucha en otros dispositivos. Android sigue pidiendo grabar la pantalla para el sonido</string>
     <string name="av_label">Imagen y sonido</string>
     <string name="av_sync">Sincronizados</string>
     <string name="av_low_delay">Poco retraso</string>
     <string name="av_hint">Sincronizado: un solo reproductor, con imagen en imagen. Poco retardo: más rápido, el sonido aparte</string>
-    <string name="sound_only_needs_10">Necesita Android 10 o posterior, que deja a las apps grabar el sonido del teléfono</string>
-    <string name="sound_only_summary">Solo sonido</string>
     <string name="preset_music">Música</string>
     <string name="preset_music_hint">Solo sonido, a otros dispositivos</string>
     <string name="preset_music_spec">Opus, 48 kHz, estéreo</string>
@@ -622,17 +597,8 @@
     <!-- Mods -->
     <string name="mods_none">Ninguno activado</string>
     <!-- Where the sound comes from -->
-    <string name="sound_source_label">De dónde viene el sonido</string>
-    <string name="sound_source_apps">Apps</string>
     <string name="sound_source_mic">Micrófono</string>
-    <string name="sound_source_both">Ambos</string>
-    <string name="sound_source_hint_apps">Lo que suenan las apps. Android pide grabar la pantalla</string>
-    <string name="sound_source_hint_mic">La sala. Solo sonido con él no necesita grabar la pantalla</string>
-    <string name="sound_source_hint_both">Lo que suena en el teléfono, con el micrófono encima</string>
-    <string name="sound_only_hint_mic">Escuchar en otros dispositivos. Solo con el micrófono no se graba nada de la pantalla</string>
-    <string name="audio_hint_mic">Lo que el teléfono reproduce u oye</string>
     <string name="sound_from_mic">micrófono</string>
-    <string name="sound_from_both">apps y micrófono</string>
     <!-- Equalizer -->
     <!-- Settings, in the map's order -->
     <string name="settings_sent">Qué se envía</string>
@@ -661,4 +627,26 @@
     <string name="rtmp_retrying">Sin conexión: %1$s</string>
     <string name="rtmp_bad_url">Necesita una dirección rtmp:// o rtmps:// y una clave de transmisión</string>
     <string name="video_codec_hint_rtmp">H.264 mientras RTMP está activo, el único formato que envía</string>
+    <string name="sound_source_phone_line">Lo que suena: vídeos, música, juegos</string>
+    <string name="sound_source_mic_line">Lo que oye el teléfono</string>
+    <string name="sound_capture_blocked">Algunas apps bloquean la captura (llamadas, algunas apps de streaming).</string>
+    <string name="sound_level_now">Nivel ahora, antes del compositor de audio</string>
+    <string name="sound_level_idle">El nivel se ve al transmitir</string>
+    <string name="sound_test">Reproducir prueba</string>
+    <string name="sound_quality_label">Calidad</string>
+    <string name="sound_quality_speech">Voz hablada</string>
+    <string name="sound_quality_music">Música</string>
+    <string name="sound_quality_studio">Estudio</string>
+    <string name="sound_quality_custom">Personalizada</string>
+    <string name="channels_mono">Mono</string>
+    <string name="channels_stereo">Estéreo</string>
+    <string name="encoding_8bit">8 bits</string>
+    <string name="encoding_16bit">16 bits</string>
+    <string name="encoding_float">Flotante</string>
+    <string name="source_none">Ninguna</string>
+    <string name="sound_source_none_line">Solo la imagen</string>
+    <string name="picture_none_hint">Sin imagen: los espectadores reciben solo el sonido.</string>
+    <string name="no_picture">Sin imagen</string>
+    <string name="no_sound">Sin sonido</string>
+    <string name="both_none_refused">Imagen y sonido no pueden ser Ninguna a la vez</string>
 </resources>

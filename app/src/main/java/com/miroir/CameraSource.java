@@ -44,6 +44,10 @@ final class CameraSource {
         void bubbleWords(String value);
         /** A turn step for the whole picture: 90, 180 or 270; 0 takes it away. */
         void turn(int degrees);
+        /** None is the picture's source: no picture at all. */
+        boolean noPicture();
+        /** Screen or Camera picked while None was: a picture again. */
+        void pictureBack();
     }
 
     static final String KEY_MODE = "camera_mode", KEY_FRONT = "camera_front", KEY_BACK_LENS = "camera_lens_back",
@@ -74,16 +78,6 @@ final class CameraSource {
                 else android.widget.Toast.makeText(a, R.string.camera_denied, android.widget.Toast.LENGTH_LONG).show();
             });
         });
-        // With big text, two words side by side would break inside a word
-        if (a.getResources().getConfiguration().fontScale >= 1.3f) {
-            LinearLayout row = (LinearLayout) screen.getParent();
-            row.setOrientation(LinearLayout.VERTICAL);
-            for (Button b : new Button[]{screen, camera}) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                lp.bottomMargin = dp(6);
-                b.setLayoutParams(lp);
-            }
-        }
         setUpSide(back, false);
         setUpSide(front, true);
         refresh();
@@ -108,6 +102,7 @@ final class CameraSource {
 
     private void setCamera(boolean on) {
         settings.putInt(KEY_MODE, on ? Compositor.INSTEAD : 0);
+        if (host.noPicture()) host.pictureBack();
         refresh();
         host.changed();
     }
@@ -210,8 +205,8 @@ final class CameraSource {
     }
 
     void refresh() {
-        boolean isCamera = settings.getInt(KEY_MODE, 0) == Compositor.INSTEAD;
-        side(screen, !isCamera);
+        boolean none = host.noPicture(), isCamera = !none && settings.getInt(KEY_MODE, 0) == Compositor.INSTEAD;
+        side(screen, !none && !isCamera);
         side(camera, isCamera);
         activity.findViewById(R.id.tv_source_hint).setVisibility(isCamera ? View.VISIBLE : View.GONE);
         // The camera source's lens; bubbles keep the one picked last

@@ -74,7 +74,6 @@
     <string name="lenses_note">Only lenses this phone shares with apps; some switch by themselves.</string>
     <string name="camera_denied">Without the camera permission, Miroir can only share the screen.</string>
     <string name="no_camera">This phone has no camera Miroir can use.</string>
-    <string name="sound_off">Off</string>
     <string name="start_streaming">Start streaming</string>
     <string name="stop_streaming">Stop streaming</string>
     <string name="pause">Pause</string>
@@ -105,26 +104,10 @@
     <string name="fps_invalid">Frame rate: 0.01 to %1$d. Below 1 suits e-ink (0.2 is a frame every 5 s)</string>
     <string name="quality_label">Image quality</string>
     <string name="percent">%1$d%%</string>
-    <string name="audio_label">Send sound</string>
     <string name="audio_hint">Capture device audio (Android 10+)</string>
     <string name="sample_rate_label">Sample rate</string>
-    <string-array name="sample_rate_labels">
-        <item>16 kHz (low bandwidth)</item>
-        <item>22 kHz (FM quality)</item>
-        <item>44.1 kHz (CD quality)</item>
-        <item>48 kHz (studio)</item>
-    </string-array>
     <string name="channels_label">Channels</string>
-    <string-array name="channel_labels">
-        <item>Mono</item>
-        <item>Stereo</item>
-    </string-array>
     <string name="encoding_label">Encoding</string>
-    <string-array name="encoding_labels">
-        <item>PCM 16-bit (standard)</item>
-        <item>PCM 8-bit (small)</item>
-        <item>PCM Float (high quality)</item>
-    </string-array>
 
     <string name="video_codec_label">Video format</string>
     <string name="video_codec_hint_mjpeg">Plays in any browser, and in tools that read the /stream address</string>
@@ -145,10 +128,6 @@
     <!-- While streaming, with the quality adjusting by itself: the quality or bitrate it uses right now -->
     <string name="mbps">%1$.1f Mbps</string>
     <string name="audio_codec_label">Sound format</string>
-    <string-array name="audio_codec_labels">
-        <item>PCM (works everywhere)</item>
-        <item>Opus (less bandwidth)</item>
-    </string-array>
 
     <!-- Network and behavior -->
     <string name="port_label">Port</string>
@@ -587,14 +566,10 @@
     <string name="gray_summary">gray</string>
     <string name="preset_eink">E-ink reader</string>
     <string name="preset_eink_hint">Gray, a frame every 2 s</string>
-    <string name="sound_only_label">Sound only, no picture</string>
-    <string name="sound_only_hint">Listen on other devices. Android still asks to record the screen for the sound</string>
     <string name="av_label">Picture and sound</string>
     <string name="av_sync">In sync</string>
     <string name="av_low_delay">Low delay</string>
     <string name="av_hint">In sync: one player, with picture-in-picture. Low delay: faster, the sound apart</string>
-    <string name="sound_only_needs_10">Needs Android 10 or later, which lets apps record the sound the phone plays</string>
-    <string name="sound_only_summary">Sound only</string>
     <string name="preset_music">Music</string>
     <string name="preset_music_hint">Sound only, to other devices</string>
     <string name="preset_music_spec">Opus, 48 kHz, stereo</string>
@@ -654,17 +629,8 @@
     <!-- Mods -->
     <string name="mods_none">None on</string>
     <!-- Where the sound comes from -->
-    <string name="sound_source_label">Where the sound comes from</string>
-    <string name="sound_source_apps">Apps</string>
     <string name="sound_source_mic">Microphone</string>
-    <string name="sound_source_both">Both</string>
-    <string name="sound_source_hint_apps">What apps play. Android asks to record the screen</string>
-    <string name="sound_source_hint_mic">The room. Sound only from it needs no screen recording</string>
-    <string name="sound_source_hint_both">What the phone plays, with the microphone over it</string>
-    <string name="sound_only_hint_mic">Listen on other devices. From the microphone alone, nothing of the screen is recorded</string>
-    <string name="audio_hint_mic">What the phone plays or hears</string>
     <string name="sound_from_mic">microphone</string>
-    <string name="sound_from_both">apps and microphone</string>
     <!-- Equalizer -->
     <!-- Settings, in the map's order -->
     <string name="settings_sent">What is sent</string>
@@ -694,4 +660,31 @@
     <string name="rtmp_retrying">Not connected: %1$s</string>
     <string name="rtmp_bad_url">Needs an rtmp:// or rtmps:// address and a stream key</string>
     <string name="video_codec_hint_rtmp">H.264 while RTMP is on, the one format it sends</string>
+    <string name="sound_source_phone_line">What plays: videos, music, games</string>
+    <string name="sound_source_mic_line">What the phone hears</string>
+    <string name="sound_capture_blocked">Some apps block capture (calls, some streaming apps).</string>
+    <string name="sound_level_now">Level now, before the Audio composer</string>
+    <string name="sound_level_idle">The level shows while streaming</string>
+    <string name="sound_test">Play a test</string>
+    <string name="sound_quality_label">Quality</string>
+    <string name="sound_quality_speech">Speech</string>
+    <string name="sound_quality_music">Music</string>
+    <string name="sound_quality_studio">Studio</string>
+    <string name="sound_quality_custom">Custom</string>
+    <string name="channels_mono">Mono</string>
+    <string name="channels_stereo">Stereo</string>
+    <string name="encoding_8bit">8-bit</string>
+    <string name="encoding_16bit">16-bit</string>
+    <string name="encoding_float">Float</string>
+    <string name="rate_16k" translatable="false">16k</string>
+    <string name="rate_22k" translatable="false">22k</string>
+    <string name="rate_44k" translatable="false">44.1k</string>
+    <string name="rate_48k" translatable="false">48k</string>
+    <string name="rate_khz" translatable="false">%1$s kHz</string>
+    <string name="source_none">None</string>
+    <string name="sound_source_none_line">The picture alone</string>
+    <string name="picture_none_hint">No picture: viewers get the sound alone.</string>
+    <string name="no_picture">No picture</string>
+    <string name="no_sound">No sound</string>
+    <string name="both_none_refused">Picture and sound can\'t both be None</string>
 </resources>

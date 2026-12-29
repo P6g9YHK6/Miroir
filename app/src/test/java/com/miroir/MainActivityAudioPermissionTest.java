@@ -48,8 +48,8 @@ public class MainActivityAudioPermissionTest {
         // POST_NOTIFICATIONS from onCreate is the expected last request when RECORD_AUDIO is skipped
         ShadowActivity.PermissionsRequest baseline = shadowActivity.getLastRequestedPermission();
 
-        androidx.appcompat.widget.SwitchCompat audioSwitch = activity.findViewById(R.id.switch_audio);
-        audioSwitch.setChecked(false);
+        // The sound's None
+        activity.findViewById(R.id.btn_source_sound_none).performClick();
 
         Button toggle = activity.findViewById(R.id.btn_toggle);
         toggle.performClick();

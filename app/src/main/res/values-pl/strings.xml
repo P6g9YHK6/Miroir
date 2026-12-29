@@ -30,7 +30,6 @@
     <string name="section_access">Kto może oglądać</string>
     <string name="section_control">Zdalne sterowanie</string>
     <string name="section_network">Sieć</string>
-    <string name="sound_off">Wyłączony</string>
     <string name="start_streaming">Rozpocznij transmisję</string>
     <string name="stop_streaming">Zatrzymaj transmisję</string>
     <string name="pause">Wstrzymaj</string>
@@ -61,26 +60,10 @@
     <string name="fps_invalid">Klatki: od 0,01 do %1$d. Poniżej 1 dla e-ink (0,2 to klatka co 5 s)</string>
     <string name="quality_label">Jakość obrazu</string>
     <string name="percent">%1$d%%</string>
-    <string name="audio_label">Wysyłaj dźwięk</string>
     <string name="audio_hint">Przechwytuje dźwięk urządzenia (Android 10+)</string>
     <string name="sample_rate_label">Częstotliwość próbkowania</string>
-    <string-array name="sample_rate_labels">
-        <item>16 kHz (słabe łącze)</item>
-        <item>22 kHz (jakość radia FM)</item>
-        <item>44,1 kHz (jakość CD)</item>
-        <item>48 kHz (studio)</item>
-    </string-array>
     <string name="channels_label">Kanały</string>
-    <string-array name="channel_labels">
-        <item>Mono</item>
-        <item>Stereo</item>
-    </string-array>
     <string name="encoding_label">Kodowanie</string>
-    <string-array name="encoding_labels">
-        <item>PCM 16 bitów (standard)</item>
-        <item>PCM 8 bitów (małe)</item>
-        <item>PCM float (wysoka jakość)</item>
-    </string-array>
 
     <string name="video_codec_label">Format wideo</string>
     <string name="video_codec_hint_mjpeg">Działa w każdej przeglądarce i w programach czytających adres /stream</string>
@@ -93,10 +76,6 @@
     <string name="bitrate_label">Przepływność</string>
     <string name="mbps">%1$.1f Mb/s</string>
     <string name="audio_codec_label">Format dźwięku</string>
-    <string-array name="audio_codec_labels">
-        <item>PCM (działa wszędzie)</item>
-        <item>Opus (mniej danych)</item>
-    </string-array>
 
     <!-- Network and behavior -->
     <string name="port_label">Port</string>
@@ -557,14 +536,10 @@
     <string name="gray_summary">szarość</string>
     <string name="preset_eink">Czytnik e-ink</string>
     <string name="preset_eink_hint">Szarość, klatka co 2 s</string>
-    <string name="sound_only_label">Tylko dźwięk, bez obrazu</string>
-    <string name="sound_only_hint">Słuchaj na innych urządzeniach. Android i tak prosi o nagrywanie ekranu dla dźwięku</string>
     <string name="av_label">Obraz i dźwięk</string>
     <string name="av_sync">Synchronicznie</string>
     <string name="av_low_delay">Małe opóźnienie</string>
     <string name="av_hint">Zsynchronizowane: jeden odtwarzacz, z obrazem w obrazie. Małe opóźnienie: szybciej, dźwięk osobno</string>
-    <string name="sound_only_needs_10">Wymaga Androida 10 lub nowszego, który pozwala nagrywać dźwięk telefonu</string>
-    <string name="sound_only_summary">Tylko dźwięk</string>
     <string name="preset_music">Muzyka</string>
     <string name="preset_music_hint">Tylko dźwięk, na inne urządzenia</string>
     <string name="preset_music_spec">Opus, 48 kHz, stereo</string>
@@ -625,17 +600,8 @@
     <!-- Mods -->
     <string name="mods_none">Żaden nie jest włączony</string>
     <!-- Where the sound comes from -->
-    <string name="sound_source_label">Skąd pochodzi dźwięk</string>
-    <string name="sound_source_apps">Aplikacje</string>
     <string name="sound_source_mic">Mikrofon</string>
-    <string name="sound_source_both">Oba</string>
-    <string name="sound_source_hint_apps">To, co grają aplikacje. Android pyta o nagrywanie ekranu</string>
-    <string name="sound_source_hint_mic">Pomieszczenie. Sam dźwięk z niego nie wymaga nagrywania ekranu</string>
-    <string name="sound_source_hint_both">To, co gra telefon, z mikrofonem na wierzchu</string>
-    <string name="sound_only_hint_mic">Słuchaj na innych urządzeniach. Z samym mikrofonem nic z ekranu nie jest nagrywane</string>
-    <string name="audio_hint_mic">To, co telefon odtwarza lub słyszy</string>
     <string name="sound_from_mic">mikrofon</string>
-    <string name="sound_from_both">aplikacje i mikrofon</string>
     <!-- Equalizer -->
     <!-- Settings, in the map's order -->
     <string name="settings_sent">Co jest wysyłane</string>
@@ -664,4 +630,26 @@
     <string name="rtmp_retrying">Brak połączenia: %1$s</string>
     <string name="rtmp_bad_url">Wymaga adresu rtmp:// lub rtmps:// i klucza transmisji</string>
     <string name="video_codec_hint_rtmp">H.264, gdy RTMP jest włączone, jedyny format, jaki wysyła</string>
+    <string name="sound_source_phone_line">Co gra: filmy, muzyka, gry</string>
+    <string name="sound_source_mic_line">Co słyszy telefon</string>
+    <string name="sound_capture_blocked">Niektóre aplikacje blokują nagrywanie (rozmowy, część aplikacji streamingowych).</string>
+    <string name="sound_level_now">Poziom teraz, przed edytorem dźwięku</string>
+    <string name="sound_level_idle">Poziom widać podczas transmisji</string>
+    <string name="sound_test">Odtwórz test</string>
+    <string name="sound_quality_label">Jakość</string>
+    <string name="sound_quality_speech">Mowa</string>
+    <string name="sound_quality_music">Muzyka</string>
+    <string name="sound_quality_studio">Studio</string>
+    <string name="sound_quality_custom">Własna</string>
+    <string name="channels_mono">Mono</string>
+    <string name="channels_stereo">Stereo</string>
+    <string name="encoding_8bit">8 bitów</string>
+    <string name="encoding_16bit">16 bitów</string>
+    <string name="encoding_float">Float</string>
+    <string name="source_none">Brak</string>
+    <string name="sound_source_none_line">Sam obraz</string>
+    <string name="picture_none_hint">Bez obrazu: widzowie dostają sam dźwięk.</string>
+    <string name="no_picture">Bez obrazu</string>
+    <string name="no_sound">Bez dźwięku</string>
+    <string name="both_none_refused">Obraz i dźwięk nie mogą mieć jednocześnie Brak</string>
 </resources>
