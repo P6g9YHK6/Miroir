@@ -4251,12 +4251,19 @@ public class MiroirService extends Service {
             if (h != null) h.post(this::requestH264Frame);
         }
         // Drawn by the compositor, a still picture reaches the encoder only when it draws again
+        // A woken encoder answers a keyframe request with the frame it had: give the redraw time
+        // to reach it, then take only a keyframe made after it
         Compositor c = compositor;
+        byte[] key;
         if (c != null) {
+            c.redraw();
+            Thread.sleep(250);
             s.requestKeyframe();
             c.redraw();
+            key = s.awaitKeyframe(0, 1500);
+        } else {
+            key = s.awaitKeyframe(1000, 1000);
         }
-        byte[] key = s.awaitKeyframe(1000, 1000);
         if (key == null) {
             // A still screen may send the encoder nothing, and a keyframe needs a frame to be
             Handler h = imageHandler;
