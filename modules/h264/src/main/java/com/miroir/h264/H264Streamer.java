@@ -174,6 +174,12 @@ final class H264Streamer implements VideoCodec.Encoder {
         if (suspended == on) return;
         suspended = on;
         setParameter(MediaCodec.PARAMETER_KEY_SUSPEND, on ? 1 : 0);
+        if (on) {
+            restFromUs = System.nanoTime() / 1000;
+        } else {
+            restToUs = System.nanoTime() / 1000;
+            restEndedAt = android.os.SystemClock.uptimeMillis();
+        }
         if (!on) {
             // A frame held from before the rest would reach the next viewer as one picture
             // lasting the whole rest, before anything live: it goes, the keyframe asked for replaces it
@@ -183,6 +189,19 @@ final class H264Streamer implements VideoCodec.Encoder {
     }
 
     @Override public boolean suspended() { return suspended; }
+
+    /** The last rest, on the frames' clock, and when it ended. */
+    private volatile long restFromUs, restToUs, restEndedAt;
+
+    /**
+     * A frame the encoder made before the rest but gives out only after it: the first viewer
+     * would see it last the whole rest. Only just after waking, and only for times inside the
+     * rest, so an encoder on another clock loses nothing.
+     */
+    static boolean fromBeforeRest(long ptsUs, long restFromUs, long restToUs, long sinceWakeMs) {
+        return sinceWakeMs < 1000 && restToUs > restFromUs
+            && ptsUs >= restFromUs - 2_000_000 && ptsUs < restToUs - 30_000;
+    }
 
     private void setParameter(String key, int value) {
         MediaCodec c = codec;
@@ -215,7 +234,9 @@ final class H264Streamer implements VideoCodec.Encoder {
             }
             if (idx < 0) continue;
             try {
-                if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0 && sps != null) {
+                if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0 && sps != null
+                        && !fromBeforeRest(info.presentationTimeUs, restFromUs, restToUs,
+                            android.os.SystemClock.uptimeMillis() - restEndedAt)) {
                     ByteBuffer buf = codec.getOutputBuffer(idx);
                     if (buf != null) {
                         int size = info.size;
