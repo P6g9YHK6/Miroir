@@ -12,6 +12,7 @@ See [Build](README.md#build) in the README: JDK 21 and the Android SDK (API 36).
 ./gradlew testFullDebugUnitTest testLightDebugUnitTest lintFullDebug lintLightDebug   # must pass
 node scripts/viewer-page-test.mjs        # if you touched the viewer page, needs Chrome
 scripts/device-smoke-test.sh             # if you touched streaming, the server or the service
+scripts/plugin-device-test.sh            # if you touched plugins or the plugin API; not run by CI
 ```
 
 The first two also check [accessibility](ACCESSIBILITY.md): contrast, names for screen readers, size of buttons, large text, and keyboard use of the page.

@@ -9,7 +9,6 @@ import com.miroir.pluginhost.Plugins;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
 /**
  * Debug builds only: installs a plugin from a repository copied onto the phone (index.json next to
@@ -55,13 +54,23 @@ public final class TestPlugin extends BroadcastReceiver {
         if (path != null) {
             File pkg = new File(path), index = new File(pkg.getParentFile(), "index.json");
             String url = index.toURI().toString();
-            PluginRepository repo = PluginRepository.parse(url, new String(Files.readAllBytes(index.toPath()), StandardCharsets.UTF_8));
+            PluginRepository repo = PluginRepository.parse(url, new String(read(index, 2 << 20), StandardCharsets.UTF_8));
             PluginRepository.Entry entry = null;
             for (PluginRepository.Entry e : repo.plugins) if (e.packageUrl.equals(pkg.toURI().toString())) entry = e;
             if (entry == null) return pkg.getName() + " isn't in " + index;
             if (!TEST_KEY.equals(entry.publicKey)) return "Not signed with the test key";
-            Plugins.install(c, url, entry, (u, max) -> Files.readAllBytes(new File(java.net.URI.create(u)).toPath()));
+            Plugins.install(c, url, entry, (u, max) -> read(new File(java.net.URI.create(u)), max));
         }
         return "ok";
+    }
+
+    /** At most {@code max} bytes, as the app's fetcher takes them (java.nio.file is API 26) */
+    private static byte[] read(File f, long max) throws java.io.IOException {
+        if (f.length() > max) throw new java.io.IOException(f.getName() + " is too big");
+        byte[] b = new byte[(int) f.length()];
+        try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f))) {
+            in.readFully(b);
+        }
+        return b;
     }
 }
