@@ -4,7 +4,7 @@ import java.io.IOException;
 
 /**
  * Cuts one track into RTP packets (RFC 3550): H.264 by RFC 6184, one NAL unit per packet or
- * split into FU-A fragments, and audio as it comes, one chunk per packet. Also writes the
+ * split into FU-A fragments; H.265 the same way by RFC 7798; and audio as it comes, one chunk per packet. Also writes the
  * Sender Reports that let a player line the tracks up, and reads the viewer's Receiver Reports
  * to tell how well it keeps up.
  */
@@ -13,7 +13,7 @@ public final class RtpPacketizer implements com.miroir.core.Rtp.Track {
     /** Payload bytes per packet: under a 1500-byte Ethernet frame with the IP, UDP and RTP headers. */
     static final int MAX_PAYLOAD = 1400;
     private static final int HEADER = 12;
-    private static final int NAL_FU_A = 28;
+    private static final int NAL_FU_A = 28, HEVC_FU = 49;
     private static final long NTP_OFFSET_S = 2_208_988_800L; // 1900 to 1970
 
     private final int payloadType, ssrc, clockRate;
@@ -37,6 +37,14 @@ public final class RtpPacketizer implements com.miroir.core.Rtp.Track {
 
     /** An encoded frame, Annex B, as packets with the marker on the last one. */
     @Override public synchronized void h264(byte[] annexB, int offset, int length, long timestamp, com.miroir.core.Rtp.Out out) throws IOException {
+        video(annexB, offset, length, timestamp, false, out);
+    }
+
+    @Override public synchronized void h265(byte[] annexB, int offset, int length, long timestamp, com.miroir.core.Rtp.Out out) throws IOException {
+        video(annexB, offset, length, timestamp, true, out);
+    }
+
+    private void video(byte[] annexB, int offset, int length, long timestamp, boolean hevc, com.miroir.core.Rtp.Out out) throws IOException {
         framesSent++;
         // Straight from the encoder's bytes into the packet: no copy of each unit or piece first
         int count = nals.scan(annexB, offset, length);
@@ -46,6 +54,10 @@ public final class RtpPacketizer implements com.miroir.core.Rtp.Track {
             boolean last = n == count - 1;
             if (to - from <= MAX_PAYLOAD) {
                 send(annexB, from, to - from, timestamp, last, out);
+                continue;
+            }
+            if (hevc) {
+                fragmentHevc(annexB, from, to, timestamp, last, out);
                 continue;
             }
             // FU-A: the NAL header's F and NRI bits with type 28, then a header with S/E and the real type
@@ -62,6 +74,27 @@ public final class RtpPacketizer implements com.miroir.core.Rtp.Track {
                 sent(timestamp, size + 2, out);
                 pos += size;
             }
+        }
+    }
+
+    /**
+     * RFC 7798 fragmentation units: the 2-byte NAL header with type 49 (F, layer and TID kept),
+     * then a header with S/E and the real type, then the unit's body.
+     */
+    private void fragmentHevc(byte[] annexB, int from, int to, long timestamp, boolean last, com.miroir.core.Rtp.Out out) throws IOException {
+        byte h0 = (byte) ((annexB[from] & 0x81) | (HEVC_FU << 1)), h1 = annexB[from + 1];
+        int type = (annexB[from] >> 1) & 0x3f;
+        int pos = from + 2;
+        while (pos < to) {
+            int size = Math.min(MAX_PAYLOAD - 3, to - pos);
+            boolean start = pos == from + 2, end = pos + size == to;
+            head(timestamp, last && end);
+            buf[HEADER] = h0;
+            buf[HEADER + 1] = h1;
+            buf[HEADER + 2] = (byte) ((start ? 0x80 : 0) | (end ? 0x40 : 0) | type);
+            System.arraycopy(annexB, pos, buf, HEADER + 3, size);
+            sent(timestamp, size + 3, out);
+            pos += size;
         }
     }
 

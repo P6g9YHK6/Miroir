@@ -14,7 +14,7 @@ public final class RtpFormat implements Rtp {
 
     @Override public String id() { return "rtp"; }
     @Override public String label() { return "RTP"; }
-    @Override public List<String> carries() { return Collections.unmodifiableList(Arrays.asList("h264", "opus", "pcm")); }
+    @Override public List<String> carries() { return Collections.unmodifiableList(Arrays.asList("h264", "h265", "opus", "pcm")); }
     @Override public String route() { return "rtsp://\u2026/live"; }
 
     @Override public Track track(int payloadType, int clockRate, int ssrc, int firstSeq) {

@@ -51,7 +51,7 @@ public class AnnexbTurnTest {
     public void aTurnGoesOnInTheSameStream() throws Exception {
         AnnexbFormat annexb = new AnnexbFormat();
         annexb.attach(hub());
-        annexb.videoFormat(SPS, PPS, 320, 240);
+        annexb.videoConfig(com.miroir.core.CodecConfig.h264(SPS, PPS), 320, 240);
         ByteArrayOutputStream all = new ByteArrayOutputStream();
         try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
              Socket client = new Socket(InetAddress.getLoopbackAddress(), server.getLocalPort());
@@ -74,7 +74,7 @@ public class AnnexbTurnTest {
             annexb.videoFrame(p, p.length, 1_033_333, false);
             Thread.sleep(100);
             annexb.videoReplaced();
-            annexb.videoFormat(TURNED, PPS, 240, 320);
+            annexb.videoConfig(com.miroir.core.CodecConfig.h264(TURNED, PPS), 240, 320);
             byte[] early = frame(false, 2), k2 = frame(true, 3), p2 = frame(false, 4);
             annexb.videoFrame(early, early.length, 1_400_000, false);
             annexb.videoFrame(k2, k2.length, 1_433_333, true);

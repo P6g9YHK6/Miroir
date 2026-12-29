@@ -28,6 +28,11 @@ public interface Rtp extends Module {
         /** An encoded frame, Annex B, as packets with the marker on the last one. */
         void h264(byte[] annexB, int offset, int length, long timestamp, Out out) throws IOException;
 
+        /** An H.265 frame by RFC 7798: whole NAL units, or fragmentation units for big ones. */
+        default void h265(byte[] annexB, int offset, int length, long timestamp, Out out) throws IOException {
+            throw new IOException("no H.265 here");
+        }
+
         /** Sound as it comes, one chunk per packet; {@code bytesPerSample} 0 for a compressed codec. */
         void audio(byte[] data, int offset, int length, long timestamp, int bytesPerSample, Out out) throws IOException;
 

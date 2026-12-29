@@ -5,6 +5,12 @@ public interface VideoListener {
     /** An H.264 encoder settled on its format: SPS and PPS without start codes. */
     default void videoFormat(byte[] sps, byte[] pps, int width, int height) {}
 
+    /**
+     * Whether it takes a picture encoded in {@code codec} ("h264", "h265"): the frames and format
+     * of any other never reach it.
+     */
+    default boolean takes(String codec) { return CodecConfig.H264.equals(codec); }
+
     /** The encoder settled on its format, whatever its codec; an H.264 one goes on to {@link #videoFormat}. */
     default void videoConfig(CodecConfig config, int width, int height) {
         if (config.isH264()) videoFormat(config.get(0), config.get(1), width, height);

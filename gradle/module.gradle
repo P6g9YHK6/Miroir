@@ -13,6 +13,15 @@ android {
     tasks.withType(JavaCompile).configureEach {
         options.compilerArgs << "-g:none"
     }
+    // Test streams and their readers, shared by the modules that have tests (H.265 made with libx265)
+    if (file('src/test').exists()) {
+        sourceSets {
+            test {
+                java.srcDir rootProject.file('core/src/testShared/java')
+                resources.srcDir rootProject.file('core/src/testShared/resources')
+            }
+        }
+    }
     testOptions {
         unitTests {
             includeAndroidResources = true

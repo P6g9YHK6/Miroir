@@ -48,11 +48,13 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
     @Override public String id() { return "mp4"; }
     @Override public String label() { return "MP4"; }
     @Override public boolean reportsPace() { return true; }
-    @Override public List<String> carries() { return Arrays.asList("h264", "opus", "aac"); }
+    @Override public List<String> carries() { return Arrays.asList("h264", "h265", "opus", "aac"); }
     /** /video.mp4 is the picture alone */
     @Override public List<String> carries(String path) {
-        return "/video.mp4".equals(path) ? Arrays.asList("h264") : carries();
+        return "/video.mp4".equals(path) ? Arrays.asList("h264", "h265") : carries();
     }
+    /** H.264 as avc1, H.265 as hvc1 */
+    @Override public boolean takes(String codec) { return "h264".equals(codec) || "h265".equals(codec); }
     @Override public List<String> paths() { return Arrays.asList("/video.mp4", "/live.mp4"); }
     @Override public void attach(Hub hub) { this.hub = hub; }
 
@@ -70,14 +72,14 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
     // ---- The encoders' output ------------------------------------------------------------
 
     @Override
-    public void videoFormat(byte[] sps, byte[] pps, int width, int height) {
+    public void videoConfig(com.miroir.core.CodecConfig config, int width, int height) {
         Fmp4Muxer was = before;
         before = null;
         if (was == null) {
-            muxer = new Fmp4Muxer(sps, pps, width, height);
+            muxer = new Fmp4Muxer(config, width, height);
             return;
         }
-        Fmp4Muxer m = was.next(sps, pps, width, height);
+        Fmp4Muxer m = was.next(config, width, height);
         // Viewers in get the new init segment before the new keyframe: MediaSource takes it in the same SourceBuffer
         video.newHeader(m.initSegment());
         LiveSound o = opusSound, a = aacSound;

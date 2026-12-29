@@ -53,6 +53,11 @@ final class Amf0 {
         } else if (v instanceof Map) {
             o.write(OBJECT);
             properties(o, (Map<String, ?>) v);
+        } else if (v instanceof List) {
+            List<?> l = (List<?>) v;
+            o.write(0x0a);  // strict array
+            u32(o, l.size());
+            for (Object e : l) value(o, e);
         } else {
             throw new IllegalArgumentException("Not an AMF0 value: " + v.getClass());
         }

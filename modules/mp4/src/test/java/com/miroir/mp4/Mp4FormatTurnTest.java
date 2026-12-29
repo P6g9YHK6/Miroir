@@ -102,7 +102,7 @@ public class Mp4FormatTurnTest {
         Hub.Video[] video = {new Hub.Video(w[0], w[1], 320, 240, "avc1.42c00d")};
         Mp4Format mp4 = new Mp4Format();
         mp4.attach(hub(video));
-        mp4.videoFormat(w[0], w[1], 320, 240);
+        mp4.videoConfig(com.miroir.core.CodecConfig.h264(w[0], w[1]), 320, 240);
 
         byte[] got;
         try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
@@ -143,7 +143,7 @@ public class Mp4FormatTurnTest {
                     byte[] old = wide.get(5);
                     mp4.videoFrame(old, old.length, at - 1000, false);
                     video[0] = new Hub.Video(t[0], t[1], 240, 320, "avc1.42c00d");
-                    mp4.videoFormat(t[0], t[1], 240, 320);
+                    mp4.videoConfig(com.miroir.core.CodecConfig.h264(t[0], t[1]), 240, 320);
                 }
                 byte[] f = turned ? tall.get(i - 48) : wide.get(i);
                 mp4.videoFrame(f, f.length, at, key(f));

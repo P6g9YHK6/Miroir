@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -97,5 +98,35 @@ public class RtpPacketizerTest {
         assertEquals(0x01020304, java.nio.ByteBuffer.wrap(sr, 4, 4).getInt());
         assertEquals("one packet", 1, java.nio.ByteBuffer.wrap(sr, 20, 4).getInt());
         assertEquals("ten payload bytes", 10, java.nio.ByteBuffer.wrap(sr, 24, 4).getInt());
+    }
+
+    /** RFC 7798: a 2-byte payload header of type 49, then S/E and the real type; the pieces join back. */
+    @Test
+    public void bigH265UnitsSplitIntoFragmentationUnits() throws Exception {
+        RtpPacketizer p = new RtpPacketizer(96, 90_000, 1, 0);
+        byte[] vps = {0x40, 0x01, 0x0c}, nal = new byte[3000];
+        nal[0] = 0x26;  // IDR_W_RADL
+        nal[1] = 0x01;
+        for (int i = 2; i < nal.length; i++) nal[i] = (byte) i;
+        byte[] frame = annexB(vps, nal);
+        p.h265(frame, 0, frame.length, 0, out);
+        assertEquals(4, sent.size());
+        assertEquals("a small unit goes whole", 0x40, sent.get(0)[12] & 0xff);
+        assertTrue(!marker(sent.get(0)));
+        java.io.ByteArrayOutputStream joined = new java.io.ByteArrayOutputStream();
+        joined.write(0x26);
+        joined.write(0x01);
+        for (int i = 1; i < 4; i++) {
+            byte[] pk = sent.get(i);
+            assertTrue(pk.length <= 12 + RtpPacketizer.MAX_PAYLOAD);
+            assertEquals("type 49", 49, (pk[12] >> 1) & 0x3f);
+            assertEquals("layer and TID kept", 0x01, pk[13]);
+            assertEquals("start bit", i == 1, (pk[14] & 0x80) != 0);
+            assertEquals("end bit", i == 3, (pk[14] & 0x40) != 0);
+            assertEquals(19, pk[14] & 0x3f);
+            assertEquals("the marker on the frame's last packet", i == 3, marker(pk));
+            joined.write(pk, 15, pk.length - 15);
+        }
+        assertArrayEquals(nal, joined.toByteArray());
     }
 }

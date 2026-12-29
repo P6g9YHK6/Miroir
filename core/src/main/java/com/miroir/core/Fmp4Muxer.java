@@ -6,10 +6,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
- * Fragmented MP4 (ISO BMFF) for one live H.264 track, as a browser's MediaSource expects it:
+ * Fragmented MP4 (ISO BMFF) for one live H.264 or H.265 track, as a browser's MediaSource expects it:
  * an init segment (ftyp + moov), then one moof + mdat fragment per frame. A sound track can go
  * along as track 2 (see {@link Sound}), in fragments of its own between the frames.
  */
@@ -17,7 +16,7 @@ public final class Fmp4Muxer {
 
     public static final int TIMESCALE = 90_000;
 
-    private final byte[] sps, pps;
+    private final CodecConfig config;
     private final int width, height;
     private int sequence;
     // Keyframes carry SPS and PPS too: a player that skips a second moov (FFmpeg, VLC) still follows
@@ -25,12 +24,16 @@ public final class Fmp4Muxer {
 
     /** {@code sps} and {@code pps} are single NAL units, without start codes. */
     public Fmp4Muxer(byte[] sps, byte[] pps, int width, int height) {
-        this(sps, pps, width, height, 0, false);
+        this(CodecConfig.h264(sps, pps), width, height);
     }
 
-    private Fmp4Muxer(byte[] sps, byte[] pps, int width, int height, int sequence, boolean inBand) {
-        this.sps = sps;
-        this.pps = pps;
+    /** H.264 (avc1) or H.265 (hvc1), from what the encoder settled on. */
+    public Fmp4Muxer(CodecConfig config, int width, int height) {
+        this(config, width, height, 0, false);
+    }
+
+    private Fmp4Muxer(CodecConfig config, int width, int height, int sequence, boolean inBand) {
+        this.config = config;
         this.width = width;
         this.height = height;
         this.sequence = sequence;
@@ -42,19 +45,23 @@ public final class Fmp4Muxer {
      * keyframes carry the new SPS and PPS as well as the new init segment does.
      */
     public Fmp4Muxer next(byte[] sps, byte[] pps, int width, int height) {
-        return new Fmp4Muxer(sps, pps, width, height, sequence, true);
+        return next(CodecConfig.h264(sps, pps), width, height);
+    }
+
+    public Fmp4Muxer next(CodecConfig config, int width, int height) {
+        return new Fmp4Muxer(config, width, height, sequence, true);
     }
 
     /** RFC 6381 codec string for MediaSource.isTypeSupported / addSourceBuffer, e.g. avc1.42c01f. */
-    public String codecString() {
-        return String.format(Locale.ROOT, "avc1.%02x%02x%02x", sps[1] & 0xff, sps[2] & 0xff, sps[3] & 0xff);
-    }
+    public String codecString() { return config.codecString(); }
+
+    public CodecConfig config() { return config; }
 
     public byte[] initSegment() { return initSegment(null); }
 
     /** With {@code sound}, the picture is track 1 and the sound track 2. */
     public byte[] initSegment(Sound sound) {
-        Box ftyp = new Box("ftyp").ascii("iso5").u32(512).ascii("iso5").ascii("iso6").ascii("avc1").ascii("mp41");
+        Box ftyp = new Box("ftyp").ascii("iso5").u32(512).ascii("iso5").ascii("iso6").ascii(config.isH265() ? "hvc1" : "avc1").ascii("mp41");
 
         Box mvhd = new Box("mvhd").u32(0).u32(0).u32(0).u32(1000).u32(0)
             .u32(0x00010000).u16(0x0100).zeros(10).matrix().zeros(24).u32(sound != null ? 3 : 2);
@@ -67,15 +74,11 @@ public final class Fmp4Muxer {
         Box vmhd = new Box("vmhd").u32(1).zeros(8);
         Box dinf = new Box("dinf").child(new Box("dref").u32(0).u32(1).child(new Box("url ").u32(1)));
 
-        Box avcC = new Box("avcC").u8(1).u8(sps[1] & 0xff).u8(sps[2] & 0xff).u8(sps[3] & 0xff)
-            .u8(0xff)                       // 4-byte NAL lengths
-            .u8(0xe1).u16(sps.length).bytes(sps)
-            .u8(1).u16(pps.length).bytes(pps);
-        Box avc1 = new Box("avc1").zeros(6).u16(1)   // data_reference_index
+        Box avc1 = new Box(config.isH265() ? "hvc1" : "avc1").zeros(6).u16(1)   // data_reference_index
             .zeros(16).u16(width).u16(height)
             .u32(0x00480000).u32(0x00480000).u32(0).u16(1)
             .zeros(32).u16(0x0018).u16(0xffff)
-            .child(avcC);
+            .child(configBox());
         Box stbl = new Box("stbl")
             .child(new Box("stsd").u32(0).u32(1).child(avc1))
             .child(new Box("stts").u32(0).u32(0))
@@ -98,6 +101,16 @@ public final class Fmp4Muxer {
         return o.toByteArray();
     }
 
+    /** avcC (H.264) or hvcC (H.265): the decoder's configuration. */
+    private Box configBox() {
+        if (config.isH265()) return new Box("hvcC").bytes(Hevc.record(config));
+        byte[] sps = config.get(0), pps = config.get(1);
+        return new Box("avcC").u8(1).u8(sps[1] & 0xff).u8(sps[2] & 0xff).u8(sps[3] & 0xff)
+            .u8(0xff)                       // 4-byte NAL lengths
+            .u8(0xe1).u16(sps.length).bytes(sps)
+            .u8(1).u16(pps.length).bytes(pps);
+    }
+
     /**
      * One frame as moof + mdat. {@code annexB} is the encoder output (start-code delimited);
      * {@code ptsUs} is its timestamp and {@code durationUs} the expected time to the next frame.
@@ -106,7 +119,8 @@ public final class Fmp4Muxer {
         // Written in one pass into one array: the boxes before the frame always take the same room
         int nals = nalsFound.scan(annexB, offset, length);
         boolean sets = inBand && key;
-        int sampleSize = sets ? 8 + sps.length + pps.length : 0;
+        int sampleSize = 0;
+        if (sets) for (byte[] s : config.sets) sampleSize += 4 + s.length;
         for (int i = 0; i < nals; i++) {
             if (kept(annexB, i)) sampleSize += 4 + nalsFound.end(i) - nalsFound.start(i);
         }
@@ -125,7 +139,7 @@ public final class Fmp4Muxer {
         // data-offset, sample-duration, sample-size and sample-flags present
         head(o, 32, "trun").putInt(0x000701).putInt(1).putInt(MOOF_SIZE + 8).putInt(duration).putInt(sampleSize).putInt(flags);
         head(o, 8 + sampleSize, "mdat");
-        if (sets) o.putInt(sps.length).put(sps).putInt(pps.length).put(pps);
+        if (sets) for (byte[] s : config.sets) o.putInt(s.length).put(s);
         for (int i = 0; i < nals; i++) {
             if (!kept(annexB, i)) continue;
             int from = nalsFound.start(i), to = nalsFound.end(i);
@@ -222,12 +236,10 @@ public final class Fmp4Muxer {
 
     private final Nals nalsFound = new Nals();
 
-    /** Parameter sets and access unit delimiters stay out: the init segment carries SPS and PPS. */
+    /** Parameter sets and access unit delimiters stay out: the init segment carries them. */
     private boolean kept(byte[] b, int i) {
         int from = nalsFound.start(i), to = nalsFound.end(i);
-        if (to == from) return false;
-        int type = b[from] & 0x1f;
-        return type != 7 && type != 8 && type != 9;
+        return to != from && !config.isSetOrDelimiter(b[from]);
     }
 
     // ---- Boxes -----------------------------------------------------------------------------

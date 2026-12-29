@@ -28,6 +28,7 @@ final class RtmpSession implements Closeable {
     static volatile SSLSocketFactory tls;
 
     private final RtmpUrl url;
+    private boolean hevc;
     private final Socket socket;
     private final Chunks chunks;
     private final Clock in;
@@ -78,7 +79,10 @@ final class RtmpSession implements Closeable {
     }
 
     /** Connected and publishing, or the reason it isn't. */
-    static RtmpSession open(RtmpUrl url) throws IOException {
+    static RtmpSession open(RtmpUrl url) throws IOException { return open(url, false); }
+
+    /** {@code hevc}: the connect names enhanced RTMP's hvc1, as servers that take H.265 expect. */
+    static RtmpSession open(RtmpUrl url, boolean hevc) throws IOException {
         Socket raw = new Socket();
         RtmpSession s = null;
         try {
@@ -96,6 +100,7 @@ final class RtmpSession implements Closeable {
                 socket = ssl;
             }
             s = new RtmpSession(url, socket);
+            s.hevc = hevc;
             s.publish();
             return s;
         } catch (IOException | RuntimeException e) {
@@ -114,6 +119,7 @@ final class RtmpSession implements Closeable {
         connect.put("type", "nonprivate");
         connect.put("flashVer", "FMLE/3.0 (compatible; Miroir)");
         connect.put("tcUrl", url.tcUrl());
+        if (hevc) connect.put("fourCcList", java.util.Collections.singletonList("hvc1"));
         command(0, "connect", 1, connect);
         answer(1, "connect");
         command(0, "releaseStream", 2, null, url.key);

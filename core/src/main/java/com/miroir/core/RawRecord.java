@@ -3,9 +3,9 @@ package com.miroir.core;
 import java.nio.ByteBuffer;
 
 /**
- * One encoded H.264 frame as the encoder hands it to RTSP and raw viewers: its size (4 bytes),
- * 1 if it's a keyframe, its time in µs (8 bytes), then Annex B, with the SPS and PPS in front of
- * a frame that doesn't start with them.
+ * One encoded H.264 or H.265 frame as the encoder hands it to RTSP and raw viewers: its size
+ * (4 bytes), 1 if it's a keyframe, its time in µs (8 bytes), then Annex B, with the parameter
+ * sets in front of a frame that doesn't start with them.
  */
 public final class RawRecord {
     private RawRecord() {}
@@ -27,7 +27,8 @@ public final class RawRecord {
     private static boolean startsWithSps(byte[] frame, int length) {
         int i = 0;
         while (i < length && frame[i] == 0) i++;
-        return i + 1 < length && frame[i] == 1 && (frame[i + 1] & 0x1f) == 7;
+        // An H.264 SPS, or an H.265 VPS
+        return i + 1 < length && frame[i] == 1 && ((frame[i + 1] & 0x1f) == 7 || frame[i + 1] == 0x40);
     }
 
     /** NAL units with a 4-byte start code before each. */

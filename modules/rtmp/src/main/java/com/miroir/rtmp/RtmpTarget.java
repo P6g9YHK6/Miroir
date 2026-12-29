@@ -65,7 +65,7 @@ public final class RtmpTarget implements Push, VideoListener, SoundListener {
         badUrl = null;
         p = new Pusher(url, k, where, h);
         Pusher.Picture now = picture;
-        if (now != null) p.videoFormat(now.sps, now.pps, now.width, now.height);
+        if (now != null) p.videoConfig(now.config, now.width, now.height);
         pusher = p;
         // Before the first frame: H.264, the capture and the sound stay on while it pushes
         h.needH264(id(), true);
@@ -108,10 +108,17 @@ public final class RtmpTarget implements Push, VideoListener, SoundListener {
 
     // ---- The encoders' output ------------------------------------------------------------
 
+    /** H.264, or H.265 by enhanced RTMP (FourCC hvc1) */
+    @Override public boolean takes(String codec) { return "h264".equals(codec) || "h265".equals(codec); }
+
     @Override public void videoFormat(byte[] sps, byte[] pps, int width, int height) {
-        picture = new Pusher.Picture(sps, pps, width, height);
+        videoConfig(com.miroir.core.CodecConfig.h264(sps, pps), width, height);
+    }
+
+    @Override public void videoConfig(com.miroir.core.CodecConfig config, int width, int height) {
+        picture = new Pusher.Picture(config, width, height);
         Pusher p = pusher;
-        if (p != null) p.videoFormat(sps, pps, width, height);
+        if (p != null) p.videoConfig(config, width, height);
     }
 
     @Override public void videoFrame(byte[] frame, int length, long ptsUs, boolean key) {

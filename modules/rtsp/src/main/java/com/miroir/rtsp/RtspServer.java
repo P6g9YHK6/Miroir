@@ -97,6 +97,8 @@ final class RtspServer {
         final Track[] tracks = new Track[2];
         String session;
         boolean authorized, playing;
+        // The picture in H.265 (RFC 7798), else H.264
+        boolean hevc;
         int viewer;
         String userAgent;
         // Set at DESCRIBE time: what the client was told, so the packets match it
@@ -329,8 +331,9 @@ final class RtspServer {
         c.audioRate = host.audioRate();
         c.audioChannels = host.audioChannels();
         String local = c.socket.getLocalAddress().getHostAddress();
-        String sdp = s == null ? sdp(local, null, null, 0, c.audioCodec, c.audioRate, c.audioChannels)
-            : sdp(local, s.sps, s.pps, host.fps(), c.audioCodec, c.audioRate, c.audioChannels);
+        c.hevc = s != null && s.config.isH265();
+        String sdp = s == null ? sdp(local, (com.miroir.core.CodecConfig) null, 0, c.audioCodec, c.audioRate, c.audioChannels)
+            : sdp(local, s.config, host.fps(), c.audioCodec, c.audioRate, c.audioChannels);
         String base = r.uri.endsWith("/") ? r.uri : r.uri + "/";
         reply(c, r, 200, "OK", "Content-Base: " + base + "\r\nContent-Type: application/sdp\r\n", sdp);
         return true;
@@ -347,6 +350,11 @@ final class RtspServer {
     }
 
     static String sdp(String localIp, byte[] sps, byte[] pps, int fps, String audioCodec, int audioRate, int audioChannels) {
+        return sdp(localIp, sps != null ? com.miroir.core.CodecConfig.h264(sps, pps) : null, fps, audioCodec, audioRate, audioChannels);
+    }
+
+    /** H.264 by RFC 6184, H.265 by RFC 7798 with its VPS, SPS and PPS; null for sound only. */
+    static String sdp(String localIp, com.miroir.core.CodecConfig video, int fps, String audioCodec, int audioRate, int audioChannels) {
         boolean v6 = localIp.contains(":");
         StringBuilder b = new StringBuilder()
             .append("v=0\r\n")
@@ -357,7 +365,17 @@ final class RtspServer {
             .append("a=control:*\r\n")
             .append("a=range:npt=now-\r\n");
         // Without a picture (sound only) the description has just the sound
-        if (sps != null) {
+        if (video != null && video.isH265()) {
+            b.append("m=video 0 RTP/AVP ").append(VIDEO_PT).append("\r\n")
+                .append("a=rtpmap:").append(VIDEO_PT).append(" H265/90000\r\n")
+                .append("a=fmtp:").append(VIDEO_PT)
+                .append(" sprop-vps=").append(Base64.encodeToString(video.get(0), Base64.NO_WRAP))
+                .append(";sprop-sps=").append(Base64.encodeToString(video.get(1), Base64.NO_WRAP))
+                .append(";sprop-pps=").append(Base64.encodeToString(video.get(2), Base64.NO_WRAP)).append("\r\n");
+            if (fps > 0) b.append("a=framerate:").append(fps).append("\r\n");
+            b.append("a=control:trackID=0\r\n");
+        } else if (video != null) {
+            byte[] sps = video.get(0), pps = video.get(1);
             b.append("m=video 0 RTP/AVP ").append(VIDEO_PT).append("\r\n")
                 .append("a=rtpmap:").append(VIDEO_PT).append(" H264/90000\r\n")
                 .append("a=fmtp:").append(VIDEO_PT).append(" packetization-mode=1;profile-level-id=")
@@ -525,8 +543,9 @@ final class RtspServer {
         b.get();
         long ptsUs = b.getLong();
         long ts = t.tsOffset + ptsUs * 9 / 100;
-        t.rtp.h264(record, RawRecord.HEADER, Math.min(size, record.length - RawRecord.HEADER), ts,
-            (data, length) -> c.send(t, false, data, length));
+        int length = Math.min(size, record.length - RawRecord.HEADER);
+        if (c.hevc) t.rtp.h265(record, RawRecord.HEADER, length, ts, (data, n) -> c.send(t, false, data, n));
+        else t.rtp.h264(record, RawRecord.HEADER, length, ts, (data, n) -> c.send(t, false, data, n));
         if (t.tcp) c.flush();
     }
 

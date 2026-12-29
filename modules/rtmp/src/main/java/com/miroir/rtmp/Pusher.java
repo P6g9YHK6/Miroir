@@ -3,6 +3,7 @@ package com.miroir.rtmp;
 import com.miroir.core.ErrorReporter;
 import com.miroir.core.FanOut;
 import com.miroir.core.Hub;
+import com.miroir.core.CodecConfig;
 import com.miroir.core.Nals;
 import com.miroir.core.Push;
 import com.miroir.core.SoundTrack;
@@ -23,12 +24,15 @@ final class Pusher {
 
     /** What the encoder settled on, sent as a sequence header before the next keyframe */
     static final class Picture {
-        final byte[] sps, pps;
+        final CodecConfig config;
         final int width, height;
 
         Picture(byte[] sps, byte[] pps, int width, int height) {
-            this.sps = sps;
-            this.pps = pps;
+            this(CodecConfig.h264(sps, pps), width, height);
+        }
+
+        Picture(CodecConfig config, int width, int height) {
+            this.config = config;
             this.width = width;
             this.height = height;
         }
@@ -99,7 +103,11 @@ final class Pusher {
     // ---- From the encoders ---------------------------------------------------------------
 
     void videoFormat(byte[] sps, byte[] pps, int width, int height) {
-        picture = new Picture(sps, pps, width, height);
+        videoConfig(CodecConfig.h264(sps, pps), width, height);
+    }
+
+    void videoConfig(CodecConfig config, int width, int height) {
+        picture = new Picture(config, width, height);
         waitKey = true;
     }
 
@@ -110,7 +118,7 @@ final class Pusher {
         }
         Picture p = picture;
         if (p == null || hub.paused() || (waitKey && !key)) return;
-        byte[] body = Flv.avcFrame(frame, length, key, nals);
+        byte[] body = Flv.frame(p.config.codec, frame, length, key, nals);
         if (body == null) return;
         waitKey = false;
         if (!offer(new Item(true, key, ptsUs, body, null, p))) {
@@ -162,7 +170,8 @@ final class Pusher {
             long liveAt = 0;
             String failed;
             try {
-                s = RtmpSession.open(where);
+                Picture now = picture;
+                s = RtmpSession.open(where, now != null && now.config.isH265());
                 synchronized (queue) {
                     queue.clear();
                     queued = 0;
@@ -238,7 +247,7 @@ final class Pusher {
                     // A new sequence header only at a keyframe, which the frames after it need
                     if (!it.key) continue;
                     sentMeta = metadata(s, sentMeta, p, sentTrack);
-                    s.video(Math.max(ms, lastVideo), Flv.avcConfig(p.sps, p.pps));
+                    s.video(Math.max(ms, lastVideo), Flv.config(p.config));
                     sentPicture = p;
                 }
                 lastVideo = Math.max(ms, lastVideo);
@@ -257,10 +266,10 @@ final class Pusher {
 
     /** onMetaData again when what it says changed. */
     private static String metadata(RtmpSession s, String was, Picture p, SoundTrack t) throws IOException {
-        String now = (p != null ? p.width + "x" + p.height : "") + "/" + (t != null ? t.rate + "x" + t.channels : "");
+        String now = (p != null ? p.config.codec + p.width + "x" + p.height : "") + "/" + (t != null ? t.rate + "x" + t.channels : "");
         if (now.equals(was)) return was;
         s.metadata(Flv.metadata(p != null ? p.width : 0, p != null ? p.height : 0, 0,
-            t != null ? t.rate : 0, t != null ? t.channels : 0));
+            t != null ? t.rate : 0, t != null ? t.channels : 0, p != null && p.config.isH265()));
         return now;
     }
 }

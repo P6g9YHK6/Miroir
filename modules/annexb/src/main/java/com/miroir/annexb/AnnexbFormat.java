@@ -18,7 +18,7 @@ import java.util.Map;
 
 /**
  * {@code /video.h264}: each frame as a {@link RawRecord}, for the viewer page's own decoder
- * (WebCodecs), with the least delay.
+ * (WebCodecs), with the least delay. In H.265 too, the codec named in X-Video-Codec.
  */
 public final class AnnexbFormat implements Format, VideoListener {
     private Hub hub;
@@ -27,9 +27,10 @@ public final class AnnexbFormat implements Format, VideoListener {
     private volatile byte[] parameterSets;
 
     @Override public String id() { return "annexb"; }
-    @Override public String label() { return "Raw H.264"; }
+    @Override public String label() { return "Raw H.264 and H.265"; }
     @Override public boolean reportsPace() { return true; }
-    @Override public List<String> carries() { return Collections.singletonList("h264"); }
+    @Override public List<String> carries() { return java.util.Arrays.asList("h264", "h265"); }
+    @Override public boolean takes(String codec) { return carries().contains(codec); }
     @Override public List<String> paths() { return Collections.singletonList("/video.h264"); }
     @Override public void attach(Hub hub) { this.hub = hub; }
 
@@ -38,8 +39,8 @@ public final class AnnexbFormat implements Format, VideoListener {
         if (h != null) h.viewersChanged(needKeyframe);
     }
 
-    @Override public void videoFormat(byte[] sps, byte[] pps, int width, int height) {
-        parameterSets = RawRecord.withStartCodes(sps, pps);
+    @Override public void videoConfig(com.miroir.core.CodecConfig config, int width, int height) {
+        parameterSets = config.annexB();
     }
 
     /** The new encoder's keyframe comes with its SPS and PPS: the page's decoder follows it. */

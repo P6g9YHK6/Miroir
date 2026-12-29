@@ -48,9 +48,11 @@ public class RtspServerTest {
     }
 
     private boolean soundOnly;
+    /** The picture when it isn't the H.264 one */
+    private Hub.Video picture;
 
     private int start(String audioCodec) throws Exception {
-        Hub.Video enc = soundOnly ? null : new Hub.Video(SPS, PPS, 640, 360, "avc1.42c01f");
+        Hub.Video enc = soundOnly ? null : picture != null ? picture : new Hub.Video(SPS, PPS, 640, 360, "avc1.42c01f");
         server = new RtspServer(new Rtsp.Feed() {
             @Override public boolean live() { return true; }
             @Override public Hub.Video awaitVideo(long ms) { return enc; }
@@ -345,6 +347,51 @@ public class RtspServerTest {
                 read = logged("RTSP client reports back (UDP)");
             }
             assertTrue(read);
+        }
+    }
+
+    /** RFC 7798: H265/90000 with sprop-vps, -sps and -pps; ffmpeg plays it as hevc. */
+    @Test
+    public void servesH265ThatFfmpegDecodes() throws Exception {
+        com.miroir.testing.HevcStream h = com.miroir.testing.HevcStream.load();
+        com.miroir.core.CodecConfig config = com.miroir.core.CodecConfig.h265(h.vps, h.sps, h.pps);
+        picture = new Hub.Video(config, 320, 240, config.codecString());
+        int port = start(null);
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            String d = ask(s, "DESCRIBE rtsp://127.0.0.1:" + port + "/ RTSP/1.0\r\nCSeq: 1\r\n\r\n");
+            assertTrue(d, d.contains("a=rtpmap:96 H265/90000"));
+            assertTrue(d, d.contains("sprop-vps=" + java.util.Base64.getEncoder().encodeToString(h.vps)));
+            assertTrue(d, d.contains("sprop-sps=" + java.util.Base64.getEncoder().encodeToString(h.sps)));
+            assertTrue(d, d.contains("sprop-pps=" + java.util.Base64.getEncoder().encodeToString(h.pps)));
+        }
+        org.junit.Assume.assumeTrue(com.miroir.testing.HevcStream.ffmpeg());
+        java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
+        Thread feed = new Thread(() -> {
+            byte[] sets = config.annexB();
+            long at = 1_000_000;
+            for (int loop = 0; !done.get() && loop < 300; loop++) {
+                for (int i = 0; i < h.frames.size() && !done.get(); i++) {
+                    boolean key = h.keys.get(i);
+                    video.publish(RawRecord.make(key ? sets : null, h.frames.get(i), at, key), key);
+                    at += 33_333;
+                    try { Thread.sleep(33); } catch (InterruptedException e) { return; }
+                }
+            }
+        });
+        feed.setDaemon(true);
+        feed.start();
+        try {
+            String out = com.miroir.testing.HevcStream.run("ffmpeg", "-v", "error", "-xerror", "-rtsp_transport", "tcp",
+                "-i", "rtsp://127.0.0.1:" + port + "/", "-map", "0:v:0", "-frames:v", "30", "-f", "framemd5", "-");
+            int frames = 0;
+            for (String line : out.split("\n")) if (!line.startsWith("#") && line.contains(",")) frames++;
+            assertEquals(30, frames);
+            String probe = com.miroir.testing.HevcStream.run("ffprobe", "-v", "error", "-rtsp_transport", "tcp",
+                "-select_streams", "v:0", "-show_entries", "stream=codec_name", "-of", "default=nw=1:nk=1", "rtsp://127.0.0.1:" + port + "/");
+            assertEquals("hevc", probe.trim());
+        } finally {
+            done.set(true);
+            feed.join(2000);
         }
     }
 }
