@@ -1,9 +1,14 @@
 package com.miroir.core;
 
-/** Gets the H.264 encoder's output, frame by frame. */
+/** Gets the picture encoder's output, frame by frame. */
 public interface VideoListener {
-    /** The encoder settled on its format: SPS and PPS without start codes. */
-    void videoFormat(byte[] sps, byte[] pps, int width, int height);
+    /** An H.264 encoder settled on its format: SPS and PPS without start codes. */
+    default void videoFormat(byte[] sps, byte[] pps, int width, int height) {}
+
+    /** The encoder settled on its format, whatever its codec; an H.264 one goes on to {@link #videoFormat}. */
+    default void videoConfig(CodecConfig config, int width, int height) {
+        if (config.isH264()) videoFormat(config.get(0), config.get(1), width, height);
+    }
 
     /**
      * Every frame in Annex B as soon as it's encoded, watched or not: a format holding one back

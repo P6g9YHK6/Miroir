@@ -323,7 +323,7 @@ final class H264Streamer implements VideoCodec.Encoder {
             ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE,
                 "Asked for the " + asked + " profile, the encoder makes " + (made != null ? made : "profile " + (sps[1] & 0xff)));
         parameterSets = withStartCodes(sps, pps);
-        sink.onFormat(sps, pps);
+        sink.onConfig(com.miroir.core.CodecConfig.h264(sps, pps));
         synchronized (initLock) { initLock.notifyAll(); }
     }
 

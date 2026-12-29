@@ -14,6 +14,11 @@ public interface Hub {
     /** A module needs the stream in H.264 while it's on; the codec chosen in the app comes back after. */
     void needH264(String who, boolean need);
 
+    /** As {@link #needH264}, for the picture in {@code codec}: what the app can make of it. */
+    default void needVideo(String who, String codec, boolean need) {
+        if ("h264".equals(codec)) needH264(who, need);
+    }
+
     /** A module sends the stream out by itself while on: the capture and the recording go on as for a viewer. */
     void pushing(String who, boolean on);
 
@@ -38,16 +43,22 @@ public interface Hub {
     /** The TVs playing changed: the app redraws them. */
     void tvsChanged();
 
-    /** What the H.264 encoder settled on. */
+    /** What the picture encoder settled on: {@link #config} for any codec, sps and pps for H.264. */
     final class Video {
+        public final CodecConfig config;
         public final byte[] sps, pps;
         public final int width, height;
         /** Such as "avc1.42c032". */
         public final String codec;
 
         public Video(byte[] sps, byte[] pps, int width, int height, String codec) {
-            this.sps = sps;
-            this.pps = pps;
+            this(CodecConfig.h264(sps, pps), width, height, codec);
+        }
+
+        public Video(CodecConfig config, int width, int height, String codec) {
+            this.config = config;
+            this.sps = config.isH264() ? config.get(0) : null;
+            this.pps = config.isH264() ? config.get(1) : null;
             this.width = width;
             this.height = height;
             this.codec = codec;

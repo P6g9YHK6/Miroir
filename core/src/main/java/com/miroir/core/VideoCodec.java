@@ -25,8 +25,13 @@ public interface VideoCodec extends Module {
 
     /** Where each encoded frame goes. */
     interface Sink {
-        /** The encoder settled on its format: SPS and PPS without start codes. */
-        void onFormat(byte[] sps, byte[] pps);
+        /** An H.264 encoder settled on its format: SPS and PPS without start codes. */
+        default void onFormat(byte[] sps, byte[] pps) {}
+
+        /** The encoder settled on its format, whatever its codec; an H.264 one goes on to {@link #onFormat}. */
+        default void onConfig(CodecConfig config) {
+            if (config.isH264()) onFormat(config.get(0), config.get(1));
+        }
 
         /** A frame in Annex B, unchanged until two frames later. */
         void onFrame(byte[] frame, int length, long ptsUs, boolean keyframe);
@@ -59,6 +64,9 @@ public interface VideoCodec extends Module {
         byte[] sps();
 
         byte[] pps();
+
+        /** What it settled on, or null before; H.264's SPS and PPS by default. */
+        default CodecConfig config() { return sps() != null ? CodecConfig.h264(sps(), pps()) : null; }
 
         /** Such as "avc1.42c032". */
         String codecString();
