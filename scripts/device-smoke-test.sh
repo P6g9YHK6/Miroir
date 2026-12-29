@@ -1154,7 +1154,9 @@ for _ in 1 2 3; do
     [ -n "$vy" ] || continue
     size=$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')
     read -r px py <<<"$(python3 -c 'import sys; x, y, s = sys.argv[1:]; w, h = map(int, s.split("x")); print(int(float(x) * w), int(float(y) * h))' "$vx" "$vy" "$size")"
-    adb shell "for i in 1 2 3 4 5 6 7; do input tap $px $py; done"
+    # Each input tap takes about 1 s to start on a slow device (the tablet), past the egg's 600 ms
+    # between taps: started 300 ms apart in parallel, they land that far apart
+    adb shell "for i in 1 2 3 4 5 6 7; do input tap $px $py & sleep 0.3; done; wait"
     sleep 1
     misted && break
     # Too slow for a quick tap on this emulator: let the count reset and try again
