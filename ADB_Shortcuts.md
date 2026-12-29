@@ -48,7 +48,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `encoding` | `16bit`, `8bit`, `float` |
 | `sound_only` | bool |
 | `sound_source` | `apps`, `mic`, `both`, as edits of the audio chain: `both` turns a `mic` step on, `mic` puts a `volume` at 0 before it, `apps` turns them off (full Miroir; before Android 10, the microphone only) |
-| `audio_mods` | the audio composer's whole chain, top to bottom, JSON: `[{"kind":"volume","set":"0"},{"kind":"mic","set":"100"}]` for the microphone alone. Kinds: `eq` (`voice`, `music`, `bass`, `custom a,b,c,d,e`), `volume` and `mic` (percent, 0 to 200), `leveler` (`light`, `medium`, `strong`), `gate` (threshold in dB, -80 to -10) (full Miroir) |
+| `audio_mods` | the audio composer's whole chain, top to bottom, JSON: `[{"kind":"volume","set":"0"},{"kind":"mic","set":"100"}]` for the microphone alone. Kinds: `eq` (`voice`, `music`, `bass`, `custom a,b,c,d,e`), `volume` and `mic` (percent, 0 to 200), `leveler` (`light`, `medium`, `strong`), `gate` (threshold in dB, -80 to -10), `delay` (ms the sound is held back, 0 to 1000), `balance` (-100 left to 100 right), `mono` (no setting) (full Miroir) |
 | `eq` | `off`, `voice`, `music`, `bass`, `custom`: the first equalizer of the chain, added if there's none; `off` turns them all off |
 | `eq_bands` | five dB from -12 to 12 for `custom`, 60 Hz to 14 kHz: `2,0,-1,3,1` |
 | `av_mode` | `sync`, `low_delay` |

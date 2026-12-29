@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="balance_name">バランス</string>
+    <string name="balance_hint">音を左右に寄せます。モノラル音声はそのままです</string>
+</resources>

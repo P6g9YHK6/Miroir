@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="balance_name">Balanço</string>
+    <string name="balance_hint">Move o som para a esquerda ou a direita; o som mono fica como está</string>
+</resources>

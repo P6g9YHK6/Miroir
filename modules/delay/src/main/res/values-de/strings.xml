@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="delay_name">Tonverzögerung</string>
+    <string name="delay_hint">Hält den Ton zurück, passend zu einem verspäteten Bild; das Bild wird nicht verzögert</string>
+</resources>

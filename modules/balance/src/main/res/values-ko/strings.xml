@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="balance_name">밸런스</string>
+    <string name="balance_hint">소리를 왼쪽이나 오른쪽으로 옮깁니다. 모노 소리는 그대로입니다</string>
+</resources>

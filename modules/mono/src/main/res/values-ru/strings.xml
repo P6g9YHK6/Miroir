@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mono_name">Моно</string>
+    <string name="mono_hint">Один и тот же звук в каждом канале, для одного динамика или одного уха</string>
+</resources>

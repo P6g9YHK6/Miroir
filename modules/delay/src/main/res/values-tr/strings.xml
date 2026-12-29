@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="delay_name">Ses gecikmesi</string>
+    <string name="delay_hint">Sesi geç gelen görüntüyle eşleşecek kadar geciktirir; görüntü geciktirilmez</string>
+</resources>

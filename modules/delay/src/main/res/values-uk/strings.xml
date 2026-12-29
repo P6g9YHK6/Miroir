@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="delay_name">Затримка звуку</string>
+    <string name="delay_hint">Затримує звук під зображення, що запізнюється; зображення не затримується</string>
+</resources>

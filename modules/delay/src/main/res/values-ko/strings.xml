@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="delay_name">소리 지연</string>
+    <string name="delay_hint">늦게 도착하는 화면에 맞춰 소리를 늦춥니다. 화면은 늦추지 않습니다</string>
+</resources>

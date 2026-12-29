@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mono_name">モノラル</string>
+    <string name="mono_hint">すべてのチャンネルに同じ音声。スピーカー1台や片耳向け</string>
+</resources>

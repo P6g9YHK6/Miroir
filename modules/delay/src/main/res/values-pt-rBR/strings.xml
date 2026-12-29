@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="delay_name">Atraso do som</string>
+    <string name="delay_hint">Atrasa o som para coincidir com uma imagem que chega tarde; a imagem não é atrasada</string>
+</resources>

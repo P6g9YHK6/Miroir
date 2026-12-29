@@ -327,6 +327,7 @@ pass "the heartbeat carries the diagnostics, and keeps the phone's own state to 
 
 check_sound
 check_sound_mods
+check_sound_place
 
 # The new codecs are opt-in: a default session is MJPEG and PCM
 grep -q '"video":"mjpeg"' "$TMP/events.txt" || fail "default session isn't MJPEG"

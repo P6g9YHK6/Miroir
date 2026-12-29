@@ -149,6 +149,85 @@ check_sound_mods() {
     set_sound --es audio_mods "'[]'"
 }
 
+# Full Miroir on Android 10+: a delay of 500 ms moves the first beep about half a second later than
+# without it; a balance at -100 leaves the right channel silent; after it, mono puts half of the
+# left on both channels.
+check_sound_place() {
+    local sdk
+    sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+    [ "$sdk" -ge 29 ] || return 0
+    set_sound() { adb shell am start -W -n "$PKG/$ACT" -a com.miroir.SET "$@" >/dev/null; sleep 2; }
+    local hdr rate ch bits plain late shift try out l r
+    hdr=$(curl -s -m 2 -D - -o /dev/null "$BASE/audio" | tr -d '\r') || true
+    rate=$(printf '%s\n' "$hdr" | sed -n 's/^X-Audio-SampleRate: //Ip')
+    ch=$(printf '%s\n' "$hdr" | sed -n 's/^X-Audio-Channels: //Ip')
+    bits=$(printf '%s\n' "$hdr" | sed -n 's/^X-Audio-Bits: //Ip')
+
+    # The tone starts a second into each recording, give or take adb: a few tries to line up
+    for try in 1 2 3; do
+        set_sound --es audio_mods "'[]'"
+        plain=$(tone_sides "$rate" "$ch" "$bits" undelayed | cut -d' ' -f1)
+        set_sound --es audio_mods "'[{\"kind\":\"delay\",\"set\":\"500\"}]'"
+        late=$(tone_sides "$rate" "$ch" "$bits" delayed | cut -d' ' -f1)
+        shift=$(( ${late:--9999} - ${plain:-9999} ))
+        [ "$shift" -ge 300 ] && [ "$shift" -le 800 ] && break
+    done
+    [ "$shift" -ge 300 ] && [ "$shift" -le 800 ] \
+        || fail "a delay of 500 ms moved the first beep from ${plain:-none} to ${late:-none} ms"
+    pass "a delay of 500 ms moves the first beep from $plain to $late ms" delay sound wav
+
+    [ "$ch" -ge 2 ] || { set_sound --es audio_mods "'[]'"; return 0; }
+    set_sound --es audio_mods "'[{\"kind\":\"balance\",\"set\":\"-100\"}]'"
+    for try in 1 2 3; do
+        out=$(tone_sides "$rate" "$ch" "$bits" left)
+        l=$(echo "$out" | cut -d' ' -f2); r=$(echo "$out" | cut -d' ' -f3)
+        [ "${l:-0}" -ge 20 ] && [ "${r:-99}" -le 1 ] && break
+    done
+    [ "${l:-0}" -ge 20 ] && [ "${r:-99}" -le 1 ] || fail "a balance at -100 left the beeps at ${l:-none} left, ${r:-none} right"
+    pass "a balance at -100 keeps the left ($l) and silences the right ($r)" balance sound wav
+    set_sound --es audio_mods "'[{\"kind\":\"balance\",\"set\":\"-100\"},{\"kind\":\"mono\"}]'"
+    for try in 1 2 3; do
+        out=$(tone_sides "$rate" "$ch" "$bits" mono)
+        l=$(echo "$out" | cut -d' ' -f2); r=$(echo "$out" | cut -d' ' -f3)
+        [ "${r:-0}" -ge 10 ] && [ "$l" = "$r" ] && break
+    done
+    [ "${r:-0}" -ge 10 ] && [ "$l" = "$r" ] || fail "mono after a balance at -100 gave ${l:-none} left, ${r:-none} right"
+    pass "mono after a balance at -100 puts the same beeps on both sides ($l, $r)" mono sound wav
+    set_sound --es audio_mods "'[]'"
+}
+
+# The first beep's start in ms from the stream's start, then the left and right channels'
+# loudness in hundredths of full scale, as tone_level measures it
+tone_sides() {
+    local rate=$1 ch=$2 bits=$3 name=$4
+    rm -f "$TMP/sides.raw"
+    timeout 9 curl -s -N "$BASE/audio" -o "$TMP/sides.raw" &
+    local cpid=$!
+    sleep 1
+    adb shell am broadcast -n "$PKG/com.miroir.TestTone" --ei seconds 5 >/dev/null
+    wait $cpid || true
+    keep "$TMP/sides.raw" "sound-$name.raw"
+    python3 - "$TMP/sides.raw" "$rate" "$ch" "$bits" <<'PY'
+import array, sys
+path, rate, ch, bits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+data = open(path, 'rb').read()
+if bits == 16:
+    a = array.array('h', data[:len(data) // 2 * 2]); full = 32768
+elif bits == 32:
+    a = array.array('f', data[:len(data) // 4 * 4]); full = 1.0
+else:
+    a = array.array('B', data); a = array.array('h', [(x - 128) * 256 for x in a]); full = 32768
+first = next((i // ch for i, x in enumerate(a) if abs(x) > 0.2 * full), -1)
+onset = first * 1000 // rate if first >= 0 else -1
+win = rate // 10
+def level(c):
+    s = a[c::ch]
+    peaks = sorted((max((abs(x) for x in s[i:i + win]), default=0) / full for i in range(0, len(s) - win + 1, win)), reverse=True)[:12]
+    return int(100 * peaks[len(peaks) // 2]) if peaks else 0
+print(onset, level(0), level(min(1, ch - 1)))
+PY
+}
+
 # tone_level up to three times until it reaches a least level: a switch of the sound source
 # restarts the capture, and a busy emulator can be slow to start it or the tone
 tone_until() {
