@@ -122,14 +122,15 @@ final class Compositor {
     private int program, aPos, uRect, uOut, uTex, uSize, uRadius, uFlip, uGray;
     private int program2d, aPos2d, uRect2d, uOut2d, uTex2d, uFlip2d, uGray2d;
 
-    // How the picture looks as it's drawn: the looks of the steps before the first one that draws
-    private boolean gray, flipX, flipY;
+    // How the chain runs this frame, and the look the overlay draws through now
+    private final ChainPlan chain = new ChainPlan();
+    private int overlayLook;
     private final float[] flip = new float[16];
 
     // The video composer's chain, run top to bottom over the picture
     private volatile com.miroir.core.Composer<com.miroir.core.VideoStep> mods;
     private final java.util.Map<Object, Integer> modTextures = new java.util.HashMap<>();
-    // Two pictures the chain draws into when a step changes the look of what's drawn before it
+    // Two pictures the chain draws into when a crop comes after something drawn
     private final int[] passFbo = new int[2], passTex = new int[2];
     private int passW, passH, target;
 
@@ -150,8 +151,6 @@ final class Compositor {
     private final float[] cut = new float[16], cropped = new float[16], passMatrix = new float[16];
     /** The whole screen's size as the virtual display draws it. */
     private volatile int screenW, screenH;
-    /** What the crops before the chain's first drawing cut off the screen, at no cost. */
-    private Crop crop = Crop.NONE;
     private boolean screenNew, cameraNew, camera2New, haveScreen, haveCamera, haveCamera2, drawPending;
     private long lastDraw;
 
@@ -536,15 +535,14 @@ final class Compositor {
             }
             lastDraw = SystemClock.uptimeMillis();
             java.util.List<com.miroir.core.VideoStep> steps = steps();
-            int[] plan = plan(steps);
-            target = plan[1] >= 0 ? passes(0) : 0;
+            ChainPlan p = plan(steps);
+            target = p.passes > 0 ? passes(0) : 0;
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, target);
             GLES20.glViewport(0, 0, cw, ch);
             GLES20.glClearColor(0, 0, 0, 1);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
             GLES20.glUseProgram(program);
             GLES20.glUniform2f(uOut, cw, ch);
-            look();
             GLES20.glEnableVertexAttribArray(aPos);
             GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad);
             GLES20.glEnable(GLES20.GL_BLEND);
@@ -556,10 +554,10 @@ final class Compositor {
             sampleMotion(m, camera);
             GLES20.glUseProgram(program);
             GLES20.glUniform2f(uOut, cw, ch);
-            look();
+            look(p.base);
             if (m != INSTEAD && haveScreen) drawScreen();
             if (camera) drawCameras(m, true);
-            drawMods(steps, plan[0], plan[1]);
+            drawMods(steps, p);
             EGLExt.eglPresentationTimeANDROID(display, out, System.nanoTime());
             EGL14.eglSwapBuffers(display, out);
         } catch (RuntimeException e) {
@@ -596,9 +594,11 @@ final class Compositor {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         GLES20.glUseProgram(program);
         GLES20.glUniform2f(uOut, cw, ch);
-        look();
+        // The looks after the first drawing left out, the same for the screen and the bubbles
+        look(chain.early);
         if (m != INSTEAD && haveScreen) drawScreen();
         if (camera) drawCameras(m, false);
+        overlayLook = 0;
         // The bubbles too, but not a clock: it would look like movement
         for (com.miroir.core.VideoStep s : steps()) if (s.live()) s.draw(overlay, now);
         sampleBuf.position(0);
@@ -615,50 +615,24 @@ final class Compositor {
     }
 
     /** The look's uniforms for {@code program}, which must be in use. */
-    private void look() {
-        GLES20.glUniform2f(uFlip, flipX ? -1f : 1f, flipY ? -1f : 1f);
-        GLES20.glUniform1f(uGray, gray ? 1f : 0f);
+    private void look(int l) {
+        GLES20.glUniform2f(uFlip, (l & ChainPlan.FLIP_X) != 0 ? -1f : 1f, (l & ChainPlan.FLIP_Y) != 0 ? -1f : 1f);
+        GLES20.glUniform1f(uGray, (l & ChainPlan.GRAY) != 0 ? 1f : 0f);
+    }
+
+    /** As {@link #look}, for {@code program2d}. */
+    private void look2d(int l) {
+        GLES20.glUniform2f(uFlip2d, (l & ChainPlan.FLIP_X) != 0 ? -1f : 1f, (l & ChainPlan.FLIP_Y) != 0 ? -1f : 1f);
+        GLES20.glUniform1f(uGray2d, (l & ChainPlan.GRAY) != 0 ? 1f : 0f);
     }
 
     /**
-     * Where the chain's work goes. The looks and crops before the first step that draws are the
-     * picture's own (into {@link #gray}, {@link #flipX}, {@link #flipY}, {@link #crop}), which costs
-     * nothing. Returns that step's place, and the place of the last step after it that changes the
-     * look of what's drawn before it or crops it (-1 for none: then everything goes straight into
-     * the stream). Sets the size the chain starts drawing at, {@link #cw} by {@link #ch}.
+     * Plans the chain (see {@link ChainPlan}) and sets the size it starts drawing at, {@link #cw}
+     * by {@link #ch}: bigger when a crop comes after something drawn, so what's left fills the stream.
      */
-    // Reused each frame; only the GL thread plans
-    private final int[] planOut = new int[2];
-
-    private int[] plan(java.util.List<com.miroir.core.VideoStep> steps) {
-        boolean g = false, x = false, y = false;
-        Crop c = Crop.NONE;
-        int first = 0;
-        for (; first < steps.size(); first++) {
-            com.miroir.core.VideoStep s = steps.get(first);
-            float[] e = s.crop();
-            if (e != null) c = c.then(e, x, y);
-            g |= s.gray();
-            x ^= s.flipX();
-            y ^= s.flipY();
-            if (s.draws()) break;
-        }
-        gray = g;
-        flipX = x;
-        flipY = y;
-        crop = c;
-        int last = -1;
-        // A crop after something drawn cuts a bigger picture, so what's left of it fills the stream
-        float kx = 1, ky = 1;
-        for (int i = first + 1; i < steps.size(); i++) {
-            com.miroir.core.VideoStep s = steps.get(i);
-            float[] e = s.crop();
-            if (e != null) {
-                kx *= 1 - e[0] - e[2];
-                ky *= 1 - e[1] - e[3];
-            }
-            if (e != null || looks(s)) last = i;
-        }
+    private ChainPlan plan(java.util.List<com.miroir.core.VideoStep> steps) {
+        ChainPlan p = chain.plan(steps);
+        float kx = p.keptX, ky = p.keptY;
         float w = outW / Math.max(.01f, kx), h = outH / Math.max(.01f, ky), most = Math.max(w, h);
         if ((kx < 1 || ky < 1) && most > maxSide) {
             w = w * maxSide / most;
@@ -666,54 +640,31 @@ final class Compositor {
         }
         cw = Math.max(1, Math.round(w));
         ch = Math.max(1, Math.round(h));
-        planOut[0] = first;
-        planOut[1] = last;
-        return planOut;
-    }
-
-    private static boolean looks(com.miroir.core.VideoStep s) {
-        return s.gray() || s.flipX() || s.flipY();
+        return p;
     }
 
     /**
-     * The steps from {@code first} on, in order, over the picture already drawn. A look after
-     * something drawn takes what's there so far into the other picture, changed; the last one
-     * goes into the stream itself, and what's drawn after it too.
+     * The steps from the first that draws on, in order, over the picture already drawn. Each draws
+     * through the looks after it; a crop takes what's there so far into the other picture, cut,
+     * and the last one into the stream.
      */
-    private void drawMods(java.util.List<com.miroir.core.VideoStep> steps, int first, int last) {
+    private void drawMods(java.util.List<com.miroir.core.VideoStep> steps, ChainPlan p) {
         long now = System.currentTimeMillis();
         int cur = 0;
-        boolean g = false, x = false, y = false;
         int drawing = 0;
-        for (int i = first; i < steps.size(); i++) {
+        for (int i = p.first; i < steps.size(); i++) {
             com.miroir.core.VideoStep s = steps.get(i);
-            // The first one's look and crop are already in the picture
-            float[] e = i > first ? s.crop() : null;
-            if (e != null) {
-                // What's there so far, with the looks still to come, cut
-                if (i == last) {
-                    pass(cur, -1, e, g, x, y);
+            int pl = p.passLook[i];
+            if (pl >= 0) {
+                if (i == p.lastPass) {
+                    pass(cur, -1, s.crop(), pl);
                 } else {
-                    pass(cur, 1 - cur, e, g, x, y);
+                    pass(cur, 1 - cur, s.crop(), pl);
                     cur = 1 - cur;
                 }
-                g = x = y = false;
-            }
-            if (i > first) {
-                g |= s.gray();
-                x ^= s.flipX();
-                y ^= s.flipY();
-            }
-            if (i == last && e == null) {
-                pass(cur, -1, null, g, x, y);
-                g = x = y = false;
             }
             if (!s.draws()) continue;
-            if (target != 0 && (g || x || y)) {
-                pass(cur, 1 - cur, null, g, x, y);
-                cur = 1 - cur;
-                g = x = y = false;
-            }
+            overlayLook = p.drawLook[i];
             s.draw(overlay, now);
             drawing++;
         }
@@ -761,25 +712,18 @@ final class Compositor {
 
     /**
      * The picture so far, in pass picture {@code from}, into pass picture {@code to} (-1: the
-     * stream), gray and flipped as asked, and {@code e} cut off it first when given (left, top,
-     * right, bottom, as the picture looks once flipped). Cut, it's drawn bigger: what's left
-     * fills as much as the whole did.
+     * stream): {@code e} cut off it (left, top, right, bottom), then the look {@code l}. Cut, it's
+     * drawn bigger: what's left fills as much as the whole did.
      */
-    private void pass(int from, int to, float[] e, boolean g, boolean x, boolean y) {
-        float l = 0, t = 0, r = 0, b = 0;
-        if (e != null) {
-            l = x ? e[2] : e[0];
-            r = x ? e[0] : e[2];
-            t = y ? e[3] : e[1];
-            b = y ? e[1] : e[3];
-        }
+    private void pass(int from, int to, float[] e, int l) {
+        float lf = e[0], t = e[1], r = e[2], b = e[3];
         // The picture so far fills the bottom left cw by ch of its texture, whose rows go up
         float sx = cw / (float) passW, sy = ch / (float) passH;
         Matrix.setIdentityM(passMatrix, 0);
-        Matrix.translateM(passMatrix, 0, l * sx, b * sy, 0);
-        Matrix.scaleM(passMatrix, 0, (1 - l - r) * sx, (1 - t - b) * sy, 1);
+        Matrix.translateM(passMatrix, 0, lf * sx, b * sy, 0);
+        Matrix.scaleM(passMatrix, 0, (1 - lf - r) * sx, (1 - t - b) * sy, 1);
         int fbo = to < 0 ? 0 : passFbo[to];
-        int w = to < 0 ? outW : Math.max(1, Math.round(cw * (1 - l - r)));
+        int w = to < 0 ? outW : Math.max(1, Math.round(cw * (1 - lf - r)));
         int h = to < 0 ? outH : Math.max(1, Math.round(ch * (1 - t - b)));
         int tex = passTex[from];
         target = fbo;
@@ -790,8 +734,7 @@ final class Compositor {
         GLES20.glDisable(GLES20.GL_BLEND);
         GLES20.glUseProgram(program2d);
         GLES20.glUniform2f(uOut2d, w, h);
-        GLES20.glUniform2f(uFlip2d, x ? -1f : 1f, y ? -1f : 1f);
-        GLES20.glUniform1f(uGray2d, g ? 1f : 0f);
+        look2d(l);
         GLES20.glEnableVertexAttribArray(aPos2d);
         GLES20.glVertexAttribPointer(aPos2d, 2, GLES20.GL_FLOAT, false, 0, quad);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
@@ -827,8 +770,7 @@ final class Compositor {
             if (fresh) GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
             GLES20.glUseProgram(program2d);
             GLES20.glUniform2f(uOut2d, cw, ch);
-            GLES20.glUniform2f(uFlip2d, 1f, 1f);
-            GLES20.glUniform1f(uGray2d, 0f);
+            look2d(overlayLook);
             GLES20.glEnableVertexAttribArray(aPos2d);
             GLES20.glVertexAttribPointer(aPos2d, 2, GLES20.GL_FLOAT, false, 0, quad);
             GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
@@ -844,9 +786,8 @@ final class Compositor {
             if (mode != OVER || !haveCamera || (which == 1 && !haveCamera2)) return;
             GLES20.glUseProgram(program);
             GLES20.glUniform2f(uOut, cw, ch);
-            // What's before it in the chain is already in the picture: it comes in as it is
-            GLES20.glUniform2f(uFlip, 1f, 1f);
-            GLES20.glUniform1f(uGray, 0f);
+            // Through the looks after it in the chain
+            look(overlayLook);
             GLES20.glEnableVertexAttribArray(aPos);
             GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad);
             if (which == 1) {
@@ -861,7 +802,7 @@ final class Compositor {
 
     /** The part of the screen that is kept, as big as fits in the stream. */
     private void drawScreen() {
-        Crop c = crop;
+        Crop c = chain.crop;
         if (c.none()) {
             quad(screenTex, screenMatrix, 0, 0, cw, ch, 0);
             return;
