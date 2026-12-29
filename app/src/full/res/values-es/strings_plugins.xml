@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">Saluda arriba a la izquierda: el complemento más pequeño</string>
     <string name="plugin_hello_words">Hola</string>
     <string name="plugin_srt_title">En directo a un servidor (SRT)</string>
+    <string name="plugin_voice_name">Cambiador de voz</string>
+    <string name="plugin_voice_hint">Sube o baja la voz, a la misma velocidad</string>
+    <string name="plugin_voice_pitch">Tono</string>
+    <string name="plugin_voice_semitones">%1$s semitonos</string>
 </resources>

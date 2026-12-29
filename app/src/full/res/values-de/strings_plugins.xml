@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">Grüßt oben links: das kleinste Plugin</string>
     <string name="plugin_hello_words">Hallo</string>
     <string name="plugin_srt_title">Live an einen Server (SRT)</string>
+    <string name="plugin_voice_name">Stimmverzerrer</string>
+    <string name="plugin_voice_hint">Macht die Stimme höher oder tiefer, bei gleichem Tempo</string>
+    <string name="plugin_voice_pitch">Tonhöhe</string>
+    <string name="plugin_voice_semitones">%1$s Halbtöne</string>
 </resources>

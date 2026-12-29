@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">Saluta in alto a sinistra: il plugin più piccolo</string>
     <string name="plugin_hello_words">Ciao</string>
     <string name="plugin_srt_title">In diretta su un server (SRT)</string>
+    <string name="plugin_voice_name">Cambia voce</string>
+    <string name="plugin_voice_hint">Alza o abbassa la voce, alla stessa velocità</string>
+    <string name="plugin_voice_pitch">Tonalità</string>
+    <string name="plugin_voice_semitones">%1$s semitoni</string>
 </resources>

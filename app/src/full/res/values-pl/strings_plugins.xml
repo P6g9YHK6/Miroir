@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">Wita w lewym górnym rogu: najmniejsza wtyczka</string>
     <string name="plugin_hello_words">Cześć</string>
     <string name="plugin_srt_title">Na żywo na serwer (SRT)</string>
+    <string name="plugin_voice_name">Zmieniacz głosu</string>
+    <string name="plugin_voice_hint">Podnosi lub obniża głos, bez zmiany tempa</string>
+    <string name="plugin_voice_pitch">Wysokość</string>
+    <string name="plugin_voice_semitones">%1$s półtonów</string>
 </resources>

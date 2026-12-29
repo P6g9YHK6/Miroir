@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">Вітається в лівому верхньому куті: найменший плагін</string>
     <string name="plugin_hello_words">Привіт</string>
     <string name="plugin_srt_title">Ефір на сервер (SRT)</string>
+    <string name="plugin_voice_name">Зміна голосу</string>
+    <string name="plugin_voice_hint">Робить голос вищим або нижчим без зміни швидкості</string>
+    <string name="plugin_voice_pitch">Висота</string>
+    <string name="plugin_voice_semitones">%1$s півтонів</string>
 </resources>

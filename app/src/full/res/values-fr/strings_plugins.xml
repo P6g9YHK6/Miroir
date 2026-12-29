@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">Dit bonjour en haut à gauche : la plus petite extension</string>
     <string name="plugin_hello_words">Bonjour</string>
     <string name="plugin_srt_title">En direct vers un serveur (SRT)</string>
+    <string name="plugin_voice_name">Changeur de voix</string>
+    <string name="plugin_voice_hint">Rend la voix plus aiguë ou plus grave, à la même vitesse</string>
+    <string name="plugin_voice_pitch">Hauteur</string>
+    <string name="plugin_voice_semitones">%1$s demi-tons</string>
 </resources>

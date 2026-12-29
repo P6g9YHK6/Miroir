@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">在左上角打招呼：最小的插件</string>
     <string name="plugin_hello_words">你好</string>
     <string name="plugin_srt_title">直播到服务器 (SRT)</string>
+    <string name="plugin_voice_name">变声器</string>
+    <string name="plugin_voice_hint">速度不变，升高或降低声音</string>
+    <string name="plugin_voice_pitch">音高</string>
+    <string name="plugin_voice_semitones">%1$s 个半音</string>
 </resources>

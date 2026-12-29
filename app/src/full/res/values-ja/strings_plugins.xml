@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">左上にあいさつを表示：いちばん小さなプラグイン</string>
     <string name="plugin_hello_words">ハロー</string>
     <string name="plugin_srt_title">サーバーへライブ配信 (SRT)</string>
+    <string name="plugin_voice_name">ボイスチェンジャー</string>
+    <string name="plugin_voice_hint">速さはそのままで声を高く・低くする</string>
+    <string name="plugin_voice_pitch">ピッチ</string>
+    <string name="plugin_voice_semitones">%1$s 半音</string>
 </resources>

@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">왼쪽 위에 인사: 가장 작은 플러그인</string>
     <string name="plugin_hello_words">안녕</string>
     <string name="plugin_srt_title">서버로 라이브 (SRT)</string>
+    <string name="plugin_voice_name">음성 변조</string>
+    <string name="plugin_voice_hint">속도는 그대로 두고 목소리를 높이거나 낮춤</string>
+    <string name="plugin_voice_pitch">음높이</string>
+    <string name="plugin_voice_semitones">%1$s 반음</string>
 </resources>

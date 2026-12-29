@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">Здоровается в левом верхнем углу: самый маленький плагин</string>
     <string name="plugin_hello_words">Привет</string>
     <string name="plugin_srt_title">Эфир на сервер (SRT)</string>
+    <string name="plugin_voice_name">Изменение голоса</string>
+    <string name="plugin_voice_hint">Делает голос выше или ниже без изменения скорости</string>
+    <string name="plugin_voice_pitch">Высота</string>
+    <string name="plugin_voice_semitones">%1$s полутонов</string>
 </resources>

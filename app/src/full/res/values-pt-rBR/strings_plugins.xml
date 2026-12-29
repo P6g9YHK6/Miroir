@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">Diz olá no canto superior esquerdo: o menor plugin</string>
     <string name="plugin_hello_words">Olá</string>
     <string name="plugin_srt_title">Ao vivo para um servidor (SRT)</string>
+    <string name="plugin_voice_name">Modificador de voz</string>
+    <string name="plugin_voice_hint">Deixa a voz mais aguda ou mais grave, na mesma velocidade</string>
+    <string name="plugin_voice_pitch">Tom</string>
+    <string name="plugin_voice_semitones">%1$s semitons</string>
 </resources>

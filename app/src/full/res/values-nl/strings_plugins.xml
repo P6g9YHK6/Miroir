@@ -36,4 +36,8 @@
     <string name="plugin_hello_hint">Zegt hallo linksboven: de kleinste plug-in</string>
     <string name="plugin_hello_words">Hallo</string>
     <string name="plugin_srt_title">Live naar een server (SRT)</string>
+    <string name="plugin_voice_name">Stemvervormer</string>
+    <string name="plugin_voice_hint">Maakt de stem hoger of lager, even snel</string>
+    <string name="plugin_voice_pitch">Toonhoogte</string>
+    <string name="plugin_voice_semitones">%1$s halve tonen</string>
 </resources>
