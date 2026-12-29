@@ -311,7 +311,8 @@ rotate() {
 }
 
 echo "Installing $APK"
-adb install -r -g "$APK" >/dev/null
+# Over Wi-Fi adb an install may hang: give it time once more, then stop
+timeout 300 adb install -r -g "$APK" >/dev/null || timeout 300 adb install -r -g "$APK" >/dev/null || fail "couldn't install $APK"
 adb shell pm clear "$PKG" >/dev/null
 # Fresh data means fresh defaults: auth off, port 8080, audio on
 adb shell pm grant "$PKG" android.permission.RECORD_AUDIO
