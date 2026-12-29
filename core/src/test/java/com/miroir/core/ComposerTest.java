@@ -42,11 +42,13 @@ public class ComposerTest {
     public void takesAnyKindManyTimesInAnyOrder() {
         Composer<VideoStep> c = composer();
         c.load("[{\"kind\":\"stamp\",\"set\":\"br\"},{\"kind\":\"flip\",\"on\":false},{\"kind\":\"stamp\",\"set\":\"tl Door\"}]");
-        assertEquals(3, c.size());
-        assertEquals("br", c.get(0).step.value());
-        assertFalse(c.get(1).on);
-        assertEquals("tl Door", c.get(2).step.value());
-        assertNotSame(c.get(0).step, c.get(2).step);
+        // The source first, where a chain without one has it
+        assertEquals(4, c.size());
+        assertTrue(c.get(0).source());
+        assertEquals("br", c.get(1).step.value());
+        assertFalse(c.get(2).on);
+        assertEquals("tl Door", c.get(3).step.value());
+        assertNotSame(c.get(1).step, c.get(3).step);
         // Saved and read back, the same chain
         Composer<VideoStep> d = composer();
         d.load(c.save());
@@ -57,18 +59,18 @@ public class ComposerTest {
     public void leavesOutKindsTheBuildHasNot() {
         Composer<VideoStep> c = composer();
         c.load("[{\"kind\":\"eq\"},{\"kind\":\"flip\"}]");
-        assertEquals(1, c.size());
+        assertEquals(Arrays.asList("source", "flip"), ids(c));
         c.load("not json");
-        assertEquals(1, c.size());
+        assertEquals(2, c.size());
     }
 
     @Test
     public void keepsItsStepsWhenLoadedAgain() {
         Composer<VideoStep> c = composer();
         c.load("[{\"kind\":\"stamp\"},{\"kind\":\"flip\"}]");
-        VideoStep s = c.get(0).step;
+        VideoStep s = c.get(1).step;
         c.load("[{\"kind\":\"flip\"},{\"kind\":\"stamp\",\"set\":\"tr\"}]");
-        assertSame(s, c.get(1).step);
+        assertSame(s, c.get(2).step);
         assertEquals("tr", s.value());
     }
 
@@ -77,17 +79,23 @@ public class ComposerTest {
         Composer<VideoStep> c = composer();
         c.add(flip);
         c.add(stamp);
-        c.get(1).step.set("br");
-        c.move(1, 0);
-        assertEquals("stamp", c.get(0).kind.id());
-        c.duplicate(0);
-        assertEquals("br", c.get(1).step.value());
-        assertNotSame(c.get(0).step, c.get(1).step);
-        c.remove(0);
-        assertEquals(Arrays.asList("stamp", "flip"), ids(c));
-        c.on(1, false);
-        assertFalse(c.get(1).on);
+        c.get(2).step.set("br");
+        c.move(2, 1);
+        assertEquals("stamp", c.get(1).kind.id());
+        c.duplicate(1);
+        assertEquals("br", c.get(2).step.value());
+        assertNotSame(c.get(1).step, c.get(2).step);
+        c.remove(1);
+        assertEquals(Arrays.asList("source", "stamp", "flip"), ids(c));
+        c.on(2, false);
+        assertFalse(c.get(2).on);
         assertEquals(1, c.on().size());
+        // The source stays, on, and one
+        c.remove(0);
+        c.on(0, false);
+        c.duplicate(0);
+        assertEquals(Arrays.asList("source", "stamp", "flip"), ids(c));
+        assertTrue(c.get(0).on);
     }
 
     @Test
@@ -119,17 +127,45 @@ public class ComposerTest {
     public void turnsAKindOnOrOffAsOneSwitch() {
         Composer<VideoStep> c = composer();
         assertTrue(c.turn("stamp", true, null));
-        assertEquals(1, c.size());
+        assertEquals(2, c.size());
         assertFalse(c.turn("stamp", true, null));
         c.add(stamp);
         assertTrue(c.turn("stamp", false, null));
         assertFalse(c.anyOn());
         // On again: the first one, set as asked; the second stays off
         c.turn("stamp", true, "tr");
-        assertTrue(c.get(0).on);
-        assertEquals("tr", c.get(0).step.value());
-        assertFalse(c.get(1).on);
+        assertTrue(c.get(1).on);
+        assertEquals("tr", c.get(1).step.value());
+        assertFalse(c.get(2).on);
         assertFalse(c.turn("nothing", true, null));
+    }
+
+    /** The source is a step: kept where it was moved, left out of the JSON where it's first. */
+    @Test
+    public void theSourceMovesLikeAStep() {
+        Composer<VideoStep> c = composer();
+        c.load("[{\"kind\":\"stamp\",\"set\":\"bl\"},{\"kind\":\"flip\"}]");
+        assertEquals("[{\"kind\":\"stamp\",\"on\":true,\"set\":\"bl\"},{\"kind\":\"flip\",\"on\":true,\"set\":\"\"}]", c.save());
+        assertEquals(0, Composer.above(c.on()));
+        assertEquals(1, c.top());
+        c.move(0, 1);
+        assertEquals(Arrays.asList("stamp", "source", "flip"), ids(c));
+        assertEquals("[{\"kind\":\"stamp\",\"on\":true,\"set\":\"bl\"},{\"kind\":\"source\"},{\"kind\":\"flip\",\"on\":true,\"set\":\"\"}]", c.save());
+        assertEquals("stamp bl, source, flip", c.describe());
+        // Above the source, the stamp is covered: it shows nowhere
+        assertEquals(2, c.on().size());
+        assertEquals(1, Composer.above(c.on()));
+        assertEquals(1, c.fromSource().size());
+        assertSame(c.get(2).step, c.fromSource().get(0));
+        assertEquals(2, c.top());
+        // Read back, and a second source left out
+        Composer<VideoStep> d = composer();
+        d.load("[{\"kind\":\"stamp\"},{\"kind\":\"source\"},{\"kind\":\"flip\"},{\"kind\":\"source\"}]");
+        assertEquals(Arrays.asList("stamp", "source", "flip"), ids(d));
+        // An off step above it alone: nothing shows
+        d.on(0, false);
+        assertEquals("flip", d.describe());
+        assertEquals(0, Composer.above(d.on()));
     }
 
     private static List<String> ids(Composer<VideoStep> c) {
