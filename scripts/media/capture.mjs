@@ -254,11 +254,11 @@ try {
   if (wants('camera')) {
     console.log('The camera');
     shell(`pm grant ${PKG} android.permission.CAMERA`);
-    // The page with every choice showing: on top of the screen
-    await settings('light', 'REQUEST', 2);
+    // Picture with the camera as its source: the lens shows only then
+    await settings('light', 'REQUEST', 1);
     await start();
     await tap('btn_settings');
-    await tapFurther('header_camera');
+    await tapFurther('header_picture');
     await waitFor('btn_detail_back');
     await sleep(600);
     shot('app-camera');
