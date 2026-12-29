@@ -153,4 +153,33 @@ public class Fmp4MuxerTest {
         assertEquals(3, b.getInt(trun + 24));
         assertEquals(2, b.getInt(trun + 32));
     }
+
+    /** A new encoder after a turn: numbers go on, keyframes carry the new SPS and PPS as well. */
+    @Test
+    public void theNextMuxerGoesOnInTheSameStream() {
+        Fmp4Muxer m = new Fmp4Muxer(SPS, PPS, 1280, 720);
+        byte[] idr = {0, 0, 0, 1, 0x65, 0x11}, p = {0, 0, 0, 1, 0x41, 0x22};
+        m.fragment(idr, 0, idr.length, 1_000_000, 33_333, true);
+        m.fragment(p, 0, p.length, 1_033_333, 33_333, false);
+
+        byte[] turned = {0x67, 0x42, (byte) 0xc0, 0x1f, 0x11};
+        Fmp4Muxer n = m.next(turned, PPS, 720, 1280);
+        byte[] init = n.initSegment();
+        ByteBuffer ib = ByteBuffer.wrap(init);
+        int avc1 = find(init, "stsd") + 16;
+        assertEquals(720, ib.getShort(avc1 + 8 + 24));
+        assertEquals(1280, ib.getShort(avc1 + 8 + 26));
+
+        byte[] key = n.fragment(idr, 0, idr.length, 1_500_000, 33_333, true);
+        ByteBuffer bb = ByteBuffer.wrap(key);
+        assertEquals("fragment numbers go on", 3, bb.getInt(find(key, "mfhd") + 12));
+        assertEquals("decode time from the same clock", 1_500_000L * 90 / 1000, bb.getLong(find(key, "tfdt") + 12));
+        int mdat = find(key, "mdat") + 8;
+        assertEquals(turned.length, bb.getInt(mdat));
+        assertEquals(0x67, key[mdat + 4]);
+        assertEquals(PPS.length, bb.getInt(mdat + 4 + turned.length));
+        assertEquals(0x65, key[mdat + 8 + turned.length + PPS.length + 4]);
+        byte[] inter = n.fragment(p, 0, p.length, 1_533_333, 33_333, false);
+        assertEquals("only keyframes carry them", 8 + 4 + 2, inter.length - find(inter, "mdat"));
+    }
 }

@@ -26,6 +26,10 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
     // Touched by the encoder's thread only
     private final FrameDelay delay = new FrameDelay();
     private volatile boolean dropHeld;
+    // The muxer of the encoder just replaced: the next one goes on from it
+    private volatile Fmp4Muxer before;
+    // Nothing of the new encoder goes out before its keyframe
+    private volatile boolean waitKey;
     // A viewer more than about a second behind starts again from the newest keyframe: a longer
     // queue only means seeing (and hearing) things late
     private final FanOut video = new FanOut(30, this::changed);
@@ -61,10 +65,35 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
 
     @Override
     public void videoFormat(byte[] sps, byte[] pps, int width, int height) {
-        muxer = new Fmp4Muxer(sps, pps, width, height);
+        Fmp4Muxer was = before;
+        before = null;
+        if (was == null) {
+            muxer = new Fmp4Muxer(sps, pps, width, height);
+            return;
+        }
+        Fmp4Muxer m = was.next(sps, pps, width, height);
+        // Viewers in get the new init segment before the new keyframe: MediaSource takes it in the same SourceBuffer
+        video.newHeader(m.initSegment());
+        LiveSound o = opusSound, a = aacSound;
+        live.newHeader(o != null ? m.initSegment(o.sound) : null);
+        liveAac.newHeader(a != null ? m.initSegment(a.sound) : null);
+        muxer = m;
     }
 
     @Override public void videoResumed() { dropHeld = true; }
+
+    /** The old encoder's held frame goes; TVs, which can't take a second init segment, load the stream again. */
+    @Override public void videoReplaced() {
+        dropHeld = true;
+        waitKey = true;
+        Fmp4Muxer m = muxer;
+        if (m != null) before = m;
+        // A viewer coming in now waits for the new one rather than start with the old init segment
+        muxer = null;
+        video.replaced();
+        live.replaced();
+        liveAac.replaced();
+    }
 
     /**
      * Each frame is held until the next one arrives, so its fragment can carry its real
@@ -82,6 +111,10 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
         delay.offer(frame, length, ptsUs, key, (f, len, pts, duration, k) -> {
             // Nobody to send it to: not built
             if (hub.paused() || viewers() == 0) return;
+            if (waitKey) {
+                if (!k) return;
+                waitKey = false;
+            }
             byte[] fragment = m.fragment(f, 0, len, pts, duration, k);
             video.publish(fragment, k);
             live.publish(fragment, k);
@@ -118,6 +151,8 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
                 if (fan.size() > 0 && !hub.paused()) fan.publish(f, false);
             });
         if (aac) aacSound = l; else opusSound = l;
+        // A header made for the sound before would name the wrong track
+        fan.newHeader(null);
         return l;
     }
 
@@ -131,6 +166,11 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
             Hub.Video v = hub.awaitVideo(socket);
             if (v == null) return;
             Fmp4Muxer m = muxer;
+            // A new encoder taking over: its format comes in a moment
+            for (int i = 0; m == null && i < 40; i++) {
+                Thread.sleep(50);
+                m = muxer;
+            }
             if (m == null) { hub.httpError(socket, 503, "Encoder not ready"); return; }
             // ?audio=aac: for browsers without Opus in MP4, and for any when the sound is PCM
             boolean wantAac = ("&" + query + "&").contains("&audio=aac&");
@@ -138,6 +178,8 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
             LiveSound sound = track != null ? liveSound(track) : null;
             FanOut fan = sound == null ? video : wantAac ? liveAac : live;
             byte[] init = sound != null ? m.initSegment(sound.sound) : m.initSegment();
+            // A TV's player reads one init segment only: it loads the stream again after a turn
+            boolean follows = !("&" + query).contains("&cast=");
             socket.setTcpNoDelay(true);
             OutputStream os = new DeadlineStream(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nX-Video-Codec: " + v.codec + "\r\n"
@@ -149,7 +191,7 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
             hub.event(withSound ? "Live MP4 client connected (" + (sound != null ? sound.sound.codec : "no sound") + ")"
                 : "H.264 client connected");
             viewer = hub.viewerJoined(socket, headers, "H.264");
-            fan.serve(socket, os, init, true);
+            fan.serve(socket, os, init, true, follows);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (IOException e) {
@@ -183,6 +225,8 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
 
     @Override
     public void closeAll() {
+        // A stream that starts over: no going on from the encoder before
+        before = null;
         video.closeAll();
         live.closeAll();
         liveAac.closeAll();

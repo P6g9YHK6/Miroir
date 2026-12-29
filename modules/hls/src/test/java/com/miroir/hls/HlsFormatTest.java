@@ -112,4 +112,33 @@ public class HlsFormatTest {
             assertTrue(get(server, HlsFormat.INIT, "run=0").startsWith("HTTP/1.1 404"));
         }
     }
+
+    /** The phone turns: the player stays, the playlist marks the break and names the new init segment. */
+    @Test
+    public void aTurnIsADiscontinuityWithANewInit() throws Exception {
+        hls.attach(hub());
+        hls.videoFormat(SPS, PPS, 320, 240);
+        try (ServerSocket server = new ServerSocket(0, 4, InetAddress.getLoopbackAddress())) {
+            Thread player = new Thread(() -> {
+                try { get(server, HlsFormat.PLAYLIST, ""); } catch (Exception e) { throw new RuntimeException(e); }
+            });
+            player.start();
+            while (hls.viewers() == 0) Thread.sleep(5);
+            frames(0, 150);
+            player.join();
+
+            hls.videoReplaced();
+            hls.videoFormat(SPS, PPS, 240, 320);
+            frames(180, 90);
+            assertEquals("the player stays", 1, hls.viewers());
+            assertEquals(0, left.get());
+            String p = body(get(server, HlsFormat.PLAYLIST, ""));
+            assertTrue(p, p.contains("#EXT-X-MAP:URI=\"live-init.mp4?run=0\"\n"));
+            assertTrue(p, p.contains("#EXT-X-DISCONTINUITY\n#EXT-X-MAP:URI=\"live-init.mp4?run=1\"\n"));
+            byte[] init = body(get(server, HlsFormat.INIT, "run=1")).getBytes(StandardCharsets.ISO_8859_1);
+            int avc1 = new String(init, StandardCharsets.ISO_8859_1).indexOf("stsd") - 4 + 16;
+            assertEquals(240, java.nio.ByteBuffer.wrap(init).getShort(avc1 + 8 + 24));
+            assertEquals(320, java.nio.ByteBuffer.wrap(init).getShort(avc1 + 8 + 26));
+        }
+    }
 }

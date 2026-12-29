@@ -21,13 +21,29 @@ public final class Fmp4Muxer {
     private final byte[] sps, pps;
     private final int width, height;
     private int sequence;
+    // Keyframes carry SPS and PPS too: a player that skips a second moov (FFmpeg, VLC) still follows
+    private final boolean inBand;
 
     /** {@code sps} and {@code pps} are single NAL units, without start codes. */
     public Fmp4Muxer(byte[] sps, byte[] pps, int width, int height) {
+        this(sps, pps, width, height, 0, false);
+    }
+
+    private Fmp4Muxer(byte[] sps, byte[] pps, int width, int height, int sequence, boolean inBand) {
         this.sps = sps;
         this.pps = pps;
         this.width = width;
         this.height = height;
+        this.sequence = sequence;
+        this.inBand = inBand;
+    }
+
+    /**
+     * The muxer for a new encoder that takes over in the same stream: fragment numbers go on, and
+     * keyframes carry the new SPS and PPS as well as the new init segment does.
+     */
+    public Fmp4Muxer next(byte[] sps, byte[] pps, int width, int height) {
+        return new Fmp4Muxer(sps, pps, width, height, sequence, true);
     }
 
     /** RFC 6381 codec string for MediaSource.isTypeSupported / addSourceBuffer, e.g. avc1.42c01f. */
@@ -90,7 +106,8 @@ public final class Fmp4Muxer {
     public byte[] fragment(byte[] annexB, int offset, int length, long ptsUs, long durationUs, boolean key) {
         // Written in one pass into one array: the boxes before the frame always take the same room
         int nals = nalsFound.scan(annexB, offset, length);
-        int sampleSize = 0;
+        boolean sets = inBand && key;
+        int sampleSize = sets ? 8 + sps.length + pps.length : 0;
         for (int i = 0; i < nals; i++) {
             if (kept(annexB, i)) sampleSize += 4 + nalsFound.end(i) - nalsFound.start(i);
         }
@@ -109,6 +126,7 @@ public final class Fmp4Muxer {
         // data-offset, sample-duration, sample-size and sample-flags present
         head(o, 32, "trun").putInt(0x000701).putInt(1).putInt(MOOF_SIZE + 8).putInt(duration).putInt(sampleSize).putInt(flags);
         head(o, 8 + sampleSize, "mdat");
+        if (sets) o.putInt(sps.length).put(sps).putInt(pps.length).put(pps);
         for (int i = 0; i < nals; i++) {
             if (!kept(annexB, i)) continue;
             int from = nalsFound.start(i), to = nalsFound.end(i);

@@ -74,6 +74,9 @@ public final class HlsFormat implements Format, VideoListener, SoundListener {
         newRun();
     }
 
+    /** The old encoder's held frame goes; its format starts a new run, players go on through the discontinuity. */
+    @Override public void videoReplaced() { dropHeld = true; }
+
     private void newRun() {
         Fmp4Muxer m = muxer;
         if (m == null) return;
