@@ -11,7 +11,8 @@
 # repository already packed (pluginhost/build/test-repo by default, made with Gradle).
 # SRT is UDP, which adb reverse can't carry: the phone sends to SRT_HOST (10.0.2.2 from an
 # emulator, else this computer's address on the phone's network), port SRT_PORT (19000).
-# HEVC_ENCODER (none, software or hardware) overrides what the phone's codec lists say.
+# HEVC_ENCODER (none, software or hardware) overrides what the phone's codec lists say; one
+# that can't take 1280x720 counts as none, as the app counts it.
 # SMOKE_OUT: a directory for the evidence (log, snapshots, recordings, logcat).
 set -eEuo pipefail
 
@@ -28,9 +29,11 @@ PLUGINS="hello voice pixelate srt hevc"
 DIR=/data/data/$PKG/cache/test-plugins
 
 SRT_SERVER=
+WATCHER=
 PREFS_SAVED=
 cleanup() {
     [ -z "$SRT_SERVER" ] || kill "$SRT_SERVER" 2>/dev/null || true
+    [ -z "$WATCHER" ] || kill "$WATCHER" 2>/dev/null || true
     if [ -n "$PREFS_SAVED" ]; then
         adb shell am broadcast -n "$PKG/com.miroir.TestPlugin" --es uninstall all --ez allow false >/dev/null 2>&1 || true
         adb shell run-as "$PKG" rm -rf "$DIR" >/dev/null 2>&1 || true
@@ -145,8 +148,17 @@ for p in $PLUGINS; do
 done
 pass "and load at the next start" plugins
 
-# ---- Pictures: the debug build's still checkerboard, fine detail everywhere -----------------
-checks() { adb shell am start -W -n "$PKG/com.miroir.TestPattern" --ez detail true >/dev/null; sleep 2; }
+# ---- Pictures: the debug build's checkerboard, fine detail everywhere -----------------------
+# In front, and checked: SET brings the app's own screen up
+checks() {
+    local i
+    for i in 1 2 3 4 5; do
+        adb shell am start -W -n "$PKG/com.miroir.TestPattern" --ez detail true >/dev/null
+        sleep 1
+        adb shell dumpsys activity activities | grep -q 'ResumedActivity.*com.miroir.TestPattern' && { sleep 1; return 0; }
+    done
+    fail "the test pattern won't stay in front: $(adb shell dumpsys activity activities | grep -m1 ResumedActivity)"
+}
 snap() {
     local i
     for i in 1 2 3; do
@@ -154,6 +166,17 @@ snap() {
         sleep 1
     done
     fail "no snapshot for $1"
+}
+# A snapshot of the pattern: tries a few times, and fails when what the stream shows isn't it
+snap_checks() {
+    local i got
+    for i in 1 2 3 4 5; do
+        checks
+        snap "$1"
+        got=$(measure pattern "$TMP/$1.jpg") && return 0
+        sleep 1
+    done
+    fail "$1: the snapshot isn't the test pattern (detail $got), see $1.jpg"
 }
 # measure WHAT FILES... (see below); prints its numbers, exits 1 when the check fails
 measure() {
@@ -185,6 +208,12 @@ def detail(img, r):
             n += 1
     return total / max(1, n)
 
+def mean(img, r):
+    w, h, px = img
+    x0, y0, x1, y1 = box(w, h, r)
+    vals = [px[y * w + x] for y in range(y0, y1, 2) for x in range(x0, x1, 2)]
+    return sum(vals) / max(1, len(vals))
+
 def change(a, b, r):
     w, h, pa = a
     _, _, pb = b
@@ -194,6 +223,13 @@ def change(a, b, r):
         for x in range(x0, x1, 2):
             total += abs(pa[y * w + x] - pb[y * w + x]); n += 1
     return total / max(1, n)
+
+if what == 'pattern':
+    # The checkerboard: high detail across the middle, whatever a step drew over a corner
+    img = grey(files[0])
+    d = detail(img, (.12, .5, .88, .88))
+    print(f"{d:.1f}")
+    sys.exit(0 if d >= 10 else 1)
 
 if what == 'hello':
     # Before, with Hello, without again: its words at the top left (3 % in, 5 % of the short side high)
@@ -214,36 +250,42 @@ if what == 'area':
     other = tuple(map(float, files[3].split(',')))
     base = detail(plain, (.12, .12, .88, .88))
     inside, elsewhere = detail(img, want), detail(img, other)
-    print(f"{inside:.1f} {elsewhere:.1f} {base:.1f}")
-    sys.exit(0 if base >= 10 and inside <= .35 * elsewhere and elsewhere >= .6 * base else 1)
+    # And the area keeps the picture's colours: blocks of white and black, not all black
+    light, plain_light = mean(img, want), mean(plain, want)
+    print(f"{inside:.1f} {elsewhere:.1f} {base:.1f} {light:.0f} {plain_light:.0f}")
+    sys.exit(0 if base >= 10 and inside <= .35 * elsewhere and elsewhere >= .6 * base and light >= .3 * plain_light else 1)
 PY
 }
 
 # Hello: a kind in the Video composer, and its words drawn
+# A viewer all along: with nobody watching, the capture rests and a snapshot can be an old picture
+curl -s -N "$BASE/stream" -o /dev/null &
+WATCHER=$!
 set_mod --es video_mods "'[]'"
-checks; snap hello-off
+snap_checks hello-off
 set_mod --es video_mods "'[{\"kind\":\"hello\"}]'"
 case $(pref video_mods) in *hello*) ;; *) fail "the Video composer left the hello step out: $(pref video_mods)";; esac
-checks; snap hello-on
+snap_checks hello-on
 set_mod --es video_mods "'[]'"
-checks; snap hello-gone
+snap_checks hello-gone
 got=$(measure hello "$TMP/hello-off.jpg" "$TMP/hello-on.jpg" "$TMP/hello-gone.jpg") \
     || fail "Hello's words aren't at the top left (changed by: there, elsewhere, once off: $got)"
 read -r corner rest back <<<"$got"
 pass "Hello: a Video composer kind, its words at the top left (changed by $corner there, $rest elsewhere)" plugins hello
 
-# Pixelate: an area of 15-45 % across, 20-45 % down, in blocks of 15 % of the short side
-A=15,20,55,55,15
+# Pixelate: an area of 15-45 % across, 20-45 % down, in blocks of 10 % of the short side
+A=15,20,55,55,10
 area() {
-    local name=$1 chain=$2 want=$3 other=$4 got
+    local name=$1 chain=$2 want=$3 other=$4 got d1 d2 d3 l1 l2
     set_mod --es video_mods "'$chain'"
-    checks; snap "pixelate-$name"
+    snap_checks "pixelate-$name"
     got=$(measure area "$TMP/plain.jpg" "$TMP/pixelate-$name.jpg" "$want" "$other") \
-        || fail "Pixelate $name: the area isn't where the math says (detail $got: there, where it isn't, plain)"
-    pass "Pixelate $name: the area lands at $want (detail ${got// /, then })" plugins pixelate
+        || fail "Pixelate $name: the area isn't pixelated where the math says (detail there, where it isn't, plain: $got; then its lightness, plain)"
+    read -r d1 d2 d3 l1 l2 <<<"$got"
+    pass "Pixelate $name: the area lands at $want (detail $d1 there, $d2 where it isn't, lightness $l1 of $l2)" plugins pixelate
 }
 set_mod --es video_mods "'[]'"
-checks; snap plain
+snap_checks plain
 px='{"kind":"pixelate","set":"'$A'"}'
 # Fractions: x0,y0,x1,y1. Mirrored across: 1-x; down: 1-y; turned 90 clockwise: (x,y) to (1-y,x)
 AT=.15,.20,.45,.45; MIRROR_H=.55,.20,.85,.45; MIRROR_V=.15,.55,.45,.80; TURNED=.55,.15,.80,.45
@@ -255,7 +297,8 @@ area "before a flip down" "[$px,{\"kind\":\"flip\",\"set\":\"vertical\"}]" $MIRR
 area "after a quarter turn" "[{\"kind\":\"turn\",\"set\":\"90\"},$px]" $AT $TURNED
 area "before a quarter turn" "[$px,{\"kind\":\"turn\",\"set\":\"90\"}]" $TURNED $AT
 set_mod --es video_mods "'[]'"
-adb shell input keyevent KEYCODE_BACK
+kill "$WATCHER" 2>/dev/null || true
+WATCHER=
 
 # ---- Voice changer: an octave up doubles the test tone's 440 Hz ------------------------------
 # The tone's pitch in Hz, from /audio while the debug TestTone plays
@@ -329,12 +372,20 @@ hevc_encoder() {
         | python3 -c '
 import re, sys
 xml = re.sub(r"<!--.*?-->", "", sys.stdin.read(), flags=re.S)
-kinds = set()
+# By name: a later file updates an encoder (update="true") without repeating its size limit
+hevc, sizes = set(), {}
 for block in re.findall(r"<Encoders>(.*?)</Encoders>", xml, re.S):
     for name, attrs, body in re.findall(r"<MediaCodec\s+name=\"([^\"]+)\"([^>]*?)(?:/>|>(.*?)</MediaCodec>)", block, re.S):
         types = re.findall(r"type=\"([^\"]+)\"", attrs) + re.findall(r"<Type\s+name=\"([^\"]+)\"", body or "")
-        if "video/hevc" in types:
-            kinds.add("software" if re.match(r"(c2\.android|OMX\.google|c2\.google)\.", name) else "hardware")
+        if "video/hevc" in types: hevc.add(name)
+        m = re.search(r"<Limit\s+name=\"size\"[^>]*max=\"(\d+)x(\d+)\"", body or "")
+        if m: sizes[name] = (int(m.group(1)), int(m.group(2)))
+kinds = set()
+for name in hevc:
+    # As the app counts them: one that takes 1280x720 either way round (Android own software one stops at 512x512)
+    w, h = sizes.get(name, (4096, 4096))
+    if not ((w >= 1280 and h >= 720) or (w >= 720 and h >= 1280)): continue
+    kinds.add("software" if re.match(r"(c2\.android|OMX\.google|c2\.google)\.", name) else "hardware")
 print("hardware" if "hardware" in kinds else "software" if kinds else "none")'
 }
 encoder=$(hevc_encoder)
@@ -430,11 +481,12 @@ if [ "$encoder" != none ]; then
     adb shell am broadcast -n "$PKG/com.miroir.TestSettings" --ei EXTRA_PORT $PORT --es EXTRA_PIN 123456 --es EXTRA_VIDEO_CODEC mjpeg --ez EXTRA_RTSP false >/dev/null
     set_mod --es codec mjpeg
 else
-    [ "$(h265_button)" = G ] || fail "the phone has no H.265 encoder, but Picture shows H.265"
+    [ "$(h265_button)" = G ] || fail "the phone has no H.265 encoder for a screen, but Picture shows H.265"
     set_mod --es codec h265
     case $(pref video_codec) in *h265*) fail "codec=h265 was taken on a phone without an H.265 encoder";; esac
     wait_event '"hevc":true' && fail "an H.265 session started on a phone without an H.265 encoder"
-    pass "H.265: hidden in Picture and refused over adb, the phone has no encoder for it" plugins hevc
+    adb logcat -d -s ErrorReporter | grep -q 'H.265 not offered: ' || fail "the app didn't say why H.265 isn't offered"
+    pass "H.265: hidden in Picture and refused over adb, and why said: $(adb logcat -d -s ErrorReporter | grep -o 'H.265 not offered: .*' | tail -1)" plugins hevc
 fi
 
 # ---- Uninstalled: gone after the next start --------------------------------------------------

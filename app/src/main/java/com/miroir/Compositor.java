@@ -111,6 +111,14 @@ final class Compositor {
         + "  gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0);\n"
         + "}\n";
 
+    /** Copies part of a picture: uFrom is its left, bottom, width and height, 0 to 1 */
+    private static final String EFFECT_CUT =
+        "precision mediump float;\n"
+        + "uniform sampler2D uPicture;\n"
+        + "uniform vec4 uFrom;\n"
+        + "varying vec2 vUv;\n"
+        + "void main() { gl_FragColor = texture2D(uPicture, uFrom.xy + vUv * uFrom.zw); }\n";
+
     /** Draws a smaller copy back up. */
     private static final String EFFECT_COPY =
         "precision mediump float;\n"
@@ -147,6 +155,16 @@ final class Compositor {
     /** Effects' programs by their shader, 0 for one that failed; the area's copy, and the smaller one */
     private final java.util.Map<String, Integer> effectPrograms = new java.util.HashMap<>();
     private int effectTex, effectSmallTex, effectSmallFbo, effectSmallW, effectSmallH;
+    /** The area's copy is drawn into effectTex through this, effectW by effectH */
+    private int effectFbo, effectW, effectH;
+    /**
+     * While effects run, the chain draws into this picture, outW by outH, and it into the stream:
+     * a copy of the stream's own surface comes out black on some GPUs (the emulator's), with no error
+     */
+    private int sceneFbo, sceneTex, sceneW, sceneH;
+    private long lastEffect;
+    /** A GL error in an effect was said */
+    private boolean effectFailed;
 
     // The video composer's chain, run top to bottom over the picture
     private volatile com.miroir.core.Composer<com.miroir.core.VideoStep> mods;
@@ -436,7 +454,8 @@ final class Compositor {
         EGL14.eglMakeCurrent(display, spare, spare, context);
 
         effectPrograms.clear();
-        effectTex = effectSmallTex = effectSmallFbo = 0;
+        effectTex = effectSmallTex = effectSmallFbo = effectFbo = effectW = effectH = 0;
+        sceneFbo = sceneTex = sceneW = sceneH = 0;
         program = GLES20.glCreateProgram();
         GLES20.glAttachShader(program, shader(GLES20.GL_VERTEX_SHADER, VERTEX));
         GLES20.glAttachShader(program, shader(GLES20.GL_FRAGMENT_SHADER, FRAGMENT));
@@ -572,7 +591,7 @@ final class Compositor {
             lastDraw = SystemClock.uptimeMillis();
             java.util.List<com.miroir.core.VideoStep> steps = steps();
             ChainPlan p = plan(steps);
-            target = p.passes > 0 ? passes(0) : 0;
+            target = p.passes > 0 ? passes(0) : stream();
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, target);
             GLES20.glViewport(0, 0, cw, ch);
             GLES20.glClearColor(0, 0, 0, 1);
@@ -593,6 +612,7 @@ final class Compositor {
             if (m != INSTEAD && haveScreen) drawScreen();
             if (camera && m == INSTEAD) drawCamera();
             drawMods(steps, p);
+            if (target != 0 && target == sceneFbo) present();
             EGLExt.eglPresentationTimeANDROID(display, out, System.nanoTime());
             EGL14.eglSwapBuffers(display, out);
         } catch (RuntimeException e) {
@@ -776,7 +796,7 @@ final class Compositor {
         Matrix.setIdentityM(passMatrix, 0);
         Matrix.translateM(passMatrix, 0, lf * sx, b * sy, 0);
         Matrix.scaleM(passMatrix, 0, (1 - lf - r) * sx, (1 - t - b) * sy, 1);
-        int fbo = to < 0 ? 0 : passFbo[to];
+        int fbo = to < 0 ? stream() : passFbo[to];
         int kw = Math.max(1, Math.round(cw * (1 - lf - r))), kh = Math.max(1, Math.round(ch * (1 - t - b)));
         boolean swap = (l & ChainPlan.SWAP) != 0;
         int w = to < 0 ? outW : swap ? kh : kw;
@@ -882,9 +902,15 @@ final class Compositor {
         GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, fbo, 0);
         GLES20.glDisable(GLES20.GL_BLEND);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-        if (effectTex == 0) effectTex = effectTexture();
+        lastEffect = SystemClock.uptimeMillis();
+        if (!cut(fbo[0], bx, by, bw, bh)) {
+            if (!effectFailed) ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "A picture effect has no picture to read here: its area is black");
+            effectFailed = true;
+            black(bx, by, bw, bh);
+            GLES20.glEnable(GLES20.GL_BLEND);
+            return false;
+        }
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, effectTex);
-        GLES20.glCopyTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGB, bx, by, bw, bh, 0);
         float scale = e.scale();
         int sw = Math.max(1, Math.round(bw * scale)), sh = Math.max(1, Math.round(bh * scale));
         boolean small = sw < bw || sh < bh;
@@ -912,11 +938,96 @@ final class Compositor {
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         int err = GLES20.glGetError();
         if (err != GLES20.GL_NO_ERROR) {
-            ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "A picture effect failed, GL error 0x" + Integer.toHexString(err) + ": its area is black");
+            // Once: it fails the same way every frame
+            if (!effectFailed) ErrorReporter.get().warn(ErrorReporter.Source.CAMERA, "A picture effect failed, GL error 0x" + Integer.toHexString(err) + ": its area is black");
+            effectFailed = true;
             black(bx, by, bw, bh);
             return false;
         }
         return true;
+    }
+
+    /**
+     * The area bx, by, bw by bh of framebuffer {@code fbo} into {@link #effectTex}, drawn from the
+     * picture behind that framebuffer, never with glCopyTexImage2D. The stream's own surface has
+     * no picture to draw from: that frame it's read back by the CPU, and from the next one the
+     * chain draws into {@link #sceneFbo} while effects run. Leaves {@code fbo} bound.
+     */
+    private boolean cut(int fbo, int bx, int by, int bw, int bh) {
+        if (effectTex == 0) effectTex = effectTexture();
+        int from;
+        float tw = 1, th = 1;
+        if (fbo != 0 && fbo == sceneFbo) { from = sceneTex; tw = sceneW; th = sceneH; }
+        else if (fbo != 0 && fbo == passFbo[0]) { from = passTex[0]; tw = passW; th = passH; }
+        else if (fbo != 0 && fbo == passFbo[1]) { from = passTex[1]; tw = passW; th = passH; }
+        else if (fbo != 0 && fbo == sampleFbo) { from = sampleTex; tw = SAMPLE_W; th = SAMPLE_H; }
+        else from = 0;
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, effectTex);
+        boolean fresh = effectW != bw || effectH != bh;
+        if (fresh) {
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, bw, bh, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+            effectW = bw;
+            effectH = bh;
+        }
+        if (from == 0) {
+            if (fbo != 0) return false;
+            java.nio.ByteBuffer px = ByteBuffer.allocateDirect(bw * bh * 4).order(ByteOrder.nativeOrder());
+            GLES20.glReadPixels(bx, by, bw, bh, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, px);
+            GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, bw, bh, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, px);
+            return true;
+        }
+        if (effectFbo == 0) {
+            int[] f = new int[1];
+            GLES20.glGenFramebuffers(1, f, 0);
+            effectFbo = f[0];
+            fresh = true;
+        }
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, effectFbo);
+        if (fresh) GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, effectTex, 0);
+        GLES20.glViewport(0, 0, bw, bh);
+        int prog = effectProgram(EFFECT_CUT);
+        GLES20.glUseProgram(prog);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, from);
+        GLES20.glUniform1i(GLES20.glGetUniformLocation(prog, "uPicture"), 0);
+        GLES20.glUniform4f(GLES20.glGetUniformLocation(prog, "uFrom"), bx / tw, by / th, bw / tw, bh / th);
+        drawEffectQuad(prog);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo);
+        return true;
+    }
+
+    /** What stands for the stream as the chain draws: its surface, or the picture effects need. */
+    private int stream() {
+        // Two seconds after the last effect, the chain draws straight into the stream again
+        if (SystemClock.uptimeMillis() - lastEffect > 2000) return 0;
+        if (sceneFbo == 0 || sceneW != outW || sceneH != outH) {
+            if (sceneFbo == 0) {
+                int[] ids = new int[1];
+                GLES20.glGenFramebuffers(1, ids, 0);
+                sceneFbo = ids[0];
+                sceneTex = effectTexture();
+            }
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, sceneTex);
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, outW, outH, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sceneFbo);
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, sceneTex, 0);
+            sceneW = outW;
+            sceneH = outH;
+        }
+        return sceneFbo;
+    }
+
+    /** The picture the chain drew while effects run, into the stream. */
+    private void present() {
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        GLES20.glViewport(0, 0, outW, outH);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        int copy = effectProgram(EFFECT_COPY);
+        GLES20.glUseProgram(copy);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, sceneTex);
+        GLES20.glUniform1i(GLES20.glGetUniformLocation(copy, "uPicture"), 0);
+        drawEffectQuad(copy);
+        GLES20.glEnable(GLES20.GL_BLEND);
     }
 
     private void effectUniforms(int prog, com.miroir.core.Effect e, int bw, int bh) {

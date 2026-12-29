@@ -7,7 +7,7 @@ import android.media.MediaFormat;
 import com.miroir.core.Tuned;
 import com.miroir.core.VideoCodec;
 
-/** H.265 in the phone's hardware encoder: about a third less data than H.264 for the same picture. */
+/** H.265 in the phone's encoder: about a third less data than H.264 for the same picture. */
 public final class HevcCodec implements VideoCodec {
     // Looked up once: the phone's encoders don't change while it runs
     private volatile Boolean available;
@@ -35,25 +35,39 @@ public final class HevcCodec implements VideoCodec {
 
     @Override public boolean offers(String profile) { return AUTO.equals(profile); }
 
-    /** Only where the phone has a hardware H.265 encoder. */
+    /** Only where the phone has an H.265 encoder that takes a screen; why not is said once. */
     @Override public boolean available() {
         Boolean a = available;
-        if (a == null) available = a = hasEncoder();
+        if (a == null) {
+            String why = whyNot();
+            available = a = why == null;
+            if (why != null) com.miroir.core.ErrorReporter.get().info(com.miroir.core.ErrorReporter.Source.IMAGE_ENCODE, "H.265 not offered: " + why);
+        }
         return a;
     }
 
-    static boolean hasEncoder() {
+    static boolean hasEncoder() { return whyNot() == null; }
+
+    /**
+     * Null with an H.265 encoder that takes 1280x720 either way round, else why not: Android's
+     * own software one stops at 512x512, and would fail at any screen's size.
+     */
+    static String whyNot() {
+        String small = null;
         try {
             for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
                 if (!info.isEncoder()) continue;
                 for (String type : info.getSupportedTypes()) {
-                    if (MediaFormat.MIMETYPE_VIDEO_HEVC.equalsIgnoreCase(type)) return true;
+                    if (!MediaFormat.MIMETYPE_VIDEO_HEVC.equalsIgnoreCase(type)) continue;
+                    MediaCodecInfo.VideoCapabilities v = info.getCapabilitiesForType(type).getVideoCapabilities();
+                    if (v != null && (v.isSizeSupported(1280, 720) || v.isSizeSupported(720, 1280))) return null;
+                    if (v != null) small = info.getName() + " is limited to " + v.getSupportedWidths().getUpper() + "x" + v.getSupportedHeights().getUpper();
                 }
             }
-        } catch (RuntimeException ignored) {
-            // A phone that can't list its codecs gets H.264 alone
+        } catch (RuntimeException e) {
+            return "the phone's encoders can't be listed";
         }
-        return false;
+        return small != null ? small : "the phone has no H.265 encoder";
     }
 
     @Override public Encoder create(int width, int height, int fps, int bitrate, String profile, Sink sink) {

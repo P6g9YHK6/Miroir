@@ -111,7 +111,7 @@ jobs:
       - name: Build debug and release APKs
         run: |
           chmod +x gradlew
-          ./gradlew assembleFullDebug assembleLightDebug assembleFullRelease assembleLightRelease --no-daemon
+          ./gradlew assembleFullDebug assembleLightDebug assembleFullRelease assembleLightRelease :pluginhost:testRepo --no-daemon
 
       - name: Keep them for the other jobs
         uses: actions/upload-artifact@v7
@@ -121,6 +121,14 @@ jobs:
             app/build/outputs/apk/*/debug/*.apk
             app/build/outputs/apk/*/release/*.apk
             app/build/outputs/mapping/lightRelease/mapping.txt
+          retention-days: 3
+
+      # The plugins signed with the test key, for the device test
+      - name: Keep the test plugins
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-plugins
+          path: pluginhost/build/test-repo
           retention-days: 3
 
   viewer-page:
@@ -196,6 +204,8 @@ jobs:
             dlna: true
             # And tells Home Assistant of motion over ONVIF
             nvr: true
+            # And installs the plugins and checks each one
+            plugins: true
           # Light is for older, weaker phones: tested on the oldest Android CI runs
           - name: Miroir Light, Android 9
             id: light-android-9
@@ -222,6 +232,13 @@ jobs:
         with:
           name: apks
           path: app/build/outputs
+
+      - name: Get the test plugins
+        if: matrix.plugins
+        uses: actions/download-artifact@v8
+        with:
+          name: test-plugins
+          path: pluginhost/build/test-repo
 
       # Reads RTSP as an NVR would
       - name: Install ffmpeg
@@ -272,6 +289,7 @@ jobs:
             scripts/${{ matrix.script }} app/build/outputs/apk/${{ matrix.flavor }}/debug/app-${{ matrix.flavor }}-debug.apk
             ${{ matrix.dlna && 'scripts/dlna-test.sh' || 'true' }}
             ${{ matrix.nvr && 'scripts/nvr-check.sh' || 'true' }}
+            ${{ matrix.plugins && 'SMOKE_OUT=device-test-out/plugins PLUGIN_REPO=pluginhost/build/test-repo scripts/plugin-device-test.sh app/build/outputs/apk/full/debug/app-full-debug.apk' || 'true' }}
 
       - name: Summarize device test
         if: always()
@@ -280,6 +298,7 @@ jobs:
             echo "### Device test, ${{ matrix.name }}"
             echo '```'
             grep -E '^(ok |FAIL)' device-test-out/log.txt 2>/dev/null || echo "No log, the test did not start"
+            grep -E '^(ok |FAIL)' device-test-out/plugins/log.txt 2>/dev/null || true
             echo '```'
             echo "Screenshots, stream frames and logcat are in the \`device-test-${{ matrix.id }}\` artifact."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -290,7 +309,7 @@ jobs:
         run: |
           mkdir -p device-test-out
           printf '%s\n%s\n' "Device test (${{ matrix.name }})" \
-            "${{ matrix.script }} ${{ matrix.dlna && 'dlna-test.sh' || '' }} ${{ matrix.nvr && 'nvr-check.sh' || '' }}" > device-test-out/job.txt
+            "${{ matrix.script }} ${{ matrix.dlna && 'dlna-test.sh' || '' }} ${{ matrix.nvr && 'nvr-check.sh' || '' }} ${{ matrix.plugins && 'plugin-device-test.sh' || '' }}" > device-test-out/job.txt
 
       - name: Upload device test evidence
         if: always()

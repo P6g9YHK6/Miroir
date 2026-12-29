@@ -47,6 +47,7 @@ final class PixelateMod implements VideoMod {
         private final Effect effect = new Effect(SHADER);
         private volatile int[] at = DEFAULT.clone();
         private Bitmap black;
+        private static volatile boolean saidBlack;
 
         Area(PluginContext context) { this.context = context; }
 
@@ -98,7 +99,9 @@ final class PixelateMod implements VideoMod {
             float[] r = rect(a, w, h);
             effect.set("uBlock", Math.max(2f, Math.min(w, h) * a[4] / 100f));
             if (o.effect(effect, r[0], r[1], r[2], r[3])) return;
-            // Where the app has no effects, the area is hidden all the same
+            // Where the app has no effects, the area is hidden all the same, and said once
+            if (!saidBlack) com.miroir.core.ErrorReporter.get().warn(com.miroir.core.ErrorReporter.Source.CAMERA, "Pixelate: no picture effects here, its area is black");
+            saidBlack = true;
             int bw = Math.max(1, Math.round(r[2])), bh = Math.max(1, Math.round(r[3]));
             boolean fresh = black == null || black.getWidth() != bw || black.getHeight() != bh;
             if (fresh) {

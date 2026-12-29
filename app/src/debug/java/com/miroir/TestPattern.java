@@ -39,6 +39,8 @@ public final class TestPattern extends Activity {
             for (int y = 0; y * cell < h; y++) {
                 for (int x = y % 2; x * cell < w; x += 2) canvas.drawRect(x * cell, y * cell, (x + 1) * cell, (y + 1) * cell, white);
             }
+            // The same again and again: a still screen would send no frames to the stream
+            postInvalidateDelayed(100);
         }
     }
 
