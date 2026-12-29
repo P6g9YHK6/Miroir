@@ -1102,8 +1102,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Camera bubbles on or off from adb. A new one goes first in the chain, right over the screen,
-     * so the looks after it change it too.
+     * Camera bubbles on or off from adb. A new one goes just under the source, right over the
+     * screen, so the looks after it change it too.
      */
     private void bubble(boolean on, String value) {
         com.miroir.core.Composer<com.miroir.core.VideoStep> c = videoPage.composer();
@@ -1111,7 +1111,7 @@ public class MainActivity extends AppCompatActivity {
         if (kind == null) return;
         if (!on) { turnMod(videoPage, "bubble", false, null); return; }
         com.miroir.core.VideoStep first = c.first("bubble");
-        if (first == null) c.insert(kind, 0, value);
+        if (first == null) c.insert(kind, c.top(), value);
         else c.turn("bubble", true, value == null ? null : first.value() + " " + value);
         videoPage.changedOutside();
     }
@@ -1134,7 +1134,7 @@ public class MainActivity extends AppCompatActivity {
         return false;
     }
 
-    /** The old camera turn from adb: a turn step, first in the chain when new; 0 takes every one away. */
+    /** The old camera turn from adb: a turn step, just under the source when new; 0 takes every one away. */
     private void turnStep(int degrees) {
         com.miroir.core.Composer<com.miroir.core.VideoStep> c = videoPage.composer();
         com.miroir.core.ModKind<com.miroir.core.VideoStep> kind = c.kind("turn");
@@ -1143,7 +1143,7 @@ public class MainActivity extends AppCompatActivity {
             for (int i = c.size() - 1; i >= 0; i--) if (c.get(i).kind == kind) c.remove(i);
         } else if (c.first("turn") == null) {
             for (int i = c.size() - 1; i >= 0; i--) if (c.get(i).kind == kind) c.remove(i);
-            c.insert(kind, 0, String.valueOf(degrees));
+            c.insert(kind, c.top(), String.valueOf(degrees));
         } else {
             c.turn("turn", true, String.valueOf(degrees));
         }
@@ -1364,6 +1364,7 @@ public class MainActivity extends AppCompatActivity {
             }
             @Override public void changed() {
                 refreshSummaries();
+                refreshSourceNames();
                 applyToStream();
                 refreshBootHint();
                 // From the camera alone to anything with the screen: that needs screen capture now
@@ -1376,6 +1377,8 @@ public class MainActivity extends AppCompatActivity {
             @Override public void bubbleWords(String value) { MainActivity.this.bubbleWords(value); }
             @Override public void turn(int degrees) { turnStep(degrees); }
         });
+        // Made before the Picture page's source: its row names it now
+        refreshSourceNames();
         if (!Light.ON) castPage = new TvPage(this, MiroirService.ACTION_CASTS_CHANGED, new TvPage.Caster() {
             @Override public void castTo(String kind, String host, int port, String name) { MainActivity.this.castTo(kind, host, port, name); }
             @Override public void stopCast(String host) { MainActivity.this.stopCast(host); }
@@ -1635,7 +1638,7 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * The three buttons as edits of the audio chain. The phone's: no microphone, nothing silenced.
-     * Both: a microphone step on. The microphone alone: a volume at 0 before it.
+     * Both: a microphone step on. The microphone alone: under the source, with a volume at 0 before it.
      */
     private void setSoundSource(String source) {
         if (source.equals(soundSource())) return;
@@ -1643,19 +1646,31 @@ public class MainActivity extends AppCompatActivity {
         com.miroir.core.ModKind<com.miroir.core.AudioStep> mic = c.kind("mic"), volume = c.kind("volume");
         if (mic == null) return;
         boolean wantMic = !MiroirService.SOURCE_APPS.equals(source), alone = MiroirService.SOURCE_MIC.equals(source);
-        if (wantMic && c.first("mic") == null) c.insert(mic, 0, null);
+        if (wantMic && c.first("mic") == null) c.insert(mic, c.top(), null);
         else if (wantMic) c.turn("mic", true, null);
-        // The first microphone step on, and what's on before it
-        int at = -1;
-        for (int i = 0; i < c.size(); i++) if (c.get(i).on && c.get(i).step.takesMic()) { at = i; break; }
+        // The first microphone step on, and the first under the source
+        int at = -1, src = c.source(), under = -1;
+        for (int i = 0; i < c.size(); i++) {
+            if (!c.get(i).on || !c.get(i).step.takesMic()) continue;
+            if (at < 0) at = i;
+            if (under < 0 && i > src) under = i;
+        }
+        // Silencing between the microphone and the source picks one of them; anywhere else it's the person's own
+        int from = Math.min(at, src), to = under >= 0 ? under : Math.max(at, src);
         for (int i = 0; i < c.size(); i++) {
             com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> e = c.get(i);
             if (!e.on) continue;
             if (!wantMic && e.step.takesMic()) c.on(i, false);
-            // Silencing before the microphone makes it the microphone alone; anywhere else it's the person's own
-            else if (e.step.silences() && (!wantMic || (!alone && i < at))) c.on(i, false);
+            else if (e.step.silences() && (!wantMic || (!alone && i > from && i < to))) c.on(i, false);
         }
-        if (alone && !MiroirService.SOURCE_MIC.equals(MiroirService.sourceOf(c)) && volume != null) c.insert(volume, at, "0");
+        if (alone && !MiroirService.SOURCE_MIC.equals(MiroirService.sourceOf(c)) && volume != null) {
+            // Above the source, nothing silences the phone's sound alone: the microphone moves under it
+            if (at < src) {
+                c.move(at, src);
+                at = src;
+            }
+            c.insert(volume, at, "0");
+        }
         audioPage.changedOutside();
     }
 
@@ -2905,7 +2920,7 @@ public class MainActivity extends AppCompatActivity {
     private int[] streamSize() {
         int[] screen = screenSize();
         // The part the chain's crops leave is sized as the whole screen would be
-        Crop crop = videoPage != null ? Crop.chain(videoPage.composer().on()) : Crop.NONE;
+        Crop crop = videoPage != null ? Crop.chain(videoPage.composer().fromSource()) : Crop.NONE;
         screen = new int[]{crop.width(screen[0]), crop.height(screen[1])};
         if (!sizePx) return MiroirService.scaled(screen[0], screen[1], sizePercent);
         if (exactSize) return new int[]{maxWidthPref, maxHeightPref};
@@ -3124,6 +3139,16 @@ public class MainActivity extends AppCompatActivity {
         applyOnDone(editPort);
     }
 
+    /** Each chain's source as the Picture and Sound settings pick it, on its row. */
+    private void refreshSourceNames() {
+        if (videoPage == null || audioPage == null) return;
+        videoPage.composer().sourceName(getString(cameraSource != null && cameraSource.mode() == Compositor.INSTEAD
+            ? R.string.source_camera : R.string.source_screen));
+        audioPage.composer().sourceName(getString(R.string.source_phone_sound));
+        videoPage.refresh();
+        audioPage.refresh();
+    }
+
     /** The two composers' pages; each shows only when the build has a kind of mod for it. */
     private void setupComposers() {
         ComposerPage.Host changed = () -> {
@@ -3150,6 +3175,7 @@ public class MainActivity extends AppCompatActivity {
             R.id.list_video_mods, R.id.btn_add_video_mod, videoChanged);
         audioPage = new ComposerPage<>(this, settings, Settings.KEY_AUDIO_MODS, com.miroir.core.Composer.audio(),
             R.id.list_audio_mods, R.id.btn_add_audio_mod, changed);
+        refreshSourceNames();
         // Most TVs, and some phones, have no camera to put in a bubble
         if (MiroirService.cameraModule() == null
                 || !getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) videoPage.hide("bubble");
@@ -3189,7 +3215,7 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Adb's crop as a switch over the video chain: off turns every crop step off; edges set the first
-     * one, or add one first in the chain, where it cuts the screen alone at no cost. False when the
+     * one, or add one just under the source, where it cuts the screen alone at no cost. False when the
      * build has no crop.
      */
     private boolean turnCrop(Crop c) {
@@ -3199,7 +3225,7 @@ public class MainActivity extends AppCompatActivity {
         for (com.miroir.core.Composer.Entry<com.miroir.core.VideoStep> e : chain.chain()) had |= e.kind.id().equals("crop");
         if (c.none()) return turnMod(videoPage, "crop", false, null);
         if (!had) {
-            chain.insert(chain.kind("crop"), 0, c.toString());
+            chain.insert(chain.kind("crop"), chain.top(), c.toString());
             videoPage.changedOutside();
             return true;
         }

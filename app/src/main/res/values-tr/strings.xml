@@ -406,6 +406,7 @@
     <string name="source_label">Kaynak</string>
     <string name="source_screen">Ekran</string>
     <string name="source_camera">Kamera</string>
+    <string name="source_phone_sound">Telefonun sesi</string>
     <string name="camera_instead_hint">İzleyenler yalnızca kamerayı görür. Bu sırada uzaktan kontrol yalnızca kamerayı yönetir.</string>
     <string name="camera_lens">Lens</string>
     <string name="lens_back">Arka</string>

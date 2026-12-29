@@ -405,6 +405,7 @@
     <string name="source_label">소스</string>
     <string name="source_screen">화면</string>
     <string name="source_camera">카메라</string>
+    <string name="source_phone_sound">휴대폰 소리</string>
     <string name="camera_instead_hint">시청자는 카메라만 봅니다. 그동안 원격 제어는 카메라만 조작합니다.</string>
     <string name="camera_lens">렌즈</string>
     <string name="lens_back">후면</string>

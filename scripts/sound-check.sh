@@ -117,6 +117,20 @@ check_sound_mods() {
     [ "${half:-0}" -gt 0 ] && [ $((half * 3)) -le $((base * 2)) ] && [ $((half * 3)) -ge "$base" ] \
         || fail "a volume at 50% took the beeps from $base to ${half:-none}"
     pass "a volume at 50% takes the beeps from $base to $half" volume sound wav
+    # The phone's sound is a step too: a volume at 0 above it silences nothing that's there yet,
+    # below it the beeps are gone
+    local kept gone
+    set_sound --es audio_mods "'[{\"kind\":\"volume\",\"set\":\"0\"},{\"kind\":\"source\"}]'"
+    kept=$(tone_until "$((base * 2 / 3))" "$rate" "$ch" "$bits" source-under-volume)
+    [ $((kept * 3)) -ge $((base * 2)) ] && [ $((kept * 2)) -le $((base * 3)) ] \
+        || fail "a volume at 0 above the phone's sound took the beeps from $base to ${kept:-none}"
+    set_sound --es audio_mods "'[{\"kind\":\"source\"},{\"kind\":\"volume\",\"set\":\"0\"}]'"
+    for try in 1 2 3 4; do
+        gone=$(tone_level "$rate" "$ch" "$bits" source-over-volume)
+        [ "${gone:-99}" -eq 0 ] && break
+    done
+    [ "${gone:-99}" -eq 0 ] || fail "a volume at 0 under the phone's sound left the beeps at ${gone:-none}"
+    pass "a volume at 0 above the phone's sound keeps the beeps ($kept of $base), below it silences them ($gone)" volume sound wav
     # Beeps at a quarter: a gate at -10 dB leaves silence, at -40 dB lets them by; a strong
     # leveler lifts them toward the loud level, under its -1 dBFS ceiling
     local q gated open lev

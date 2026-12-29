@@ -406,6 +406,7 @@
     <string name="source_label">Quelle</string>
     <string name="source_screen">Bildschirm</string>
     <string name="source_camera">Kamera</string>
+    <string name="source_phone_sound">Ton des Handys</string>
     <string name="camera_instead_hint">Zuschauer sehen nur die Kamera. Die Fernsteuerung reicht so lange nur bis zur Kamera.</string>
     <string name="camera_lens">Objektiv</string>
     <string name="lens_back">Hinten</string>

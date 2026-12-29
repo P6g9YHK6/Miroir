@@ -408,6 +408,7 @@
     <string name="source_label">Źródło</string>
     <string name="source_screen">Ekran</string>
     <string name="source_camera">Aparat</string>
+    <string name="source_phone_sound">Dźwięk telefonu</string>
     <string name="camera_instead_hint">Widzowie widzą tylko aparat. Zdalne sterowanie obsługuje w tym czasie tylko aparat.</string>
     <string name="camera_lens">Obiektyw</string>
     <string name="lens_back">Tylny</string>

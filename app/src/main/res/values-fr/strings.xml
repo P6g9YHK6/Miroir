@@ -407,6 +407,7 @@
     <string name="source_label">Source</string>
     <string name="source_screen">Écran</string>
     <string name="source_camera">Caméra</string>
+    <string name="source_phone_sound">Son du téléphone</string>
     <string name="camera_instead_hint">Les spectateurs ne voient que la caméra. Le contrôle à distance ne pilote alors que la caméra.</string>
     <string name="camera_lens">Objectif</string>
     <string name="lens_back">Arrière</string>

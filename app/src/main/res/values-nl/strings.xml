@@ -406,6 +406,7 @@
     <string name="source_label">Bron</string>
     <string name="source_screen">Scherm</string>
     <string name="source_camera">Camera</string>
+    <string name="source_phone_sound">Geluid van de telefoon</string>
     <string name="camera_instead_hint">Kijkers zien alleen de camera. Bediening op afstand bedient zolang alleen de camera.</string>
     <string name="camera_lens">Lens</string>
     <string name="lens_back">Achter</string>

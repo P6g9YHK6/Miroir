@@ -263,9 +263,16 @@ final class Compositor {
         this.mods = mods;
     }
 
+    /** The steps that are on; {@link com.miroir.core.Composer#above} says how many come before the source. */
     private java.util.List<com.miroir.core.VideoStep> steps() {
         com.miroir.core.Composer<com.miroir.core.VideoStep> m = mods;
         return m != null ? m.on() : java.util.Collections.emptyList();
+    }
+
+    /** The steps from the source down: the ones above it are covered. */
+    private java.util.List<com.miroir.core.VideoStep> shown() {
+        com.miroir.core.Composer<com.miroir.core.VideoStep> m = mods;
+        return m != null ? m.fromSource() : java.util.Collections.emptyList();
     }
 
     /** Drawn once more as it is: a keyframe asked for comes with the next picture, and a still screen sends none. */
@@ -282,7 +289,7 @@ final class Compositor {
     /** The shortest redraw interval of the mods that are on, 0 when none needs one. */
     private long modTick() {
         long ms = 0;
-        for (com.miroir.core.VideoStep m : steps()) if (m.redrawMs() > 0) ms = ms == 0 ? m.redrawMs() : Math.min(ms, m.redrawMs());
+        for (com.miroir.core.VideoStep m : shown()) if (m.redrawMs() > 0) ms = ms == 0 ? m.redrawMs() : Math.min(ms, m.redrawMs());
         return ms;
     }
 
@@ -319,7 +326,7 @@ final class Compositor {
 
     private void tick() {
         long now = System.currentTimeMillis();
-        for (com.miroir.core.VideoStep m : steps()) {
+        for (com.miroir.core.VideoStep m : shown()) {
             if (m.changed(now)) { schedule(); break; }
         }
         MotionDetector d = detector;
@@ -553,7 +560,7 @@ final class Compositor {
             boolean camera = haveCamera && mode != 0;
             int m = screenOff && camera ? INSTEAD : mode;
             drawMode = camera ? m : 0;
-            sampleMotion(m, camera);
+            sampleMotion(m, camera, steps);
             GLES20.glUseProgram(program);
             look(p.base);
             if (m != INSTEAD && haveScreen) drawScreen();
@@ -570,7 +577,7 @@ final class Compositor {
      * A few times a second, the picture as it will be streamed (without the mods: a clock
      * would look like movement) goes into a small copy for motion detection.
      */
-    private void sampleMotion(int m, boolean camera) {
+    private void sampleMotion(int m, boolean camera, java.util.List<com.miroir.core.VideoStep> steps) {
         MotionDetector d = detector;
         long now = System.currentTimeMillis();
         if (d == null || now - lastSample < SAMPLE_EVERY_MS) return;
@@ -600,7 +607,7 @@ final class Compositor {
         if (camera && m == INSTEAD) drawCamera();
         overlayLook = 0;
         // The bubbles too, but not a clock: it would look like movement
-        for (com.miroir.core.VideoStep s : steps()) if (s.live()) s.draw(overlay, now);
+        for (int i = chain.from; i < steps.size(); i++) if (steps.get(i).live()) steps.get(i).draw(overlay, now);
         sampleBuf.position(0);
         GLES20.glReadPixels(0, 0, SAMPLE_W, SAMPLE_H, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, sampleBuf);
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, target);
@@ -645,7 +652,7 @@ final class Compositor {
      * by {@link #ch}: bigger when a crop comes after something drawn, so what's left fills the stream.
      */
     private ChainPlan plan(java.util.List<com.miroir.core.VideoStep> steps) {
-        ChainPlan p = chain.plan(steps);
+        ChainPlan p = chain.plan(steps, com.miroir.core.Composer.above(steps));
         float kx = p.keptX, ky = p.keptY;
         // A pass that turns a quarter: what's left of the start is the stream the other way round
         int ow = p.swapped ? outH : outW, oh = p.swapped ? outW : outH;

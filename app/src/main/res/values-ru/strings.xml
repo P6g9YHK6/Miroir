@@ -408,6 +408,7 @@
     <string name="source_label">Источник</string>
     <string name="source_screen">Экран</string>
     <string name="source_camera">Камера</string>
+    <string name="source_phone_sound">Звук телефона</string>
     <string name="camera_instead_hint">Зрители видят только камеру. Удалённое управление на это время управляет только камерой.</string>
     <string name="camera_lens">Объектив</string>
     <string name="lens_back">Задняя</string>

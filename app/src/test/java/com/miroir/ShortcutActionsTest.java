@@ -204,7 +204,9 @@ public class ShortcutActionsTest {
         ActivityController<MainActivity> c = launch(set().putExtra("video_mods", chain));
         assertEquals("stamp tl Door, flip horizontal, stamp br", chain(Settings.KEY_VIDEO_MODS));
         android.widget.LinearLayout list = c.get().findViewById(R.id.list_video_mods);
-        assertEquals(3, list.getChildCount());
+        // And the source's row, first
+        assertEquals(4, list.getChildCount());
+        assertEquals(c.get().getString(R.string.source_screen), ((TextView) list.getChildAt(0).findViewById(R.id.tv_mod_step_name)).getText().toString());
         c.destroy();
         c = launch(set().putExtra("video_mods", "not a chain"));
         assertEquals("stamp tl Door, flip horizontal, stamp br", chain(Settings.KEY_VIDEO_MODS));
@@ -229,6 +231,37 @@ public class ShortcutActionsTest {
         c = launch(set().putExtra("sound_source", "apps"));
         assertEquals("", chain(Settings.KEY_AUDIO_MODS));
         c.destroy();
+    }
+
+    /** The source as a step: kept where it was put, and the three ways still found and set around it. */
+    @Test
+    public void theSourceMovesOverAdb() throws Exception {
+        String chain = "[{\"kind\":\"stamp\",\"set\":\"bl\"},{\"kind\":\"source\"}]";
+        ActivityController<MainActivity> c = launch(set().putExtra("video_mods", chain));
+        assertEquals("stamp bl, source", chain(Settings.KEY_VIDEO_MODS));
+        android.widget.LinearLayout list = c.get().findViewById(R.id.list_video_mods);
+        assertEquals(c.get().getString(R.string.source_screen), ((TextView) list.getChildAt(1).findViewById(R.id.tv_mod_step_name)).getText().toString());
+        c.destroy();
+        // A crop from adb goes under the source, where it cuts the screen
+        c = launch(set().putExtra("crop", "10,0,0,0"));
+        assertEquals("stamp bl, source, crop 10,0,0,0", chain(Settings.KEY_VIDEO_MODS));
+        c.destroy();
+        // A microphone muted above the phone's sound: the phone's sound alone
+        c = launch(set().putExtra("audio_mods", "[{\"kind\":\"mic\"},{\"kind\":\"volume\",\"set\":\"0\"},{\"kind\":\"source\"}]"));
+        assertEquals(MiroirService.SOURCE_APPS, MiroirService.sourceOf(load(Settings.KEY_AUDIO_MODS)));
+        c.destroy();
+        c = launch(set().putExtra("sound_source", "mic"));
+        assertEquals("volume 0, source, volume 0, mic 100", chain(Settings.KEY_AUDIO_MODS));
+        c.destroy();
+        c = launch(set().putExtra("sound_source", "both"));
+        assertEquals("volume 0, source, mic 100", chain(Settings.KEY_AUDIO_MODS));
+        c.destroy();
+    }
+
+    static com.miroir.core.Composer<com.miroir.core.AudioStep> load(String key) {
+        com.miroir.core.Composer<com.miroir.core.AudioStep> c = com.miroir.core.Composer.audio();
+        c.load(settings().getString(key, "[]"));
+        return c;
     }
 
     @Test

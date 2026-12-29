@@ -28,6 +28,7 @@ import java.util.List;
 /**
  * A composer's page: its chain, top to bottom, one row a step. A row is dragged by its dots, or
  * moved from its menu; tapped, it opens its settings. Add a mod takes any kind the build has.
+ * The source has a row too: always on, moved like the others, never removed.
  */
 final class ComposerPage<S extends Step> {
 
@@ -70,13 +71,18 @@ final class ComposerPage<S extends Step> {
     /** The steps that are on, by name, for the page's row. */
     String summary() {
         List<String> on = new ArrayList<>();
-        for (Composer.Entry<S> e : composer.chain()) if (e.on) on.add(e.kind.name(activity));
+        for (Composer.Entry<S> e : composer.chain()) if (e.on && !e.source()) on.add(e.kind.name(activity));
         return on.isEmpty() ? activity.getString(R.string.mods_none) : android.text.TextUtils.join(", ", on);
     }
 
     /** For adb's one-setting keys, such as "grayscale": the chain changed from outside its page. */
     void changedOutside() {
         save();
+    }
+
+    /** The rows made again, such as when the source's name changed. */
+    void refresh() {
+        render();
     }
 
     private void save() {
@@ -93,21 +99,33 @@ final class ComposerPage<S extends Step> {
         for (int i = 0; i < chain.size(); i++) {
             Composer.Entry<S> e = chain.get(i);
             int at = i;
-            String name = e.kind.name(activity);
+            String name = e.source() ? composer.sourceName() : e.kind.name(activity);
             View row = in.inflate(R.layout.item_mod_step, list, false);
             ((TextView) row.findViewById(R.id.tv_mod_step_number)).setText(String.valueOf(i + 1));
             ((TextView) row.findViewById(R.id.tv_mod_step_name)).setText(name);
             TextView summary = row.findViewById(R.id.tv_mod_step_summary);
-            String s = e.step.summary(activity);
+            String s = e.source() ? activity.getString(R.string.source_label) : e.step.summary(activity);
             summary.setText(s);
             summary.setVisibility(s == null || s.isEmpty() ? View.GONE : View.VISIBLE);
+            if (e.source()) {
+                // Read as one: "Screen, Source", not a second "Screen" beside the Picture page's
+                row.findViewById(R.id.tv_mod_step_name).setContentDescription(name + ", " + s);
+                summary.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            }
             SwitchCompat sw = row.findViewById(R.id.switch_mod_step);
-            sw.setChecked(e.on);
-            sw.setContentDescription(name);
-            sw.setOnCheckedChangeListener((b, on) -> { composer.on(at, on); save(); });
+            // The source is always on: no switch
+            if (e.source()) {
+                ((android.view.ViewGroup) row).removeView(sw);
+            } else {
+                sw.setChecked(e.on);
+                sw.setContentDescription(name);
+                sw.setOnCheckedChangeListener((b, on) -> { composer.on(at, on); save(); });
+            }
             View more = row.findViewById(R.id.btn_mod_step_more);
             more.setContentDescription(activity.getString(R.string.composer_more, name));
             more.setOnClickListener(v -> menu(v, at));
+            // Alone, the source has nowhere to go
+            more.setVisibility(e.source() && chain.size() == 1 ? View.INVISIBLE : View.VISIBLE);
             if (hasSettings(e.step)) row.setOnClickListener(v -> showSettings(at));
             else row.setBackground(null);
             View handle = row.findViewById(R.id.handle_mod_step);
@@ -128,8 +146,10 @@ final class ComposerPage<S extends Step> {
         if (hasSettings(composer.get(at).step)) m.add(0, MENU_SETTINGS, 0, R.string.settings);
         if (at > 0) m.add(0, MENU_UP, 1, R.string.composer_up);
         if (at < composer.size() - 1) m.add(0, MENU_DOWN, 2, R.string.composer_down);
-        m.add(0, MENU_DUPLICATE, 3, R.string.composer_duplicate);
-        m.add(0, MENU_REMOVE, 4, R.string.remove);
+        if (!composer.get(at).source()) {
+            m.add(0, MENU_DUPLICATE, 3, R.string.composer_duplicate);
+            m.add(0, MENU_REMOVE, 4, R.string.remove);
+        }
         p.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case MENU_SETTINGS: showSettings(at); return true;

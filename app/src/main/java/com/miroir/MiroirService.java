@@ -1029,9 +1029,9 @@ public class MiroirService extends Service {
         // Light has no compositor, and no kinds to draw with
         videoMods.load(i.getStringExtra(EXTRA_VIDEO_MODS));
         // What the chain's crops leave of the screen sizes the stream
-        crop = Light.ON ? Crop.NONE : Crop.chain(videoMods.on());
+        crop = Light.ON ? Crop.NONE : Crop.chain(videoMods.fromSource());
         RemoteControl remote = remoteControl();
-        boolean[] flips = com.miroir.core.Composer.flips(videoMods.on());
+        boolean[] flips = com.miroir.core.Composer.flips(videoMods.fromSource());
         // A quarter turn swaps the stream's width and height
         turned = !Light.ON && flips[2];
         if (remote != null) remote.setFlip(flips[0], flips[1], flips[2]);
@@ -1815,7 +1815,7 @@ public class MiroirService extends Service {
         // Paused for privacy: nothing is watched either
         boolean motion = motionWanted && !paused.get();
         // Sound only, there's no picture to draw anything into
-        if (soundOnly || (!camera && !videoMods.anyOn() && !motionWanted && crop.none())) {
+        if (soundOnly || (!camera && videoMods.fromSource().isEmpty() && !motionWanted && crop.none())) {
             if (compositor != null) stopCamera();
             onvifMotion(false);
             return;
@@ -2394,16 +2394,23 @@ public class MiroirService extends Service {
 
     /**
      * Where the sound comes from, as the audio chain has it: the phone's alone with no microphone
-     * step on, the microphone alone when something silences all before it, else both.
+     * step on, the microphone alone when something silences the phone's sound before it, else
+     * both. A microphone above the source counts unless something silences it before the source.
      */
     static String sourceOf(com.miroir.core.Composer<com.miroir.core.AudioStep> chain) {
-        boolean silenced = false;
+        boolean silenced = false, past = false, micAbove = false;
         for (com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> e : chain.chain()) {
+            if (e.source()) { past = true; continue; }
             if (!e.on) continue;
+            if (!past) {
+                if (e.step.takesMic()) micAbove = true;
+                else if (e.step.silences()) micAbove = false;
+                continue;
+            }
             if (e.step.takesMic()) return silenced ? SOURCE_MIC : SOURCE_BOTH;
             silenced |= e.step.silences();
         }
-        return SOURCE_APPS;
+        return micAbove ? SOURCE_BOTH : SOURCE_APPS;
     }
 
     private static boolean usesMic() { return !SOURCE_APPS.equals(soundSourceNow()); }
@@ -2902,6 +2909,8 @@ public class MiroirService extends Service {
                 byte[] buf = new byte[finalReadUnit];
                 byte[] micBuf = mixIn != null ? new byte[finalReadUnit] : null;
                 byte[] onlyMic = micOnly ? new byte[finalReadUnit] : null;
+                // The phone's sound while the steps above the source run
+                byte[] phone = new byte[finalReadUnit];
                 // The picture's clock, so players can line the sound up with it
                 AudioClock clock = new AudioClock(finalSr);
                 while (running && !Thread.currentThread().isInterrupted()) {
@@ -2971,10 +2980,7 @@ public class MiroirService extends Service {
                             if (m.on && m.step.takesMic()) m.step.mic(from, micGot);
                         }
                     }
-                    if (read > 0) for (int i = 0; i < steps; i++) {
-                        com.miroir.core.Composer.Entry<com.miroir.core.AudioStep> m = chain.get(i);
-                        if (m.on) m.step.process(buf, read, finalEnc, finalSr, finalCh);
-                    }
+                    if (read > 0) com.miroir.core.SoundChain.run(chain, buf, read, phone, finalEnc, finalSr, finalCh);
                     long ptsUs = read > 0 ? clock.start(AudioClock.nowUs(), read / (bitsPerSample / 8 * finalCh)) : 0;
                     if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read, ptsUs);
                     com.miroir.core.AudioCodec.Encoder a = aac;

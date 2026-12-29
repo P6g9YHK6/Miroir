@@ -407,6 +407,7 @@
     <string name="source_label">Fonte</string>
     <string name="source_screen">Tela</string>
     <string name="source_camera">Câmera</string>
+    <string name="source_phone_sound">Som do celular</string>
     <string name="camera_instead_hint">Quem assiste vê só a câmera. Enquanto isso, o controle remoto só comanda a câmera.</string>
     <string name="camera_lens">Lente</string>
     <string name="lens_back">Traseira</string>

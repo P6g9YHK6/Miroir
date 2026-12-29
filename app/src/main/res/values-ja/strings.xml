@@ -405,6 +405,7 @@
     <string name="source_label">ソース</string>
     <string name="source_screen">画面</string>
     <string name="source_camera">カメラ</string>
+    <string name="source_phone_sound">スマホの音</string>
     <string name="camera_instead_hint">視聴者にはカメラだけが見えます。その間リモート操作はカメラだけを操作します。</string>
     <string name="camera_lens">レンズ</string>
     <string name="lens_back">背面</string>

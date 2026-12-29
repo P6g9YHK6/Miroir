@@ -114,16 +114,21 @@ public class ChainPlanTest {
         return p;
     }
 
-    /** The chain as it reads: each step's crop, look, then drawing, one after another. */
-    static int[][] stepByStep(List<VideoStep> steps) {
-        int[][] p = screen();
-        for (VideoStep v : steps) {
-            S s = (S) v;
+    /**
+     * The chain as it reads: each step's crop, look, then drawing, one after another. The steps
+     * above the source work on a black picture the screen's size; then the source fills the
+     * picture anew, at its own size, over whatever they made.
+     */
+    static int[][] stepByStep(List<VideoStep> steps, int source) {
+        int[][] p = new int[H][W];
+        for (int i = 0; i < steps.size(); i++) {
+            if (i == source) p = screen();
+            S s = (S) steps.get(i);
             if (s.crop != null) p = cut(p, s.crop);
             p = look(p, ChainPlan.look(s));
             if (s.draws) p = over(p, layer(s, p[0].length, p.length));
         }
-        return p;
+        return source >= steps.size() ? screen() : p;
     }
 
     /** The size the plan starts drawing at: the screen once cut and looked. */
@@ -133,8 +138,8 @@ public class ChainPlanTest {
      * As the compositor runs it: the screen cut and looked once, overlays laid out before their
      * looks (a swap lays them out the other way round) and drawn through them, passes for crops.
      */
-    static int[][] planned(List<VideoStep> steps, ChainPlan c) {
-        c.plan(steps);
+    static int[][] planned(List<VideoStep> steps, ChainPlan c, int source) {
+        c.plan(steps, source);
         Crop k = c.crop;
         int[][] p = cut(screen(), new float[]{k.left / 100, k.top / 100, k.right / 100, k.bottom / 100});
         p = look(p, c.base);
@@ -152,7 +157,11 @@ public class ChainPlanTest {
     }
 
     static void assertSame(List<VideoStep> steps, ChainPlan c) {
-        int[][] want = stepByStep(steps), got = planned(steps, c);
+        assertSame(steps, c, 0);
+    }
+
+    static void assertSame(List<VideoStep> steps, ChainPlan c, int source) {
+        int[][] want = stepByStep(steps, source), got = planned(steps, c, source);
         assertEquals(want.length, got.length);
         for (int y = 0; y < want.length; y++) assertArrayEquals("row " + y, want[y], got[y]);
         // The compositor sizes the start from the stream's size: it must come out as the plan says
@@ -251,10 +260,59 @@ public class ChainPlanTest {
         assertSame(chain(turn(90), crop(.25f, 0, 0, 0)), c);
     }
 
+    /** Above the source, a step is covered: nothing of it runs, and the screen shows as it is. */
+    @Test
+    public void stepsAboveTheSourceAreCovered() {
+        ChainPlan c = new ChainPlan();
+        List<VideoStep> l = chain(stamp(), bubble());
+        c.plan(l, 2);
+        assertEquals(2, c.first);
+        assertEquals(0, c.base);
+        assertSame(l, c, 2);
+        assertSame2(screen(), planned(l, c, 2));
+        // The stamp stays covered; the gray under the source grays the screen
+        l = chain(stamp(), gray());
+        c.plan(l, 1);
+        assertEquals(ChainPlan.GRAY, c.base);
+        assertEquals(2, c.first);
+        assertSame(l, c, 1);
+        // A crop and a turn above it cut and turn nothing that shows: no pass, the stream as the screen
+        l = chain(crop(.5f, 0, 0, 0), turn(90), bubble(), stamp());
+        c.plan(l, 3);
+        assertEquals(0, c.passes);
+        assertEquals(Crop.NONE, c.crop);
+        assertEquals(1, c.keptX, 0);
+        assertTrue(!c.swapped);
+        assertSame(l, c, 3);
+    }
+
+    /** With the source first, the plan is the one without it, to the bit. */
+    @Test
+    public void theSourceFirstPlansAsBefore() {
+        ChainPlan a = new ChainPlan(), b = new ChainPlan();
+        List<VideoStep> l = chain(stamp(), crop(0, 0, 0, .25f), flipX(), bubble(), crop(.5f, 0, 0, 0), gray());
+        a.plan(l);
+        b.plan(l, 0);
+        assertPlansEqual(a, b, 0);
+    }
+
+    static void assertPlansEqual(ChainPlan a, ChainPlan b, int shift) {
+        assertEquals(a.first + shift, b.first);
+        assertEquals(a.crop, b.crop);
+        assertEquals(a.early, b.early);
+        assertEquals(a.base, b.base);
+        assertEquals(a.passes, b.passes);
+        assertEquals(a.lastPass < 0 ? -1 : a.lastPass + shift, b.lastPass);
+        assertEquals(a.keptX, b.keptX, 0);
+        assertEquals(a.keptY, b.keptY, 0);
+        assertEquals(a.swapped, b.swapped);
+        assertEquals(a.passSwaps, b.passSwaps);
+    }
+
     @Test
     public void randomChainsMatchStepByStep() {
-        Random r = new Random(7);
-        ChainPlan c = new ChainPlan();
+        Random r = new Random(7), places = new Random(11);
+        ChainPlan c = new ChainPlan(), alone = new ChainPlan();
         for (int n = 0; n < 4000; n++) {
             List<VideoStep> l = new ArrayList<>();
             int len = r.nextInt(8), crops = 0;
@@ -276,6 +334,11 @@ public class ChainPlanTest {
                 }
             }
             assertSame(l, c);
+            // The source anywhere: the same pixels, and the plan of the steps under it alone
+            int source = places.nextInt(l.size() + 1);
+            assertSame(l, c, source);
+            alone.plan(l.subList(source, l.size()));
+            assertPlansEqual(alone, c, source);
         }
     }
 }
