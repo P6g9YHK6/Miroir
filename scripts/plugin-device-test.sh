@@ -425,10 +425,35 @@ print("hardware" if "hardware" in kinds else "software" if kinds else "none")'
 encoder=$(hevc_encoder)
 echo "     H.265 encoder: $encoder"
 # The H.265 button's visibility in the app's views: V, I or G
+# The id's view on screen: its visibility (V, I or G), or nothing
+seen() {
+    adb shell dumpsys activity top | tr -d '\r' | grep -o "{[0-9a-f]* [VIG][^}]*id/$1}" | head -1 | cut -d' ' -f2 | cut -c1
+}
+# The id's place on screen from uiautomator ("x y" of its middle), or nothing
+place() {
+    adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1 || true
+    adb shell "cat /sdcard/ui.xml 2>/dev/null" | grep -o "resource-id=\"$PKG:id/$1\"[^>]*bounds=\"[^\"]*\"" \
+        | grep -o '\[[0-9,]*\]\[[0-9,]*\]' | head -1 | tr -c '0-9' ' ' | awk 'NF==4 {print int(($1+$3)/2), int(($2+$4)/2)}'
+}
+# H.265's button on the Picture page, opened by its own ids (the H.264 button proves the page is
+# open, so "not found" can't pass for "hidden")
 h265_button() {
+    local at
     adb shell am start -W -n "$PKG/$ACT" >/dev/null
     sleep 1
-    adb shell dumpsys activity top | tr -d '\r' | grep -o '{[0-9a-f]* [VIG][^}]*id/btn_codec_h265}' | head -1 | cut -d' ' -f2 | cut -c1
+    at=$(place btn_settings)
+    [ -z "$at" ] || { adb shell input tap $at; sleep 1.5; }
+    for _ in 1 2 3 4 5 6; do
+        at=$(place header_picture)
+        [ -n "$at" ] && break
+        adb shell input swipe 500 1500 500 700 300
+        sleep 0.5
+    done
+    [ -n "$at" ] || fail "the Picture row isn't on the settings page"
+    adb shell input tap $at
+    sleep 1.5
+    [ "$(seen btn_codec_h264)" = V ] || fail "the Picture page didn't open: its H.264 button isn't showing"
+    seen btn_codec_h265
 }
 
 # ---- SRT: pushed to FFmpeg listening on this computer -----------------------------------------
