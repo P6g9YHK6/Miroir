@@ -1778,7 +1778,8 @@ public class MiroirService extends Service {
     private void keepH264Going() {
         com.miroir.core.VideoCodec.Encoder s = h264;
         if (s == null || s.suspended() || rebuilding.get()) return;
-        if (rtspVideo.size() + formatViewers() == 0) return;
+        // Pushes count too: a push of a still screen would otherwise never get its first frame
+        if (viewerCount() == 0) return;
         if (android.os.SystemClock.uptimeMillis() - s.lastFrameAt() < 2000) return;
         Handler h = imageHandler;
         if (h != null) h.post(this::requestH264Frame);

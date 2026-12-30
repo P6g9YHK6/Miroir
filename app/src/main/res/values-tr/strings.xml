@@ -565,6 +565,10 @@
     <string name="sync_test_hint">Basılı tutun: her saniye bir bip, 1\'de daha ince, ve üst köşede her bipte değişen bir sayı. İzleyiciler sayı göründüğünde bipi duymalı.</string>
     <string name="sync_test_needs">Sesli yayın sırasında kullanılabilir</string>
     <string name="sync_test_hold">Basılı tut</string>
+    <string name="smooth_test_label">Akıcı görüntü</string>
+    <string name="smooth_test_hint">Açın: renk değiştiren bir çubuk her saniye ekranı geçer ve çizilen kare sayısını gösterir. İzleyiciler onu takılmadan, sıçramadan kayarken görmeli. Geri ile biter.</string>
+    <string name="smooth_test_needs">Yayın sırasında kullanılabilir</string>
+    <string name="smooth_test_open">Aç</string>
     <string name="diag_last_minute">Son dakika</string>
     <string name="diag_fps">Saniyede gönderilen kare: %1$s</string>
     <string name="diag_data">Gönderilen veri: %1$s Mbit/s</string>

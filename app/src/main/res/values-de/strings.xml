@@ -565,6 +565,10 @@
     <string name="sync_test_hint">Gedrückt halten: jede Sekunde ein Piepton, höher bei 1, und oben in der Ecke eine Zahl, die mit jedem Piepton wechselt. Zuschauer sollten jeden Piepton hören, wenn seine Zahl erscheint.</string>
     <string name="sync_test_needs">Nur beim Streamen mit Ton</string>
     <string name="sync_test_hold">Halten</string>
+    <string name="smooth_test_label">Flüssiges Bild</string>
+    <string name="smooth_test_hint">Öffnen: Ein Balken zieht jede Sekunde quer über den Bildschirm, wechselt die Farbe und zählt die gezeichneten Bilder. Zuschauer sollten ihn gleiten sehen, ohne Sprünge oder Stopps. Zurück beendet es.</string>
+    <string name="smooth_test_needs">Nur beim Streamen</string>
+    <string name="smooth_test_open">Öffnen</string>
     <string name="diag_last_minute">Letzte Minute</string>
     <string name="diag_fps">Gesendete Bilder pro Sekunde: %1$s</string>
     <string name="diag_data">Gesendete Daten: %1$s Mbit/s</string>

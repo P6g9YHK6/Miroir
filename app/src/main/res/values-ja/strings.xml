@@ -564,6 +564,10 @@
     <string name="sync_test_hint">長押し: 毎秒ビープ音（1 は高い音）が鳴り、上の隅の数字がビープ音ごとに変わります。視聴者には数字が変わるときにビープ音が聞こえるはずです。</string>
     <string name="sync_test_needs">音声ありで配信中のみ</string>
     <string name="sync_test_hold">長押し</string>
+    <string name="smooth_test_label">映像のなめらかさ</string>
+    <string name="smooth_test_hint">開く: 色が変わるバーが毎秒画面を横切り、描いたフレーム数を数えます。視聴者には途切れや飛びなく流れて見えるはずです。戻るで終了します。</string>
+    <string name="smooth_test_needs">配信中のみ</string>
+    <string name="smooth_test_open">開く</string>
     <string name="diag_last_minute">直近 1 分</string>
     <string name="diag_fps">送信フレーム数/秒: %1$s</string>
     <string name="diag_data">送信データ: %1$s Mbit/s</string>

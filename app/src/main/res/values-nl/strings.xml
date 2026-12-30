@@ -565,6 +565,10 @@
     <string name="sync_test_hint">Ingedrukt houden: elke seconde een piep, hoger bij 1, en een cijfer in de bovenhoek dat bij elke piep verandert. Kijkers horen elke piep als het cijfer verschijnt.</string>
     <string name="sync_test_needs">Alleen tijdens streamen met geluid</string>
     <string name="sync_test_hold">Vasthouden</string>
+    <string name="smooth_test_label">Vloeiend beeld</string>
+    <string name="smooth_test_hint">Openen: elke seconde schuift een balk over het scherm, van kleur wisselend, met een teller van de getekende beelden. Kijkers zien hem glijden, zonder sprongen of haperingen. Terug stopt het.</string>
+    <string name="smooth_test_needs">Alleen tijdens streamen</string>
+    <string name="smooth_test_open">Openen</string>
     <string name="diag_last_minute">Laatste minuut</string>
     <string name="diag_fps">Verzonden beelden per seconde: %1$s</string>
     <string name="diag_data">Verzonden data: %1$s Mbit/s</string>

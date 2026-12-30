@@ -567,6 +567,10 @@
     <string name="sync_test_hint">Przytrzymaj: sygnał co sekundę, wyższy na 1, i cyfra w górnym rogu, która zmienia się z każdym sygnałem. Widzowie powinni słyszeć sygnał, gdy pojawia się jego cyfra.</string>
     <string name="sync_test_needs">Wymaga transmisji z dźwiękiem</string>
     <string name="sync_test_hold">Przytrzymaj</string>
+    <string name="smooth_test_label">Płynny obraz</string>
+    <string name="smooth_test_hint">Otwórz: co sekundę pasek przesuwa się przez ekran, zmieniając kolor, z licznikiem narysowanych klatek. Widzowie powinni widzieć płynny ruch, bez skoków i zatrzymań. Wstecz kończy test.</string>
+    <string name="smooth_test_needs">Wymaga transmisji</string>
+    <string name="smooth_test_open">Otwórz</string>
     <string name="diag_last_minute">Ostatnia minuta</string>
     <string name="diag_fps">Wysłane klatki na sekundę: %1$s</string>
     <string name="diag_data">Wysłane dane: %1$s Mbit/s</string>

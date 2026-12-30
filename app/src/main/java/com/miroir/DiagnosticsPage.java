@@ -39,8 +39,8 @@ final class DiagnosticsPage {
     private final Host host;
     private final SyncTest sync;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final View section, button;
-    private final TextView hint, fpsText, dataText, viewersText;
+    private final View section, button, smooth;
+    private final TextView hint, smoothHint, fpsText, dataText, viewersText;
     private final Spark fps, data;
     private final LinearLayout events;
     private final List<Float> fpsSeen = new ArrayList<>(), dataSeen = new ArrayList<>();
@@ -66,6 +66,8 @@ final class DiagnosticsPage {
         section = activity.findViewById(R.id.section_diagnostics);
         button = activity.findViewById(R.id.btn_sync_test);
         hint = activity.findViewById(R.id.tv_sync_test_needs);
+        smooth = activity.findViewById(R.id.btn_smooth_test);
+        smoothHint = activity.findViewById(R.id.tv_smooth_test_needs);
         fpsText = activity.findViewById(R.id.tv_diag_fps);
         dataText = activity.findViewById(R.id.tv_diag_data);
         viewersText = activity.findViewById(R.id.tv_diag_viewers);
@@ -75,6 +77,8 @@ final class DiagnosticsPage {
         fps.setColor(host.color(R.attr.appPrimary));
         data.setColor(host.color(R.attr.appGood));
         setUpHold(button);
+        smooth.setOnClickListener(v -> activity.startActivity(new Intent(activity, com.miroir.diagnostics.MovingPattern.class)
+            .putExtra(com.miroir.diagnostics.MovingPattern.EXTRA_LABEL, activity.getString(R.string.smooth_test_label))));
         activity.findViewById(R.id.btn_diag_share).setOnClickListener(v -> share());
         main.post(tick);
     }
@@ -84,13 +88,17 @@ final class DiagnosticsPage {
         sync.stop();
     }
 
-    /** The test only makes sense while streaming with sound */
+    /** The sync test only makes sense while streaming with sound, the moving pattern while streaming */
     void refresh() {
         boolean can = host.streaming() && host.sound();
         button.setEnabled(can);
         button.setAlpha(can ? 1f : 0.45f);
         hint.setVisibility(can ? View.GONE : View.VISIBLE);
         if (!can) sync.stop();
+        boolean live = host.streaming();
+        smooth.setEnabled(live);
+        smooth.setAlpha(live ? 1f : 0.45f);
+        smoothHint.setVisibility(live ? View.GONE : View.VISIBLE);
     }
 
     /** Such as "2 people watching, 1 warning". */
