@@ -664,8 +664,9 @@ if [ -n "$MTX" ] && [ -x "$MTX" ]; then
     else
         pass "WHIP publishes to MediaMTX: $frames H.264 frames, without sound (no Opus encoder before API 29)" whip rtp h264
     fi
-    # The token never reaches the phone's log
-    if adb logcat -d | grep -q 'smoke-token'; then fail "the WHIP token shows in the log"; fi
+    # The token never reaches the phone's log (adbd, which logs the test's own commands on some
+    # phones, left out)
+    if adb logcat -d | grep -v ' adbd *:' | grep -q 'smoke-token'; then fail "the WHIP token shows in the log"; fi
     # Off: the session is ended with DELETE, not left to time out
     change
     for _ in $(seq 1 10); do grep -q 'closed: terminated' "$TMP/mediamtx.log" && break; sleep 1; done
