@@ -942,8 +942,10 @@ python3 -c "import sys; a, m = map(float, sys.argv[1:]); sys.exit(0 if a >= 4 an
     || fail "the horizontal flip didn't mirror the picture (off by $as_is as is, $mirrored mirrored)"
 pass "a horizontal flip mirrors the picture (off by $mirrored mirrored, $as_is as is)" flip
 
-# How much the stamp at least changes the bottom band: less on a big screen (the tablet), where it's a smaller part
-STAMP_MIN=2.5
+# How much the stamp at least changes the bottom band: less on a big screen (the tablet), where it's a
+# smaller part, and in the dark theme, where only its letters stand out (2.4 on the Pixel Fold); with
+# none, the band changes by about 0
+STAMP_MIN=1.5
 set_mod --ez timestamp true
 check_frame frame-stamp portrait
 stamped_rgb=$(frame_rgb "$TMP/shape.jpg")
