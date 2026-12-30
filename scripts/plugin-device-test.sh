@@ -425,10 +425,6 @@ print("hardware" if "hardware" in kinds else "software" if kinds else "none")'
 encoder=$(hevc_encoder)
 echo "     H.265 encoder: $encoder"
 # The H.265 button's visibility in the app's views: V, I or G
-# The id's view on screen: its visibility (V, I or G), or nothing
-seen() {
-    adb shell dumpsys activity top | tr -d '\r' | grep -o "{[0-9a-f]* [VIG][^}]*id/$1}" | head -1 | cut -d' ' -f2 | cut -c1
-}
 # The id's place on screen from uiautomator ("x y" of its middle), or nothing
 place() {
     adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1 || true
@@ -452,8 +448,15 @@ h265_button() {
     [ -n "$at" ] || fail "the Picture row isn't on the settings page"
     adb shell input tap $at
     sleep 1.5
-    [ "$(seen btn_codec_h264)" = V ] || fail "the Picture page didn't open: its H.264 button isn't showing"
-    seen btn_codec_h265
+    # uiautomator lists only what shows (dumpsys activity top leaves the app's views out on some
+    # phones with two screens): scrolled to the formats, H.264 there proves the page is open
+    for _ in 1 2 3 4 5 6; do
+        [ -n "$(place btn_codec_h264)" ] && break
+        adb shell input swipe 500 1500 500 900 300
+        sleep 0.5
+    done
+    [ -n "$(place btn_codec_h264)" ] || fail "the Picture page didn't open: its H.264 button isn't showing"
+    if [ -n "$(place btn_codec_h265)" ]; then echo V; else echo G; fi
 }
 
 # ---- SRT: pushed to FFmpeg listening on this computer -----------------------------------------
