@@ -566,6 +566,10 @@
     <string name="sync_test_hint">Mantenlo pulsado: un pitido cada segundo, más agudo en el 1, y un número en la esquina superior que cambia con cada pitido. Los espectadores deberían oír cada pitido cuando aparece su número.</string>
     <string name="sync_test_needs">Requiere transmitir con sonido</string>
     <string name="sync_test_hold">Mantener</string>
+    <string name="smooth_test_label">Imagen fluida</string>
+    <string name="smooth_test_hint">Ábrelo: una barra cruza la pantalla cada segundo cambiando de color, con un contador de fotogramas dibujados. Los espectadores deberían verla deslizarse sin saltos ni paradas. Atrás lo termina.</string>
+    <string name="smooth_test_needs">Requiere transmitir</string>
+    <string name="smooth_test_open">Abrir</string>
     <string name="diag_last_minute">Último minuto</string>
     <string name="diag_fps">Imágenes enviadas por segundo: %1$s</string>
     <string name="diag_data">Datos enviados: %1$s Mbit/s</string>

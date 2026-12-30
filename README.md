@@ -105,6 +105,7 @@ Drawn from the code by a test, so it can't drift. Solid boxes are modules. [Miro
 
 - No page: same network? Try an IP address from **Not opening? Other addresses**; a VPN may block it
 - No sound: Android 10+ for what the phone plays (the microphone works on any), a click on the page, and some apps block capture. Hold **Diagnostics → Sound and picture in sync** while streaming: viewers should hear a beep each time the corner number changes
+- Jumpy picture: open **Diagnostics → Smooth picture** while streaming: the bar should glide on viewers, with no jumps or stops
 - Nothing over RTSP: pick **Baseline** under Picture → Profile
 - Skip the capture prompt for good: `adb shell appops set com.miroir PROJECT_MEDIA allow`
 

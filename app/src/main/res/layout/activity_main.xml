@@ -1577,6 +1577,19 @@
                                 <Button android:id="@+id/btn_sync_test" style="@style/FlatButton" android:layout_width="wrap_content"
                                     android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/sync_test_hold"/>
                             </LinearLayout>
+                            <LinearLayout android:id="@+id/row_smooth_test" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:orientation="vertical">
+                                <View style="@style/Divider"/>
+                                <LinearLayout style="@style/Row">
+                                    <LinearLayout style="@style/RowText">
+                                        <TextView style="@style/Label" android:labelFor="@+id/btn_smooth_test" android:text="@string/smooth_test_label"/>
+                                        <TextView style="@style/Hint" android:text="@string/smooth_test_hint"/>
+                                        <TextView android:id="@+id/tv_smooth_test_needs" style="@style/Hint" android:text="@string/smooth_test_needs"/>
+                                    </LinearLayout>
+                                    <Button android:id="@+id/btn_smooth_test" style="@style/FlatButton" android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/smooth_test_open"/>
+                                </LinearLayout>
+                            </LinearLayout>
                             <View style="@style/Divider"/>
                             <TextView style="@style/Label" android:text="@string/diag_last_minute"/>
                             <TextView android:id="@+id/tv_diag_fps" style="@style/Hint"/>

@@ -567,6 +567,10 @@
     <string name="sync_test_hint">Утримуйте: щосекунди сигнал, вищий на 1, і цифра у верхньому куті, що змінюється з кожним сигналом. Глядачі мають чути сигнал, коли з\'являється його цифра.</string>
     <string name="sync_test_needs">Потрібна трансляція зі звуком</string>
     <string name="sync_test_hold">Утримувати</string>
+    <string name="smooth_test_label">Плавність зображення</string>
+    <string name="smooth_test_hint">Відкрийте: смуга щосекунди проходить екраном, змінюючи колір, з лічильником намальованих кадрів. Глядачі мають бачити плавний рух, без стрибків і зупинок. «Назад» завершує тест.</string>
+    <string name="smooth_test_needs">Потрібна трансляція</string>
+    <string name="smooth_test_open">Відкрити</string>
     <string name="diag_last_minute">Остання хвилина</string>
     <string name="diag_fps">Кадрів за секунду надіслано: %1$s</string>
     <string name="diag_data">Надіслано даних: %1$s Мбіт/с</string>

@@ -566,6 +566,10 @@
     <string name="sync_test_hint">Mantenha pressionado: um bipe por segundo, mais agudo no 1, e um número no canto superior que muda a cada bipe. Os espectadores devem ouvir cada bipe quando o número aparece.</string>
     <string name="sync_test_needs">Requer transmissão com som</string>
     <string name="sync_test_hold">Manter</string>
+    <string name="smooth_test_label">Imagem fluida</string>
+    <string name="smooth_test_hint">Abra: uma barra atravessa a tela a cada segundo mudando de cor, com a contagem de quadros desenhados. Os espectadores devem vê-la deslizar, sem saltos nem paradas. Voltar encerra.</string>
+    <string name="smooth_test_needs">Requer transmissão</string>
+    <string name="smooth_test_open">Abrir</string>
     <string name="diag_last_minute">Último minuto</string>
     <string name="diag_fps">Quadros enviados por segundo: %1$s</string>
     <string name="diag_data">Dados enviados: %1$s Mbit/s</string>

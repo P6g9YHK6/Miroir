@@ -566,6 +566,10 @@
     <string name="sync_test_hint">Tienilo premuto: un bip ogni secondo, più acuto sull\'1, e un numero nell\'angolo in alto che cambia a ogni bip. Gli spettatori dovrebbero sentire ogni bip quando compare il suo numero.</string>
     <string name="sync_test_needs">Serve lo streaming con l\'audio</string>
     <string name="sync_test_hold">Tieni premuto</string>
+    <string name="smooth_test_label">Immagine fluida</string>
+    <string name="smooth_test_hint">Aprilo: una barra attraversa lo schermo ogni secondo cambiando colore, con il conteggio dei fotogrammi disegnati. Gli spettatori dovrebbero vederla scorrere, senza salti né pause. Indietro lo chiude.</string>
+    <string name="smooth_test_needs">Serve lo streaming</string>
+    <string name="smooth_test_open">Apri</string>
     <string name="diag_last_minute">Ultimo minuto</string>
     <string name="diag_fps">Immagini inviate al secondo: %1$s</string>
     <string name="diag_data">Dati inviati: %1$s Mbit/s</string>

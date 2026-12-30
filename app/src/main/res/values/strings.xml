@@ -597,6 +597,10 @@
     <string name="sync_test_hint">Hold it: a beep each second, higher on 1, and a number in the top corner that changes with each beep. Viewers should hear each beep as its number appears.</string>
     <string name="sync_test_needs">Needs streaming with sound on</string>
     <string name="sync_test_hold">Hold</string>
+    <string name="smooth_test_label">Smooth picture</string>
+    <string name="smooth_test_hint">Open it: a bar sweeps across once a second, changing colour, with a count of the frames drawn. Viewers should see it glide, with no jumps or stops. Back ends it.</string>
+    <string name="smooth_test_needs">Needs streaming</string>
+    <string name="smooth_test_open">Open</string>
     <string name="diag_last_minute">Last minute</string>
     <string name="diag_fps">Frames sent per second: %1$s</string>
     <string name="diag_data">Data sent: %1$s Mbit/s</string>

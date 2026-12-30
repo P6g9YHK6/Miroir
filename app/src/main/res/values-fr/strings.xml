@@ -566,6 +566,10 @@
     <string name="sync_test_hint">Maintenez : un bip chaque seconde, plus aigu sur le 1, et un chiffre dans le coin supérieur qui change à chaque bip. Les spectateurs doivent entendre chaque bip quand son chiffre apparaît.</string>
     <string name="sync_test_needs">Disponible pendant la diffusion avec le son</string>
     <string name="sync_test_hold">Maintenir</string>
+    <string name="smooth_test_label">Image fluide</string>
+    <string name="smooth_test_hint">Ouvrez : une barre traverse l\'écran chaque seconde en changeant de couleur, avec le nombre d\'images dessinées. Les spectateurs doivent la voir glisser, sans saut ni arrêt. Retour l\'arrête.</string>
+    <string name="smooth_test_needs">Disponible pendant la diffusion</string>
+    <string name="smooth_test_open">Ouvrir</string>
     <string name="diag_last_minute">Dernière minute</string>
     <string name="diag_fps">Images envoyées par seconde : %1$s</string>
     <string name="diag_data">Données envoyées : %1$s Mbit/s</string>
