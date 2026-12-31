@@ -811,15 +811,14 @@ open_settings
 sleep 3
 change $AUTO --ez EXTRA_RTSP true
 wait_event '"video":"h264"' || fail "turning RTSP on didn't switch the stream to H.264"
-# Over wireless adb, straight to the phone: adb forward queues what the phone sends (more than
-# 15 MB on Android 16), so a slow reader behind it never holds the phone back
+# Straight to the phone's Wi-Fi address when this computer reaches it: adb forward queues what the
+# phone sends (more than 15 MB on Android 16, over USB or Wi-Fi), so a slow reader behind it never
+# holds the phone back. Emulators have no such address and keep adb forward
 slow_host=127.0.0.1 slow_port=$LOCAL
-case "${ANDROID_SERIAL:-}" in
-    [0-9]*.[0-9]*:[0-9]*)
-        if timeout 3 bash -c "exec 3<>/dev/tcp/${ANDROID_SERIAL%:*}/$PORT" 2>/dev/null; then
-            slow_host=${ANDROID_SERIAL%:*} slow_port=$PORT
-        fi ;;
-esac
+wifi_ip=$(adb shell ip -o -4 addr show wlan0 2>/dev/null | sed -n 's/.* inet \([0-9.]*\)\/.*/\1/p' | head -1)
+if [ -n "$wifi_ip" ] && timeout 3 bash -c "exec 3<>/dev/tcp/$wifi_ip/$PORT" 2>/dev/null; then
+    slow_host=$wifi_ip slow_port=$PORT
+fi
 python3 - "$slow_host" "$slow_port" 80 20000 > "$TMP/rtsp-slow.txt" 2>&1 <<'PY' &
 import re, socket, struct, sys, time
 host, port, seconds, rate = sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), int(sys.argv[4])
