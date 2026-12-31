@@ -434,7 +434,9 @@ place() {
 # H.265's button on the Picture page, opened by its own ids (the H.264 button proves the page is
 # open, so "not found" can't pass for "hidden")
 h265_button() {
-    local at
+    local at w h
+    # Swipes in proportion: the CI emulator's screen is 320x640
+    read -r w h <<<"$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*' | tr x ' ')"
     adb shell am start -W -n "$PKG/$ACT" >/dev/null
     sleep 1
     at=$(place btn_settings)
@@ -442,7 +444,7 @@ h265_button() {
     for _ in 1 2 3 4 5 6; do
         at=$(place header_picture)
         [ -n "$at" ] && break
-        adb shell input swipe 500 1500 500 700 300
+        adb shell input swipe $((w / 2)) $((h * 4 / 5)) $((w / 2)) $((h / 3)) 300
         sleep 0.5
     done
     [ -n "$at" ] || fail "the Picture row isn't on the settings page"
@@ -452,7 +454,7 @@ h265_button() {
     # phones with two screens): scrolled to the formats, H.264 there proves the page is open
     for _ in 1 2 3 4 5 6; do
         [ -n "$(place btn_codec_h264)" ] && break
-        adb shell input swipe 500 1500 500 900 300
+        adb shell input swipe $((w / 2)) $((h * 4 / 5)) $((w / 2)) $((h * 2 / 5)) 300
         sleep 0.5
     done
     [ -n "$(place btn_codec_h264)" ] || fail "the Picture page didn't open: its H.264 button isn't showing"
