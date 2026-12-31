@@ -1165,15 +1165,17 @@ else
 fi
 
 # Seven quick taps on the version bring the mist; Back lets it go
-# By the view, or where dumpsys leaves it out (a Fold dumps other apps' stale screens first), by
-# the lake's pale blue sky at the top of the screen
+# By the lake's pale blue sky at the top of the screen, or by the view where the screenshot can't
+# tell. The sky first: the mist leaves after 12 s untouched, and on a Fold dumpsys takes 10 s
+# (it dumps other apps' stale screens first, and may leave Miroir's out)
 misted() {
-    adb shell dumpsys activity top | grep -q 'com.miroir.egg.Mist' && return 0
-    screen_png "$TMP/mist.png" || return 1
     local rgb r g b
-    rgb=$(ffmpeg -v error -i "$TMP/mist.png" -vf 'crop=iw/2:ih*5/24:iw/4:ih/8,scale=1:1' -f rawvideo -pix_fmt rgb24 - | od -An -tu1)
-    read -r r g b <<<"$rgb"
-    [ "${r:-0}" -gt 170 ] && [ "${g:-0}" -gt 170 ] && [ "${b:-0}" -gt 170 ] && [ $(( ${b:-0} - ${r:-0} )) -gt 20 ]
+    if screen_png "$TMP/mist.png"; then
+        rgb=$(ffmpeg -v error -i "$TMP/mist.png" -vf 'crop=iw/2:ih*5/24:iw/4:ih/8,scale=1:1' -f rawvideo -pix_fmt rgb24 - | od -An -tu1)
+        read -r r g b <<<"$rgb"
+        [ "${r:-0}" -gt 170 ] && [ "${g:-0}" -gt 170 ] && [ "${b:-0}" -gt 170 ] && [ $(( ${b:-0} - ${r:-0} )) -gt 20 ] && return 0
+    fi
+    adb shell dumpsys activity top | grep -q 'com.miroir.egg.Mist'
 }
 adb shell am start -W -n "$PKG/$ACT" >/dev/null
 # The version is at the end of the settings list
