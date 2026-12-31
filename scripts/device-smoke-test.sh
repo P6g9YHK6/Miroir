@@ -80,7 +80,14 @@ pass() {
 }
 
 # Evidence helpers, no-ops without SMOKE_OUT
-shot() { [ -z "$OUT" ] || adb exec-out screencap -p > "$OUT/$1.png" || true; }
+# The screen as a PNG in $1: on a phone with two screens (a Fold), the one in use
+screen_png() {
+    local d
+    d=$(adb shell dumpsys display | grep -m1 -oE 'mPrimaryDisplayDevice=[^(]*\(local:[0-9]+' | grep -oE '[0-9]+$')
+    if [ -n "$d" ] && adb exec-out screencap -d "$d" -p > "$1" 2>/dev/null && head -c 4 "$1" | grep -q PNG; then return 0; fi
+    adb exec-out screencap -p > "$1"
+}
+shot() { [ -z "$OUT" ] || screen_png "$OUT/$1.png" || true; }
 
 # Smoothness, as a viewer sees it: the debug build's test pattern moves on screen, and the stream
 # must bring fresh frames often and never hold a picture long (scripts/smooth.py). Limits fit a
@@ -1158,7 +1165,16 @@ else
 fi
 
 # Seven quick taps on the version bring the mist; Back lets it go
-misted() { adb shell dumpsys activity top | grep -q 'com.miroir.egg.Mist'; }
+# By the view, or where dumpsys leaves it out (a Fold dumps other apps' stale screens first), by
+# the lake's pale blue sky at the top of the screen
+misted() {
+    adb shell dumpsys activity top | grep -q 'com.miroir.egg.Mist' && return 0
+    screen_png "$TMP/mist.png" || return 1
+    local rgb r g b
+    rgb=$(ffmpeg -v error -i "$TMP/mist.png" -vf 'crop=iw/2:ih*5/24:iw/4:ih/8,scale=1:1' -f rawvideo -pix_fmt rgb24 - | od -An -tu1)
+    read -r r g b <<<"$rgb"
+    [ "${r:-0}" -gt 170 ] && [ "${g:-0}" -gt 170 ] && [ "${b:-0}" -gt 170 ] && [ $(( ${b:-0} - ${r:-0} )) -gt 20 ]
+}
 adb shell am start -W -n "$PKG/$ACT" >/dev/null
 # The version is at the end of the settings list
 open_settings
