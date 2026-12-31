@@ -117,6 +117,7 @@ With a PIN, the user name is anything and the PIN is the password. **Start when 
 - No page: same network? Try an IP address from **Not opening? Other addresses**; a VPN may block it
 - No sound: Android 10+, a click on the page, and some apps block capture. Hold **Diagnostics → Sound and picture in sync** while streaming: viewers should hear a beep each time the corner number changes
 - Nothing over RTSP: pick **Baseline** under Picture → Profile
+- "421 Misdirected Request": without a PIN or password, Miroir answers only to its address, `miroir.local` or a local name (`.lan`, `.home.arpa`, `.internal`, `.ts.net`), so other websites can't read the stream. Set a PIN to use another name, such as through a reverse proxy
 - Skip the capture prompt for good: `adb shell appops set com.miroir PROJECT_MEDIA allow`
 
 ## Permissions

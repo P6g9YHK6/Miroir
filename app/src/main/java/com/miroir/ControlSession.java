@@ -481,8 +481,14 @@ final class ControlSession {
         return anyHost || isLocalName(host);
     }
 
-    /** An IP address or a .local name, which no outside website can have. */
-    private static boolean isLocalName(String hostAndPort) {
+    /**
+     * Whether a Host header names the phone in a way no outside website can: an IP address,
+     * localhost, a name without a dot, or one under .local, .lan, .home.arpa, .internal or
+     * Tailscale's .ts.net. A site that points its own name at the phone (DNS rebinding) never has
+     * one of these. No Host at all (old clients, never a browser) passes too.
+     */
+    static boolean isLocalName(String hostAndPort) {
+        if (hostAndPort == null || hostAndPort.isEmpty()) return true;
         String name;
         try {
             name = new URI("http://" + hostAndPort).getHost();
@@ -491,7 +497,9 @@ final class ControlSession {
         }
         if (name == null) return false;
         name = name.toLowerCase(Locale.ROOT);
-        return name.startsWith("[") || name.endsWith(".local") || name.equals("localhost")
-            || name.matches("\\d{1,3}(\\.\\d{1,3}){3}");
+        if (name.endsWith(".")) name = name.substring(0, name.length() - 1);
+        return name.startsWith("[") || name.matches("\\d{1,3}(\\.\\d{1,3}){3}") || name.equals("localhost")
+            || name.indexOf('.') < 0 || name.endsWith(".local") || name.endsWith(".lan")
+            || name.endsWith(".home.arpa") || name.endsWith(".internal") || name.endsWith(".ts.net");
     }
 }

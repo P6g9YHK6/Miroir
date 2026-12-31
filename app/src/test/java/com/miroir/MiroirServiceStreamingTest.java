@@ -239,6 +239,35 @@ public class MiroirServiceStreamingTest {
         assertTrue(get(port, "/snapshot.jpg?pin=4321").startsWith("HTTP/1.1 200"));
     }
 
+    /**
+     * Other websites can't read the stream: no wildcard CORS, and without a login a name that
+     * isn't the phone's (a site pointing its own name at it) is refused.
+     */
+    @Test
+    public void otherSitesCantReadTheStream() throws Exception {
+        MiroirService.setHttpsEnabled(false);
+        service = new MiroirService();
+        setField("running", true);
+        invoke("startHttpServer", new Class<?>[]{int.class}, 0);
+        int port = awaitPort();
+        invoke("publishFrame", new Class<?>[]{byte[].class}, (Object) new byte[]{(byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xd9});
+
+        String head = getAs(port, "/snapshot.jpg", "192.168.1.5:8080", "Origin: http://attacker.example");
+        assertTrue(head, head.startsWith("HTTP/1.1 200"));
+        assertFalse(head, head.toLowerCase(java.util.Locale.ROOT).contains("access-control-allow-origin"));
+        for (String host : new String[]{"miroir.local:8080", "localhost:8080", "[fe80::1]:8080", "pixel", "phone.lan", "phone.tail1234.ts.net"}) {
+            assertTrue(host, getAs(port, "/snapshot.jpg", host, null).startsWith("HTTP/1.1 200"));
+        }
+        for (String host : new String[]{"rebind.example:8080", "192.168.1.5.nip.io:8080", "miroir.local.evil.example"}) {
+            assertTrue(host, getAs(port, "/snapshot.jpg", host, null).startsWith("HTTP/1.1 421"));
+        }
+        // With a PIN, the other site still has to give it
+        MiroirService.setRequiredPin("4321");
+        MiroirService.setAuthMode(MiroirService.AuthMode.PIN);
+        assertTrue(getAs(port, "/snapshot.jpg", "phone.example.org", null).startsWith("HTTP/1.1 401"));
+        assertTrue(getAs(port, "/snapshot.jpg?pin=4321", "phone.example.org", null).startsWith("HTTP/1.1 200"));
+    }
+
     @Test
     public void noSnapshotWithoutAStream() throws Exception {
         MiroirService.setHttpsEnabled(false);
@@ -378,10 +407,12 @@ public class MiroirServiceStreamingTest {
     /** The whole answer to a GET, read as bytes kept one to one in the string. */
     private static String get(int port, String path) throws IOException { return getWith(port, path, null); }
 
-    private static String getWith(int port, String path, String header) throws IOException {
+    private static String getWith(int port, String path, String header) throws IOException { return getAs(port, path, "x", header); }
+
+    private static String getAs(int port, String path, String host, String header) throws IOException {
         try (Socket client = new Socket("127.0.0.1", port)) {
             client.setSoTimeout(5000);
-            client.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: x\r\n" + (header != null ? header + "\r\n" : "") + "\r\n")
+            client.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: " + host + "\r\n" + (header != null ? header + "\r\n" : "") + "\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             ByteArrayOutputStream all = new ByteArrayOutputStream();
             byte[] buf = new byte[4096];

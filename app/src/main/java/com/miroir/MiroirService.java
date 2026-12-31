@@ -2979,6 +2979,10 @@ public class MiroirService extends Service {
             String[] parts = lines[0].split(" ");
             String target = parts.length >= 2 && parts[1].startsWith("/") ? parts[1] : "/";
             Map<String, String> headers = parseHeaders(lines);
+            if (!knownHost(headers)) {
+                sendHttpError(socket, 421, "Misdirected Request");
+                return;
+            }
             String path = target.contains("?") ? target.substring(0, target.indexOf('?')) : target;
             if (!Light.ON && path.startsWith("/onvif/")) {
                 serveOnvif(socket, parts[0], path, head, headers);
@@ -3438,6 +3442,11 @@ public class MiroirService extends Service {
                 query = rawPath.substring(qIdx + 1);
             }
             Map<String, String> headers = parseHeaders(lines);
+            if (!knownHost(headers)) {
+                sendHttpError(socket, 421, "Misdirected Request: open Miroir by the phone's address or miroir.local,"
+                    + " or set a PIN or password to reach it by another name");
+                return;
+            }
             String counted = path.length() > 1 && path.indexOf('/', 1) < 0 ? path.substring(1).replaceAll("\\W", "_") : "other";
             if (path.equals("/")) counted = "page";
             AtomicLong n = perfRequests.get(counted);
@@ -3705,6 +3714,16 @@ public class MiroirService extends Service {
         return false;
     }
 
+    /**
+     * Without a login, only names no outside website can have: else a site could point its own
+     * name at the phone (DNS rebinding) and read the stream as if it were the phone's page. With
+     * a login, or HTTPS with the user's own certificate (where the browser checks the name), any.
+     */
+    private boolean knownHost(Map<String, String> headers) {
+        return authMode.get() != AuthMode.NONE || (httpsEnabled.get() && httpsUserCert.get())
+            || ControlSession.isLocalName(headers.get("host"));
+    }
+
     /** The WebSocket a viewer controls the phone through, while control is on. */
     private void serveControl(Socket socket, Map<String, String> headers) throws IOException {
         String key = headers.get("sec-websocket-key");
@@ -3849,7 +3868,7 @@ public class MiroirService extends Service {
             os = new ViewerStream(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\n"
                 + "Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n"
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             os.flush();
             viewer = Viewers.add(socket.getInetAddress().getHostAddress(), headers, Viewers.MJPEG);
@@ -4095,7 +4114,7 @@ public class MiroirService extends Service {
             if (jpeg == null) { sendHttpError(socket, 503, "No picture yet"); return; }
             OutputStream os = new BufferedOutputStream(socket.getOutputStream(), 16 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: " + jpeg.length + "\r\n"
-                + "Cache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n")
+                + "Cache-Control: no-store\r\nConnection: close\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             os.write(jpeg);
             os.flush();
@@ -4229,7 +4248,7 @@ public class MiroirService extends Service {
             ps.print("X-Audio-SampleRate: " + sr + "\r\n");
             ps.print("X-Audio-Channels: "   + ch + "\r\n");
             ps.print("X-Audio-Bits: "       + bits + "\r\n");
-            ps.print("Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n");
+            ps.print("Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n");
             ps.flush();
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
                 "Audio client connected sr=" + sr + " ch=" + ch + " (total=" + (pcmFanOut.size() + 1) + ")");
@@ -4281,8 +4300,8 @@ public class MiroirService extends Service {
             socket.setTcpNoDelay(true);
             OutputStream os = new DeadlineStream(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: " + (raw ? "application/octet-stream" : "video/mp4") + "\r\n"
-                + "X-Video-Codec: " + s.codecString() + "\r\nAccess-Control-Expose-Headers: X-Video-Codec\r\n"
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                + "X-Video-Codec: " + s.codecString() + "\r\n"
+                + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
                 "H.264 client connected (total=" + (viewerCount() + 1) + ")");
@@ -4321,8 +4340,7 @@ public class MiroirService extends Service {
             OutputStream os = new DeadlineStream(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\n"
                 + "X-Video-Codec: " + s.codecString() + "\r\nX-Audio-Codec: " + (sound != null ? sound.codec : "none") + "\r\n"
-                + "Access-Control-Expose-Headers: X-Video-Codec, X-Audio-Codec\r\n"
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,
                 "Live MP4 client connected (" + (sound != null ? sound.codec : "no sound") + ", total=" + (viewerCount() + 1) + ")");
@@ -4348,7 +4366,7 @@ public class MiroirService extends Service {
             }
             OutputStream os = new DeadlineStream(socket, 16 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/webm\r\n"
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             audioFanOut.serve(socket, os, o.header(), false);
         } catch (IOException e) {
@@ -4366,7 +4384,7 @@ public class MiroirService extends Service {
             os = new ViewerStream(socket, 8 * 1024);
             StringBuilder head = new StringBuilder()
                 .append("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n")
-                .append("Access-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                .append("Connection: keep-alive\r\n\r\n")
                 .append("data:").append(sessionJson(sessionId.get())).append("\n\n")
                 .append("data:{\"type\":\"pause\",\"on\":").append(paused.get()).append("}\n\n")
                 .append("data:").append(screenJson()).append("\n\n")
