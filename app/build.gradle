@@ -153,6 +153,7 @@ android {
             dimension = "edition"
             applicationIdSuffix = ".light"
             buildConfigField "boolean", "LIGHT", "true"
+            proguardFiles 'proguard-light.pro'
         }
     }
 
