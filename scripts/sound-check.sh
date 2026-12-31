@@ -157,14 +157,23 @@ check_sound_mods() {
         # A real microphone hears the speaker play the beeps (28 of 48 on a Pixel at 22 of 25), so the
         # speaker goes quiet meanwhile: what plays is recorded at full volume whatever it's set to.
         # A tenth of the beeps is left at most
-        local most=$(( base / 10 > 2 ? base / 10 : 2 )) loud
-        loud=$(adb shell cmd media_session volume --stream 3 --get 2>/dev/null | sed -n 's/.*volume is \([0-9]*\) .*/\1/p')
-        [ -z "$loud" ] || adb shell cmd media_session volume --stream 3 --set 0 >/dev/null 2>&1 || true
+        # (cmd audio where there is one: Android 16 ignores media_session's)
+        local most=$(( base / 10 > 2 ? base / 10 : 2 )) loud via=audio
+        loud=$(adb shell cmd audio get-stream-volume 3 2>/dev/null | sed -n 's/.*-> \([0-9]*\).*/\1/p')
+        if [ -z "$loud" ]; then
+            via=media_session
+            loud=$(adb shell cmd media_session volume --stream 3 --get 2>/dev/null | sed -n 's/.*volume is \([0-9]*\) .*/\1/p')
+        fi
+        media_volume() {
+            if [ "$via" = audio ]; then adb shell cmd audio set-volume 3 "$1" >/dev/null 2>&1 || true
+            else adb shell cmd media_session volume --stream 3 --set "$1" >/dev/null 2>&1 || true; fi
+        }
+        [ -z "$loud" ] || media_volume 0
         for try in 1 2 3 4; do
             quiet=$(tone_level "$rate" "$ch" "$bits" mic-alone)
             [ "${quiet:-99}" -le "$most" ] && break
         done
-        [ -z "$loud" ] || adb shell cmd media_session volume --stream 3 --set "$loud" >/dev/null 2>&1 || true
+        [ -z "$loud" ] || media_volume "$loud"
         [ "${quiet:-99}" -le "$most" ] || fail "after a volume at 0, the phone's beeps still came through with the microphone (level ${quiet:-none})"
         pass "a volume at 0 then the microphone leaves the microphone alone: the beeps are gone (level $quiet)" volume mic wav
     fi
