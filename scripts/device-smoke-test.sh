@@ -647,11 +647,14 @@ if [ -n "$MTX" ] && [ -x "$MTX" ]; then
         --es EXTRA_AUDIO_CODEC opus
     for _ in $(seq 1 30); do grep -q "is publishing to path 'miroir'" "$TMP/mediamtx.log" && break; sleep 1; done
     grep -q "is publishing to path 'miroir'" "$TMP/mediamtx.log" || { keep "$TMP/mediamtx.log" mediamtx.log; fail "WHIP didn't publish to MediaMTX in 30 s"; }
+    # A moving picture, or the frame count only measures the still-screen nudges
+    pattern
     ( sleep 3; adb shell am broadcast -n "$PKG/com.miroir.TestTone" --ei seconds 5 >/dev/null ) &
     TONE=$!
     timeout 40 ffmpeg -hide_banner -nostats -rtsp_transport tcp -i rtsp://127.0.0.1:18554/miroir -t 9 \
         -af volumedetect -f null - > "$TMP/whip.txt" 2>&1 || true
     wait $TONE 2>/dev/null || true
+    adb shell input keyevent KEYCODE_BACK
     keep "$TMP/whip.txt" whip.txt
     grep -q 'Video: h264' "$TMP/whip.txt" || fail "MediaMTX got no H.264 over WHIP"
     # Below Android 10 there's no Opus encoder: WHIP goes out without sound, and says so
