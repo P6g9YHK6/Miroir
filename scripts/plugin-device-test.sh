@@ -495,6 +495,9 @@ PREFS
     kill "$SRT_SERVER" 2>/dev/null || true
     SRT_SERVER=
     adb shell input keyevent KEYCODE_BACK
+    # The push would go on into the next listener, which then fails to open on the old connection
+    adb shell am force-stop "$PKG"
+    sleep 1
     keep "$TMP/srt-$codec.txt" "srt-$codec.txt"
     [ -s "$TMP/srt-$codec.ts" ] || fail "FFmpeg got no SRT stream at $SRT_HOST:$SRT_PORT (UDP): $(head -c 300 "$TMP/srt-$codec.txt")"
     keep "$TMP/srt-$codec.ts" "srt-$codec.ts"
