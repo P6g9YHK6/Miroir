@@ -630,7 +630,16 @@ else
 fi
 
 # Seven quick taps on the version bring the mist; Back lets it go
-misted() { adb shell dumpsys activity top | grep -q 'com.miroir.Mist'; }
+# By the lake's pale blue sky at the top of the screen first: the mist leaves after 12 s
+# untouched, and dumpsys can take most of that
+misted() {
+    local rgb r g b
+    adb exec-out screencap -p > "$TMP/mist.png" 2>/dev/null
+    rgb=$(ffmpeg -v error -i "$TMP/mist.png" -vf 'crop=iw/2:ih*5/24:iw/4:ih/8,scale=1:1' -f rawvideo -pix_fmt rgb24 - 2>/dev/null | od -An -tu1)
+    read -r r g b <<<"$rgb"
+    [ "${r:-0}" -gt 170 ] && [ "${g:-0}" -gt 170 ] && [ "${b:-0}" -gt 170 ] && [ $(( ${b:-0} - ${r:-0} )) -gt 20 ] && return 0
+    adb shell dumpsys activity top | grep -q 'com.miroir.Mist'
+}
 adb shell am start -W -n "$PKG/$ACT" >/dev/null
 # The version is at the end of the settings list
 tap_id btn_settings
