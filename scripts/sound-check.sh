@@ -91,6 +91,8 @@ check_sound_mods() {
     set_sound --es audio_mods "'[]'"
     base=$(tone_until 20 "$rate" "$ch" "$bits" flat)
     [ "${base:-0}" -ge 20 ] || fail "no beeps to measure the equalizer with (level ${base:-none})"
+    local base440
+    base440=$(at_440 "$TMP/level.raw" "$rate" "$ch" "$bits")
     eq_logged() { adb logcat -d -s ErrorReporter | grep -c 'Audio mods: eq custom -12,-12,-12,-12,-12' || true; }
     local before i
     before=$(eq_logged)
@@ -169,12 +171,15 @@ check_sound_mods() {
             else adb shell cmd media_session volume --stream 3 --set "$1" >/dev/null 2>&1 || true; fi
         }
         [ -z "$loud" ] || media_volume 0
+        # A real microphone also hears the room: what counts is the beeps' 440 Hz, under a tenth
+        local q440
         for try in 1 2 3 4; do
             quiet=$(tone_level "$rate" "$ch" "$bits" mic-alone)
-            [ "${quiet:-99}" -le "$most" ] && break
+            q440=$(at_440 "$TMP/level.raw" "$rate" "$ch" "$bits")
+            [ "${quiet:-99}" -le "$most" ] || [ $(( ${q440:-999999} * 10 )) -le "${base440:-0}" ] && break
         done
         [ -z "$loud" ] || media_volume "$loud"
-        [ "${quiet:-99}" -le "$most" ] || fail "after a volume at 0, the phone's beeps still came through with the microphone (level ${quiet:-none})"
+        [ "${quiet:-99}" -le "$most" ] || [ $(( ${q440:-999999} * 10 )) -le "${base440:-0}" ] || fail "after a volume at 0, the phone's beeps still came through with the microphone (level ${quiet:-none})"
         pass "a volume at 0 then the microphone leaves the microphone alone: the beeps are gone (level $quiet)" volume mic wav
     fi
     # The source alone: sound_source mic and back never touch the chain
@@ -281,6 +286,26 @@ tone_until() {
         [ "${level:-0}" -ge "$least" ] && break
     done
     echo "${level:-0}"
+}
+
+# How much of the beeps' 440 Hz a recording holds (first channel, in thousandths of full scale)
+at_440() {
+    python3 - "$@" <<'PY'
+import array, math, sys
+path, rate, ch, bits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+data = open(path, 'rb').read()
+if bits == 16:
+    a = array.array('h', data[:len(data) // 2 * 2]); full = 32768
+elif bits == 32:
+    a = array.array('f', data[:len(data) // 4 * 4]); full = 1.0
+else:
+    a = array.array('B', data); a = array.array('h', [(x - 128) * 256 for x in a]); full = 32768
+x = a[0::ch]
+k = 2 * math.cos(2 * math.pi * 440 / rate); s1 = s2 = 0.0
+for v in x:
+    s1, s2 = v + k * s1 - s2, s1
+print(int(1000 * math.sqrt(max(0.0, s1 * s1 + s2 * s2 - k * s1 * s2)) / max(1, len(x)) / full))
+PY
 }
 
 # The beeps' loudness, in hundredths of full scale: the median of the loudest tenths of a second.
