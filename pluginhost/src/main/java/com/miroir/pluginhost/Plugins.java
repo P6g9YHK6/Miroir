@@ -50,7 +50,7 @@ public final class Plugins {
      */
     public static final String OFFICIAL_REPOSITORY = "https://github.com/P6g9YHK6/Miroir/releases/download/plugins/index.json";
 
-    public static final String OFFICIAL_KEY = "";
+    public static final String OFFICIAL_KEY = "iMaA8jjta2j/t9CpxdvSjzgTxlqwfIl/ysAOkRThnc8=";
 
     /** {@link #OFFICIAL_KEY}, which tests change */
     static String officialKey = OFFICIAL_KEY;
