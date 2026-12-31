@@ -74,6 +74,45 @@ public class HlsRingTest {
         assertEquals(1, asks);
     }
 
+    /** On a still screen frames come seconds apart: a keyframe's arrival ends the segment, not its passing on. */
+    @Test
+    public void aKeyframeArrivingEndsTheSegment() {
+        HlsRing r = new HlsRing();
+        r.restart(INIT);
+        r.video(new byte[]{1}, 0, 2_000_000, true);
+        r.video(new byte[]{2}, 2_000_000, 2_000_000, false);
+        assertEquals(0, r.segments());
+        r.keyArrived();
+        assertEquals(1, r.segments());
+        // The keyframe, passed on later, starts the next one
+        r.video(new byte[]{3}, 4_000_000, 2_000_000, true);
+        assertEquals(1, r.segments());
+    }
+
+    /** A still screen: the first segment ends once frames stop, without waiting for a keyframe. */
+    @Test
+    public void aStillScreenEndsTheFirstSegment() throws InterruptedException {
+        HlsRing r = new HlsRing();
+        r.restart(INIT);
+        r.video(new byte[]{1}, 0, 600_000, true);
+        r.video(new byte[]{2}, 600_000, 600_000, false);
+        long start = System.nanoTime();
+        assertTrue(r.await(5000));
+        long tookMs = (System.nanoTime() - start) / 1_000_000;
+        assertEquals(1, r.segments());
+        assertTrue("took " + tookMs + " ms", tookMs < 2000);
+    }
+
+    /** Under a second in: still no segment, as a player would skip so short a start. */
+    @Test
+    public void aShortStartWaits() throws InterruptedException {
+        HlsRing r = new HlsRing();
+        r.restart(INIT);
+        r.video(new byte[]{1}, 0, 300_000, true);
+        assertFalse(r.await(1500));
+        assertEquals(0, r.segments());
+    }
+
     @Test
     public void playlistFollowsRfc8216() {
         HlsRing r = new HlsRing();

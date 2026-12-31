@@ -82,6 +82,9 @@ public final class HlsFormat implements Format, VideoListener, SoundListener {
         if (m == null) return;
         LiveSound s = sound;
         ring.restart(m.initSegment(s != null ? s.sound : null));
+        // The new run starts at a keyframe: on a still screen the next one may be far off
+        Hub h = hub;
+        if (h != null && !watchers.isEmpty()) h.requestKeyframe();
     }
 
     @Override public void videoFrame(byte[] frame, int length, long ptsUs, boolean key) {
@@ -96,6 +99,7 @@ public final class HlsFormat implements Format, VideoListener, SoundListener {
             if (h == null || h.paused() || viewers() == 0) return;
             if (ring.video(m.fragment(f, 0, len, pts, duration, k), pts, duration, k)) h.requestKeyframe();
         });
+        if (key && viewers() > 0) ring.keyArrived();
     }
 
     @Override public void soundPacket(SoundTrack track, byte[] packet, int samples, long ptsUs) {
@@ -187,6 +191,8 @@ public final class HlsFormat implements Format, VideoListener, SoundListener {
         SoundTrack t = hub.sound("aac");
         if (t != null) useSound(t);
         hub.viewersChanged(true);
+        // Its first segment starts at a keyframe
+        hub.requestKeyframe();
     }
 
     /** Players that stopped reading are let go; the segments go with the last one. */

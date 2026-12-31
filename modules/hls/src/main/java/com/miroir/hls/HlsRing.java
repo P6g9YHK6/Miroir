@@ -47,6 +47,10 @@ final class HlsRing {
     private int run;
     private boolean newRun, anySegment;
     private byte[] init;
+    /** When the open segment last got a frame (System.nanoTime) */
+    private long lastFrameNs;
+    /** A screen this long without a frame is still: the first segment ends without its next keyframe */
+    static final long STILL_MS = 1000;
 
     /** From the next keyframe on, a new run with {@code init} as its initialization section. */
     synchronized void restart(byte[] init) {
@@ -81,11 +85,21 @@ final class HlsRing {
         if (open == null) return false;
         open.write(fragment, 0, fragment.length);
         openEndUs = Math.max(openEndUs, ptsUs + durationUs);
+        lastFrameNs = System.nanoTime();
         if (!asked && openEndUs - openStartUs >= ASK_KEY_US) {
             asked = true;
             return true;
         }
         return false;
+    }
+
+    /**
+     * A keyframe came from the encoder: what came before is all in, as the frame delay passes a
+     * frame on only when the next arrives. The open segment ends now rather than when the keyframe
+     * itself is passed on, which on a still screen is one more frame (seconds) later.
+     */
+    synchronized void keyArrived() {
+        if (open != null && !newRun && openEndUs - openStartUs >= MIN_US) finish();
     }
 
     /** A sound fragment goes into the segment being made; none before the first keyframe. */
@@ -109,13 +123,22 @@ final class HlsRing {
 
     synchronized int segments() { return done.size(); }
 
-    /** Waits up to {@code ms} for a first segment; whether there is one. */
+    /**
+     * Waits up to {@code ms} for a first segment; whether there is one. A still screen sends almost
+     * no frames, so the keyframe that would end the open segment may be far off: once it holds a
+     * second and no frame came for {@link #STILL_MS}, it ends here.
+     */
     synchronized boolean await(long ms) throws InterruptedException {
         long end = System.nanoTime() + ms * 1_000_000;
         while (done.isEmpty()) {
+            if (open != null && !newRun && openEndUs - openStartUs >= MIN_US
+                    && System.nanoTime() - lastFrameNs >= STILL_MS * 1_000_000) {
+                finish();
+                break;
+            }
             long left = (end - System.nanoTime()) / 1_000_000;
             if (left <= 0) return false;
-            wait(left);
+            wait(Math.min(left, 200));
         }
         return true;
     }

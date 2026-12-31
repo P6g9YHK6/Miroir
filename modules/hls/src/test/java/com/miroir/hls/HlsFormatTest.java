@@ -113,6 +113,25 @@ public class HlsFormatTest {
         }
     }
 
+    /** A player arriving asks for a keyframe: on a still screen the next one may be far off. */
+    @Test
+    public void aPlayerArrivingAsksForAKeyframe() throws Exception {
+        hls.attach(hub());
+        hls.videoFormat(SPS, PPS, 320, 240);
+        try (ServerSocket server = new ServerSocket(0, 4, InetAddress.getLoopbackAddress())) {
+            Thread player = new Thread(() -> {
+                try { get(server, HlsFormat.PLAYLIST, ""); } catch (Exception e) { throw new RuntimeException(e); }
+            });
+            player.start();
+            while (hls.viewers() == 0) Thread.sleep(5);
+            long until = System.currentTimeMillis() + 2000;
+            while (keyframesAsked.get() == 0 && System.currentTimeMillis() < until) Thread.sleep(5);
+            assertTrue("no keyframe asked for", keyframesAsked.get() > 0);
+            frames(0, 150);
+            player.join();
+        }
+    }
+
     /** The phone turns: the player stays, the playlist marks the break and names the new init segment. */
     @Test
     public void aTurnIsADiscontinuityWithANewInit() throws Exception {
