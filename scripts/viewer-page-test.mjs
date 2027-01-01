@@ -36,7 +36,7 @@ const login = readFileSync(new URL('../app/src/main/assets/login.html', import.m
 const vrScript = readFileSync(new URL('../app/src/main/assets/vr.js', import.meta.url));
 
 const FEATURES = ['touch', 'text', 'keys', 'back', 'home', 'recents', 'notifications', 'volume_down', 'volume_up', 'rotate', 'screen', 'power'];
-let jpeg = null, got = [], control = null, locked = false, probed = false, features = FEATURES;
+let jpeg = null, got = [], control = null, locked = false, probed = false, features = FEATURES, pingsGone = false;
 const events = new Set();
 const session = {type: 'session', id: 1, w: 1280, h: 720, sw: 1080, sh: 1920, video: 'mjpeg', audio: 'none'};
 const push = event => { for (const r of events) r.write('data:' + JSON.stringify(event) + '\n\n'); };
@@ -51,6 +51,7 @@ function phone() {
     else if (path === '/vr.js') { res.writeHead(200, {'Content-Type': 'text/javascript'}); res.end(vrScript); }
     else if (path === '/login') { res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}); res.end(login); }
     else if (path === '/ping') {
+      if (pingsGone) { req.socket.destroy(); return; }
       if (req.headers['x-miroir-probe']) probed = true;
       res.writeHead(locked ? 403 : 204); res.end();
     }
@@ -207,6 +208,19 @@ try {
   await send('Page.navigate', {url: `http://phone.test:${server.address().port}/`}, tab);
   check('the picture shows', await until('typeof live!=="undefined"&&live&&img.naturalWidth===1280&&phoneRatio>0'));
   same('the page is on plain HTTP', await js('window.isSecureContext'), false);
+  // A proxy that holds the events back: the pings still answer, so the picture stays
+  const src = await js('img.getAttribute("src")');
+  await js('lastSse=Date.now()-16000,0');
+  await sleep(4000);
+  check('events a proxy holds back reconnect, and leave the picture alone',
+    await js(`Date.now()-lastSse<4000&&img.getAttribute("src")===${JSON.stringify(src)}&&live&&!vTimer`));
+  check('and the status stays green', await until('!dot.className', 3000));
+  // Pings gone too: the connection is dead, the picture reconnects
+  pingsGone = true;
+  await js('lastSse=Date.now()-16000,lastPingOk=Date.now()-9000,0');
+  check('with the pings gone too, the picture reconnects', await until(`img.getAttribute("src")!==${JSON.stringify(src)}`, 5000));
+  pingsGone = false;
+  await until('live&&veil.hidden&&!dot.className', 8000);
 
   // Watching
   await accessible('while watching');

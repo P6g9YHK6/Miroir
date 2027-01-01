@@ -659,7 +659,7 @@ var lastSse=Date.now();
 function health(){
   if(!live||paused||held||document.hidden)return;
   var age=Date.now()-lastPingOk,sseAge=Date.now()-lastSse;
-  var st=age>8000?"dead":(age>4500||lastRtt>250||sseAge>11000)?"slow":"";
+  var st=age>8000?"dead":(age>4500||lastRtt>250||(sseAge>11000&&!sseHeld))?"slow":"";
   setStatus(st,st==="dead"?t("timed_out"):st==="slow"?t("slow"):t("live"));
 }
 setInterval(health,1000);
@@ -960,7 +960,7 @@ function sse(){
   if(es)es.close();
   es=new EventSource("/events"+q(true));
   es.onmessage=function(e){
-    lastSse=Date.now();
+    lastSse=Date.now();sseHeld=false;
     var d;try{d=JSON.parse(e.data);}catch(ex){return;}
     if(d.type==="ping"){
       if(d.viewers!=null)$("viewers").textContent=d.viewers;
@@ -1015,9 +1015,14 @@ function moved(d){
 sse();
 // Without the event stream (a proxy that buffers it, say) there's no session to wait for
 setTimeout(function(){if(!session.id&&!img.src&&!h264Pipe)connectVideo();},3000);
-// No message for 15 s (the phone pings every 5 s) means the connection is dead
+// No message for 15 s (the phone pings every 5 s): the events reconnect. The video too only when
+// the pings stopped as well; while they answer, a proxy holds the events back and the video is fine
+var sseHeld=false;
 setInterval(function(){
-  if(Date.now()-lastSse>15000){lastSse=Date.now();sse();if(!vTimer&&!paused){lost(t("connection_lost"));connectVideo();}}
+  if(Date.now()-lastSse<=15000)return;
+  lastSse=Date.now();sse();
+  sseHeld=Date.now()-lastPingOk<8000;
+  if(!sseHeld&&!vTimer&&!paused){lost(t("connection_lost"));connectVideo();}
 },3000);
 
 function setPaused(on){
