@@ -183,10 +183,17 @@ async function accessible(what) {
 // ---- The checks ----
 
 const server = await phone(), other = await phone();
-const watchdog = setTimeout(() => { console.log('FAIL the test took too long'); browser.kill(); process.exit(1); }, 90000);
+let watchdog;
+const guard = (ms, what) => {
+  clearTimeout(watchdog);
+  watchdog = setTimeout(() => { console.log('FAIL ' + what); browser.kill(); process.exit(1); }, ms);
+};
+// A browser's first start on a fresh runner takes from seconds to most of a minute: timed apart
+guard(120000, 'the browser took too long to start');
 try {
   axe = await axeSource();
   const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
+  guard(90000, 'the test took too long');
   tab = (await send('Target.attachToTarget', {targetId, flatten: true})).sessionId;
   await send('Runtime.enable', {}, tab);
   // The same computer everywhere: not a Mac, where the keys differ, and one that claims to have no
