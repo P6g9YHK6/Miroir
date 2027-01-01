@@ -105,6 +105,10 @@ public class MiroirService extends Service {
     public static final String ACTION_PAUSE      = "com.miroir.ACTION_PAUSE";
     public static final String ACTION_RESUME     = "com.miroir.ACTION_RESUME";
     public static final String ACTION_PAUSE_CHANGED = "com.miroir.ACTION_PAUSE_CHANGED";
+    /** The camera's light on or off, from the app or the notification */
+    public static final String ACTION_LIGHT = "com.miroir.ACTION_LIGHT";
+    /** A camera with a light came or went, or its light changed */
+    public static final String ACTION_LIGHT_CHANGED = "com.miroir.ACTION_LIGHT_CHANGED";
     static final String ACTION_VIEWERS_CHANGED      = "com.miroir.ACTION_VIEWERS_CHANGED";
     /** The settings changed during a stream; carries the same extras as ACTION_START, minus the capture grant. */
     static final String ACTION_SETTINGS             = "com.miroir.ACTION_SETTINGS";
@@ -851,6 +855,9 @@ public class MiroirService extends Service {
     static int port()                               { return servedPort; }
     public static boolean isHttpsEnabled()          { return httpsEnabled.get(); }
     public static boolean isPaused()                { return paused.get(); }
+    /** A camera with a light is in the stream, so the app and the notification offer it */
+    public static boolean lightOffered()            { return lightOffered; }
+    public static boolean lightOn()                 { return lightOn; }
     public static void setAuthMode(AuthMode mode)   { authMode.set(mode != null ? mode : AuthMode.NONE); }
     public static void setRequiredPin(String pin)   { requiredPin.set(pin != null ? pin : ""); }
     public static void setBasicCredentials(String user, String pass) {
@@ -921,6 +928,11 @@ public class MiroirService extends Service {
             sendBroadcast(new Intent(ACTION_STOPPED).setPackage(getPackageName())
                 .putExtra(EXTRA_USER_STOP, true));
             stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_LIGHT.equals(action)) {
+            if (running) toggleLight();
             return START_NOT_STICKY;
         }
 
@@ -1966,10 +1978,36 @@ public class MiroirService extends Service {
 
     /** Only when something changed: a zoom move calls this twenty times a second. */
     private void pushCameraState() {
+        refreshLight();
         String json = cameraJson();
         if (json.equals(lastCameraJson)) return;
         lastCameraJson = json;
         pushSseEvent(json);
+    }
+
+    private static volatile boolean lightOffered, lightOn;
+
+    /** The phone's own Light button and notification action follow the camera and its light. */
+    private void refreshLight() {
+        com.miroir.core.CameraControl c = cameraControl();
+        boolean offered = running && camera != null && cameraLight && c != null;
+        boolean on = offered && c.torch();
+        if (offered == lightOffered && on == lightOn) return;
+        lightOffered = offered;
+        lightOn = on;
+        mainHandler.post(() -> {
+            updateNotification();
+            sendBroadcast(new Intent(ACTION_LIGHT_CHANGED).setPackage(getPackageName()));
+        });
+    }
+
+    /** The phone itself may always switch the light: no viewer's control is needed. */
+    private void toggleLight() {
+        com.miroir.core.CameraControl c = cameraControl();
+        if (c == null || camera == null || !cameraLight) return;
+        boolean on = !c.torch();
+        if (c.setTorch(on)) ErrorReporter.get().info(ErrorReporter.Source.CAMERA, on ? "Light on" : "Light off");
+        pushCameraState();
     }
 
     /** The camera came or went: a viewer may control it, or not any more. */
@@ -2132,6 +2170,9 @@ public class MiroirService extends Service {
 
     /** Back to the screen going straight into the stream. */
     private void stopCamera() {
+        // The light goes off with the camera, and isn't lit again by the next one
+        com.miroir.core.CameraControl cc = cameraControl();
+        if (cc != null && camera != null) cc.setTorch(false);
         cameraGeneration.incrementAndGet();
         boolean waiting = cameraOpening;
         cameraOpening = false;
@@ -2760,6 +2801,8 @@ public class MiroirService extends Service {
         // What NVRs and viewers set lasts as long as the stream
         com.miroir.core.CameraControl cc = cameraControl();
         if (cc != null) { cc.reset(); cc.setFeeds(null, null); }
+        lightOffered = false;
+        lightOn = false;
         onvifMotion(false);
         com.miroir.core.OnvifCamera o = onvif;
         if (o != null) o.clear();
@@ -4585,15 +4628,22 @@ public class MiroirService extends Service {
                 : getString(R.string.notif_text, port, viewerText(getResources(), viewerCount())))
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(mainPi)
+            // In the app's order: Stop, Pause, then the light
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.stop), stopPi)
             .addAction(paused.get() ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause,
                 getString(paused.get() ? R.string.resume : R.string.pause), pausePi)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.stop), stopPi)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true);
         if (controller != null) {
             b.addAction(0, getString(R.string.stop_control), PendingIntent.getService(this, 3,
                 new Intent(this, MiroirService.class).setAction(ACTION_CONTROL_STOP),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+        // After Stop control: a notification shows three actions, and that one matters more
+        if (lightOffered) {
+            b.addAction(0, getString(lightOn ? R.string.light_off : R.string.light_on), PendingIntent.getService(this, 4,
+                new Intent(this, MiroirService.class).setAction(ACTION_LIGHT),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
         return b.build();

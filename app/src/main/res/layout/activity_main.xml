@@ -1533,6 +1533,20 @@
             android:minWidth="104dp"
             android:text="@string/pause"
             android:visibility="gone"/>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_light"
+            style="@style/BigButton"
+            android:layout_width="48dp"
+            android:layout_marginStart="8dp"
+            android:minWidth="0dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            android:contentDescription="@string/light_on"
+            app:icon="@drawable/ic_light"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="28dp"
+            android:visibility="gone"/>
     </LinearLayout>
     </LinearLayout>
 </LinearLayout>

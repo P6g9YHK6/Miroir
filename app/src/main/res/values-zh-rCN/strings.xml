@@ -33,6 +33,8 @@
     <string name="start_streaming">开始直播</string>
     <string name="stop_streaming">停止直播</string>
     <string name="pause">暂停</string>
+    <string name="light_on">打开手电筒</string>
+    <string name="light_off">关闭手电筒</string>
     <string name="resume">继续</string>
     <string name="preset_presentation">演示</string>
     <string name="preset_gaming">游戏</string>

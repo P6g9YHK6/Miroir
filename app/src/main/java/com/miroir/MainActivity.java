@@ -109,6 +109,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvProfileHint;
     private String   h264Profile = com.miroir.core.VideoCodec.AUTO;
     private Button   btnToggle, btnPause;
+    private com.google.android.material.button.MaterialButton btnLight;
     private Button   btnPinRegen, btnBasicRegen, btnShare;
     private int          selectedQuality = 70;
     private SwitchCompat switchAutoRestart;
@@ -221,6 +222,10 @@ public class MainActivity extends AppCompatActivity {
         public void onReceive(Context context, Intent intent) {
             if (MiroirService.ACTION_PAUSE_CHANGED.equals(intent.getAction())) {
                 if (isStreaming) refreshPauseButton();
+                return;
+            }
+            if (MiroirService.ACTION_LIGHT_CHANGED.equals(intent.getAction())) {
+                refreshLightButton();
                 return;
             }
             if (MiroirService.ACTION_CERT_CHANGED.equals(intent.getAction())) {
@@ -373,6 +378,7 @@ public class MainActivity extends AppCompatActivity {
         // For the whole activity lifetime, so a stop while in the background still updates the UI
         IntentFilter serviceEvents = new IntentFilter(MiroirService.ACTION_STOPPED);
         serviceEvents.addAction(MiroirService.ACTION_PAUSE_CHANGED);
+        serviceEvents.addAction(MiroirService.ACTION_LIGHT_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_VIEWERS_CHANGED);
         serviceEvents.addAction(MiroirService.ACTION_ADDRESS_KEPT);
         serviceEvents.addAction(MiroirService.ACTION_CERT_CHANGED);
@@ -1241,6 +1247,7 @@ public class MainActivity extends AppCompatActivity {
         ivQrInline        = findViewById(R.id.iv_qr_inline);
         rowUrlActions     = findViewById(R.id.row_url_actions);
         btnPause          = findViewById(R.id.btn_pause);
+        btnLight          = findViewById(R.id.btn_light);
         switchAutoRestart = findViewById(R.id.switch_auto_restart);
         editPort          = findViewById(R.id.edit_port);
         groupAuth             = findViewById(R.id.group_auth);
@@ -1427,6 +1434,7 @@ public class MainActivity extends AppCompatActivity {
         btnToggle.setOnClickListener(v -> { if (isStreaming) stopStreaming(); else requestCapturePermission(); });
         btnPause.setOnClickListener(v -> startService(new Intent(this, MiroirService.class)
             .setAction(MiroirService.isPaused() ? MiroirService.ACTION_RESUME : MiroirService.ACTION_PAUSE)));
+        btnLight.setOnClickListener(v -> startService(new Intent(this, MiroirService.class).setAction(MiroirService.ACTION_LIGHT)));
         tvUrl.setOnClickListener(v -> shareUrl());
         tvUrl.setOnLongClickListener(v -> { openInBrowser(); return true; });
         ((View) tvUrl.getParent()).addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitUrl());
@@ -3829,6 +3837,7 @@ public class MainActivity extends AppCompatActivity {
         btnToggle.setBackgroundColor(themeColor(R.attr.appBad));
         btnPause.setVisibility(View.VISIBLE);
         refreshPauseButton();
+        refreshLightButton();
         refreshViewers();
         updateUrlDisplay(defaultHost());
         refreshKeepScreenOn();
@@ -3843,11 +3852,33 @@ public class MainActivity extends AppCompatActivity {
         btnToggle.setText(R.string.start_streaming);
         btnToggle.setBackgroundColor(themeColor(R.attr.appPrimary));
         btnPause.setVisibility(View.GONE);
+        btnLight.setVisibility(View.GONE);
         refreshAutoNow();
         currentUrl = "";
         refreshUrlViews();
         refreshKeepScreenOn();
         refreshHome();
+    }
+
+    /**
+     * Only while a camera with a light is in the stream. Lit, it turns yellow; the same switch as a
+     * viewer's camera menu, so a change from there shows here too.
+     */
+    private void refreshLightButton() {
+        boolean shown = isStreaming && MiroirService.lightOffered(), on = shown && MiroirService.lightOn();
+        btnLight.setVisibility(shown ? View.VISIBLE : View.GONE);
+        if (!shown) return;
+        android.content.res.ColorStateList bg = on ? ColorStateList.valueOf(ContextCompat.getColor(this, R.color.light_lit))
+            : ((com.google.android.material.button.MaterialButton) btnPause).getBackgroundTintList();
+        android.content.res.ColorStateList fg = on ? ColorStateList.valueOf(ContextCompat.getColor(this, R.color.on_light_lit))
+            : btnPause.getTextColors();
+        btnLight.setBackgroundTintList(bg);
+        btnLight.setTextColor(fg);
+        btnLight.setIconTint(fg);
+        // An icon alone: says what a tap does, as the notification's action does
+        String does = getString(on ? R.string.light_off : R.string.light_on);
+        btnLight.setContentDescription(does);
+        if (android.os.Build.VERSION.SDK_INT >= 26) btnLight.setTooltipText(does);
     }
 
     private void refreshPauseButton() {

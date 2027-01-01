@@ -1,4 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#fefefe</color>
+    <!-- The Light button while the camera's light is on, in every theme -->
+    <color name="light_lit">#facc15</color>
+    <color name="on_light_lit">#000000</color>
 </resources>

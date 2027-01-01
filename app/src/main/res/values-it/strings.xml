@@ -33,6 +33,8 @@
     <string name="start_streaming">Avvia la trasmissione</string>
     <string name="stop_streaming">Interrompi la trasmissione</string>
     <string name="pause">Pausa</string>
+    <string name="light_on">Accendi torcia</string>
+    <string name="light_off">Spegni torcia</string>
     <string name="resume">Riprendi</string>
     <string name="preset_presentation">Presentazione</string>
     <string name="preset_gaming">Giochi</string>
