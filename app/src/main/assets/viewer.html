@@ -1230,7 +1230,7 @@ document.addEventListener("click",function boot(){
 });
 
 /* ---------- Snapshot ---------- */
-function pad(n){return String(n).padStart(2,"0");}
+function two(n){return String(n).padStart(2,"0");}
 /* The picture now, at most max px wide (0: full size) */
 function grab(max){
   var el=mediaEl(),w=el.naturalWidth||el.videoWidth||el.width,h=el.naturalHeight||el.videoHeight||el.height;
@@ -1245,7 +1245,7 @@ function snapshot(){
   c.toBlob(function(blob){
     if(!blob)return;
     var d=new Date(),a=document.createElement("a");
-    a.download="miroir-"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+".png";
+    a.download="miroir-"+d.getFullYear()+two(d.getMonth()+1)+two(d.getDate())+"-"+two(d.getHours())+two(d.getMinutes())+two(d.getSeconds())+".png";
     a.href=URL.createObjectURL(blob);document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
     toast(t("snapshot_saved"));
