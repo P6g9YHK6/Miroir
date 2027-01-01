@@ -178,6 +178,24 @@ public final class FanOut {
      * Writes {@code header} and then queued chunks to {@code os} until the viewer leaves or
      * {@link #closeAll} is called. Runs on the caller's thread.
      */
+    /** Linux's TCP_NOTSENT_LOWAT, which Android's OsConstants doesn't name. */
+    private static final int TCP_NOTSENT_LOWAT = 25;
+    /** Unsent bytes the phone keeps for a viewer. */
+    public static final int UNSENT_MAX = 16 * 1024;
+
+    /**
+     * Keeps little unsent data for a viewer: on a slow link, what the phone queued would be
+     * seconds old by the time it left. A slow viewer then falls behind here, where it skips to
+     * something new. What is in flight isn't limited, so a fast viewer far away keeps its speed.
+     */
+    public static void holdLittle(Socket socket) {
+        try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.fromSocket(socket)) {
+            android.system.Os.setsockoptInt(fd.getFileDescriptor(), android.system.OsConstants.IPPROTO_TCP, TCP_NOTSENT_LOWAT, UNSENT_MAX);
+        } catch (Exception | LinkageError e) {
+            // A TLS socket without its own descriptor, or an old kernel: as before
+        }
+    }
+
     public void serve(Socket socket, OutputStream os, byte[] header, boolean waitForKeyframe) {
         serve(socket, os, header, waitForKeyframe, true);
     }
@@ -203,6 +221,7 @@ public final class FanOut {
     }
 
     private void serve(Socket socket, Sink sink, boolean waitForKeyframe, byte[] began, boolean follows) {
+        if (socket != null) holdLittle(socket);
         Client c = new Client(capacity, waitForKeyframe, began, follows);
         try {
             clients.add(c);
