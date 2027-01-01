@@ -58,7 +58,7 @@ public final class MjpegFormat implements Format {
     }
 
     @Override public void serve(String path, Socket socket, Map<String, String> headers, String query) throws IOException {
-        if ("/snapshot.jpg".equals(path)) snapshot(socket); else stream(socket, headers, fromPage(query));
+        if ("/snapshot.jpg".equals(path)) snapshot(socket, headers); else stream(socket, headers, fromPage(query));
     }
 
     /** The viewer page, which takes parts without a length: other readers need it. */
@@ -85,6 +85,8 @@ public final class MjpegFormat implements Format {
                 // Each part starts with "--" and the boundary (RFC 2046): "--frame". Browsers forgive a
                 // boundary of "--frame", but Fluidd and other careful readers don't
                 + "Content-Type: multipart/x-mixed-replace; boundary=frame\r\n"
+                // A printer's dashboard on the same network reads it with fetch()
+                + com.miroir.core.Lan.corsFor(headers.get("origin"))
                 + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n"
                 + (early ? "--frame\r\nContent-Type: image/jpeg\r\n\r\n" : ""))
                 .getBytes(StandardCharsets.UTF_8));
@@ -136,13 +138,14 @@ public final class MjpegFormat implements Format {
         }
     }
 
-    private void snapshot(Socket socket) {
+    private void snapshot(Socket socket, Map<String, String> headers) {
         try {
             if (hub.pictureCodec() == null) { hub.httpError(socket, 503, "Stream not active"); return; }
             byte[] jpeg = hub.snapshot();
             if (jpeg == null) { hub.httpError(socket, 503, "No picture yet"); return; }
             OutputStream os = new BufferedOutputStream(socket.getOutputStream(), 16 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: " + jpeg.length + "\r\n"
+                + com.miroir.core.Lan.corsFor(headers.get("origin"))
                 + "Cache-Control: no-store\r\nConnection: close\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             os.write(jpeg);

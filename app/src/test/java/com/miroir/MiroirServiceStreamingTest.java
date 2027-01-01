@@ -261,6 +261,9 @@ public class MiroirServiceStreamingTest {
         String head = getAs(port, "/snapshot.jpg", "192.168.1.5:8080", "Origin: http://attacker.example");
         assertTrue(head, head.startsWith("HTTP/1.1 200"));
         assertFalse(head, head.toLowerCase(java.util.Locale.ROOT).contains("access-control-allow-origin"));
+        // A printer's dashboard on the network (Mainsail, Fluidd) reads it with fetch()
+        String local = getAs(port, "/snapshot.jpg", "192.168.1.5:8080", "Origin: http://voron.local");
+        assertTrue(local, local.contains("Access-Control-Allow-Origin: http://voron.local\r\n"));
         for (String host : new String[]{"miroir.local:8080", "localhost:8080", "[fe80::1]:8080", "pixel", "phone.lan", "phone.tail1234.ts.net"}) {
             assertTrue(host, getAs(port, "/snapshot.jpg", host, null).startsWith("HTTP/1.1 200"));
         }

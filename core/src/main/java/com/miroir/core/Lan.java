@@ -107,6 +107,24 @@ public final class Lan {
      * Tailscale's .ts.net. A site that points its own name at the phone (DNS rebinding) never has
      * one of these. No Host at all (old clients, never a browser) passes too.
      */
+    /**
+     * The CORS header lines for a page of another origin, such as a printer's dashboard, that
+     * reads the picture with fetch(): only when that origin is a local name too, as
+     * {@link #isLocalName} has it. A website on the internet never gets them.
+     */
+    public static String corsFor(String origin) {
+        if (origin == null || origin.isEmpty() || origin.equals("null")) return "";
+        try {
+            java.net.URI u = new java.net.URI(origin);
+            String scheme = u.getScheme();
+            if (u.getHost() == null || !("http".equals(scheme) || "https".equals(scheme))
+                || !isLocalName(u.getRawAuthority())) return "";
+        } catch (java.net.URISyntaxException e) {
+            return "";
+        }
+        return "Access-Control-Allow-Origin: " + origin + "\r\nVary: Origin\r\n";
+    }
+
     public static boolean isLocalName(String hostAndPort) {
         if (hostAndPort == null || hostAndPort.isEmpty()) return true;
         String name;
