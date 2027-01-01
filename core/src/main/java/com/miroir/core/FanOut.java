@@ -189,6 +189,8 @@ public final class FanOut {
      * something new. What is in flight isn't limited, so a fast viewer far away keeps its speed.
      */
     public static void holdLittle(Socket socket) {
+        // Android 7.1 and older can't set it from Java: they send as before
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return;
         try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.fromSocket(socket)) {
             android.system.Os.setsockoptInt(fd.getFileDescriptor(), android.system.OsConstants.IPPROTO_TCP, TCP_NOTSENT_LOWAT, UNSENT_MAX);
         } catch (Exception | LinkageError e) {
