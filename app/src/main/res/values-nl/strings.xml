@@ -406,6 +406,8 @@
     <string name="no_camera">Deze telefoon heeft geen camera die Miroir kan gebruiken.</string>
     <string name="auto_quality_label">Aanpassen aan de kijkers</string>
     <string name="auto_quality_hint">Verlaagt kwaliteit, grootte of framerate als een kijker of de telefoon het niet bijhoudt, nooit boven de instellingen. Vergrendel er een om die te houden.</string>
+    <string name="fit_viewer_label">Passend voor de grootste kijker</string>
+    <string name="fit_viewer_hint">Nooit groter dan het grootste kijkvenster. Alleen MJPEG.</string>
     <string name="highest_quality_label">Hoogste kwaliteit</string>
     <string name="highest_bitrate_label">Hoogste bitrate</string>
     <string name="shortcut_show_qr">QR-code</string>

@@ -406,6 +406,8 @@
     <string name="no_camera">Bu telefonda Miroir\'ın kullanabileceği bir kamera yok.</string>
     <string name="auto_quality_label">İzleyenlere uyum sağla</string>
     <string name="auto_quality_hint">Bir izleyici ya da telefon yetişemediğinde kaliteyi, boyutu veya kare hızını düşürür, ayarların üstüne çıkmaz. Sabit tutmak için kilitleyin.</string>
+    <string name="fit_viewer_label">En büyük izleyiciye sığdır</string>
+    <string name="fit_viewer_hint">En büyük izleyici penceresinden büyük olmaz. Yalnızca MJPEG.</string>
     <string name="highest_quality_label">En yüksek kalite</string>
     <string name="highest_bitrate_label">En yüksek bit hızı</string>
     <string name="shortcut_show_qr">QR kodu</string>

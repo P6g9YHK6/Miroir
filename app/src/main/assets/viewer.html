@@ -636,9 +636,19 @@ function setScreenOff(off){
 // The video connection never completes, so round trips are timed with a separate request.
 // Resource Timing's requestStart..responseStart leaves out the TCP/TLS setup of each new connection.
 var pingBusy=false,lastRtt=0,lastPingOk=Date.now();
+// This visit, and how big it draws the picture: the phone may send no bigger (Fit the largest viewer)
+var VIEW=Math.random().toString(36).slice(2,10),wantFull=false;
+function fitQ(){
+  if(session.video!=="mjpeg"||!img.classList.contains("on"))return "";
+  if(wantFull)return "&view="+VIEW+"&fit=full";
+  var w=img.naturalWidth,h=img.naturalHeight;
+  if(!w||!h||!img.clientWidth)return "";
+  var r=Math.min(img.clientWidth/w,img.clientHeight/h)*(window.devicePixelRatio||1)*(window.visualViewport?visualViewport.scale:1);
+  return "&view="+VIEW+"&fit="+w+"x"+h+"x"+r.toFixed(3);
+}
 function ping(){
   if(pingBusy||document.hidden)return;pingBusy=true;
-  var url=location.origin+"/ping?t="+Date.now()+q(),t0=performance.now();
+  var url=location.origin+"/ping?t="+Date.now()+q()+fitQ(),t0=performance.now();
   var ac=window.AbortController?new AbortController():null;
   var to=setTimeout(function(){if(ac)ac.abort();},8000);
   fetch(url,{cache:"no-store",signal:ac?ac.signal:undefined}).then(function(r){
@@ -653,6 +663,11 @@ function ping(){
   }).catch(function(){}).then(function(){clearTimeout(to);pingBusy=false;health();});
 }
 setInterval(ping,2000);ping();
+// A window that grows gets a bigger picture at once
+var fitTimer=null;
+function fitSoon(){clearTimeout(fitTimer);fitTimer=setTimeout(ping,250);}
+window.addEventListener("resize",fitSoon);
+if(window.visualViewport)visualViewport.addEventListener("resize",fitSoon);
 
 // Green when pings are quick, amber when slow or overdue, red once they stop or the video is down
 var lastSse=Date.now();
@@ -681,7 +696,7 @@ function sleepVideo(){
 
 /* ---------- MJPEG video ---------- */
 var vRetry=0,vTimer=null;
-function connectMjpeg(){img.src="";img.src="/stream?t="+Date.now()+q();}
+function connectMjpeg(){img.src="";img.src="/stream?t="+Date.now()+q()+"&view="+VIEW;}
 /* Backs off 1, 2, 4, 8 s between attempts */
 function retryVideo(){
   clearTimeout(vTimer);
@@ -1240,6 +1255,19 @@ function grab(max){
   return c;
 }
 function snapshot(){
+  // Sent smaller to fit this window: the whole picture first, for up to 3 s
+  if(!wantFull&&lastPing&&lastPing.fitted&&session.video==="mjpeg"){
+    var w0=img.naturalWidth,t0=Date.now();
+    wantFull=true;ping();
+    var wait=setInterval(function(){
+      if(img.naturalWidth<=w0&&Date.now()-t0<3000)return;
+      clearInterval(wait);save();wantFull=false;ping();
+    },100);
+    return;
+  }
+  save();
+}
+function save(){
   var c=!paused&&live&&grab(0);
   if(!c)return;
   c.toBlob(function(blob){

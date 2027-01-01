@@ -408,6 +408,8 @@
     <string name="no_camera">На этом телефоне нет камеры, которую может использовать Miroir.</string>
     <string name="auto_quality_label">Подстраиваться под зрителей</string>
     <string name="auto_quality_hint">Снижает качество, размер или частоту кадров, когда зритель или телефон не успевает, но не выше настроек. Закрепите значение, чтобы оно не менялось.</string>
+    <string name="fit_viewer_label">Под самого крупного зрителя</string>
+    <string name="fit_viewer_hint">Не больше самого большого окна зрителя. Только MJPEG.</string>
     <string name="highest_quality_label">Наивысшее качество</string>
     <string name="highest_bitrate_label">Наибольший битрейт</string>
     <string name="shortcut_show_qr">QR-код</string>

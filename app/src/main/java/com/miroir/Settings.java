@@ -11,6 +11,7 @@ public class Settings {
     public static final String KEY_QUALITY             = "quality";
     public static final String KEY_AUTO_QUALITY        = "auto_quality";
     public static final String KEY_AUTO_LOCKS          = "auto_locks";
+    public static final String KEY_FIT_VIEWER          = "fit_viewer";
     public static final String KEY_SHARE_DIAGNOSTICS   = "share_diagnostics";
     // Lets com.miroir.SET change the PIN, HTTPS and the rest of the protection. Only from the app
     public static final String KEY_ADB_PROTECTION      = "adb_protection";

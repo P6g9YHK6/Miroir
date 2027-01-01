@@ -388,7 +388,7 @@ public class ShortcutActionsTest {
         java.util.Map<String, ?> before = new java.util.HashMap<>(prefs.getAll());
         c.newIntent(toApp(set()
             .putExtra("codec", "h264").putExtra("fps", "30").putExtra("quality", "55").putExtra("percent", "60")
-            .putExtra("size", "1000x600").putExtra("exact", "true").putExtra("auto_quality", "true").putExtra("auto_locks", "size,fps")
+            .putExtra("size", "1000x600").putExtra("exact", "true").putExtra("auto_quality", "true").putExtra("auto_locks", "size,fps").putExtra("fit_viewer", "true")
             .putExtra("audio", "true").putExtra("audio_codec", "opus").putExtra("sample_rate", "48000").putExtra("channels", "1")
             .putExtra("encoding", "float").putExtra("sound_source", "mic").putExtra("eq", "bass").putExtra("eq_bands", "1,2,-3,4,5").putExtra("port", "8099").putExtra("mdns", "false").putExtra("keep_awake", "false")
             .putExtra("auto_restart", "true").putExtra("camera", "off").putExtra("camera_lens", "front")

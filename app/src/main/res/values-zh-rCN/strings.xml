@@ -405,6 +405,8 @@
     <string name="no_camera">此手机没有 Miroir 可以使用的相机。</string>
     <string name="auto_quality_label">根据观看者调整</string>
     <string name="auto_quality_hint">观看者或手机跟不上时降低画质、尺寸或帧率，不会超过设置值。锁定某项即可保持不变。</string>
+    <string name="fit_viewer_label">适应最大的观看者</string>
+    <string name="fit_viewer_hint">不大于最大的观看窗口。仅限 MJPEG。</string>
     <string name="highest_quality_label">最高画质</string>
     <string name="highest_bitrate_label">最高码率</string>
     <string name="shortcut_show_qr">二维码</string>

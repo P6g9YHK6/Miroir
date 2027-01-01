@@ -407,6 +407,8 @@
     <string name="no_camera">Ce téléphone n\'a aucune caméra que Miroir peut utiliser.</string>
     <string name="auto_quality_label">S\'adapter aux spectateurs</string>
     <string name="auto_quality_hint">Baisse la qualité, la taille ou la fréquence quand un spectateur ou le téléphone ne suit pas, jamais au-dessus des réglages. Verrouillez-en une pour la garder.</string>
+    <string name="fit_viewer_label">S\'ajuster au plus grand spectateur</string>
+    <string name="fit_viewer_hint">Jamais plus grand que la plus grande fenêtre qui l\'affiche. MJPEG seulement.</string>
     <string name="highest_quality_label">Qualité maximale</string>
     <string name="highest_bitrate_label">Débit maximal</string>
     <string name="shortcut_show_qr">Code QR</string>

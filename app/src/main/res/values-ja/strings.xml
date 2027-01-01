@@ -405,6 +405,8 @@
     <string name="no_camera">このスマートフォンには Miroir が使えるカメラがありません。</string>
     <string name="auto_quality_label">視聴者に合わせる</string>
     <string name="auto_quality_hint">視聴者や端末が追いつかないときに画質・サイズ・フレームレートを下げます。設定値を超えることはありません。固定すると変わりません。</string>
+    <string name="fit_viewer_label">最大の視聴者に合わせる</string>
+    <string name="fit_viewer_hint">表示している最大のウィンドウより大きくしません。MJPEG のみ。</string>
     <string name="highest_quality_label">最高画質</string>
     <string name="highest_bitrate_label">最大ビットレート</string>
     <string name="shortcut_show_qr">QRコード</string>

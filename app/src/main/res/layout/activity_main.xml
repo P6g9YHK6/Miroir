@@ -704,6 +704,15 @@
                                         android:layout_height="48dp" android:layout_weight="0" android:layout_marginStart="4dp"
                                         android:text="@string/unit_px" android:contentDescription="@string/unit_px_name"/>
                                 </LinearLayout>
+                                <!-- Auto quality, in %: no bigger than the largest viewer draws it -->
+                                <LinearLayout android:id="@+id/row_fit_viewer" style="@style/SettingRow" android:background="@null"
+                                    android:paddingTop="8dp" android:paddingBottom="0dp" android:visibility="gone">
+                                    <LinearLayout style="@style/RowText" android:layout_marginStart="0dp">
+                                        <TextView style="@style/RowTitle" android:labelFor="@+id/switch_fit_viewer" android:text="@string/fit_viewer_label"/>
+                                        <TextView style="@style/RowSummary" android:text="@string/fit_viewer_hint"/>
+                                    </LinearLayout>
+                                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_fit_viewer" style="@style/Toggle"/>
+                                </LinearLayout>
 
                                 <View style="@style/Divider"/>
                                 <LinearLayout style="@style/Row">

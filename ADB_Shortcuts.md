@@ -41,6 +41,7 @@ adb shell am start -n com.miroir/.MainActivity -a com.miroir.SET --es codec h264
 | `exact` | bool: stream that very size |
 | `auto_quality` | bool |
 | `auto_locks` | `none`, or `quality,size,fps` |
+| `fit_viewer` | bool: with auto quality in MJPEG, no bigger than the largest viewer window |
 | `audio` | bool: `false` is the sound's None, `true` the last source picked; refused while the picture is None |
 | `audio_codec` | `pcm`, `opus` |
 | `sample_rate` | `16000`, `22050`, `44100`, `48000` |

@@ -125,6 +125,8 @@
     <string name="bitrate_label">Bitrate</string>
     <string name="auto_quality_label">Adjust to the viewers</string>
     <string name="auto_quality_hint">Lowers quality, size or frame rate when a viewer or the phone can\'t keep up, never above the settings. Lock any to keep it.</string>
+    <string name="fit_viewer_label">Fit the largest viewer</string>
+    <string name="fit_viewer_hint">No bigger than the largest viewer window. MJPEG only.</string>
     <string name="highest_quality_label">Highest quality</string>
     <string name="highest_bitrate_label">Highest bitrate</string>
     <!-- While streaming, with the quality adjusting by itself: the quality or bitrate it uses right now -->

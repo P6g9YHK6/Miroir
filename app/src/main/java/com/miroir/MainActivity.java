@@ -117,7 +117,9 @@ public class MainActivity extends AppCompatActivity {
     private View     layoutCert;
     private TextView tvCertStatus;
     private Button   btnCertImport, btnCertFollow, btnCertRemove;
-    private SwitchCompat switchKeepAwake, switchAutoQuality;
+    private SwitchCompat switchKeepAwake, switchAutoQuality, switchFitViewer;
+    private View rowFitViewer;
+    private boolean fitViewer;
     private TextView     tvAutoNow;
     /** Auto quality's locks: quality, size and frame rate. */
     private ImageButton  lockQuality, lockSize, lockFps;
@@ -500,7 +502,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** What com.miroir.SET takes, open to any app: nothing here turns protection down. */
-    static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks",
+    static final String[] SET_KEYS = {"codec", "fps", "quality", "percent", "size", "exact", "auto_quality", "auto_locks", "fit_viewer",
         "audio", "audio_codec", "sample_rate", "channels", "encoding", "port", "mdns", "keep_awake", "auto_restart", "boot", "theme",
         "motion", "motion_sensitivity", "motion_hold", "nvr_control", "timestamp",
         "crop", "grayscale", "flip", "sound_only", "sound_source", "eq", "eq_bands", "video_mods", "audio_mods", "av_mode", "h264_profile", "camera", "camera_lens", "camera_corner", "camera_size", "camera_turn",
@@ -654,6 +656,12 @@ public class MainActivity extends AppCompatActivity {
                     Boolean b = parseBool(v);
                     ok = b != null;
                     if (ok) switchAutoQuality.setChecked(b);
+                    break;
+                }
+                case "fit_viewer": {
+                    Boolean b = parseBool(v);
+                    ok = b != null;
+                    if (ok) switchFitViewer.setChecked(b);
                     break;
                 }
                 case "auto_locks": {
@@ -1268,6 +1276,8 @@ public class MainActivity extends AppCompatActivity {
         btnCertFollow          = findViewById(R.id.btn_cert_follow);
         switchKeepAwake    = findViewById(R.id.switch_keep_awake);
         switchAutoQuality  = findViewById(R.id.switch_auto_quality);
+        switchFitViewer    = findViewById(R.id.switch_fit_viewer);
+        rowFitViewer       = findViewById(R.id.row_fit_viewer);
         tvAutoNow          = findViewById(R.id.tv_auto_now);
         lockQuality        = findViewById(R.id.btn_lock_quality);
         lockSize           = findViewById(R.id.btn_lock_size);
@@ -1910,6 +1920,13 @@ public class MainActivity extends AppCompatActivity {
             refreshLocks();
             applyToStream();
         });
+        fitViewer = settings.getBoolean(Settings.KEY_FIT_VIEWER, false);
+        switchFitViewer.setChecked(fitViewer);
+        switchFitViewer.setOnCheckedChangeListener((btn, checked) -> {
+            fitViewer = checked;
+            settings.putBoolean(Settings.KEY_FIT_VIEWER, checked);
+            applyToStream();
+        });
         autoLocks = settings.getInt(Settings.KEY_AUTO_LOCKS, 0);
         ImageButton[] locks = {lockQuality, lockSize, lockFps};
         int[] bits = {AutoQuality.QUALITY, AutoQuality.SIZE, AutoQuality.FPS};
@@ -1968,6 +1985,13 @@ public class MainActivity extends AppCompatActivity {
             AutoQuality.SIZE_FLOOR, getString(R.string.percent, Math.max(0, percent)));
         showNow(nowFps, barFps, valueFps, getString(R.string.frame_rate_label), AutoQuality.FPS, fpsNow(), fps,
             Math.max(AutoQuality.FPS_FLOOR, (fpsNow() + 1) / 2), getString(R.string.fps_value, Math.max(0, fps)));
+        // Only where it can act: a share of the screen auto may change, in MJPEG
+        if (rowFitViewer != null) rowFitViewer.setVisibility(autoQuality && !sizePx && !h264Now()
+            && ((autoLocks | forcedLocks()) & AutoQuality.SIZE) == 0 ? View.VISIBLE : View.GONE);
+        if (!sizePx && tvSizeHint != null) {
+            int[] sent = streamSize(percentSent());
+            setIfChanged(tvSizeHint, getString(R.string.size_follows, getString(R.string.size_value, sent[0], sent[1])));
+        }
         boolean allLocked = autoQuality && ((autoLocks | forcedLocks()) & 7) == 7;
         if (allLocked) setIfChanged(tvAutoNow, getString(R.string.auto_all_locked));
         tvAutoNow.setVisibility(allLocked ? View.VISIBLE : View.GONE);
@@ -2889,14 +2913,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** What the stream would be right now, in pixels. */
-    private int[] streamSize() {
+    private int[] streamSize() { return streamSize(sizePercent); }
+
+    private int[] streamSize(int percent) {
         int[] screen = screenSize();
         // The part the chain's crops leave is sized as the whole screen would be
         Crop crop = videoPage != null ? Crop.chain(videoPage.composer().fromSource()) : Crop.NONE;
         screen = new int[]{crop.width(screen[0]), crop.height(screen[1])};
-        if (!sizePx) return MiroirService.scaled(screen[0], screen[1], sizePercent);
+        if (!sizePx) return MiroirService.scaled(screen[0], screen[1], percent);
         if (exactSize) return new int[]{maxWidthPref, maxHeightPref};
         return MiroirService.computeCapSize(screen[0], screen[1], maxWidthPref, maxHeightPref);
+    }
+
+    /** The share of the screen sent now: auto quality's, fitting the viewers, or the setting. */
+    private int percentSent() {
+        int live = autoQuality && isStreaming ? MiroirService.autoPercentNow() : -1;
+        return live >= 0 ? Math.min(sizePercent, live) : sizePercent;
     }
 
     /** Such as "75%", "720p" or "1000 × 800". */
@@ -2919,7 +2951,7 @@ public class MainActivity extends AppCompatActivity {
         // A typed size sits by its short side, as 720p does
         barSize.setValue(sizePx ? Math.min(maxWidthPref, maxHeightPref) : sizePercent);
         if (!sizePx) {
-            int[] now = streamSize();
+            int[] now = streamSize(percentSent());
             tvSizeHint.setText(getString(R.string.size_follows, getString(R.string.size_value, now[0], now[1])));
         } else {
             tvSizeHint.setText(R.string.resolution_custom_hint);
@@ -3749,6 +3781,7 @@ public class MainActivity extends AppCompatActivity {
         svc.putExtra(MiroirService.EXTRA_QUALITY, selectedQuality);
         svc.putExtra(MiroirService.EXTRA_AUTO_QUALITY, autoQuality);
         svc.putExtra(MiroirService.EXTRA_AUTO_LOCKS, autoLocks);
+        svc.putExtra(MiroirService.EXTRA_FIT_VIEWER, fitViewer);
         if (cameraSource != null) cameraSource.putExtras(svc);
         svc.putExtra(MiroirService.EXTRA_FPS, fpsNow());
         svc.putExtra(MiroirService.EXTRA_FRAME_MS, frameMs);

@@ -36,7 +36,7 @@ const login = readFileSync(new URL('../app/src/main/assets/login.html', import.m
 const vrScript = readFileSync(new URL('../app/src/main/assets/vr.js', import.meta.url));
 
 const FEATURES = ['touch', 'text', 'keys', 'back', 'home', 'recents', 'notifications', 'volume_down', 'volume_up', 'rotate', 'screen', 'power'];
-let jpeg = null, got = [], control = null, locked = false, probed = false, features = FEATURES, pingsGone = false, eventsLate = false;
+let jpeg = null, got = [], control = null, locked = false, probed = false, features = FEATURES, pingsGone = false, eventsLate = false, pinged = '', streamed = '';
 const events = new Set();
 const session = {type: 'session', id: 1, w: 1280, h: 720, sw: 1080, sh: 1920, video: 'mjpeg', audio: 'none'};
 const push = event => { for (const r of events) r.write('data:' + JSON.stringify(event) + '\n\n'); };
@@ -53,6 +53,7 @@ function phone() {
     else if (path === '/ping') {
       if (pingsGone) { req.socket.destroy(); return; }
       if (req.headers['x-miroir-probe']) probed = true;
+      pinged = req.url;
       res.writeHead(locked ? 403 : 204); res.end();
     }
     else if (path === '/events') {
@@ -60,6 +61,7 @@ function phone() {
       events.add(res); res.on('close', () => events.delete(res));
       setTimeout(() => res.write('data:' + JSON.stringify(session) + '\n\n'), eventsLate ? 1500 : 0);
     } else if (path === '/stream') {
+      streamed = req.url;
       res.writeHead(200, {'Content-Type': 'multipart/x-mixed-replace; boundary=frame'});
       const frame = () => { res.write(`--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ${jpeg.length}\r\n\r\n`); res.write(jpeg); res.write('\r\n'); };
       frame(); const timer = setInterval(frame, 200); res.on('close', () => clearInterval(timer));
@@ -208,6 +210,14 @@ try {
   await send('Page.navigate', {url: `http://phone.test:${server.address().port}/`}, tab);
   check('the picture shows', await until('typeof live!=="undefined"&&live&&img.naturalWidth===1280&&phoneRatio>0'));
   same('the page is on plain HTTP', await js('window.isSecureContext'), false);
+  // Fit the largest viewer: the page says how big it draws the picture, for its stream
+  const view = (streamed.match(/[?&]view=(\w+)/) || [])[1];
+  const fits = async re => { for (let i = 0; i < 30; i++) { if (re.test(pinged)) return true; await sleep(100); } return false; };
+  check('the stream and the pings name this visit, with how big it draws the picture',
+    !!view && await fits(new RegExp(`[?&]view=${view}&fit=1280x720x\\d+\\.\\d{3}$`)), pinged);
+  await js('lastPing={fitted:true},snapshot(),0');
+  check('saving a picture sent smaller asks for the whole one', await fits(/&fit=full$/), pinged);
+  check('and then says its size again', await until('!wantFull', 5000) && await fits(/&fit=1280x720x/), pinged);
   // A proxy that holds the events back: the pings still answer, so the picture stays
   const src = await js('img.getAttribute("src")');
   await js('lastSse=Date.now()-16000,0');

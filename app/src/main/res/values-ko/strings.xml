@@ -405,6 +405,8 @@
     <string name="no_camera">이 휴대전화에는 Miroir가 쓸 수 있는 카메라가 없습니다.</string>
     <string name="auto_quality_label">시청자에 맞추기</string>
     <string name="auto_quality_hint">시청자나 휴대폰이 따라가지 못하면 화질, 크기, 프레임 속도를 낮추며 설정값을 넘지 않습니다. 잠그면 그대로 유지됩니다.</string>
+    <string name="fit_viewer_label">가장 큰 시청자에 맞추기</string>
+    <string name="fit_viewer_hint">보고 있는 가장 큰 창보다 크게 보내지 않습니다. MJPEG 전용.</string>
     <string name="highest_quality_label">최고 화질</string>
     <string name="highest_bitrate_label">최대 비트레이트</string>
     <string name="shortcut_show_qr">QR 코드</string>
