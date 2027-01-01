@@ -20,6 +20,9 @@ public final class Nals {
                 if (start >= 0) add(b, start, i);
                 start = i + 3;
                 i += 3;
+            } else if (b[i + 2] != 0) {
+                // A start code at i + 1 or i + 2 would need a zero there: none can start before i + 3
+                i += 3;
             } else {
                 i++;
             }

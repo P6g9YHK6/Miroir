@@ -2759,7 +2759,16 @@ public class MiroirService extends Service {
 
             // Bitmaps are reused and only reallocated when the size changes
             if (encodeBmp == null || encodeBmp.getWidth() != bmpWidth || encodeBmp.getHeight() != imgHeight) {
+                // About 10 MB each: freed now, not whenever the collector gets to it
+                if (encodeBmp != null) encodeBmp.recycle();
                 encodeBmp = Bitmap.createBitmap(bmpWidth, imgHeight, Bitmap.Config.ARGB_8888);
+                // The screen is opaque: drawn into cropBmp it's a plain copy, not a blend
+                encodeBmp.setHasAlpha(false);
+                if (bmpWidth == imgWidth && cropBmp != null) {
+                    cropBmp.recycle();
+                    cropBmp = null;
+                    cropCanvas = null;
+                }
             }
             ByteBuffer srcBuf = planes[0].getBuffer();
             srcBuf.rewind();
@@ -2769,6 +2778,7 @@ public class MiroirService extends Service {
             Bitmap out = encodeBmp;
             if (bmpWidth != imgWidth) {
                 if (cropBmp == null || cropBmp.getWidth() != imgWidth || cropBmp.getHeight() != imgHeight) {
+                    if (cropBmp != null) cropBmp.recycle();
                     cropBmp    = Bitmap.createBitmap(imgWidth, imgHeight, Bitmap.Config.ARGB_8888);
                     cropCanvas = new android.graphics.Canvas(cropBmp);
                 }
