@@ -1587,9 +1587,24 @@ public class MiroirService extends Service {
         VirtualDisplay vd = virtualDisplay;
         if (vd == null || rebuilding.get()) return;
         boolean want = screenWanted();
+        // Motion detection alone looks at a small sample a few times a second: the encoder rests
+        // and the compositor draws no faster than that, for nobody
+        boolean motionOnly = want && viewerCount() == 0 && snapshotWaiters.get() == 0
+            && android.os.SystemClock.uptimeMillis() >= pictureWantedUntil;
         com.miroir.core.VideoCodec.Encoder s = h264;
+        Compositor comp = compositor;
+        if (comp != null) {
+            comp.setFrameMs(motionOnly ? Math.max(frameMs(), Compositor.SAMPLE_EVERY_MS) : frameMs());
+            comp.setResting(!want || motionOnly);
+        }
         try {
-            if (!want) {
+            if (motionOnly) {
+                if (s != null) s.setSuspended(true);
+                if (screenDetached) {
+                    screenDetached = false;
+                    vd.setSurface(displaySurface());
+                }
+            } else if (!want) {
                 if (s != null) s.setSuspended(true);
                 vd.setSurface(null);
                 if (!screenDetached) {

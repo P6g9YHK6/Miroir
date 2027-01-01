@@ -74,7 +74,8 @@ final class Compositor {
 
     /** The size of the grey copies motion detection looks at. */
     static final int SAMPLE_W = 64, SAMPLE_H = 48;
-    private static final long SAMPLE_EVERY_MS = 250, TICK_MS = 500;
+    static final long SAMPLE_EVERY_MS = 250;
+    private static final long TICK_MS = 500;
 
     /** Hears what motion detection finds. Called on the compositor's thread. */
     interface MotionListener {
@@ -367,9 +368,14 @@ final class Compositor {
         return detector == null ? mod : mod == 0 ? TICK_MS : Math.min(mod, TICK_MS);
     }
 
+    private volatile boolean resting;
+
+    /** Nobody watching: a clock or other mod that changes isn't drawn again for nobody. */
+    void setResting(boolean r) { resting = r; }
+
     private void tick() {
         long now = System.currentTimeMillis();
-        for (com.miroir.core.VideoStep m : shown()) {
+        if (!resting) for (com.miroir.core.VideoStep m : shown()) {
             if (m.changed(now)) { schedule(); break; }
         }
         MotionDetector d = detector;
