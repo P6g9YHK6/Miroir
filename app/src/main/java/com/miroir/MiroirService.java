@@ -434,6 +434,16 @@ public class MiroirService extends Service {
         soundEnded("aac");
     }
 
+    /**
+     * Something takes Opus: RTSP or WHIP (both through rtspAudio), or a format carrying it. A
+     * Safari, TV, HLS or RTMP listener takes AAC or PCM, so Opus isn't encoded for nobody then.
+     */
+    private boolean opusTaken() {
+        if (rtspAudio.size() > 0) return true;
+        for (com.miroir.core.Format f : formats) if (f.wantsSound("opus")) return true;
+        return false;
+    }
+
     private boolean audioWanted() {
         if (paused.get()) return false;
         if (rtspAudio.size() > 0 || !pushers.isEmpty()) return true;
@@ -3099,7 +3109,7 @@ public class MiroirService extends Service {
                     if (read > 0 && SoundLevel.wanted) SoundLevel.add(buf, read, finalEnc);
                     if (read > 0) com.miroir.core.SoundChain.run(chain, buf, read, phone, finalEnc, finalSr, finalCh);
                     long ptsUs = read > 0 ? clock.start(AudioClock.nowUs(), read / (bitsPerSample / 8 * finalCh)) : 0;
-                    if (read > 0 && finalOpus != null && !paused.get()) finalOpus.feed(buf, read, ptsUs);
+                    if (read > 0 && finalOpus != null && !paused.get() && opusTaken()) finalOpus.feed(buf, read, ptsUs);
                     com.miroir.core.AudioCodec.Encoder a = aac;
                     if (read > 0 && a != null && bitsPerSample == 16 && !paused.get()) a.feed(buf, read, ptsUs);
                     if (read > 0 && finalPcm != null && !paused.get()) finalPcm.feed(buf, read, ptsUs);

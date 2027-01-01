@@ -28,6 +28,9 @@ public interface Format extends Module {
     /** Whether any of them needs sound, which keeps the recording going. */
     default boolean wantsSound() { return false; }
 
+    /** Whether any of them needs sound in {@code codec}: that encoder runs only while one does. */
+    default boolean wantsSound(String codec) { return carries().contains(codec) && wantsSound(); }
+
     /** It tells how its slowest viewer keeps up ({@link #worstDelivered}): auto quality follows it. */
     default boolean reportsPace() { return false; }
 

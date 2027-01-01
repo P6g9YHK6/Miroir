@@ -132,6 +132,8 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
 
     @Override
     public void soundPacket(SoundTrack track, byte[] packet, int samples, long ptsUs) {
+        // Nobody listening in that codec: no fragments gathered to be thrown away
+        if (!wantsSound(track.codec)) return;
         LiveSound l = liveSound(track);
         if (l != null) l.add(packet, samples, ptsUs);
     }
@@ -211,6 +213,10 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
     @Override public int viewers() { return video.size() + live.size() + liveAac.size(); }
 
     @Override public boolean wantsSound() { return live.size() + liveAac.size() > 0; }
+
+    @Override public boolean wantsSound(String codec) {
+        return "aac".equals(codec) ? liveAac.size() > 0 : "opus".equals(codec) && live.size() > 0;
+    }
 
     @Override
     public float worstDelivered() {
