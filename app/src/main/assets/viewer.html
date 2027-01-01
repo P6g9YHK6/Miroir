@@ -726,7 +726,7 @@ function msePipe(el,url,typeFor,target,onPlaying,onFail){
     var n=el.buffered.length;
     if(!n)return false;
     var end=el.buffered.end(n-1);
-    if(end-el.currentTime>target()+0.5){el.currentTime=end-target();return true;}
+    if(end-el.currentTime>target()+0.25){el.currentTime=end-target();return true;}
     return false;
   }
   function trim(keep){
@@ -763,8 +763,8 @@ function msePipe(el,url,typeFor,target,onPlaying,onFail){
     if(done||!el.buffered.length)return;
     skipGap();
     var end=el.buffered.end(el.buffered.length-1),lag=end-el.currentTime;
-    // A little late: play faster until caught up, unnoticed
-    if(!jump())el.playbackRate=lag>target()+0.15?1.25:lag<target()+0.05?1:el.playbackRate;
+    // A little late: play faster until caught up, hardly noticed on a screen
+    if(!jump())el.playbackRate=lag>target()+0.2?1.5:lag>target()+0.06?1.25:lag<target()+0.03?1:el.playbackRate;
     trim(10);
     if(!paused&&Date.now()-lastData>6000)fail("stalled");
   },500);
