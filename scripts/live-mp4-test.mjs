@@ -234,6 +234,8 @@ async function scenario(b, server, name, audio) {
 // With sound in sync it's /live.mp4 in a <video>; without, the page's own decoder where it has one
 async function turn(b, server, name, audio) {
   session = {type: 'session', id: 1, w: 320, h: 240, sw: 320, sh: 240, video: 'h264', audio, av: 'sync'};
+  // The page connects at once as on its last visit: the round before had other settings
+  await b.js('try{localStorage.removeItem("miroir.session")}catch(e){}').catch(() => {});
   hits = [];
   turning = true;
   try {
