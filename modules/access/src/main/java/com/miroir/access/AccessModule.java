@@ -156,16 +156,14 @@ public final class AccessModule implements Access {
         Calendar notBefore = Calendar.getInstance();
         Calendar notAfter  = Calendar.getInstance();
         notAfter.add(Calendar.YEAR, 30);
-        KeyPairGenerator kpg = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, "AndroidKeyStore");
-        kpg.initialize(new KeyGenParameterSpec.Builder(KEY_ALIAS,
-                KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_DECRYPT)
-            .setKeySize(2048)
-            // Conscrypt hashes the TLS transcript itself and signs it raw (NONEwithRSA)
+        // P-256: a handshake signs in a fraction of RSA's time, which counts where the phone's
+        // secure hardware does it. A phone that made an RSA key before keeps it, and with it the
+        // certificate its viewers already accepted
+        KeyPairGenerator kpg = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore");
+        kpg.initialize(new KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_SIGN)
+            .setAlgorithmParameterSpec(new java.security.spec.ECGenParameterSpec("secp256r1"))
+            // Conscrypt hashes the TLS transcript itself and signs it raw (NONEwithECDSA)
             .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256)
-            // PKCS1 only: allowing PSS makes the self-signed cert use RSASSA-PSS, which some clients reject
-            .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1)
-            // Conscrypt's raw RSA signing goes through Cipher RSA/ECB/NoPadding
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE, KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1)
             .setCertificateSubject(new X500Principal("CN=Miroir self-signed"))
             .setCertificateSerialNumber(BigInteger.ONE)
             .setCertificateNotBefore(notBefore.getTime())
