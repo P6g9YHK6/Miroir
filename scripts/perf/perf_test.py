@@ -485,9 +485,19 @@ def main():
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             v = probe.Viewers(a.port, '/stream', 1)
             scenario('slow_viewer', v)
+            # What the phone holds for it, not yet sent: the delay it has built up. The other
+            # viewer's queue is small, so the largest is the slow one's
+            held = []
+            for _ in range(5):
+                queues = [int(f[4].split(':')[0], 16) for f in
+                          (l.split() for l in shell('cat /proc/net/tcp /proc/net/tcp6').splitlines()[1:])
+                          if len(f) > 4 and f[1].endswith(f':{PHONE_PORT:04X}') and f[3] == '01']
+                held.append(max(queues, default=0) / 1024)
+                time.sleep(1)
+            m['slow_viewer.backlog_kb'] = round(sorted(held)[len(held) // 2])
             v.close()
             slow.kill()
-            shell('pkill -f "nc 127.0.0.1"')
+            shell(f'pkill -x nc')
 
             if counted:
                 # Motion detection with nobody watching: a camera for an NVR, idle
