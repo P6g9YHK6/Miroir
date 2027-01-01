@@ -1,0 +1,1 @@
+• Other websites can no longer read the stream: a page opened on the same network could watch the screen and hear the sound without a PIN

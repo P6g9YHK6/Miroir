@@ -118,11 +118,16 @@ if [[ -n "$TAG" ]]; then
         && pass "tag $TAG matches versionName" \
         || fail "tag $TAG doesn't match versionName $version_name"
 
-    # Catches a tag pushed while main was rejected or behind
-    git fetch -q origin main
-    git merge-base --is-ancestor HEAD FETCH_HEAD \
-        && pass "tagged commit is on origin/main" \
-        || fail "tagged commit isn't on origin/main, push main first (or rebase and retag)"
+    # Catches a tag pushed while main was rejected or behind. A fix release of an older version
+    # comes from its release-X.Y branch instead
+    git fetch -q origin main '+refs/heads/release-*:refs/remotes/origin/release-*'
+    on=""
+    for b in origin/main $(git for-each-ref --format='%(refname:short)' 'refs/remotes/origin/release-*'); do
+        git merge-base --is-ancestor HEAD "$b" && { on=$b; break; }
+    done
+    [[ -n "$on" ]] \
+        && pass "tagged commit is on $on" \
+        || fail "tagged commit isn't on origin/main or a release branch, push it first (or rebase and retag)"
 
     # versionCode must go up from the previous release
     prev=$(git describe --tags --abbrev=0 --match 'v*' --exclude "$TAG" HEAD 2>/dev/null || true)
