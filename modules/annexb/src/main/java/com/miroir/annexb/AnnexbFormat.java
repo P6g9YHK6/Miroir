@@ -61,8 +61,8 @@ public final class AnnexbFormat implements Format, VideoListener {
             socket.setTcpNoDelay(true);
             OutputStream os = new DeadlineStream(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n"
-                + "X-Video-Codec: " + v.codec + "\r\nAccess-Control-Expose-Headers: X-Video-Codec\r\n"
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                + "X-Video-Codec: " + v.codec + "\r\n"
+                + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "H.264 client connected (total=" + (viewers.size() + 1) + ")");
             viewer = hub.viewerJoined(socket, headers, "H.264 WebCodecs");

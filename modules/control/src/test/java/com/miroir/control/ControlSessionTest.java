@@ -353,6 +353,8 @@ public class ControlSessionTest {
         assertFalse(sameSite("http://1.2.3.4.evil.example:8080", "1.2.3.4.evil.example:8080", false));
         assertFalse(sameSite("http://evil.example#.local", "evil.example#.local", false));
         assertFalse(sameSite("http://x@evil.example", "x@evil.example", false));
+        assertTrue(sameSite("http://phone.lan:8080", "phone.lan:8080", false));
+        assertFalse(sameSite("http://miroir.local.evil.example", "miroir.local.evil.example", false));
     }
 
     @Test

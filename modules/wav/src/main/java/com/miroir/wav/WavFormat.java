@@ -45,7 +45,7 @@ public final class WavFormat implements RawSound {
             OutputStream out = new DeadlineStream(socket, 16 * 1024);
             out.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/raw\r\n"
                 + "X-Audio-SampleRate: " + r.rate + "\r\nX-Audio-Channels: " + r.channels + "\r\nX-Audio-Bits: " + r.bits + "\r\n"
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             out.flush();
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK,

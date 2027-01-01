@@ -3210,6 +3210,10 @@ public class MiroirService extends Service {
             String target = parts.length >= 2 && parts[1].startsWith("/") ? parts[1] : "/";
             Map<String, String> headers = parseHeaders(lines);
             String path = target.contains("?") ? target.substring(0, target.indexOf('?')) : target;
+            if (!knownHost(headers)) {
+                sendHttpError(socket, 421, "Misdirected Request");
+                return;
+            }
             if (!Light.ON && path.startsWith("/onvif/")) {
                 serveOnvif(socket, parts[0], path, head, headers);
                 socket.close();
@@ -3768,6 +3772,11 @@ public class MiroirService extends Service {
                 query = rawPath.substring(qIdx + 1);
             }
             Map<String, String> headers = parseHeaders(lines);
+            if (!knownHost(headers)) {
+                sendHttpError(socket, 421, "Misdirected Request: open Miroir by the phone's address or miroir.local,"
+                    + " or set a PIN or password to reach it by another name");
+                return;
+            }
             String counted = path.length() > 1 && path.indexOf('/', 1) < 0 ? path.substring(1).replaceAll("\\W", "_") : "other";
             if (path.equals("/")) counted = "page";
             AtomicLong n = perfRequests.get(counted);
@@ -3962,6 +3971,16 @@ public class MiroirService extends Service {
         }
         try { socket.close(); } catch (IOException ignored) {}
         return false;
+    }
+
+    /**
+     * Without a login, only names no outside website can have: else a site could point its own
+     * name at the phone (DNS rebinding) and read the stream as if it were the phone's page. With
+     * a login, or HTTPS with the user's own certificate (where the browser checks the name), any.
+     */
+    private boolean knownHost(Map<String, String> headers) {
+        return authMode.get() != AuthMode.NONE || (httpsEnabled.get() && httpsUserCert.get())
+            || com.miroir.core.Lan.isLocalName(headers.get("host"));
     }
 
     /** The WebSocket a viewer controls the phone through, while control is on. */

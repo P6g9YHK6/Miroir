@@ -49,7 +49,7 @@ public final class WebmFormat implements Format, SoundListener {
             if (t == null) { hub.httpError(socket, 503, "Opus audio is off"); return; }
             OutputStream os = new DeadlineStream(socket, 16 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/webm\r\n"
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             listeners.serve(socket, os, WebmMuxer.header(t.channels, t.rate), false);
         } catch (IOException e) {

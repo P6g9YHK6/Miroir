@@ -107,6 +107,7 @@ Drawn from the code by a test, so it can't drift. Solid boxes are modules. [Miro
 - No sound: Android 10+ for what the phone plays (the microphone works on any), a click on the page, and some apps block capture. Hold **Diagnostics → Sound and picture in sync** while streaming: viewers should hear a beep each time the corner number changes
 - Jumpy picture: open **Diagnostics → Smooth picture** while streaming: the bar should glide on viewers, with no jumps or stops
 - Nothing over RTSP: pick **Baseline** under Picture → Profile
+- "421 Misdirected Request": without a PIN or password, Miroir answers only to its address, `miroir.local` or a local name (`.lan`, `.home.arpa`, `.internal`, `.ts.net`), so other websites can't read the stream. Set a PIN to use another name, such as through a reverse proxy
 - Skip the capture prompt for good: `adb shell appops set com.miroir PROJECT_MEDIA allow`
 
 ## Permissions

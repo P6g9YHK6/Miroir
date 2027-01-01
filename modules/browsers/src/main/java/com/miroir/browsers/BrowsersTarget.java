@@ -124,7 +124,7 @@ public final class BrowsersTarget implements Browsers {
                 }
             };
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n"
-                + "Access-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n" + hub.pageState())
+                + "Connection: keep-alive\r\n\r\n" + hub.pageState())
                 .getBytes(StandardCharsets.UTF_8));
             os.flush();
             page = new Page(os);

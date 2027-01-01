@@ -12,7 +12,6 @@ import org.json.JSONObject;
 
 import java.io.Closeable;
 import java.io.IOException;
-import java.net.URI;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -466,20 +465,6 @@ class ControlSession implements RemoteControl.Session {
         if (origin == null || host == null || host.isEmpty()) return false;
         int scheme = origin.indexOf("://");
         if (scheme < 0 || !origin.substring(scheme + 3).equalsIgnoreCase(host)) return false;
-        return anyHost || isLocalName(host);
-    }
-
-    /** An IP address or a .local name, which no outside website can have. */
-    private static boolean isLocalName(String hostAndPort) {
-        String name;
-        try {
-            name = new URI("http://" + hostAndPort).getHost();
-        } catch (java.net.URISyntaxException e) {
-            return false;
-        }
-        if (name == null) return false;
-        name = name.toLowerCase(Locale.ROOT);
-        return name.startsWith("[") || name.endsWith(".local") || name.equals("localhost")
-            || name.matches("\\d{1,3}(\\.\\d{1,3}){3}");
+        return anyHost || com.miroir.core.Lan.isLocalName(host);
     }
 }

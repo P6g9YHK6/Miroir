@@ -71,7 +71,7 @@ public final class MjpegFormat implements Format {
                 // Each part starts with "--" and the boundary (RFC 2046): "--frame". Browsers forgive a
                 // boundary of "--frame", but Fluidd and other careful readers don't
                 + "Content-Type: multipart/x-mixed-replace; boundary=frame\r\n"
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             os.flush();
             viewer = hub.viewerJoined(socket, headers, "MJPEG");
@@ -121,7 +121,7 @@ public final class MjpegFormat implements Format {
             if (jpeg == null) { hub.httpError(socket, 503, "No picture yet"); return; }
             OutputStream os = new BufferedOutputStream(socket.getOutputStream(), 16 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: " + jpeg.length + "\r\n"
-                + "Cache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n")
+                + "Cache-Control: no-store\r\nConnection: close\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             os.write(jpeg);
             os.flush();

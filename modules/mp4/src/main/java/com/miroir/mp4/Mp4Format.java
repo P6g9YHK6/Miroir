@@ -191,10 +191,8 @@ public final class Mp4Format implements Format, VideoListener, SoundListener {
             socket.setTcpNoDelay(true);
             OutputStream os = new DeadlineStream(socket, 64 * 1024);
             os.write(("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nX-Video-Codec: " + v.codec + "\r\n"
-                + (withSound ? "X-Audio-Codec: " + (sound != null ? sound.sound.codec : "none") + "\r\n"
-                    + "Access-Control-Expose-Headers: X-Video-Codec, X-Audio-Codec\r\n"
-                    : "Access-Control-Expose-Headers: X-Video-Codec\r\n")
-                + "Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n")
+                + (withSound ? "X-Audio-Codec: " + (sound != null ? sound.sound.codec : "none") + "\r\n" : "")
+                + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8));
             hub.event(withSound ? "Live MP4 client connected (" + (sound != null ? sound.sound.codec : "no sound") + ")"
                 : "H.264 client connected");

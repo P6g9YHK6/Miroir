@@ -163,7 +163,7 @@ public final class HlsFormat implements Format, VideoListener, SoundListener {
         socket.setTcpNoDelay(true);
         OutputStream os = socket.getOutputStream();
         os.write(("HTTP/1.1 200 OK\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length
-            + "\r\nCache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n")
+            + "\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n")
             .getBytes(StandardCharsets.UTF_8));
         os.write(body);
         os.flush();
