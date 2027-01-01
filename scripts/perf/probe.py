@@ -33,22 +33,24 @@ def page(port):
             'cached': 'no-store' not in (r.getheader('Cache-Control') or '')}
 
 
-# Every measurement is taken many times and keeps the best of them: the share below (5%, at least
-# one sample), averaged. What a run reports is what the app manages at its best on that machine,
-# with the emulator's own hiccups left out, not what a viewer typically gets.
-SHARE = float(os.environ.get('PERF_BEST', '0.05'))
+# Every measurement is taken many times and keeps the best of them: the share below (a quarter, at
+# least three samples), and their median. What a run reports is what the app manages at its best on
+# that machine, with the emulator's own hiccups left out, but never a single lucky sample.
+SHARE = float(os.environ.get('PERF_BEST', '0.25'))
+KEEP_MIN = 3
 TRIES = int(os.environ.get('PERF_TRIES', '20'))
 
 
 def best(samples, higher=False):
-    """The mean of the best SHARE of the samples: the lowest, or with higher the highest."""
+    """The median of the best SHARE of the samples: the lowest, or with higher the highest."""
     s = sorted(x for x in samples if x is not None)
     if not s:
         return None
     if higher:
         s.reverse()
-    keep = s[:max(1, math.ceil(len(s) * SHARE))]
-    return sum(keep) / len(keep)
+    keep = s[:max(KEEP_MIN, math.ceil(len(s) * SHARE))]
+    mid = len(keep) // 2
+    return keep[mid] if len(keep) % 2 else (keep[mid - 1] + keep[mid]) / 2
 
 
 def first_frame_ms(port, tries=TRIES):
@@ -78,7 +80,11 @@ def first_frame_ms(port, tries=TRIES):
 
 
 class Watcher(threading.Thread):
-    """One viewer reading a stream until stopped, counting bytes and (for MJPEG) frames."""
+    """One viewer reading a stream until stopped, counting bytes and frames.
+
+    MJPEG frames are counted by their boundary. /video.h264 is records (u32 size, u8 flags,
+    u64 timestamp, then the frame), so its frames are counted by walking the records.
+    """
 
     def __init__(self, port, path):
         super().__init__(daemon=True)
@@ -91,7 +97,7 @@ class Watcher(threading.Thread):
             s = _connect(self.port, self.path, timeout=5)
         except OSError:
             return
-        tail = b''
+        tail, h264, head, skip = b'', self.path.startswith('/video.h264'), True, 0
         try:
             while not self.stop.is_set():
                 try:
@@ -101,10 +107,30 @@ class Watcher(threading.Thread):
                 if not chunk:
                     break
                 self.bytes += len(chunk)
-                # A boundary may straddle two reads: keep the end of the last one
-                both = tail + chunk
-                self.frames += both.count(BOUNDARY) - tail.count(BOUNDARY)
-                tail = both[-len(BOUNDARY):]
+                if not h264:
+                    # A boundary may straddle two reads: keep the end of the last one
+                    both = tail + chunk
+                    self.frames += both.count(BOUNDARY) - tail.count(BOUNDARY)
+                    tail = both[-len(BOUNDARY):]
+                    continue
+                buf = tail + chunk
+                if head:
+                    end = buf.find(b'\r\n\r\n')
+                    if end < 0:
+                        tail = buf
+                        continue
+                    buf, head = buf[end + 4:], False
+                # Past the rest of a frame already counted, then whole record headers only
+                at = min(skip, len(buf))
+                skip -= at
+                while skip == 0 and len(buf) - at >= 13:
+                    size = int.from_bytes(buf[at:at + 4], 'big')
+                    self.frames += 1
+                    at += 13
+                    step = min(size, len(buf) - at)
+                    at += step
+                    skip = size - step
+                tail = buf[at:]
         finally:
             s.close()
 

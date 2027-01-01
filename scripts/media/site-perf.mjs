@@ -26,7 +26,8 @@ const CHARTS = [
   {id: 'idle', title: 'Processor when nobody watches', unit: '%', better: 'lower', note: 'Streaming on, nobody connected, or paused: ideally nothing runs.',
     series: [['full.idle.cpu_pct', 'Nobody watching'], ['full.h264_idle.cpu_pct', 'Nobody watching, H.264'], ['full.paused.cpu_pct', 'Paused']]},
   {id: 'fps', title: 'Frames a viewer gets', unit: 'fps', better: 'higher', note: 'Set to 30 frames a second, on a moving screen.',
-    series: [['full.mjpeg1.viewer_fps', 'One viewer, MJPEG'], ['full.mjpeg2.viewer_fps', 'Each of two viewers'], ['full.h264_1.viewer_fps', 'One viewer, H.264']]},
+    // Until 2027-01-01 the probe counted MJPEG frames only, so H.264 read 0: those aren't numbers
+    series: [['full.mjpeg1.viewer_fps', 'One viewer, MJPEG'], ['full.mjpeg2.viewer_fps', 'Each of two viewers'], ['full.h264_1.viewer_fps', 'One viewer, H.264']], noZero: ['full.h264_1.viewer_fps']},
   {id: 'pss', title: 'Memory in use', unit: 'MB', better: 'lower', note: 'The app’s own memory (PSS) while streaming.',
     series: [['full.mjpeg1.pss_mb', 'One viewer, MJPEG'], ['full.idle.pss_mb', 'Nobody watching'], ['light.mjpeg1.pss_mb', 'Miroir Light, one viewer']]},
   {id: 'start', title: 'Cold start', unit: 'ms', better: 'lower', note: 'From tapping the icon to the first frame, the app not running before.',
@@ -54,10 +55,14 @@ const later = (r, key) => r.later === true || (Array.isArray(r.later) && r.later
 const runName = r => `${r.version} · ${shortCommit(r.commit)} · ${day(r.date)}`;
 const day = d => d.slice(0, 10);
 
+// The first CI run after the ones measured later: there the machine changes, so the curves break
+const ciFrom = runs => runs.findIndex((r, i) => i && !r.later && runs[i - 1].later);
+
 function lineChart(c, runs) {
   const W = 640, H = 240, L = 52, R = 16, T = 16, B = 30;
   const series = c.series.map(([key, name], i) => ({key, name, color: SERIES[i],
-    points: runs.map((r, x) => [x, r.values[key]]).filter(p => p[1] != null)})).filter(s => s.points.length);
+    points: runs.map((r, x) => [x, r.values[key], later(r, key)]).filter(p => p[1] != null && !(p[1] === 0 && c.noZero?.includes(key)))}))
+    .filter(s => s.points.length);
   if (!series.length) return '';
   const all = series.flatMap(s => s.points.map(p => p[1]));
   const top = niceMax(Math.max(...all));
@@ -70,9 +75,12 @@ function lineChart(c, runs) {
   runs.forEach((r, i) => {
     if (i && r.version !== runs[i - 1].version) svg += `<line x1="${xs(i)}" x2="${xs(i)}" y1="${T}" y2="${H - B}" class="release"/><text x="${xs(i) + 4}" y="${T + 10}" class="tick">${esc(r.version)}</text>`;
   });
+  const cut = ciFrom(runs);
+  if (cut > 0) svg += `<line x1="${xs(cut)}" x2="${xs(cut)}" y1="${T}" y2="${H - B}" class="machine"/><text x="${xs(cut) - 4}" y="${H - B - 6}" class="tick" text-anchor="end">measured later</text><text x="${xs(cut) + 4}" y="${H - B - 6}" class="tick">CI</text>`;
   svg += `<text x="${L}" y="${H - 8}" class="tick">${esc(day(runs[0].date))}</text><text x="${W - R}" y="${H - 8}" class="tick" text-anchor="end">${esc(day(runs[runs.length - 1].date))}</text>`;
   for (const s of series) {
-    const d = s.points.map((p, i) => (i ? 'L' : 'M') + xs(p[0]).toFixed(1) + ' ' + ys(p[1]).toFixed(1)).join('');
+    // Two machines never join in one line: a new stroke where the points stop being "measured later"
+    const d = s.points.map((p, i) => (i && p[2] === s.points[i - 1][2] ? 'L' : 'M') + xs(p[0]).toFixed(1) + ' ' + ys(p[1]).toFixed(1)).join('');
     svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     const [lx, lv] = s.points[s.points.length - 1];
     svg += `<circle cx="${xs(lx)}" cy="${ys(lv)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`;
@@ -95,11 +103,13 @@ function niceMax(v) {
   return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
 }
 
-// Before and after: the first run that measured a value against the newest, as a change in percent
+// Before and after: the first run that measured a value against the newest, as a change in percent,
+// on the newest run's machine only (a CI number against one measured later compares two machines)
 function beforeAfter(runs, targets) {
   const rows = [];
   for (const c of CHARTS.filter(c => c.shift !== false)) for (const [key, name] of c.series) {
-    const had = runs.filter(r => r.values[key] != null);
+    const newest = runs.filter(r => r.values[key] != null).at(-1);
+    const had = newest ? runs.filter(r => r.values[key] != null && later(r, key) === later(newest, key)) : [];
     if (had.length < 2) continue;
     const a = had[0].values[key], b = had[had.length - 1].values[key];
     if (!a) continue;
@@ -193,7 +203,9 @@ export function build(history, compare) {
     patched.length ? ` Numbers added to the measurements since, such as the delay, were also measured afterwards for the earlier runs.` : '',
     old.length || patched.length ? ' The tables mark these with an L. Builds older than 3.0 count less, so some curves start later.' : ''].join('');
   out.PERF_LATEST = `${esc(latest.version)}, <code>${shortCommit(latest.commit)}</code>, ${esc(day(latest.date))}`;
-  out.PERF_FIRST = `${esc(runs[0].version)}, <code>${shortCommit(runs[0].commit)}</code>, ${esc(day(runs[0].date))}`;
+  // Before and after keeps to CI's own runs once there are any: the first of them, not 1.0
+  const first = runs[Math.max(0, ciFrom(runs))];
+  out.PERF_FIRST = `${esc(first.version)}, <code>${shortCommit(first.commit)}</code>, ${esc(day(first.date))}`;
   return out;
 }
 

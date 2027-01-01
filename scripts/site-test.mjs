@@ -47,6 +47,10 @@ check('the performance page has no placeholder left', !perfPage.includes('{{'), 
 for (const [k, v] of Object.entries(parts)) for (const name of unpublished) if (v.includes('>' + name + '<') || v.includes(' ' + name + ' ')) check(`${k} leaves out ${name}, not published`, false, name);
 check('the home page fills its comparison', html.includes('{{COMPARE_SHORT}}') && html.includes('{{COMPARE_SHORT_SOURCES}}'), null);
 check('no runs: the page says so', build([], compare).PERF_TILES.includes('No measurements yet'), null);
+// Runs measured later on another machine, then CI's: the curves break there, and before and after stays on CI's
+const mixed = build(fake.map((r, i) => i < 3 ? {...r, later: true} : r), compare);
+check('the curves break where the machine changes', mixed.PERF_CHARTS.includes('class="machine"') && /<path d="M[^"]*M/.test(mixed.PERF_CHARTS), null);
+check('before and after compares one machine', mixed.PERF_SHIFT.includes('13 KB → 15 KB') && !mixed.PERF_SHIFT.includes('10 KB →'), mixed.PERF_SHIFT.slice(0, 300));
 const perfFile = new URL('.perf-test.html', site);
 writeFileSync(perfFile, perfPage);
 

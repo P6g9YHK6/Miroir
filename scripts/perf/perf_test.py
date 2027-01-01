@@ -10,7 +10,7 @@ a real browser for a while, and theme switches (leaks).
 For each it reads the phone's own counters (MiroirService.dump, through dumpsys), the app's CPU
 time and memory, and what the viewers received. scripts/perf/report.py turns it into a report.
 
-Every number is the best 5% of many samples (probe.best): starts and delays are tried 20 times,
+Every number is the median of the best quarter of many samples (probe.best): starts and delays are tried 20 times,
 and a scenario's window is cut into slices, each a sample of its rates: one second for the
 processor and the frames viewers get, five for the app's own counters (each read costs the app
 some memory). Threads are read every few seconds, memory three times after the window. Counts of
@@ -257,7 +257,7 @@ GAUGES = ('t', 'cpu', 'threads', 'heap_used')
 
 
 def measure(phone, viewers=None, seconds=WINDOW):
-    """A scenario's numbers, each the best 5% of its slices: the processor and what viewers get
+    """A scenario's numbers, each from the best quarter of its slices: the processor and what viewers get
     from one-second slices, read from outside the app; the app's own rates from five-second ones.
     Events (garbage collections, connections) and bandwidth over the whole window."""
     if viewers:
@@ -445,8 +445,13 @@ def main():
 
     def scenario(name, viewers=None, seconds=WINDOW):
         got = measure(phone, viewers, seconds)
-        # Numbers from a screen meant to move that didn't would read as the app's fault
-        if phone.mover and phone.still:
+        # Numbers from a screen meant to move that didn't would read as the app's fault. The mover
+        # is checked at the start; a window where a watched screen made no frame at all stopped
+        # moving during it
+        stopped = viewers and not (got.get('captured_fps') or got.get('encoded_fps'))
+        if phone.mover and (phone.still or stopped):
+            if stopped:
+                print(f'warning: {name}: the screen stopped moving during the window, no numbers kept', file=sys.stderr)
             got = {k: None for k in got}
         for k, v in got.items():
             m[f'{name}.{k}'] = v

@@ -6,7 +6,7 @@ Every push measures Miroir and Miroir Light, and the job summary of CI's **Perfo
 
 The release build, minified like the real one, on an emulator (`scripts/perf/perf_test.py`):
 
-Every number from the device is the **best 5%** of many samples, averaged (`probe.best`; `PERF_BEST` changes the share, `PERF_TRIES` the tries). It is what the app manages at its best on that machine, with the emulator's own hiccups left out, not what a viewer typically gets.
+Every number from the device is the **median of the best quarter** of many samples, at least three (`probe.best`; `PERF_BEST` changes the share, `PERF_TRIES` the tries). It is what the app manages at its best on that machine, with the emulator's own hiccups left out, but never one lucky sample. Builds up to 23 December 2026 were measured later on a faster local emulator (`backfill.py`), the rest by CI: the charts break the line there, since the two machines differ about twofold.
 
 - **Start**: cold start of the app's screen, 20 times.
 - **Latency**, on a still screen, 20 times: Android's pointer location bar is turned on and off, and the time runs from the setting being written to the change reaching a viewer (`probe.py`), then to it being drawn on the viewer page in Chrome (`browser_latency.mjs`): MJPEG, H.264 through WebCodecs (HTTPS, or the same computer) and through the media element (plain HTTP). Anything Android still has to draw counts against Miroir.

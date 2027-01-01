@@ -219,6 +219,7 @@ footer a+a{margin-left:20px}
 .plot .tick{font:12px Bricolage,system-ui,sans-serif;fill:var(--slate);font-variant-numeric:tabular-nums}
 .plot .release{stroke:var(--slate);stroke-width:1.5;stroke-dasharray:6 4}
 .plot .cross{stroke:var(--deep);stroke-width:1}
+.plot .machine{stroke:var(--deep);stroke-width:2}
 .tip{position:absolute;top:0;pointer-events:none;background:#fff;border-radius:8px;box-shadow:0 6px 24px rgb(8 47 74/.18);padding:8px 12px;font-size:.82rem;display:grid;gap:2px;white-space:nowrap}
 .tip b{font-weight:500;color:var(--slate)}
 .tip i{display:inline-block;width:12px;height:2px;margin-right:6px;vertical-align:middle}
