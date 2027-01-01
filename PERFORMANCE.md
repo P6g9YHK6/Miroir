@@ -13,6 +13,8 @@ Every number from the device is the **median of the best quarter** of many sampl
 - **Nobody watching** and **paused**, with the screen moving (Android's settings scrolled up and down): screen frames captured, frames encoded, the H.264 encoder, audio reads, CPU. Ideally all zero.
 - **MJPEG** with 1 and 2 viewers, on a still and a moving screen: CPU, encode time per frame, frames and data a viewer gets, allocations, garbage collections, memory, threads.
 - **H.264** with 1 viewer: CPU, data, allocations, garbage collections.
+- **A slow viewer** (about 40 KB/s, read on the phone itself so TCP pushes back) beside a normal one: what the normal one still gets, and the CPU.
+- **Motion detection** with nobody watching, and **sound** to one listener: CPU and memory.
 - **A real browser** on the viewer page: the connections it opens.
 - **Leaks**: screens still alive after 5 theme switches.
 - Without a device (`scripts/perf/perf_static.py`): APK sizes and their parts, the viewer page, unit test times.

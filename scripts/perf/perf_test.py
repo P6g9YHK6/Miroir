@@ -443,12 +443,12 @@ def main():
     finally:
         change.close()
 
-    def scenario(name, viewers=None, seconds=WINDOW):
+    def scenario(name, viewers=None, seconds=WINDOW, picture=True):
         got = measure(phone, viewers, seconds)
         # Numbers from a screen meant to move that didn't would read as the app's fault. The mover
         # is checked at the start; a window where a watched screen made no frame at all stopped
         # moving during it
-        stopped = viewers and not (got.get('captured_fps') or got.get('encoded_fps'))
+        stopped = viewers and picture and not (got.get('captured_fps') or got.get('encoded_fps'))
         if phone.mover and (phone.still or stopped):
             if stopped:
                 print(f'warning: {name}: the screen stopped moving during the window, no numbers kept', file=sys.stderr)
@@ -475,6 +475,33 @@ def main():
             v = probe.Viewers(a.port, '/stream', 2)
             scenario('mjpeg2', v)
             v.close()
+
+            # One viewer on a slow link beside a normal one: the phone must not slow the other or
+            # pile up work for it. Read on the phone itself, so TCP pushes back (adb's forward
+            # would buffer it all): about 40 KB/s
+            slow = subprocess.Popen(['adb', 'shell',
+                f"(printf 'GET /stream HTTP/1.1\\r\\nHost: phone\\r\\n\\r\\n'; sleep 3600) | nc 127.0.0.1 {PHONE_PORT}"
+                " | while dd bs=4096 count=1 of=/dev/null 2>/dev/null; do sleep 0.1; done"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            v = probe.Viewers(a.port, '/stream', 1)
+            scenario('slow_viewer', v)
+            v.close()
+            slow.kill()
+            shell('pkill -f "nc 127.0.0.1"')
+
+            if counted:
+                # Motion detection with nobody watching: a camera for an NVR, idle
+                phone.set(onvif='true', motion='true')
+                time.sleep(4)
+                scenario('motion')
+                phone.set(motion='false', onvif='false')
+                time.sleep(2)
+
+                # Sound (on by default) to one listener, as a default install serves it (PCM),
+                # nobody on the picture
+                v = probe.Viewers(a.port, '/audio', 1)
+                scenario('sound', v, picture=False)
+                v.close()
 
             # A browser on the page: what the page asks of the phone, connections included
             before = phone.counters()
