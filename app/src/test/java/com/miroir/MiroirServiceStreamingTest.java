@@ -21,6 +21,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -454,6 +455,41 @@ public class MiroirServiceStreamingTest {
             boolean stuck = stop.isAlive();
             client.close();
             assertFalse("stopping waits for the viewer", stuck);
+        }
+    }
+
+    /** The viewer page gets each picture followed at once by the next part's head, and no resend. */
+    @Test
+    public void thePageSeesEachPictureOnArrival() throws Exception {
+        MiroirService.setHttpsEnabled(false);
+        service = org.robolectric.Robolectric.buildService(MiroirService.class).create().get();
+        setField("running", true);
+        invoke("startHttpServer", new Class<?>[]{int.class}, 0);
+        int port = awaitPort();
+        byte[] frame = {(byte) 0xff, (byte) 0xd8, 7, 7, (byte) 0xff, (byte) 0xd9};
+        invoke("publishFrame", new Class<?>[]{byte[].class}, (Object) frame);
+
+        try (Socket client = new Socket("127.0.0.1", port)) {
+            client.setSoTimeout(3000);
+            client.getOutputStream().write("GET /stream?t=1&from=page HTTP/1.1\r\nHost: x\r\n\r\n".getBytes(StandardCharsets.UTF_8));
+            InputStream in = client.getInputStream();
+            String part = "--frame\r\nContent-Type: image/jpeg\r\n\r\n";
+            String want = "\r\n\r\n" + part + new String(frame, StandardCharsets.ISO_8859_1) + "\r\n" + part;
+            StringBuilder got = new StringBuilder();
+            while (!got.toString().endsWith(want)) {
+                int b = in.read();
+                assertTrue("stream ended: " + got, b != -1);
+                got.append((char) b);
+            }
+            assertFalse("a length the page doesn't need", got.toString().contains("Content-Length: " + frame.length));
+            // Nothing more until the keep-alive: the picture is already shown
+            client.setSoTimeout(600);
+            try {
+                int b = in.read();
+                fail("sent again after " + got.length() + " bytes: " + b);
+            } catch (java.net.SocketTimeoutException expected) {
+                // quiet, as it should be
+            }
         }
     }
 

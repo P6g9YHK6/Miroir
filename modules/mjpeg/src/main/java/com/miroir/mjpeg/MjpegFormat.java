@@ -24,6 +24,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class MjpegFormat implements Format {
     private static final byte[] CRLF = {'\r', '\n'};
+    // The next part's head, with no length: a browser shows a part once the next one starts
+    private static final byte[] NEXT = "\r\n--frame\r\nContent-Type: image/jpeg\r\n\r\n".getBytes(StandardCharsets.UTF_8);
     private Hub hub;
     private final List<Viewer> viewers = new CopyOnWriteArrayList<>();
     // The JPEGs made at the last look at the viewers
@@ -56,10 +58,22 @@ public final class MjpegFormat implements Format {
     }
 
     @Override public void serve(String path, Socket socket, Map<String, String> headers, String query) throws IOException {
-        if ("/snapshot.jpg".equals(path)) snapshot(socket); else stream(socket, headers);
+        if ("/snapshot.jpg".equals(path)) snapshot(socket); else stream(socket, headers, fromPage(query));
     }
 
-    private void stream(Socket socket, Map<String, String> headers) {
+    /** The viewer page, which takes parts without a length: other readers need it. */
+    static boolean fromPage(String query) {
+        if (query == null) return false;
+        for (String p : query.split("&")) if (p.equals("from=page")) return true;
+        return false;
+    }
+
+    /**
+     * For the viewer page each JPEG is followed at once by the next part's head, so the browser
+     * shows it on arrival instead of when the next frame comes: no resend is needed to show the
+     * last one. Other readers get parts with their length, each whole.
+     */
+    private void stream(Socket socket, Map<String, String> headers, boolean early) {
         Viewer os = null;
         int viewer = 0;
         try {
@@ -71,9 +85,12 @@ public final class MjpegFormat implements Format {
                 // Each part starts with "--" and the boundary (RFC 2046): "--frame". Browsers forgive a
                 // boundary of "--frame", but Fluidd and other careful readers don't
                 + "Content-Type: multipart/x-mixed-replace; boundary=frame\r\n"
-                + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n")
+                + "Cache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n"
+                + (early ? "--frame\r\nContent-Type: image/jpeg\r\n\r\n" : ""))
                 .getBytes(StandardCharsets.UTF_8));
             os.flush();
+            // The small head after a picture must not wait for the picture's last packet to be acknowledged
+            if (early) socket.setTcpNoDelay(true);
             viewer = hub.viewerJoined(socket, headers, "MJPEG");
             viewers.add(os);
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Video client connected (total=" + viewers.size() + ")");
@@ -83,16 +100,21 @@ public final class MjpegFormat implements Format {
             long lastSent = -1;
             boolean fresh = false;
             while ("jpeg".equals(hub.pictureCodec())) {
-                JpegFrames.Frame frame = hub.awaitJpeg(lastSent, fresh);
+                JpegFrames.Frame frame = hub.awaitJpeg(lastSent, fresh && !early);
                 if (frame == null) continue;
                 // Held until written: its buffer isn't used for a new frame meanwhile
                 long seq = frame.seq;
                 try {
                     if (hub.pictureCodec() == null) break;
-                    os.write(("--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
-                        + frame.length() + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-                    os.write(frame.data(), 0, frame.length());
-                    os.write(CRLF);
+                    if (early) {
+                        os.write(frame.data(), 0, frame.length());
+                        os.write(NEXT);
+                    } else {
+                        os.write(("--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                            + frame.length() + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+                        os.write(frame.data(), 0, frame.length());
+                        os.write(CRLF);
+                    }
                     os.flush();
                 } finally {
                     frame.release();
