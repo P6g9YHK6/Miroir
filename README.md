@@ -133,6 +133,8 @@ scripts/device-smoke-test.sh  # on a phone or emulator
 
 CI tests every push on emulators, measures it ([PERFORMANCE.md](PERFORMANCE.md)) and releases `main`. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
+[Sponsor on GitHub](https://github.com/sponsors/P6g9YHK6) if Miroir is useful.
+
 ## License
 
 [MPL-2.0](LICENSE)

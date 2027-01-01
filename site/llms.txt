@@ -11,6 +11,7 @@ Current version: {{VERSION}}
 - [Performance](https://p6g9yhk6.github.io/Miroir/performance.html): delay, size, memory and processor measured on every change, and a sourced comparison with Google Cast, Miracast, AirPlay and DLNA
 - [ACCESSIBILITY.md](https://github.com/P6g9YHK6/Miroir/blob/main/ACCESSIBILITY.md): what works, known limits, and what the accessibility permission is used for
 - [SECURITY.md](https://github.com/P6g9YHK6/Miroir/blob/main/SECURITY.md): how to report a vulnerability
+- [Sponsor](https://github.com/sponsors/P6g9YHK6): GitHub Sponsors
 
 ## Get it
 
