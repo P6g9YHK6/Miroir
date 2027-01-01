@@ -983,10 +983,12 @@ function sse(){
     if(d.sw&&d.sh)phoneRatio=d.sw/d.sh;
     if(d.w&&d.h){shape={w:d.w,h:d.h,sw:d.sw,sh:d.sh};}
     if(d.type==="session"){
-      var changed=d.id!==session.id,first=session.id===0;
-      var av=d.av||"",videoChanged=first||changed||d.video!==session.video||av!==session.av
-        ||(av==="sync"&&d.audio!==session.audio),audioChanged=videoChanged||d.audio!==session.audio;
+      // A guess from the last visit already connected: only a different stream connects again
+      var guess=session.id<0,first=session.id<=0,changed=!guess&&d.id!==session.id;
+      var av=d.av||"",videoChanged=(first&&!guess)||changed||(d.video||"mjpeg")!==session.video||av!==session.av
+        ||!!d.hevc!==!!session.hevc||(av==="sync"&&d.audio!==session.audio),audioChanged=videoChanged||first||d.audio!==session.audio;
       session={id:d.id,video:d.video||"mjpeg",audio:d.audio||"pcm",av:av,hevc:!!d.hevc};
+      try{localStorage.setItem("miroir.session",JSON.stringify({video:session.video,audio:session.audio,av:av,hevc:session.hevc}));}catch(ex){}
       if(videoChanged){
         if(!first)showVeil("connecting","Miroir",t("restarted"));
         clearTimeout(vTimer);vTimer=null;vRetry=0;
@@ -1012,6 +1014,13 @@ function moved(d){
   var to=(d.https?"https://":"http://")+location.hostname+":"+d.port+location.pathname+location.search;
   setTimeout(function(){location.replace(to);},900);
 }
+// The picture asked for at once, as on the last visit, rather than after the events' first answer
+(function(){
+  var g=null;try{g=JSON.parse(localStorage.getItem("miroir.session")||"null");}catch(ex){}
+  if(!g||typeof g.video!=="string")return;
+  session={id:-1,video:g.video,audio:g.audio||"pcm",av:g.av||"",hevc:!!g.hevc};
+  connectVideo();
+})();
 sse();
 // Without the event stream (a proxy that buffers it, say) there's no session to wait for
 setTimeout(function(){if(!session.id&&!img.src&&!h264Pipe)connectVideo();},3000);

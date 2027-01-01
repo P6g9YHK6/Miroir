@@ -36,7 +36,7 @@ const login = readFileSync(new URL('../app/src/main/assets/login.html', import.m
 const vrScript = readFileSync(new URL('../app/src/main/assets/vr.js', import.meta.url));
 
 const FEATURES = ['touch', 'text', 'keys', 'back', 'home', 'recents', 'notifications', 'volume_down', 'volume_up', 'rotate', 'screen', 'power'];
-let jpeg = null, got = [], control = null, locked = false, probed = false, features = FEATURES, pingsGone = false;
+let jpeg = null, got = [], control = null, locked = false, probed = false, features = FEATURES, pingsGone = false, eventsLate = false;
 const events = new Set();
 const session = {type: 'session', id: 1, w: 1280, h: 720, sw: 1080, sh: 1920, video: 'mjpeg', audio: 'none'};
 const push = event => { for (const r of events) r.write('data:' + JSON.stringify(event) + '\n\n'); };
@@ -58,7 +58,7 @@ function phone() {
     else if (path === '/events') {
       res.writeHead(200, {'Content-Type': 'text/event-stream'});
       events.add(res); res.on('close', () => events.delete(res));
-      res.write('data:' + JSON.stringify(session) + '\n\n');
+      setTimeout(() => res.write('data:' + JSON.stringify(session) + '\n\n'), eventsLate ? 1500 : 0);
     } else if (path === '/stream') {
       res.writeHead(200, {'Content-Type': 'multipart/x-mixed-replace; boundary=frame'});
       const frame = () => { res.write(`--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ${jpeg.length}\r\n\r\n`); res.write(jpeg); res.write('\r\n'); };
@@ -221,6 +221,14 @@ try {
   check('with the pings gone too, the picture reconnects', await until(`img.getAttribute("src")!==${JSON.stringify(src)}`, 5000));
   pingsGone = false;
   await until('live&&veil.hidden&&!dot.className', 8000);
+  // Back another time: the picture is asked for as on the last visit, before the events answer
+  eventsLate = true;
+  await send('Page.reload', {}, tab);
+  check('a page opened again asks for the picture before the events answer',
+    await until('typeof session!=="undefined"&&session.id===-1&&/\\/stream/.test(img.getAttribute("src")||"")', 1400));
+  const early = await js('img.getAttribute("src")');
+  check('and the events then keep it', await until('session.id===1&&live', 4000) && await js(`!vTimer&&img.getAttribute("src")===${JSON.stringify(early)}`));
+  eventsLate = false;
 
   // Watching
   await accessible('while watching');
