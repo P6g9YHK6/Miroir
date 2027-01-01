@@ -94,7 +94,7 @@ public final class MjpegFormat implements Format {
             // The small head after a picture must not wait for the picture's last packet to be acknowledged
             if (early) socket.setTcpNoDelay(true);
             // A slow viewer gets the newest picture, not old ones queued in the phone
-            FanOut.holdLittle(socket);
+            FanOut.holdLittle(socket, true);
             viewer = hub.viewerJoined(socket, headers, "MJPEG");
             viewers.add(os);
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Video client connected (total=" + viewers.size() + ")");

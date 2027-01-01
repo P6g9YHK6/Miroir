@@ -180,21 +180,42 @@ public final class FanOut {
      */
     /** Linux's TCP_NOTSENT_LOWAT, which Android's OsConstants doesn't name. */
     private static final int TCP_NOTSENT_LOWAT = 25;
-    /** Unsent bytes the phone keeps for a viewer. */
+    /** Unsent bytes the phone keeps for a viewer, on kernels where that limit works. */
     public static final int UNSENT_MAX = 16 * 1024;
+    /** The send buffer asked for elsewhere: the kernel doubles it, and it carries about 10 Mbit/s at 100 ms. */
+    public static final int SEND_BUFFER = 64 * 1024;
+    /** Kernels from 6.1 wake a writer TCP_NOTSENT_LOWAT holds; older ones may not, and the stream stops. */
+    static final boolean UNSENT_LIMIT_WORKS = kernelAtLeast(System.getProperty("os.version"), 6, 1);
+
+    static boolean kernelAtLeast(String version, int major, int minor) {
+        java.util.regex.Matcher m = version == null ? null : java.util.regex.Pattern.compile("^(\\d+)\\.(\\d+)").matcher(version);
+        if (m == null || !m.find()) return false;
+        int a = Integer.parseInt(m.group(1)), b = Integer.parseInt(m.group(2));
+        return a > major || a == major && b >= minor;
+    }
 
     /**
-     * Keeps little unsent data for a viewer: on a slow link, what the phone queued would be
-     * seconds old by the time it left. A slow viewer then falls behind here, where it skips to
-     * something new. What is in flight isn't limited, so a fast viewer far away keeps its speed.
+     * Keeps the phone from piling up seconds of old data for a slow viewer: the default send
+     * buffer grows to megabytes. A viewer that falls behind then does so here, where it skips to
+     * something new. Where the kernel can, only what isn't sent yet is limited, so a fast viewer
+     * far away keeps its speed. Elsewhere, with {@code orSmallBuffer}, a small send buffer: fine
+     * for pictures each whole on their own (MJPEG), but a video stream would skip to its next
+     * keyframe, seconds away, as soon as a link's pace wobbles.
      */
-    public static void holdLittle(Socket socket) {
-        // Android 7.1 and older can't set it from Java: they send as before
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return;
-        try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.fromSocket(socket)) {
-            android.system.Os.setsockoptInt(fd.getFileDescriptor(), android.system.OsConstants.IPPROTO_TCP, TCP_NOTSENT_LOWAT, UNSENT_MAX);
-        } catch (Exception | LinkageError e) {
-            // A TLS socket without its own descriptor, or an old kernel: as before
+    public static void holdLittle(Socket socket, boolean orSmallBuffer) {
+        if (UNSENT_LIMIT_WORKS && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.fromSocket(socket)) {
+                android.system.Os.setsockoptInt(fd.getFileDescriptor(), android.system.OsConstants.IPPROTO_TCP, TCP_NOTSENT_LOWAT, UNSENT_MAX);
+                return;
+            } catch (Exception | LinkageError e) {
+                // A TLS socket without its own descriptor: the buffer below
+            }
+        }
+        if (!orSmallBuffer) return;
+        try {
+            socket.setSendBufferSize(SEND_BUFFER);
+        } catch (java.io.IOException e) {
+            // As before
         }
     }
 
@@ -223,7 +244,7 @@ public final class FanOut {
     }
 
     private void serve(Socket socket, Sink sink, boolean waitForKeyframe, byte[] began, boolean follows) {
-        if (socket != null) holdLittle(socket);
+        if (socket != null) holdLittle(socket, false);
         Client c = new Client(capacity, waitForKeyframe, began, follows);
         try {
             clients.add(c);
