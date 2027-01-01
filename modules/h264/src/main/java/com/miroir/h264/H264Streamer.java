@@ -45,7 +45,7 @@ final class H264Streamer extends SurfaceEncoder {
         int level = H264Profiles.askLevel(H264Profiles.encoderLevels(), asked);
         MediaCodec codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
         try {
-            codec.configure(format(asked, level), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            configure(codec, format(asked, level));
         } catch (RuntimeException e) {
             if (level == 0) throw e;
             // Listed but refused: the phone's own profile rather than no stream
@@ -53,7 +53,7 @@ final class H264Streamer extends SurfaceEncoder {
                 "The encoder refused the " + asked + " profile, using its own: " + e.getMessage());
             codec.release();
             codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
-            codec.configure(format(asked, 0), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            configure(codec, format(asked, 0));
         }
         return codec;
     }

@@ -62,15 +62,37 @@ public abstract class SurfaceEncoder implements VideoCodec.Encoder {
         f.setInteger(MediaFormat.KEY_PRIORITY, 0); // realtime
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             f.setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps);
+            // No frame may wait for a later one: B-frames add their delay, and the MP4, RTP and
+            // WebCodecs paths expect frames in the order they're shown
+            f.setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0);
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) f.setInteger(MediaFormat.KEY_LATENCY, 1);
         return f;
+    }
+
+    /**
+     * Configures {@code c} with {@code f}, or, if the encoder refuses, without the low-delay hints
+     * of {@link #format()}: an encoder that doesn't know them must still stream.
+     */
+    protected static void configure(MediaCodec c, MediaFormat f) {
+        try {
+            c.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        } catch (RuntimeException e) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                || !f.containsKey(MediaFormat.KEY_MAX_B_FRAMES) && !f.containsKey(MediaFormat.KEY_LATENCY)) throw e;
+            f.removeKey(MediaFormat.KEY_MAX_B_FRAMES);
+            f.removeKey(MediaFormat.KEY_LATENCY);
+            ErrorReporter.get().info(ErrorReporter.Source.IMAGE_ENCODE, "The encoder refused the low-delay settings: " + e.getMessage());
+            c.reset();
+            c.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        }
     }
 
     /** A new encoder of this codec, configured; the codec's own settings (a profile) are its to add. */
     protected MediaCodec configure() throws Exception {
         MediaCodec c = MediaCodec.createEncoderByType(mime);
         try {
-            c.configure(format(), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            configure(c, format());
         } catch (RuntimeException e) {
             c.release();
             throw e;
