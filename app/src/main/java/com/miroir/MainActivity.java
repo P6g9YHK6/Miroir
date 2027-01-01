@@ -2152,7 +2152,7 @@ public class MainActivity extends AppCompatActivity {
     private final Runnable rtmpTick = new Runnable() {
         @Override public void run() {
             refreshRtmpState();
-            if (rtmpEnabled && !isFinishing()) tvRtmpState.postDelayed(this, 1000);
+            if (rtmpEnabled && isResumed && !isFinishing()) tvRtmpState.postDelayed(this, 1000);
         }
     };
 
@@ -2164,7 +2164,7 @@ public class MainActivity extends AppCompatActivity {
         tvRtmpState.setVisibility(rtmpEnabled ? View.VISIBLE : View.GONE);
         if (layout != null) layout.setSummary(AdaptiveLayout.RTMP, rtmpEnabled
             ? getString(R.string.summary_pair, getString(R.string.control_on), state) : getString(R.string.control_off));
-        if (rtmpEnabled) tvRtmpState.postDelayed(rtmpTick, 1000);
+        if (rtmpEnabled && isResumed) tvRtmpState.postDelayed(rtmpTick, 1000);
     }
 
     String rtmpStateText() { return pushStateText(rtmpModule()); }
@@ -3999,6 +3999,8 @@ public class MainActivity extends AppCompatActivity {
             if (!isStreaming) requestCapturePermission();
         }
         soundPage.meter(true);
+        if (diagnosticsPage != null) diagnosticsPage.shown(true);
+        refreshRtmpState();
     }
 
     @Override
@@ -4011,6 +4013,7 @@ public class MainActivity extends AppCompatActivity {
         if (isStreaming) saveFocusedField();
         if (controlDialog != null) { controlDialog.dismiss(); controlDialog = null; }
         soundPage.meter(false);
+        if (diagnosticsPage != null) diagnosticsPage.shown(false);
     }
 
     @Override

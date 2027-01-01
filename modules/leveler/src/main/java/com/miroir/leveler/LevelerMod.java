@@ -32,6 +32,9 @@ public final class LevelerMod implements AudioMod {
         volatile int strength = 1;
         // Per step: the level heard so far, the limiter's gain, and coefficients for the rate
         private float env, limit = 1f;
+        private static final int CURVE_EVERY = 16;
+        private int untilCurve;
+        private float target, curve = -1;
         private int rate;
         private float attack, release, limitRelease;
 
@@ -82,8 +85,16 @@ public final class LevelerMod implements AudioMod {
                 float peak = 0;
                 for (int c = 0; c < channels; c++) peak = Math.max(peak, Math.abs(Pcm.get(pcm, i + c * size, encoding)));
                 env += (peak > env ? attack : release) * (peak - env);
-                float db = (float) (20 * Math.log10(Math.max(env, 1e-6f)));
-                float gain = (float) Math.pow(10, gainDb(s, db) / 20);
+                // The curve every CURVE_EVERY frames (a third of a millisecond), eased towards in
+                // between: log10 and pow on every frame cost three times as much, for no audible change
+                if (--untilCurve <= 0) {
+                    untilCurve = CURVE_EVERY;
+                    float db = (float) (20 * Math.log10(Math.max(env, 1e-6f)));
+                    target = (float) Math.pow(10, gainDb(s, db) / 20);
+                    if (curve < 0) curve = target;
+                }
+                curve += (target - curve) * (1f / CURVE_EVERY);
+                float gain = curve;
                 // The limiter: down at once to the ceiling, back up slowly
                 limit += limitRelease * (1 - limit);
                 float out = peak * gain;

@@ -55,7 +55,7 @@ final class DiagnosticsPage {
             if (section.isShown()) show();
             String s = summary();
             if (!s.equals(lastSummary)) { lastSummary = s; host.changed(); }
-            main.postDelayed(this, 1000);
+            if (running) main.postDelayed(this, 1000);
         }
     };
 
@@ -80,7 +80,17 @@ final class DiagnosticsPage {
         smooth.setOnClickListener(v -> activity.startActivity(new Intent(activity, com.miroir.diagnostics.MovingPattern.class)
             .putExtra(com.miroir.diagnostics.MovingPattern.EXTRA_LABEL, activity.getString(R.string.smooth_test_label))));
         activity.findViewById(R.id.btn_diag_share).setOnClickListener(v -> share());
-        main.post(tick);
+        shown(true);
+    }
+
+    private boolean running;
+
+    /** Samples each second while the app is on screen; nobody sees them otherwise. */
+    void shown(boolean on) {
+        if (on == running) return;
+        running = on;
+        main.removeCallbacks(tick);
+        if (on) main.post(tick);
     }
 
     void destroy() {
