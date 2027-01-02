@@ -24,22 +24,17 @@ import android.media.AudioRecord;
 import android.media.Image;
 import android.media.ImageReader;
 import android.media.projection.MediaProjection;
-import android.media.projection.MediaProjectionManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.PowerManager;
-import android.security.keystore.KeyGenParameterSpec;
-import android.security.keystore.KeyProperties;
-import android.util.Base64;
 import android.util.DisplayMetrics;
 import android.view.Display;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 
-import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -47,22 +42,14 @@ import java.io.PrintStream;
 import java.net.BindException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
-import java.security.KeyPairGenerator;
-import java.security.KeyStore;
 import java.security.MessageDigest;
-import java.security.Principal;
-import java.security.PrivateKey;
-import java.security.cert.X509Certificate;
-import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -72,13 +59,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
-import javax.net.ssl.KeyManager;
-import javax.net.ssl.KeyManagerFactory;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLSocketFactory;
-import javax.net.ssl.X509ExtendedKeyManager;
-import javax.security.auth.x500.X500Principal;
 
 import org.json.JSONObject;
 
@@ -1343,15 +1324,6 @@ public class MiroirService extends Service {
         Viewers.clear();
     }
 
-    /** Never on the calling thread: closing an HTTPS connection sends a goodbye, which can block too. */
-    private static void hangUp(List<OutputStream> viewers) {
-        for (OutputStream os : viewers) {
-            Thread thread = new Thread(() -> { try { os.close(); } catch (IOException ignored) {} }, "HangUp");
-            thread.setDaemon(true);
-            thread.start();
-        }
-    }
-
     /** The port the stream moved away from last, which can stay busy for a moment. */
     private int leftPort;
 
@@ -2540,8 +2512,6 @@ public class MiroirService extends Service {
         return "/stream".equals(path) || "/video.mp4".equals(path) || "/video.h264".equals(path) || "/live.mp4".equals(path) || "/snapshot.jpg".equals(path)
             || "/live.m3u8".equals(path);
     }
-
-    static boolean isSoundOnly() { return soundOnly && streamActive; }
 
     /** Android lets an app record the sound other apps play from 10 on. */
     /** Some sound can be recorded: the phone's (Android 10+), or the microphone's where the build has it. */
@@ -4654,13 +4624,6 @@ public class MiroirService extends Service {
             }
         }
         return list.toString();
-    }
-
-    private void drainUntilClosed(Socket socket) {
-        try {
-            byte[] buf = new byte[256];
-            while (socket.getInputStream().read(buf) != -1) { }
-        } catch (Exception ignored) {}
     }
 
     /** An event for every viewer page open. Any thread may call it. */

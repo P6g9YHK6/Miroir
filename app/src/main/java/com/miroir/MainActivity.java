@@ -57,7 +57,6 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.TextViewCompat;
 
@@ -138,8 +137,6 @@ public class MainActivity extends AppCompatActivity {
     private ValueBar barMotionSensitivity, barMotionHold;
     private static final int[] MOTION_SENSITIVITY_STOPS = {1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100};
     private static final int[] MOTION_HOLD_STOPS = {2, 3, 5, 10, 15, 20, 30, 45, 60};
-    /** Set while the service's own change is shown, so it isn't sent back. */
-    private boolean showingServiceChange;
     /** Each preset's card, by its id: those the layout places, then any other added at the end */
     private final java.util.Map<String, View> presetCards = new java.util.LinkedHashMap<>();
     private RadioGroup groupAuth, groupControl;
@@ -2543,9 +2540,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     static boolean isVirtualInterface(String name) { return NetworkGate.isVirtual(name); }
-
-    /** Tunnels a viewer on the same VPN can reach the phone through, like WireGuard's tun0. */
-    static boolean isVpnInterface(String name) { return NetworkGate.isVpn(name); }
 
     /** The network each address listed by getLocalIpKinds is on. */
     private final Map<String, NetworkGate.Kind> ipNetworks = new java.util.concurrent.ConcurrentHashMap<>();

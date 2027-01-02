@@ -3,7 +3,6 @@ package com.miroir.cast;
 import com.miroir.core.ErrorReporter;
 import android.content.Context;
 
-import com.miroir.cast.R;
 import com.miroir.core.Hub;
 import com.miroir.core.TvFinder;
 import com.miroir.core.TvLink;

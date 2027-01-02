@@ -1,7 +1,6 @@
 package com.miroir;
 
 import com.miroir.control.WirelessDebugging;
-import com.miroir.core.RemoteControl;
 import com.miroir.core.ErrorReporter;
 
 import android.app.Notification;

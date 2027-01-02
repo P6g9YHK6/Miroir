@@ -24,7 +24,7 @@ public final class RawRecord {
             .put(prefix).put(frame, 0, length).array();
     }
 
-    private static boolean startsWithSps(byte[] frame, int length) {
+    static boolean startsWithSps(byte[] frame, int length) {
         int i = 0;
         while (i < length && frame[i] == 0) i++;
         // An H.264 SPS, or an H.265 VPS

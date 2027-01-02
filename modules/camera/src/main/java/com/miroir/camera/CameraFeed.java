@@ -26,7 +26,6 @@ import android.view.Surface;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * One of the phone's cameras, sending its picture into a surface. Also lists the lenses an app

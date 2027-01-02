@@ -1,7 +1,5 @@
 package com.miroir.onvif;
 
-import com.miroir.core.OnvifCamera;
-
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;

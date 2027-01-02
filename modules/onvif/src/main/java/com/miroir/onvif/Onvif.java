@@ -152,7 +152,7 @@ final class Onvif {
                 out = ptzAction(r, d);
             } else if (NS_EVENTS.equals(ns) || NS_WSNT.equals(ns)) {
                 if (!d.motionDetection() || events == null) return notOffered(r);
-                return eventsAction(r, base, d, events);
+                return eventsAction(r, base, events);
             } else {
                 out = deviceAction(r, base, host, d);
             }
@@ -615,7 +615,7 @@ final class Onvif {
 
     // ---- Events service: motion, for clients that pull and clients that are posted to ---------
 
-    private static Response eventsAction(Request r, String base, Device d, OnvifEvents events) {
+    private static Response eventsAction(Request r, String base, OnvifEvents events) {
         long now = System.currentTimeMillis();
         switch (r.action) {
             case "GetServiceCapabilities":

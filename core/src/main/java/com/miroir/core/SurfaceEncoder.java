@@ -279,7 +279,7 @@ public abstract class SurfaceEncoder implements VideoCodec.Encoder {
                         if (key) keepKeyframe(frame, size);
                         sink.onEncoded(size, key);
                         if (sink.wantsRaw()) {
-                            sink.onRaw(rawRecord(key ? parameterSets : null, frame, size, pts, key), key);
+                            sink.onRaw(RawRecord.make(key ? parameterSets : null, frame, size, pts, key), key);
                         }
                         sink.onFrame(frame, size, pts, key);
                     }
@@ -295,7 +295,7 @@ public abstract class SurfaceEncoder implements VideoCodec.Encoder {
     private void keepKeyframe(byte[] frame, int length) {
         byte[] ps = parameterSets;
         byte[] whole;
-        if (ps != null && !startsWithSets(frame, length)) {
+        if (ps != null && !RawRecord.startsWithSps(frame, length)) {
             whole = new byte[ps.length + length];
             System.arraycopy(ps, 0, whole, 0, ps.length);
             System.arraycopy(frame, 0, whole, ps.length, length);
@@ -307,17 +307,6 @@ public abstract class SurfaceEncoder implements VideoCodec.Encoder {
             lastKeyAt = android.os.SystemClock.uptimeMillis();
             keyLock.notifyAll();
         }
-    }
-
-    private static byte[] rawRecord(byte[] parameterSets, byte[] frame, int length, long ptsUs, boolean key) {
-        return RawRecord.make(parameterSets, frame, length, ptsUs, key);
-    }
-
-    /** Whether the frame starts with its parameter sets already: an H.264 SPS, an H.265 VPS. */
-    private static boolean startsWithSets(byte[] frame, int length) {
-        int i = 0;
-        while (i < length && frame[i] == 0) i++;
-        return i + 1 < length && frame[i] == 1 && ((frame[i + 1] & 0x1f) == 7 || frame[i + 1] == 0x40);
     }
 
     /** The parameter sets arrive in the output format once the encoder has settled on it. */

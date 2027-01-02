@@ -2,7 +2,6 @@ package com.miroir.dlna;
 
 import android.content.Context;
 
-import com.miroir.dlna.R;
 import com.miroir.core.Hub;
 import com.miroir.core.TvFinder;
 import com.miroir.core.TvLink;
