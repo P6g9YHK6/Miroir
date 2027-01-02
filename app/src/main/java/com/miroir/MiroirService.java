@@ -581,6 +581,8 @@ public class MiroirService extends Service {
         @Override public boolean soundOnly() { return soundOnly; }
     };
     private volatile boolean running = false;
+    /** Bumped by each stop: threads started for an older session see it and leave the new one alone */
+    private final AtomicInteger captureGen = new AtomicInteger();
     // Lets a newly created MainActivity see that a stream is already running
     private static volatile boolean streamActive = false;
     private volatile int    currentAudioBits = 16;
@@ -2265,9 +2267,21 @@ public class MiroirService extends Service {
         return r != null ? r.getSurface() : null;
     }
 
+    /** A stop came during a rebuild: what it started and the stop missed goes too. */
+    private void dropRebuilt(com.miroir.core.VideoCodec.Encoder encoder, ImageReader reader) {
+        if (encoder != null && h264 == encoder) { h264 = null; encoder.stop(); }
+        if (reader != null && imageReader == reader) {
+            imageReader = null;
+            try { reader.setOnImageAvailableListener(null, null); reader.close(); } catch (Exception ignored) {}
+        }
+    }
+
     /** {@code newSettings} also takes a new codec or frame rate, so it rebuilds at the same size too. */
     private void safeRebuild(int newRawW, int newRawH, boolean newSettings) {
         boolean wasH264 = sessionH264, handedOver = false;
+        final int gen = captureGen.get();
+        com.miroir.core.VideoCodec.Encoder startedEncoder = null;
+        ImageReader startedReader = null;
         try {
             if (!running) return;
             rebuilding.set(true);
@@ -2296,7 +2310,7 @@ public class MiroirService extends Service {
             }
 
             if (!newSettings) TimeUnit.MILLISECONDS.sleep(150);
-            if (!running) return;
+            if (!running || gen != captureGen.get()) return;
 
             if (virtualDisplay != null) {
                 try { virtualDisplay.setSurface(null); }
@@ -2342,8 +2356,8 @@ public class MiroirService extends Service {
             final int lH   = capHeight;
             final int lDpi = capDpi;
 
-            if (sessionH264) startH264OrMjpeg(lW, lH);
-            if (!sessionH264) imageReader = createImageReader(lW, lH);
+            if (sessionH264) { startH264OrMjpeg(lW, lH); startedEncoder = h264; }
+            if (!sessionH264) imageReader = startedReader = createImageReader(lW, lH);
             if (sessionH264 && !wasH264) {
                 // Their loops wait for JPEGs that no longer come
                 closeJpegViewers();
@@ -2399,6 +2413,7 @@ public class MiroirService extends Service {
             ErrorReporter.get().error(ErrorReporter.Source.DISPLAY_CHANGE,
                 "safeRebuild unexpected error: " + e.getMessage(), e);
         } finally {
+            if (!running || gen != captureGen.get()) dropRebuilt(startedEncoder, startedReader);
             // No new encoder after all (MJPEG now, or it failed): its viewers reconnect
             if (handedOver && h264 == null) cutVideoViewers();
             rebuildPending.set(false);
@@ -2845,6 +2860,7 @@ public class MiroirService extends Service {
         final HandlerThread localImageThread = imageThread;
 
         running = false;
+        captureGen.incrementAndGet();
         watchScreen(false);
         streamActive = false;
         shownViewers = 0;
@@ -2907,9 +2923,11 @@ public class MiroirService extends Service {
 
         // Closed so the next start reopens it with the current HTTP/HTTPS setting
         if (serverThread != null) { serverThread.interrupt(); serverThread = null; }
-        if (serverSocket != null) {
-            try { serverSocket.close(); } catch (IOException ignored) {}
-            serverSocket = null;
+        synchronized (captureGen) {
+            if (serverSocket != null) {
+                try { serverSocket.close(); } catch (IOException ignored) {}
+                serverSocket = null;
+            }
         }
 
         releaseWakeLock();
@@ -3324,17 +3342,23 @@ public class MiroirService extends Service {
 
     private void startHttpServer(int port) {
         // Making the HTTPS key takes a while the first time
+        final int gen = captureGen.get();
         serverThread = new Thread(() -> {
             try {
                 if (access().https() && httpsEnabled.get() && httpsUserCert.get() && access().refreshCertificate(this)) {
                     servedCert = certStamp();
                     sendBroadcast(new Intent(ACTION_CERT_CHANGED).setPackage(getPackageName()));
                 }
+                // The stream can have been stopped in the meantime, and another one started
+                if (gen != captureGen.get()) return;
                 ServerSocket socket = openServer(port);
-                serverSocket = socket;
-                // The stream can have been stopped in the meantime
-                if (Thread.currentThread().isInterrupted()) socket.close(); else acceptLoop(socket);
+                synchronized (captureGen) {
+                    if (gen != captureGen.get() || Thread.currentThread().isInterrupted()) { socket.close(); return; }
+                    serverSocket = socket;
+                }
+                acceptLoop(socket);
             } catch (Exception e) {
+                if (gen != captureGen.get()) return;
                 // Also e.g. an unchecked ProviderException from AndroidKeyStore
                 ErrorReporter.get().error(ErrorReporter.Source.HTTP_SERVER, serverFailureMessage(port, e), e);
                 abortSession();

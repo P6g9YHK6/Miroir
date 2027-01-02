@@ -80,7 +80,7 @@ final class WebSocketConnection {
     void send(String text) throws IOException { send(TEXT, text.getBytes(StandardCharsets.UTF_8)); }
 
     private void send(int op, byte[] data) throws IOException {
-        ByteArrayOutputStream frame = new ByteArrayOutputStream(data.length + 4);
+        ByteArrayOutputStream frame = new ByteArrayOutputStream(data.length + 10);
         frame.write(0x80 | op);
         if (data.length < 126) {
             frame.write(data.length);
@@ -89,7 +89,8 @@ final class WebSocketConnection {
             frame.write(data.length >> 8);
             frame.write(data.length);
         } else {
-            throw new IOException("WebSocket message too long");
+            frame.write(127);
+            for (int i = 7; i >= 0; i--) frame.write((int) ((long) data.length >> 8 * i));
         }
         frame.write(data);
         synchronized (out) {

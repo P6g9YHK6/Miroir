@@ -70,6 +70,26 @@ public class WebSocketConnectionTest {
     }
 
     @Test
+    public void sendsEachLengthForm() throws Exception {
+        WebSocketConnection ws = open();
+        int[] sizes = {125, 126, 0xffff, 0x10000, 262_144 * 3};
+        for (int n : sizes) {
+            out.reset();
+            char[] c = new char[n];
+            Arrays.fill(c, 'a');
+            ws.send(new String(c));
+            byte[] f = out.toByteArray();
+            assertEquals(0x81, f[0] & 0xff);
+            int head = n < 126 ? 2 : n <= 0xffff ? 4 : 10;
+            long len = n < 126 ? f[1] : 0;
+            for (int i = 2; i < head; i++) len = len << 8 | (f[i] & 0xff);
+            if (n >= 126) assertEquals(n <= 0xffff ? 126 : 127, f[1] & 0xff);
+            assertEquals(n, len);
+            assertEquals(head + n, f.length);
+        }
+    }
+
+    @Test
     public void refusesOversizedMessagesWholeOrInPieces() {
         frame(0x81, new byte[WebSocketConnection.MAX_MESSAGE + 1]);
         assertThrows(IOException.class, () -> open().read());

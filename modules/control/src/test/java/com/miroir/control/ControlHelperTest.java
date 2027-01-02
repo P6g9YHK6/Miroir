@@ -64,4 +64,13 @@ public class ControlHelperTest {
             assertEquals(other, KeyEvent.KEYCODE_UNKNOWN, ControlHelper.keyCode(other));
         }
     }
+
+    @Test
+    public void restoresBothRotationSettings() {
+        assertEquals("settings put system user_rotation 3; settings put system accelerometer_rotation 1",
+            ControlHelper.restoreRotation("1", "3"));
+        assertEquals("settings put system user_rotation 0; settings put system accelerometer_rotation 0",
+            ControlHelper.restoreRotation("0", "0"));
+        assertEquals("settings put system accelerometer_rotation 0", ControlHelper.restoreRotation("null", "null"));
+    }
 }

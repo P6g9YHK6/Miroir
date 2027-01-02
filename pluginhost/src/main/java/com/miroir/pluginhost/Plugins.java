@@ -417,7 +417,8 @@ public final class Plugins {
         return out;
     }
 
-    static void saveRevocations(Context c, String repository, List<PluginRepository.Revoked> list) {
+    // The startup refresh and the plugins screen can both save at once
+    static synchronized void saveRevocations(Context c, String repository, List<PluginRepository.Revoked> list) {
         try {
             JSONObject o = new JSONObject(state(c).getString(REVOKED, "{}"));
             JSONArray a = new JSONArray();

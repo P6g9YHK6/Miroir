@@ -63,7 +63,7 @@ public final class ControlHelper {
     private boolean pasting, screenOff;
     private long restoredAt = -ECHO_MS;
     private ClipData beforePaste;
-    private String autoRotate;
+    private String autoRotate, userRotation;
 
     public static void main(String[] args) {
         // Only the protocol may go to the real output
@@ -385,9 +385,19 @@ public final class ControlHelper {
     }
 
     private void rotate() throws Exception {
-        if (autoRotate == null) autoRotate = shell("settings get system accelerometer_rotation");
+        if (autoRotate == null) {
+            userRotation = shell("settings get system user_rotation");
+            autoRotate = shell("settings get system accelerometer_rotation");
+        }
         int to = field(displayInfo(), "rotation") % 2 == 0 ? 1 : 0;
         shell("settings put system accelerometer_rotation 0; settings put system user_rotation " + to);
+    }
+
+    /** The shell command that puts both rotation settings back as they were before rotate(). */
+    static String restoreRotation(String auto, String user) {
+        String cmd = "";
+        if (user != null && user.matches("\\d+")) cmd = "settings put system user_rotation " + user + "; ";
+        return cmd + "settings put system accelerometer_rotation " + ("1".equals(auto) ? 1 : 0);
     }
 
     private void setScreenOff(boolean off) throws Exception {
@@ -402,8 +412,8 @@ public final class ControlHelper {
         if (e != null) inject(e);
         if (pasting) { main.removeCallbacks(afterPaste); afterPaste.run(); }
         setScreenOff(false);
-        if ("1".equals(autoRotate)) shell("settings put system accelerometer_rotation 1");
-        autoRotate = null;
+        if (autoRotate != null) shell(restoreRotation(autoRotate, userRotation));
+        autoRotate = userRotation = null;
     }
 
     // ---- Clipboard ----

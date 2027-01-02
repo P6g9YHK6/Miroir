@@ -435,7 +435,13 @@ final class Compositor {
     private <T> T onThread(Callable<T> work) throws Exception {
         FutureTask<T> task = new FutureTask<>(work);
         handler.post(task);
-        return task.get(3, TimeUnit.SECONDS);
+        try {
+            return task.get(3, TimeUnit.SECONDS);
+        } catch (java.util.concurrent.TimeoutException e) {
+            // A late run would touch a surface the caller has moved on from; if it already began, let it finish
+            if (!task.cancel(false)) return task.get(1, TimeUnit.SECONDS);
+            throw e;
+        }
     }
 
     private void setUp() {

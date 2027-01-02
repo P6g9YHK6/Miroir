@@ -255,4 +255,19 @@ public class PluginsTest {
         }
     }
 
+
+    @Test
+    public void revocationsSavedAtOnceAllStay() throws Exception {
+        Thread[] t = new Thread[8];
+        for (int i = 0; i < t.length; i++) {
+            String repo = "https://repo" + i + ".example/";
+            t[i] = new Thread(() -> Plugins.saveRevocations(c, repo,
+                Collections.singletonList(new PluginRepository.Revoked("p", 5, "bad"))));
+        }
+        for (Thread x : t) x.start();
+        for (Thread x : t) x.join();
+        for (int i = 0; i < t.length; i++) {
+            assertNotNull(Plugins.revocation(c, "https://repo" + i + ".example/", "p", 3));
+        }
+    }
 }
