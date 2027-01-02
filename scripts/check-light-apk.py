@@ -11,8 +11,8 @@ import re
 import sys
 import zipfile
 
-# Gone entirely
-CLASSES = ['RtspServer', 'RtpPacketizer', 'WsDiscovery', 'Compositor', 'CameraFeed', 'CameraPage',
+# Gone entirely, in the app's package or a module's
+CLASSES = ['RtspServer', 'RtpPacketizer', 'WsDiscovery', 'Compositor', 'CameraFeed', 'CameraSource',
            'MotionDetector', 'ControlHelper', 'GestureQueue', 'PairingService', 'ControlSetupActivity']
 LIBRARIES = ['org.bouncycastle.', 'org.conscrypt.', 'io.github.muntashirakon.']
 # Classes R8 keeps a sliver of (an interface, a field's type) whose real work must be gone
@@ -25,7 +25,7 @@ full = sys.argv[3] if len(sys.argv) > 3 else None
 text = open(mapping, encoding='utf-8').read()
 problems = []
 for c in CLASSES:
-    if re.search(r'^com\.miroir\.%s(\$\S*)? -> ' % re.escape(c), text, re.M):
+    if re.search(r'^com\.miroir\.(?:[a-z0-9_]+\.)*%s(\$\S*)? -> ' % re.escape(c), text, re.M):
         problems.append('class %s is still in' % c)
 for lib in LIBRARIES:
     if re.search(r'^%s\S* -> ' % re.escape(lib), text, re.M):
@@ -41,8 +41,9 @@ for line in text.splitlines():
     if not m:
         continue
     name = m.group(1)
-    if name.startswith('com.miroir.'):
-        methods.add(name[len('com.miroir.'):])
+    # Inlined from elsewhere: com.miroir.access.UserCertificate.follow, or Onvif.deviceAction
+    if '.' in name:
+        methods.add('.'.join(name.rsplit('.', 2)[-2:]))
     elif cls:
         methods.add(cls + '.' + name)
 for m in METHODS:

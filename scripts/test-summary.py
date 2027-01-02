@@ -21,7 +21,8 @@ suites = sorted(glob.glob(os.path.join(results, 'TEST-*.xml')))
 if len(sys.argv) < 2:
     # Miroir's run takes in the modules' own tests
     suites += sorted(glob.glob('core/build/test-results/testDebugUnitTest/TEST-*.xml')
-                     + glob.glob('modules/*/build/test-results/testDebugUnitTest/TEST-*.xml'))
+                     + glob.glob('modules/*/build/test-results/testDebugUnitTest/TEST-*.xml')
+                     + glob.glob('plugins/*/build/test-results/test*/TEST-*.xml'))
 if not suites:
     print(f'No results in `{results}`, the tests did not run.\n')
 else:

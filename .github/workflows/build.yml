@@ -53,10 +53,15 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
 
-      # Both editions: Miroir, and Miroir Light with its own tests (what it shows, serves and takes)
+      # The app and core reach modules only through core's interfaces
+      - name: Module isolation
+        run: python3 scripts/check-isolation.py
+
+      # Both editions: Miroir, and Miroir Light with its own tests (what it shows, serves and takes),
+      # plus the plugin packing tool's
       - name: Compile, unit test and lint
         run: |
-          ./gradlew testFullDebugUnitTest testLightDebugUnitTest lintFullDebug lintLightDebug --no-daemon
+          ./gradlew testFullDebugUnitTest testLightDebugUnitTest lintFullDebug lintLightDebug :plugins:tool:test --no-daemon
 
       - name: Summarize tests and lint
         if: always()
@@ -77,6 +82,8 @@ jobs:
             app/build/test-results/test*DebugUnitTest
             core/build/test-results/testDebugUnitTest
             modules/*/build/test-results/testDebugUnitTest
+            plugins/*/build/test-results/testDebugUnitTest
+            plugins/tool/build/test-results/test
             app/build/reports/lint-results-*Debug.html
             app/build/reports/lint-results-*Debug.xml
           retention-days: 14

@@ -12,4 +12,7 @@ public final class Diagnostics implements AppFeature, Health {
     @Override public String id() { return "diagnostics"; }
     @Override public String label() { return "diagnostics"; }
     @Override public String json(Context c, Socket socket) { return PhoneHealth.json(c, socket); }
+    @Override public android.content.Intent smoothTest(Context c, String label) {
+        return new android.content.Intent(c, MovingPattern.class).putExtra(MovingPattern.EXTRA_LABEL, label);
+    }
 }

@@ -77,8 +77,11 @@ final class DiagnosticsPage {
         fps.setColor(host.color(R.attr.appPrimary));
         data.setColor(host.color(R.attr.appGood));
         setUpHold(button);
-        smooth.setOnClickListener(v -> activity.startActivity(new Intent(activity, com.miroir.diagnostics.MovingPattern.class)
-            .putExtra(com.miroir.diagnostics.MovingPattern.EXTRA_LABEL, activity.getString(R.string.smooth_test_label))));
+        smooth.setOnClickListener(v -> {
+            com.miroir.core.Health h = com.miroir.core.Modules.first(com.miroir.core.Health.class);
+            Intent i = h == null ? null : h.smoothTest(activity, activity.getString(R.string.smooth_test_label));
+            if (i != null) activity.startActivity(i);
+        });
         activity.findViewById(R.id.btn_diag_share).setOnClickListener(v -> share());
         shown(true);
     }
