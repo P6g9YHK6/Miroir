@@ -161,7 +161,7 @@ public final class CastSession implements TvLink {
             if (now - lastHeard > SILENT_MS) throw new IOException("the TV stopped answering");
             if (reloadAt > 0 && now >= reloadAt) {
                 reloadAt = 0;
-                // Anew: the sound may have been turned on or off since
+                // Anew: the sound may have been turned on or off since; the TV's token stays the same
                 url = address.forTv(s.getLocalAddress());
                 synchronized (this) { send(out, transport, NS_MEDIA, load(url, requestId++)); }
             }
@@ -441,7 +441,7 @@ public final class CastSession implements TvLink {
      * Cast devices present a certificate from Google's own device authority, which no system store
      * holds; senders check it with a signed challenge from Google's libraries. Without them the
      * connection is encrypted but the TV isn't proven, which is what every open-source sender does:
-     * the worst a fake TV gets is the stream's address with its one-time token.
+     * the worst a fake TV gets is the stream's address with the token made for that TV.
      */
     static Socket openTls(String host, int port) throws IOException {
         try {

@@ -28,6 +28,12 @@ public final class Login {
         this.pin = pin;
     }
 
+    /** False when nothing is set to check against (an empty PIN, or no name and no password): then no one gets in. */
+    public boolean usable() {
+        boolean noPassword = password == null || password.isEmpty();
+        return pin ? !noPassword : !(noPassword && (user == null || user.isEmpty()));
+    }
+
     /** Compares in the same time whatever matches, so the time taken gives nothing away. */
     public static boolean same(String a, String b) {
         byte[] ab = (a != null ? a : "").getBytes(StandardCharsets.UTF_8);
@@ -37,6 +43,7 @@ public final class Login {
 
     /** An Authorization header, Basic or Digest (RFC 2617, with or without qop). */
     public static boolean credentialsOk(String authorization, String method, Login login, String nonce) {
+        if (!login.usable()) return false;
         if (authorization.regionMatches(true, 0, "Basic ", 0, 6)) {
             try {
                 String creds = new String(Base64.decode(authorization.substring(6).trim(), Base64.DEFAULT), StandardCharsets.UTF_8);
@@ -51,7 +58,7 @@ public final class Login {
         Map<String, String> p = digestParams(authorization.substring(7));
         String user = p.get("username"), uri = p.get("uri"), response = p.get("response");
         if (user == null || uri == null || response == null || !nonce.equals(p.get("nonce"))) return false;
-        String ha1 = md5(user + ":" + REALM + ":" + login.password);
+        String ha1 = md5(user + ":" + REALM + ":" + (login.password != null ? login.password : ""));
         String ha2 = md5(method + ":" + uri);
         String qop = p.get("qop");
         String expected = qop != null

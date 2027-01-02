@@ -9,11 +9,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * A target that plays the stream on TVs, listed with the others in one "Play on a TV" picker.
- * A TV found by several plays over the first in the build's list. They load the live MP4 by a
- * one-time link and need H.264 while any plays.
+ * A TV found by several plays over the first in the build's list. Each loads the live MP4 by a
+ * token of its own, good until that TV is done, and they need H.264 while any plays.
  */
 public abstract class TvTarget implements Target {
-    /** The TV comes in with a one-time link ({@link Hub#liveUrl}), never the PIN. */
+    /** The TV comes in with its own token ({@link Hub#liveUrl}), never the PIN. */
     @Override public final boolean throughAccess() { return false; }
 
     /** TVs play the live MP4, picture in H.264 and sound in AAC. */
@@ -58,7 +58,12 @@ public abstract class TvTarget implements Target {
         links.put(key, link);
         // Before the TV loads it: a switch to H.264 would end its stream
         h.needH264(id(), true);
-        link.start(phone -> h.liveUrl(phone, id()));
+        link.start(phone -> {
+            String url = h.liveUrl(phone, tv(key));
+            // Asked as it was stopped: its token goes at once
+            if (links.get(key) != link) h.doneWithLive(tv(key));
+            return url;
+        });
         h.tvsChanged();
     }
 
@@ -68,6 +73,8 @@ public abstract class TvTarget implements Target {
             if (key == null || l.key().equals(key)) {
                 links.remove(l.key());
                 l.stop();
+                Hub h = hub;
+                if (h != null) h.doneWithLive(tv(l.key()));
             }
         }
         letGo();
@@ -80,20 +87,22 @@ public abstract class TvTarget implements Target {
             return;
         }
         if (!links.remove(link.key(), link)) return;
+        Hub h = hub;
+        if (h != null) h.doneWithLive(tv(link.key()));
         if (state == TvLink.State.FAILED) {
             ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "Couldn't play the stream on " + link.name());
         }
         letGo();
     }
 
-    /** With no TV left: the link and H.264 go */
+    /** Who one TV is to {@link Hub#liveUrl}. */
+    private String tv(String key) { return id() + "/" + key; }
+
+    /** With no TV left: H.264 goes */
     private void letGo() {
         Hub h = hub;
         if (h == null) return;
-        if (links.isEmpty()) {
-            h.doneWithLive(id());
-            h.needH264(id(), false);
-        }
+        if (links.isEmpty()) h.needH264(id(), false);
         h.tvsChanged();
     }
 }

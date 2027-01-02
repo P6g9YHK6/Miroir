@@ -28,10 +28,10 @@ public interface Hub {
     /** What RTSP sends, for a push that sends RTP too (WHIP); null without. */
     default Rtsp.Feed rtpFeed() { return null; }
 
-    /** The live MP4 address a device on the network loads without the PIN: a one-time link while {@code who} uses it. */
+    /** The live MP4 address {@code who} (one TV) loads without the PIN: a token of its own, the same until it's done. */
     String liveUrl(InetAddress phone, String who);
 
-    /** {@code who} is done with the live MP4 link; the last one out ends it. */
+    /** {@code who} is done with the live MP4 link: its token stops working. */
     void doneWithLive(String who);
 
     /** When the service itself last ended the live streams (uptime ms), rebuilding the encoder. */

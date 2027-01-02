@@ -623,14 +623,16 @@ final class RtspServer {
         if (limiter.blockedMs(key) > 0) return "";
         String tried = r.headers.get("authorization");
         String pin = login.pin ? pinIn(r.uri) : null;
-        boolean ok = (pin != null && Login.same(pin, login.password))
+        boolean ok = (pin != null && login.usable() && Login.same(pin, login.password))
             || (tried != null && credentialsOk(tried, r.method, login, nonce));
         if (ok) {
             limiter.right(key);
             return null;
         }
-        String attempt = pin != null ? pin : tried;
-        if (attempt != null && limiter.wrong(key, attempt) > 0) {
+        // A digest answer changes with its cnonce and count: counted by its user name
+        boolean digest = pin == null && tried != null && tried.regionMatches(true, 0, "Digest ", 0, 7);
+        String attempt = pin != null ? pin : digest ? "digest:" + Login.digestParams(tried.substring(7)).get("username") : tried;
+        if (attempt != null && limiter.wrong(key, attempt, digest) > 0) {
             ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "Too many wrong RTSP logins from " + from.getHostAddress()
                 + ", blocked for " + AuthLimiter.BLOCK_MS / 60_000 + " minutes");
             return "";

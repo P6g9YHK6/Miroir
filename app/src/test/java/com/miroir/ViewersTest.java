@@ -71,4 +71,11 @@ public class ViewersTest {
         Viewers.clear();
         assertEquals(0, Viewers.list().size());
     }
+
+    @Test
+    public void controlNamesTheRealAddress() {
+        assertEquals("192.168.1.5", Viewers.who("192.168.1.5", headers()));
+        assertEquals("192.168.1.5", Viewers.who("192.168.1.5", headers("x-forwarded-for", "192.168.1.5")));
+        assertEquals("192.168.1.5 (says 10.0.0.9)", Viewers.who("192.168.1.5", headers("x-forwarded-for", "10.0.0.9")));
+    }
 }

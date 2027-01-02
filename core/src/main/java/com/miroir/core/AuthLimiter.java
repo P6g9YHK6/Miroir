@@ -20,11 +20,14 @@ public final class AuthLimiter {
 
     public static final int MAX_WRONG = 10;
     public static final long BLOCK_MS  = 5 * 60_000;
+    /** Digest tries hide the password, so a stale one can't be told from a guess: these many then block */
+    public static final int MAX_DIGEST = 50;
     private static final int MAX_ADDRESSES = 1000;
 
     private static final class Entry {
         // Distinct values: a page left open with an old PIN repeats the same one every 2 s
         final Set<String> wrong = new HashSet<>();
+        int digests;
         long lastWrong;
         long blockedUntil;
     }
@@ -50,15 +53,23 @@ public final class AuthLimiter {
     }
 
     /** Records a wrong PIN or login and returns how long the address is now blocked, 0 if it isn't. */
-    public synchronized long wrong(String key, String value) {
+    public long wrong(String key, String value) { return wrong(key, value, false); }
+
+    /**
+     * {@code digest}: a digest login, whose answer changes every try. Give its stable part (the
+     * user name) as the value; it counts once among the distinct ones, and every try toward {@link #MAX_DIGEST}.
+     */
+    public synchronized long wrong(String key, String value, boolean digest) {
         long now = clock.now();
         Entry e = entries.remove(key);
         if (e == null || isStale(e, now)) e = new Entry();
         e.wrong.add(value);
+        if (digest) e.digests++;
         e.lastWrong = now;
-        if (e.wrong.size() >= MAX_WRONG) {
+        if (e.wrong.size() >= MAX_WRONG || e.digests >= MAX_DIGEST) {
             e.blockedUntil = now + BLOCK_MS;
             e.wrong.clear();
+            e.digests = 0;
         }
         if (entries.size() >= MAX_ADDRESSES) evict(now);
         entries.put(key, e);

@@ -3550,10 +3550,8 @@ public class MiroirService extends Service {
 
     /** The modules that need H.264 now, such as a TV target playing */
     private static final java.util.Set<String> h264Needed = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
-    /** The modules using the live MP4 link */
-    private static final java.util.Set<String> liveUsers = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
-    /** What TVs load the stream with instead of the PIN or password; new for each round */
-    private static volatile String liveToken;
+    /** What each TV loads the stream with instead of the PIN or password, until it's done */
+    private static final com.miroir.core.TvTokens tvTokens = new com.miroir.core.TvTokens();
     /** H.264 as chosen in the app, before RTSP or a module asks for it */
     private static volatile boolean userH264;
     /** The encoder picked in the app (h264, h265), or null for MJPEG */
@@ -3590,28 +3588,14 @@ public class MiroirService extends Service {
         }
 
         @Override public String liveUrl(java.net.InetAddress phone, String who) {
-            synchronized (liveUsers) {
-                if (liveToken == null) {
-                    byte[] b = new byte[16];
-                    new java.security.SecureRandom().nextBytes(b);
-                    StringBuilder t = new StringBuilder();
-                    for (byte x : b) t.append(String.format(Locale.ROOT, "%02x", x));
-                    liveToken = t.toString();
-                }
-                liveUsers.add(who);
-            }
+            String token = tvTokens.issue(who);
             String ip = phone.getHostAddress();
             if (ip.contains("%")) ip = ip.substring(0, ip.indexOf('%'));
             if (ip.contains(":")) ip = "[" + ip + "]";
-            return "http://" + ip + ":" + servedPort + "/live.mp4?cast=" + liveToken + (audioEnabled.get() ? "&audio=aac" : "");
+            return "http://" + ip + ":" + servedPort + "/live.mp4?cast=" + token + (audioEnabled.get() ? "&audio=aac" : "");
         }
 
-        @Override public void doneWithLive(String who) {
-            synchronized (liveUsers) {
-                liveUsers.remove(who);
-                if (liveUsers.isEmpty()) liveToken = null;
-            }
-        }
+        @Override public void doneWithLive(String who) { tvTokens.revoke(who); }
 
         @Override public long streamsCut() { return tvStreamsCut; }
 
@@ -3751,10 +3735,7 @@ public class MiroirService extends Service {
     }
 
     static boolean isCast(String path, String query) {
-        String token = liveToken;
-        String given = extractQueryParam(query, "cast");
-        return "/live.mp4".equals(path) && token != null && given != null
-            && java.security.MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8), given.getBytes(StandardCharsets.UTF_8));
+        return "/live.mp4".equals(path) && tvTokens.valid(extractQueryParam(query, "cast"));
     }
 
     /** A TV asked for along with the start waits for the stream, up to 15 s. */
@@ -3934,7 +3915,7 @@ public class MiroirService extends Service {
 
     /** Lets an authorized request through, otherwise answers it and returns false. */
     private boolean checkAuth(Socket socket, String path, String query, Map<String, String> headers) throws IOException {
-        // A TV's one-time link: Cast and DLNA don't go through Access (TvTarget)
+        // A TV's own token, good until that TV is done: Cast and DLNA don't go through Access (TvTarget)
         if (isCast(path, query)) return true;
         com.miroir.core.Access.Answer a = access().check(rtspLogin(), AuthLimiter.keyFor(socket.getInetAddress()),
             !STREAM_PATHS.contains(path), path, query, headers);
@@ -4071,10 +4052,9 @@ public class MiroirService extends Service {
                 + "Sec-WebSocket-Accept: " + remote.acceptKey(key) + "\r\n\r\n")
                 .getBytes(StandardCharsets.US_ASCII));
             os.flush();
-            // Limited by the connection's own address; named by the one a proxy passed on
-            String direct = socket.getInetAddress().getHostAddress(), forwarded = Viewers.forwardedFor(headers);
-            control.serve(socket.getInputStream(), os, socket,
-                AuthLimiter.keyFor(socket.getInetAddress()), forwarded != null ? forwarded : direct);
+            // Limited and named by the connection's own address: a proxy header is only shown as claimed
+            control.serve(socket.getInputStream(), os, socket, AuthLimiter.keyFor(socket.getInetAddress()),
+                Viewers.who(socket.getInetAddress().getHostAddress(), headers));
         } catch (IOException ignored) {
             // Viewer went away
         } finally {

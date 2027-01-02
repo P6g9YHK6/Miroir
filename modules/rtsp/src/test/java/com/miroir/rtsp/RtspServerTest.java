@@ -233,6 +233,17 @@ public class RtspServerTest {
     }
 
     @Test
+    public void emptyPinLetsNoOneIn() throws Exception {
+        login = new Login(null, "", true);
+        int port = start(null);
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(5000);
+            String refused = ask(s, "DESCRIBE rtsp://127.0.0.1:" + port + "/live?pin= RTSP/1.0\r\nCSeq: 1\r\n\r\n");
+            assertTrue(refused, refused.startsWith("RTSP/1.0 401"));
+        }
+    }
+
+    @Test
     public void basicNeedsTheUserToo() {
         Login l = new Login("cam", "secret", false);
         String good = "Basic " + android.util.Base64.encodeToString("cam:secret".getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);

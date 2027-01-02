@@ -161,6 +161,24 @@ public class OnvifTest {
     }
 
     @Test
+    public void emptyPinRefusesEveryToken() {
+        com.miroir.core.Login empty = new com.miroir.core.Login(null, "", true);
+        Onvif.Request r = new Onvif.Request();
+        r.user = "admin";
+        r.password = "";
+        assertFalse(Onvif.tokenOk(r, empty, 0));
+        r.passwordType = "...#PasswordDigest";
+        r.nonce = "LKqI6G/AikKCQrN0zqZFlg==";
+        r.created = "2010-09-16T07:50:45Z";
+        r.password = Onvif.passwordDigest(r.nonce, r.created, "");
+        long then = Onvif.parseTime(r.created);
+        assertFalse(Onvif.tokenOk(r, empty, then));
+        // A name without a password: checked, not a crash
+        com.miroir.core.Login named = new com.miroir.core.Login("admin", null, false);
+        assertTrue(Onvif.tokenOk(r, named, then));
+    }
+
+    @Test
     public void hostsAndMacs() {
         assertEquals("192.168.1.30", Onvif.hostPart("192.168.1.30:8080"));
         assertEquals("[fe80::1]", Onvif.hostPart("[fe80::1]:8080"));

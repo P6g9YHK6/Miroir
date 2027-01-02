@@ -40,6 +40,17 @@ public class AuthLimiterTest {
     }
 
     @Test
+    public void staleDigestCountsOnceUpToTheCap() {
+        for (int i = 1; i < AuthLimiter.MAX_DIGEST; i++) assertEquals(0, limiter.wrong("a", "digest:nvr", true));
+        assertEquals(300_000, limiter.wrong("a", "digest:nvr", true));
+        now += AuthLimiter.BLOCK_MS;
+        assertEquals(0, limiter.blockedMs("a"));
+        // Other names still count as different tries
+        for (int i = 0; i < 9; i++) assertEquals(0, limiter.wrong("a", "digest:u" + i, true));
+        assertEquals(300_000, limiter.wrong("a", "digest:u9", true));
+    }
+
+    @Test
     public void rightPinClearsTheCount() {
         tryWrong("a", 0, 9);
         limiter.right("a");

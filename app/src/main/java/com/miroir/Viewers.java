@@ -82,6 +82,12 @@ final class Viewers {
         return real != null ? address(real) : null;
     }
 
+    /** The connection's own address, with a different one a proxy header claims marked as such. */
+    static String who(String direct, Map<String, String> headers) {
+        String claimed = forwardedFor(headers);
+        return claimed == null || claimed.equals(direct) ? direct : direct + " (says " + claimed + ")";
+    }
+
     /** An IP address without brackets or port, or null for anything else, such as "unknown". */
     private static String address(String raw) {
         String s = raw.trim();

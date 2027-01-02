@@ -175,24 +175,26 @@ final class Onvif {
         AuthLimiter limiter = d.limiter();
         if (limiter.blockedMs(clientKey) > 0) return false;
         String http = headers.get("authorization");
-        String tried = r.password != null ? r.user + ":" + r.password : http;
+        // A digest token changes with its nonce and time: counted by its user name
+        boolean digest = r.password != null && r.passwordType != null && r.passwordType.endsWith("#PasswordDigest");
+        String tried = digest ? "digest:" + r.user : r.password != null ? r.user + ":" + r.password : http;
         boolean ok = (r.password != null && tokenOk(r, login, System.currentTimeMillis()))
             || (http != null && http.regionMatches(true, 0, "Basic ", 0, 6) && com.miroir.core.Login.credentialsOk(http, "POST", login, ""));
         if (ok) limiter.right(clientKey);
-        else if (tried != null) limiter.wrong(clientKey, tried);
+        else if (tried != null) limiter.wrong(clientKey, tried, digest);
         return ok;
     }
 
     /** A WS-Security UsernameToken: the password as is, or digested with the nonce and the time. */
     static boolean tokenOk(Request r, com.miroir.core.Login login, long nowMs) {
-        if (r.user == null || r.password == null) return false;
+        if (r.user == null || r.password == null || !login.usable()) return false;
         boolean userOk = login.user == null || com.miroir.core.Login.same(r.user, login.user);
         boolean digest = r.passwordType != null && r.passwordType.endsWith("#PasswordDigest");
         if (!digest) return userOk & com.miroir.core.Login.same(r.password, login.password);
         if (r.nonce == null || r.created == null) return false;
         Long created = parseTime(r.created);
         if (created == null || Math.abs(nowMs - created) > FRESH_MS) return false;
-        return userOk & com.miroir.core.Login.same(r.password, passwordDigest(r.nonce, r.created, login.password));
+        return userOk & com.miroir.core.Login.same(r.password, passwordDigest(r.nonce, r.created, login.password != null ? login.password : ""));
     }
 
     /** Base64(SHA-1(nonce + created + password)), the nonce decoded from Base64 first. */
