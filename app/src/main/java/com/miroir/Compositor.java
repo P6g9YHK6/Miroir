@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit;
  * Mixes the screen and a camera into the stream's surface, the H.264 encoder's or the JPEG
  * reader's, with OpenGL. The virtual display draws into {@link #screenInput}, the camera into
  * {@link #cameraInput}. It can also put the date and time in the picture, hand small grey
- * copies of it to a {@link MotionDetector}, and run the video chain over it, crops too. Only used while one of these is on: otherwise the
+ * copies of it to a {@link com.miroir.core.MotionSensor}, and run the video chain over it, crops too. Only used while one of these is on: otherwise the
  * screen goes straight into the stream.
  */
 final class Compositor {
@@ -176,7 +176,7 @@ final class Compositor {
     /** How the camera shows this frame: 0, {@link #INSTEAD} (the screen's off, say) or {@link #OVER}. */
     private int drawMode;
 
-    private volatile MotionDetector detector;
+    private volatile com.miroir.core.MotionSensor detector;
     private volatile MotionListener motionListener;
     private int sampleFbo, sampleTex;
     private long lastSample;
@@ -338,7 +338,7 @@ final class Compositor {
     }
 
     /** Motion detection on the picture as streamed; null stops it. */
-    void setMotion(MotionDetector d, MotionListener listener) {
+    void setMotion(com.miroir.core.MotionSensor d, MotionListener listener) {
         motionListener = listener;
         if (detector == d) return;
         detector = d;
@@ -378,7 +378,7 @@ final class Compositor {
         if (!resting) for (com.miroir.core.VideoStep m : shown()) {
             if (m.changed(now)) { schedule(); break; }
         }
-        MotionDetector d = detector;
+        com.miroir.core.MotionSensor d = detector;
         MotionListener l = motionListener;
         if (d != null && d.check(now) && l != null) l.motion(false, true, d.level(), d.threshold());
         long ms = tickMs();
@@ -637,7 +637,7 @@ final class Compositor {
      * would look like movement) goes into a small copy for motion detection.
      */
     private void sampleMotion(int m, boolean camera, java.util.List<com.miroir.core.VideoStep> steps) {
-        MotionDetector d = detector;
+        com.miroir.core.MotionSensor d = detector;
         long now = System.currentTimeMillis();
         if (d == null || now - lastSample < SAMPLE_EVERY_MS) return;
         lastSample = now;

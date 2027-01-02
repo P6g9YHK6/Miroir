@@ -2230,7 +2230,8 @@ public class MainActivity extends AppCompatActivity {
     private void showMotion(boolean now, float level, float threshold) {
         if (tvMotionNow == null || !motionEnabled) return;
         tvMotionNow.setText(getString(now ? R.string.motion_now : R.string.motion_still, percent(level), percent(threshold)));
-        barMotionSensitivity.setNow(MotionDetector.sensitivityToCatch(level), -1);
+        com.miroir.core.MotionSensor sensor = com.miroir.core.Modules.first(com.miroir.core.MotionSensor.class);
+        barMotionSensitivity.setNow(sensor == null ? -1 : sensor.lowestSensitivityFor(level), -1);
     }
 
     private static String percent(float share) {

@@ -521,7 +521,6 @@ public class MiroirService extends Service {
     }
 
     // ---- What NVRs control, kept while the stream runs ----
-    private final MotionDetector motionDetector = new MotionDetector();
     private final Compositor.MotionListener motionListener = (on, changed, level, threshold) -> {
         if (changed) {
             onvifMotion(on);
@@ -1903,7 +1902,12 @@ public class MiroirService extends Service {
     }
 
     /** Motion detection runs: it was asked for, and ONVIF is there to tell NVRs. */
-    private static boolean motionActive() { return motionEnabled.get() && onvifEnabled.get(); }
+    private static boolean motionActive() { return motionEnabled.get() && onvifEnabled.get() && motionSensor() != null; }
+
+    /** The motion detector, from the onvif module; null in builds without it. */
+    private static com.miroir.core.MotionSensor motionSensor() {
+        return com.miroir.core.Modules.first(com.miroir.core.MotionSensor.class);
+    }
 
     /**
      * Puts the compositor between the screen and the stream while something needs it (a camera,
@@ -1935,9 +1939,12 @@ public class MiroirService extends Service {
         c.setMode(cameraMode);
         c.setMods(videoMods);
         c.modsChanged();
-        motionDetector.setSensitivity(motionSensitivity);
-        motionDetector.setHoldMs(motionHoldS * 1000L);
-        c.setMotion(motion ? motionDetector : null, motionListener);
+        com.miroir.core.MotionSensor sensor = motionSensor();
+        if (sensor != null) {
+            sensor.setSensitivity(motionSensitivity);
+            sensor.setHoldMs(motionHoldS * 1000L);
+        }
+        c.setMotion(motion ? sensor : null, motionListener);
         if (!motion) onvifMotion(false);
         // Paused, the camera closes (its light goes off) but its place in the picture stays
         boolean open = camera && !paused.get();

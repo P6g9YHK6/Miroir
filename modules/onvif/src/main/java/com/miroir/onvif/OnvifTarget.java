@@ -2,6 +2,7 @@ package com.miroir.onvif;
 
 import android.content.Context;
 
+import com.miroir.core.MotionSensor;
 import com.miroir.core.OnvifCamera;
 import com.miroir.core.Part;
 
@@ -12,8 +13,9 @@ import java.util.List;
 import java.util.Map;
 
 /** ONVIF: discovery, the device, media, imaging, PTZ and events services, and motion for NVRs. */
-public final class OnvifTarget implements OnvifCamera {
+public final class OnvifTarget implements OnvifCamera, MotionSensor {
     private final OnvifEvents events = new OnvifEvents();
+    private final MotionDetector detector = new MotionDetector();
     private WsDiscovery discovery;
 
 
@@ -65,4 +67,16 @@ public final class OnvifTarget implements OnvifCamera {
     @Override public long pullWaitMs() { return OnvifEvents.MAX_WAIT_MS; }
 
     @Override public void detach() { stop(); }
+
+    // ---- Motion detection, fed by the app's compositor ----
+
+    @Override public void setSensitivity(int s) { detector.setSensitivity(s); }
+    @Override public void setHoldMs(long ms) { detector.setHoldMs(ms); }
+    @Override public void reset() { detector.reset(); }
+    @Override public boolean update(byte[] luma, int w, int h, long nowMs) { return detector.update(luma, w, h, nowMs); }
+    @Override public boolean check(long nowMs) { return detector.check(nowMs); }
+    @Override public boolean motion() { return detector.motion(); }
+    @Override public float level() { return detector.level(); }
+    @Override public float threshold() { return detector.threshold(); }
+    @Override public int lowestSensitivityFor(float level) { return MotionDetector.sensitivityToCatch(level); }
 }

@@ -1,4 +1,6 @@
-package com.miroir;
+package com.miroir.onvif;
+
+import com.miroir.core.MotionSensor;
 
 /**
  * Tells movement from a still picture in small grey copies of the stream (a few times a second).
@@ -6,7 +8,7 @@ package com.miroir;
  * picture (the camera adjusting its exposure) is taken out first. Motion starts after two
  * changed copies in a row and ends once nothing moved for the hold time.
  */
-final class MotionDetector {
+final class MotionDetector implements MotionSensor {
 
     /** How far a pixel must differ from the background, out of 255, to count as changed. */
     static final int PIXEL_STEP = 24;
@@ -26,10 +28,9 @@ final class MotionDetector {
     private volatile int sensitivity = 50;
     private volatile long holdMs = 5_000;
 
-    /** 1 (only large movements) to 100 (the smallest ones). Applies from the next copy. */
-    void setSensitivity(int s) { sensitivity = Math.max(1, Math.min(100, s)); }
+    @Override public void setSensitivity(int s) { sensitivity = Math.max(1, Math.min(100, s)); }
 
-    void setHoldMs(long ms) { holdMs = Math.max(0, ms); }
+    @Override public void setHoldMs(long ms) { holdMs = Math.max(0, ms); }
 
     /** The share of the picture that must change for movement at sensitivity {@code s}. */
     static float threshold(int s) {
@@ -37,25 +38,19 @@ final class MotionDetector {
         return .002f + .3f * f * f;
     }
 
-    float threshold() { return threshold(sensitivity); }
+    @Override public float threshold() { return threshold(sensitivity); }
 
-    /** The share of the picture that changed in the last copy. */
-    float level() { return level; }
+    @Override public float level() { return level; }
 
-    boolean motion() { return motion; }
+    @Override public boolean motion() { return motion; }
 
-    /** Forgets the background, after a new picture size or source. */
-    synchronized void reset() {
+    @Override public synchronized void reset() {
         background = null;
         hitsInARow = 0;
         level = 0;
     }
 
-    /**
-     * Takes a new copy, {@code luma} holding one byte of brightness per pixel, row by row.
-     * Returns true when motion started or ended.
-     */
-    synchronized boolean update(byte[] luma, int w, int h, long nowMs) {
+    @Override public synchronized boolean update(byte[] luma, int w, int h, long nowMs) {
         int n = w * h;
         if (background == null || w != width || h != height) {
             width = w;
@@ -93,8 +88,7 @@ final class MotionDetector {
         return check(nowMs);
     }
 
-    /** Ends motion once the hold time passed without movement. Returns true when it ended. */
-    synchronized boolean check(long nowMs) {
+    @Override public synchronized boolean check(long nowMs) {
         if (motion && nowMs - lastHitMs >= holdMs) {
             motion = false;
             return true;
@@ -107,4 +101,6 @@ final class MotionDetector {
         for (int s = 1; s <= 100; s++) if (level >= threshold(s)) return s;
         return -1;
     }
+
+    @Override public int lowestSensitivityFor(float level) { return sensitivityToCatch(level); }
 }

@@ -1,4 +1,4 @@
-package com.miroir;
+package com.miroir.onvif;
 
 import org.junit.Test;
 
