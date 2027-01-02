@@ -601,7 +601,7 @@
     <string name="direct_links_label">Прямі посилання</string>
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant та інші застосунки, що відкривають адресу</string>
     <string name="browsers_hint">Сторінка перегляду. Вимкнено: ніхто не зможе її відкрити</string>
-    <string name="targets_one_on">Щось одне лишається увімкненим: Браузери, Прямі посилання, RTSP або ONVIF</string>
+    <string name="targets_tv_only">Лише телевізор, на якому ви його запустите</string>
     <string name="browsers_off">Браузери вимкнено</string>
     <string name="browsers_off_to">Трансляція йде: %1$s</string>
     <string name="browsers_turn_on">Увімкнути</string>

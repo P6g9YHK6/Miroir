@@ -597,7 +597,7 @@
     <string name="direct_links_label">Doğrudan bağlantılar</string>
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant ve bir adres açan diğer uygulamalar</string>
     <string name="browsers_hint">İzleme sayfası. Kapalı: kimse açamaz</string>
-    <string name="targets_one_on">Biri açık kalır: Tarayıcılar, Doğrudan bağlantılar, RTSP veya ONVIF</string>
+    <string name="targets_tv_only">Yalnızca oynattığın bir TV</string>
     <string name="browsers_off">Tarayıcılar kapalı</string>
     <string name="browsers_off_to">Yayının gittiği yer: %1$s</string>
     <string name="browsers_turn_on">Aç</string>

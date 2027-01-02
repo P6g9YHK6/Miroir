@@ -595,7 +595,7 @@
     <string name="direct_links_label">直接リンク</string>
     <string name="direct_links_hint">OctoPrint、VLC、Home Assistant など、アドレスを開くアプリ</string>
     <string name="browsers_hint">視聴ページ。オフ：誰も開けません</string>
-    <string name="targets_one_on">どれか一つはオンのまま：ブラウザ、直接リンク、RTSP、ONVIF</string>
+    <string name="targets_tv_only">再生したテレビだけ</string>
     <string name="browsers_off">ブラウザはオフです</string>
     <string name="browsers_off_to">配信先: %1$s</string>
     <string name="browsers_turn_on">オンにする</string>

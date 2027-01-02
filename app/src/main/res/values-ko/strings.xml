@@ -595,7 +595,7 @@
     <string name="direct_links_label">직접 링크</string>
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant 등 주소를 여는 앱</string>
     <string name="browsers_hint">시청 페이지. 끄면 아무도 열 수 없음</string>
-    <string name="targets_one_on">하나는 켜져 있어야 함: 브라우저, 직접 링크, RTSP 또는 ONVIF</string>
+    <string name="targets_tv_only">재생한 TV만</string>
     <string name="browsers_off">브라우저가 꺼져 있습니다</string>
     <string name="browsers_off_to">스트림 전송 대상: %1$s</string>
     <string name="browsers_turn_on">켜기</string>

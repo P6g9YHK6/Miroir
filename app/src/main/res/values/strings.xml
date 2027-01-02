@@ -631,7 +631,7 @@
     <string name="direct_links_label">Direct links</string>
     <string name="direct_links_hint" tools:ignore="UnusedResources">OctoPrint, VLC, Home Assistant and other apps that open an address</string>
     <string name="browsers_hint" tools:ignore="UnusedResources">The viewer page. Off: nobody can open it</string>
-    <string name="targets_one_on">One stays on: Browsers, Direct links, RTSP or ONVIF</string>
+    <string name="targets_tv_only">Only a TV you play it on</string>
     <string name="browsers_off">Browsers are off</string>
     <string name="browsers_off_to">The stream goes to: %1$s</string>
     <string name="browsers_turn_on">Turn on</string>

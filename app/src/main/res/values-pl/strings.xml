@@ -601,7 +601,7 @@
     <string name="direct_links_label">Bezpośrednie linki</string>
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant i inne aplikacje otwierające adres</string>
     <string name="browsers_hint">Strona do oglądania. Wyłączone: nikt jej nie otworzy</string>
-    <string name="targets_one_on">Jedno zostaje włączone: Przeglądarki, Bezpośrednie linki, RTSP lub ONVIF</string>
+    <string name="targets_tv_only">Tylko telewizor, na którym to odtworzysz</string>
     <string name="browsers_off">Przeglądarki są wyłączone</string>
     <string name="browsers_off_to">Transmisja idzie do: %1$s</string>
     <string name="browsers_turn_on">Włącz</string>

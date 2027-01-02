@@ -597,7 +597,7 @@
     <string name="direct_links_label">Directe links</string>
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant en andere apps die een adres openen</string>
     <string name="browsers_hint">De kijkpagina. Uit: niemand kan hem openen</string>
-    <string name="targets_one_on">Eén blijft aan: Browsers, Directe links, RTSP of ONVIF</string>
+    <string name="targets_tv_only">Alleen een tv waarop je het afspeelt</string>
     <string name="browsers_off">Browsers staan uit</string>
     <string name="browsers_off_to">De stream gaat naar: %1$s</string>
     <string name="browsers_turn_on">Aanzetten</string>

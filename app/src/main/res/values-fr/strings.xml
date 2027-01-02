@@ -598,7 +598,7 @@
     <string name="direct_links_label">Liens directs</string>
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant et autres apps qui ouvrent une adresse</string>
     <string name="browsers_hint">La page de visionnage. Désactivé : personne ne peut l’ouvrir</string>
-    <string name="targets_one_on">Un reste activé : Navigateurs, Liens directs, RTSP ou ONVIF</string>
+    <string name="targets_tv_only">Seulement une TV sur laquelle vous le lancez</string>
     <string name="browsers_off">Les navigateurs sont désactivés</string>
     <string name="browsers_off_to">Le flux va vers : %1$s</string>
     <string name="browsers_turn_on">Activer</string>

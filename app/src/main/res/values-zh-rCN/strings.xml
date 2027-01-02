@@ -595,7 +595,7 @@
     <string name="direct_links_label">直接链接</string>
     <string name="direct_links_hint">OctoPrint、VLC、Home Assistant 等打开地址的应用</string>
     <string name="browsers_hint">观看页面。关闭：任何人都无法打开</string>
-    <string name="targets_one_on">至少保留一项：浏览器、直接链接、RTSP 或 ONVIF</string>
+    <string name="targets_tv_only">仅限你播放到的电视</string>
     <string name="browsers_off">浏览器已关闭</string>
     <string name="browsers_off_to">推流去向：%1$s</string>
     <string name="browsers_turn_on">打开</string>

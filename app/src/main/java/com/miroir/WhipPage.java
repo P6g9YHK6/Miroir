@@ -20,9 +20,6 @@ final class WhipPage {
         /** Something changed: send it to a running stream and refresh the summaries. */
         void changed();
 
-        /** {@code b} turns off the last target on: it goes back on. */
-        boolean last(android.widget.CompoundButton b);
-
         /** A push's state in words, as on RTMP's page. */
         String state(Push p);
     }
@@ -60,7 +57,6 @@ final class WhipPage {
                 Toast.makeText(activity, R.string.whip_no_url, Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (!checked && host.last(b)) return;
             on = checked;
             settings.putBoolean(Settings.KEY_WHIP, checked);
             refresh();

@@ -598,7 +598,7 @@
     <string name="direct_links_label">Links diretos</string>
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant e outros apps que abrem um endereço</string>
     <string name="browsers_hint">A página de visualização. Desligado: ninguém consegue abri-la</string>
-    <string name="targets_one_on">Um fica ligado: Navegadores, Links diretos, RTSP ou ONVIF</string>
+    <string name="targets_tv_only">Só uma TV em que você o reproduzir</string>
     <string name="browsers_off">Navegadores desligados</string>
     <string name="browsers_off_to">A transmissão vai para: %1$s</string>
     <string name="browsers_turn_on">Ligar</string>

@@ -597,7 +597,7 @@
     <string name="direct_links_label">Direkte Links</string>
     <string name="direct_links_hint">OctoPrint, VLC, Home Assistant und andere Apps, die eine Adresse öffnen</string>
     <string name="browsers_hint">Die Zuschauerseite. Aus: niemand kann sie öffnen</string>
-    <string name="targets_one_on">Eines bleibt an: Browser, Direkte Links, RTSP oder ONVIF</string>
+    <string name="targets_tv_only">Nur ein Fernseher, auf dem du es abspielst</string>
     <string name="browsers_off">Browser sind aus</string>
     <string name="browsers_off_to">Der Stream geht an: %1$s</string>
     <string name="browsers_turn_on">Einschalten</string>

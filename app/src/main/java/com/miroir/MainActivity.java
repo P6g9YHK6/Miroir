@@ -1312,7 +1312,6 @@ public class MainActivity extends AppCompatActivity {
                 refreshSummaries();
                 applyToStream();
             }
-            @Override public boolean last(android.widget.CompoundButton b) { return lastTarget(b); }
             @Override public String state(com.miroir.core.Push p) { return pushStateText(p); }
         });
         if (!Light.ON) pushPage = new PushPage(this, settings, new PushPage.Host() {
@@ -1441,7 +1440,12 @@ public class MainActivity extends AppCompatActivity {
         https.setContentDescription(getString(R.string.summary_pair, getString(R.string.control_turn_on), getString(R.string.https_label)));
         refreshHome();
 
-        btnToggle.setOnClickListener(v -> { if (isStreaming) stopStreaming(); else requestCapturePermission(); });
+        btnToggle.setOnClickListener(v -> {
+            if (isStreaming) stopStreaming();
+            // Nothing on: Start opens where the stream goes, to pick a TV or turn one on
+            else if (!anyTargetOn()) layout.open(AdaptiveLayout.TARGETS);
+            else requestCapturePermission();
+        });
         btnPause.setOnClickListener(v -> startService(new Intent(this, MiroirService.class)
             .setAction(MiroirService.isPaused() ? MiroirService.ACTION_RESUME : MiroirService.ACTION_PAUSE)));
         btnLight.setOnClickListener(v -> startService(new Intent(this, MiroirService.class).setAction(MiroirService.ACTION_LIGHT)));
@@ -2032,14 +2036,12 @@ public class MainActivity extends AppCompatActivity {
         tvRtspAddress.setVisibility(rtspEnabled ? View.VISIBLE : View.GONE);
         refreshNvrBlocks();
         switchBrowsers.setOnCheckedChangeListener((btn, checked) -> {
-            if (!checked && lastTarget(btn)) return;
             browsersEnabled = checked;
             settings.putBoolean(Settings.KEY_BROWSERS, checked);
             refreshSummaries();
             applyToStream();
         });
         switchDirectLinks.setOnCheckedChangeListener((btn, checked) -> {
-            if (!checked && lastTarget(btn)) return;
             directLinksEnabled = checked;
             settings.putBoolean(Settings.KEY_DIRECT_LINKS, checked);
             tvDirectLinks.setVisibility(checked ? View.VISIBLE : View.GONE);
@@ -2047,7 +2049,6 @@ public class MainActivity extends AppCompatActivity {
             applyToStream();
         });
         switchRtsp.setOnCheckedChangeListener((btn, checked) -> {
-            if (!checked && lastTarget(btn)) return;
             rtspEnabled = checked;
             settings.putBoolean(Settings.KEY_RTSP, checked);
             tvRtspAddress.setVisibility(checked ? View.VISIBLE : View.GONE);
@@ -2057,7 +2058,6 @@ public class MainActivity extends AppCompatActivity {
             applyToStream();
         });
         switchOnvif.setOnCheckedChangeListener((btn, checked) -> {
-            if (!checked && lastTarget(btn)) return;
             onvifEnabled = checked;
             settings.putBoolean(Settings.KEY_ONVIF, checked);
             refreshNvrBlocks();
@@ -2136,7 +2136,6 @@ public class MainActivity extends AppCompatActivity {
                 Toast.makeText(this, R.string.rtmp_bad_url, Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (!checked && lastTarget(btn)) return;
             rtmpEnabled = checked;
             settings.putBoolean(Settings.KEY_RTMP, checked);
             refreshCodecViews();
@@ -2210,14 +2209,9 @@ public class MainActivity extends AppCompatActivity {
         return m instanceof com.miroir.core.Push ? (com.miroir.core.Push) m : null;
     }
 
-    /** Turning off the last of Browsers, Direct links, RTSP, ONVIF, RTMP and WHIP: refused, the switch goes back on. */
-    private boolean lastTarget(android.widget.CompoundButton turnedOff) {
-        int on = (browsersEnabled ? 1 : 0) + (directLinksEnabled ? 1 : 0) + (rtspEnabled ? 1 : 0) + (onvifEnabled ? 1 : 0) + (rtmpEnabled ? 1 : 0)
-            + (whipPage != null && whipPage.on() ? 1 : 0) + (pushPage != null ? pushPage.countOn() : 0);
-        if (on > 1) return false;
-        turnedOff.post(() -> turnedOff.setChecked(true));
-        Toast.makeText(this, R.string.targets_one_on, Toast.LENGTH_SHORT).show();
-        return true;
+    private boolean anyTargetOn() {
+        return browsersEnabled || directLinksEnabled || rtspEnabled || onvifEnabled || rtmpEnabled
+            || (whipPage != null && whipPage.on()) || (pushPage != null && pushPage.countOn() > 0);
     }
 
     private void refreshNvrBlocks() {
@@ -2289,7 +2283,9 @@ public class MainActivity extends AppCompatActivity {
         if (whipPage != null && whipPage.on()) to.add(getString(R.string.whip_label));
         if (pushPage != null) to.addAll(pushPage.namesOn());
         if (castPage != null) to.addAll(castPage.tvs());
-        ((TextView) findViewById(R.id.tv_browsers_off_to)).setText(getString(R.string.browsers_off_to, android.text.TextUtils.join(", ", to)));
+        // Nothing on: a TV played from here still gets it
+        ((TextView) findViewById(R.id.tv_browsers_off_to)).setText(to.isEmpty() ? getString(R.string.targets_tv_only)
+            : getString(R.string.browsers_off_to, android.text.TextUtils.join(", ", to)));
     }
 
     /** RTSP only sends H.264, so the stream is in H.264 while it's on, whatever the choice. */
@@ -3573,7 +3569,7 @@ public class MainActivity extends AppCompatActivity {
             if (rtmpEnabled) to.add("RTMP");
             if (whipPage != null && whipPage.on()) to.add(getString(R.string.whip_label));
             if (pushPage != null) to.addAll(pushPage.namesOn());
-            layout.setSummary(AdaptiveLayout.TARGETS, android.text.TextUtils.join(", ", to));
+            layout.setSummary(AdaptiveLayout.TARGETS, to.isEmpty() ? getString(R.string.targets_tv_only) : android.text.TextUtils.join(", ", to));
         }
         String theme = settings.getString(Settings.KEY_THEME, "system");
         for (int i = 0; i < THEME_KEYS.length; i++)
