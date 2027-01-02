@@ -40,9 +40,15 @@ public abstract class SoundEncoder {
     /** Throws if the device has no such encoder. */
     public void start(MediaFormat f) throws Exception {
         f.setInteger(MediaFormat.KEY_PCM_ENCODING, android.media.AudioFormat.ENCODING_PCM_16BIT);
-        codec = MediaCodec.createEncoderByType(f.getString(MediaFormat.KEY_MIME));
-        codec.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-        codec.start();
+        MediaCodec c = MediaCodec.createEncoderByType(f.getString(MediaFormat.KEY_MIME));
+        try {
+            c.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            c.start();
+        } catch (RuntimeException e) {
+            c.release();
+            throw e;
+        }
+        codec = c;
         running = true;
         drainThread = new Thread(this::drain, name + "Drain");
         drainThread.setDaemon(true);
@@ -89,17 +95,15 @@ public abstract class SoundEncoder {
     }
 
     private void drain() {
+        // Its own reference: stop() nulls the field once it gave up waiting for this thread
+        MediaCodec codec = this.codec;
+        if (codec == null) return;
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         byte[] packet = new byte[4000];
         while (running) {
-            int idx;
             try {
-                idx = codec.dequeueOutputBuffer(info, 100_000);
-            } catch (IllegalStateException e) {
-                break;
-            }
-            if (idx < 0) continue;
-            try {
+                int idx = codec.dequeueOutputBuffer(info, 100_000);
+                if (idx < 0) continue;
                 // Config buffers carry the codec's own header; the muxers build theirs
                 if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0) {
                     ByteBuffer buf = codec.getOutputBuffer(idx);
@@ -112,7 +116,9 @@ public abstract class SoundEncoder {
                     }
                 }
                 codec.releaseOutputBuffer(idx, false);
-            } catch (IllegalStateException e) {
+            } catch (RuntimeException e) {
+                // Stopped meanwhile is quiet; a codec or muxer failing ends the sound, not the app
+                if (running) ErrorReporter.get().error(ErrorReporter.Source.AUDIO_CAPTURE, name + " drain stopped: " + e);
                 break;
             }
         }

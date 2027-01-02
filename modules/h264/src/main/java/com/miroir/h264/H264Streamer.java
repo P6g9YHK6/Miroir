@@ -46,14 +46,20 @@ final class H264Streamer extends SurfaceEncoder {
         MediaCodec codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
         try {
             configure(codec, format(asked, level));
+            return codec;
         } catch (RuntimeException e) {
+            codec.release();
             if (level == 0) throw e;
             // Listed but refused: the phone's own profile rather than no stream
             ErrorReporter.get().warn(ErrorReporter.Source.IMAGE_ENCODE,
                 "The encoder refused the " + asked + " profile, using its own: " + e.getMessage());
-            codec.release();
-            codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
+        }
+        codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
+        try {
             configure(codec, format(asked, 0));
+        } catch (RuntimeException e) {
+            codec.release();
+            throw e;
         }
         return codec;
     }
@@ -70,8 +76,8 @@ final class H264Streamer extends SurfaceEncoder {
     /** SPS and PPS arrive as csd-0 and csd-1 once the encoder has settled on its format. */
     @Override protected CodecConfig parse(MediaFormat format) {
         byte[] sps = firstNal(format.getByteBuffer("csd-0"));
-        byte[] pps = firstNal(format.getByteBuffer("csd-1"));
-        if (sps == null || pps == null || sps.length < 4) return null;
+        java.util.List<byte[]> pps = allNals(format.getByteBuffer("csd-1"));
+        if (sps == null || pps.isEmpty() || sps.length < 4) return null;
         return CodecConfig.h264(sps, pps);
     }
 

@@ -103,11 +103,13 @@ public final class Fmp4Muxer {
     /** avcC (H.264) or hvcC (H.265): the decoder's configuration. */
     private Box configBox() {
         if (config.isH265()) return new Box("hvcC").bytes(Hevc.record(config));
-        byte[] sps = config.get(0), pps = config.get(1);
-        return new Box("avcC").u8(1).u8(sps[1] & 0xff).u8(sps[2] & 0xff).u8(sps[3] & 0xff)
+        byte[] sps = config.get(0);
+        Box b = new Box("avcC").u8(1).u8(sps[1] & 0xff).u8(sps[2] & 0xff).u8(sps[3] & 0xff)
             .u8(0xff)                       // 4-byte NAL lengths
             .u8(0xe1).u16(sps.length).bytes(sps)
-            .u8(1).u16(pps.length).bytes(pps);
+            .u8(config.sets.size() - 1);    // every PPS
+        for (int i = 1; i < config.sets.size(); i++) b.u16(config.get(i).length).bytes(config.get(i));
+        return b;
     }
 
     /**

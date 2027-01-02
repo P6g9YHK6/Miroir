@@ -117,9 +117,18 @@ public abstract class SurfaceEncoder implements VideoCodec.Encoder {
 
     /** Starts the encoder and returns the surface the virtual display should draw into. */
     @Override public Surface start() throws Exception {
-        codec = configure();
-        surface = codec.createInputSurface();
-        codec.start();
+        MediaCodec c = configure();
+        Surface in = null;
+        try {
+            in = c.createInputSurface();
+            c.start();
+        } catch (RuntimeException e) {
+            if (in != null) in.release();
+            c.release();
+            throw e;
+        }
+        codec = c;
+        surface = in;
         running = true;
         drainThread = new Thread(this::drain, thread);
         drainThread.setDaemon(true);
@@ -163,10 +172,10 @@ public abstract class SurfaceEncoder implements VideoCodec.Encoder {
 
     /** Whether the encoder settled on its format, waiting up to {@code timeoutMs} for it. */
     @Override public boolean awaitFormat(long timeoutMs) throws InterruptedException {
-        long deadline = System.currentTimeMillis() + timeoutMs;
+        long deadline = android.os.SystemClock.elapsedRealtime() + timeoutMs;
         synchronized (initLock) {
             while (config == null && running) {
-                long left = deadline - System.currentTimeMillis();
+                long left = deadline - android.os.SystemClock.elapsedRealtime();
                 if (left <= 0) break;
                 initLock.wait(left);
             }
@@ -243,22 +252,20 @@ public abstract class SurfaceEncoder implements VideoCodec.Encoder {
      * the next arrives (MP4 does, for its duration) while the next is read into the other.
      */
     private void drain() {
+        // Its own reference: stop() nulls the field once it gave up waiting for this thread
+        MediaCodec codec = this.codec;
+        if (codec == null) return;
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         byte[][] frames = {new byte[64 * 1024], new byte[64 * 1024]};
         int turn = 0;
         while (running) {
-            int idx;
             try {
-                idx = codec.dequeueOutputBuffer(info, 100_000);
-            } catch (IllegalStateException e) {
-                break;
-            }
-            if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                onFormat(codec.getOutputFormat());
-                continue;
-            }
-            if (idx < 0) continue;
-            try {
+                int idx = codec.dequeueOutputBuffer(info, 100_000);
+                if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    onFormat(codec.getOutputFormat());
+                    continue;
+                }
+                if (idx < 0) continue;
                 if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0 && config != null) {
                     // Made before the rest, it's given the time of waking: it may be the keyframe a
                     // new viewer needs, so it stays, but it doesn't last the whole rest
@@ -285,7 +292,9 @@ public abstract class SurfaceEncoder implements VideoCodec.Encoder {
                     }
                 }
                 codec.releaseOutputBuffer(idx, false);
-            } catch (IllegalStateException e) {
+            } catch (RuntimeException e) {
+                // Stopped meanwhile is quiet; a codec or format failing ends the stream, not the app
+                if (running) ErrorReporter.get().error(ErrorReporter.Source.IMAGE_ENCODE, name() + " drain stopped: " + e);
                 break;
             }
         }
@@ -321,6 +330,22 @@ public abstract class SurfaceEncoder implements VideoCodec.Encoder {
         parameterSets = c.annexB();
         sink.onConfig(c);
         synchronized (initLock) { initLock.notifyAll(); }
+    }
+
+    /** The distinct NAL units of {@code b} without start codes (several PPS in csd-1), empty if none. */
+    protected static java.util.List<byte[]> allNals(ByteBuffer b) {
+        java.util.List<byte[]> out = new java.util.ArrayList<>();
+        if (b == null) return out;
+        byte[] raw = new byte[b.remaining()];
+        b.duplicate().get(raw);
+        java.util.List<byte[]> nals = Nals.units(raw, 0, raw.length);
+        if (nals.isEmpty() && raw.length > 0) nals = java.util.Collections.singletonList(raw);
+        for (byte[] n : nals) {
+            boolean seen = false;
+            for (byte[] o : out) seen |= java.util.Arrays.equals(o, n);
+            if (!seen && n.length > 0) out.add(n);
+        }
+        return out;
     }
 
     /** The first NAL unit of {@code b} without its start code (csd-0, csd-1), or null. */

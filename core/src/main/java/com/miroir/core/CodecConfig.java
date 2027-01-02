@@ -26,6 +26,14 @@ public final class CodecConfig {
         return new CodecConfig("h264", s);
     }
 
+    /** H.264 with every distinct PPS the encoder gave, all going into avcC. */
+    public static CodecConfig h264(byte[] sps, List<byte[]> pps) {
+        List<byte[]> s = new ArrayList<>();
+        s.add(sps);
+        s.addAll(pps);
+        return new CodecConfig(H264, s);
+    }
+
     public static CodecConfig h265(byte[] vps, byte[] sps, byte[] pps) {
         List<byte[]> s = new ArrayList<>();
         s.add(vps);

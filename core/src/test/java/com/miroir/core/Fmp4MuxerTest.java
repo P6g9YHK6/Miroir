@@ -182,4 +182,17 @@ public class Fmp4MuxerTest {
         byte[] inter = n.fragment(p, 0, p.length, 1_533_333, 33_333, false);
         assertEquals("only keyframes carry them", 8 + 4 + 2, inter.length - find(inter, "mdat"));
     }
+
+    @Test
+    public void avcCCarriesEveryPps() {
+        byte[] pps2 = {0x68, (byte) 0xde, 0x3c, (byte) 0x80, 0x11};
+        byte[] init = new Fmp4Muxer(CodecConfig.h264(SPS, List.of(PPS, pps2)), 1280, 720).initSegment();
+        int avcC = find(init, "avcC");
+        ByteBuffer bb = ByteBuffer.wrap(init);
+        int at = avcC + 8 + 8 + SPS.length;
+        assertEquals(2, init[at]);
+        assertEquals(PPS.length, bb.getShort(at + 1));
+        assertEquals(pps2.length, bb.getShort(at + 3 + PPS.length));
+        assertEquals(bb.getInt(avcC), at + 5 + PPS.length + pps2.length - avcC);
+    }
 }

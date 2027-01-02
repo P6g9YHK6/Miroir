@@ -44,6 +44,8 @@ public final class FanOut {
         /** The header it began with, and whether it can take a new one mid-stream. */
         public final byte[] header;
         public final boolean follows;
+        /** Hung up: survives an overflow clearing the queued CLOSE, so no later frames reach it. */
+        public volatile boolean closing;
         public Client(int capacity, boolean needKey, byte[] header, boolean follows) {
             this.queue = new ArrayBlockingQueue<>(capacity);
             this.needKey = needKey;
@@ -73,6 +75,7 @@ public final class FanOut {
         published.incrementAndGet();
         boolean wantKey = false;
         for (Client c : clients) {
+            if (c.closing) continue;
             if (c.needKey) {
                 if (!key) {
                     if (c.behind) c.missed.incrementAndGet();
@@ -122,10 +125,7 @@ public final class FanOut {
     /** Ends every viewer's stream; their pages reconnect and get the new header. */
     public void closeAll() {
         header = null;
-        for (Client c : clients) {
-            c.queue.clear();
-            c.queue.offer(CLOSE);
-        }
+        for (Client c : clients) close(c);
     }
 
     /**
@@ -136,9 +136,14 @@ public final class FanOut {
     public void replaced() {
         for (Client c : clients) {
             if (c.follows) continue;
-            c.queue.clear();
-            c.queue.offer(CLOSE);
+            close(c);
         }
+    }
+
+    private static void close(Client c) {
+        c.closing = true;
+        c.queue.clear();
+        c.queue.offer(CLOSE);
     }
 
     /**
@@ -153,6 +158,7 @@ public final class FanOut {
 
     /** Queues {@code header} for {@code c} unless it began with the same; one that fell behind starts again after it. */
     private void give(Client c, byte[] header) {
+        if (c.closing) return;
         if (c.header != null && java.util.Arrays.equals(header, c.header)) return;
         Chunk h = new Chunk(header, false);
         if (c.queue.offer(h)) return;
@@ -254,8 +260,8 @@ public final class FanOut {
             if (listener != null) listener.onChange(waitForKeyframe);
             while (!socket.isClosed()) {
                 Chunk chunk = c.queue.poll(1, TimeUnit.SECONDS);
+                if (c.closing || chunk == CLOSE) break;
                 if (chunk == null) continue;
-                if (chunk == CLOSE) break;
                 int lost = c.missed.getAndSet(0);
                 if (lost > 0) sink.missed(lost);
                 sink.write(chunk.data);
