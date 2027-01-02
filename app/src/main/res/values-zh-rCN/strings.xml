@@ -337,6 +337,19 @@
     <string name="viewer_why_framed">请在单独的标签页中打开此页面以控制手机。</string>
     <string name="viewer_why_paused">投屏已暂停。恢复后即可控制手机。</string>
     <string name="licenses">许可证</string>
+    <string name="about">关于</string>
+    <string name="about_summary">链接、许可证、本设备</string>
+    <string name="about_version_open">版本 %1$s，打开关于</string>
+    <string name="about_links">链接</string>
+    <string name="about_source">源代码</string>
+    <string name="about_website">网站</string>
+    <string name="about_releases">新功能</string>
+    <string name="about_releases_hint">版本与更改</string>
+    <string name="about_fdroid_hint">从 F-Droid 更新</string>
+    <string name="about_report">报告错误</string>
+    <string name="about_report_hint">打开 GitHub 并附上下方信息</string>
+    <string name="about_device">本设备</string>
+    <string name="about_licenses_hint">最后四个仅用于通过无线调试的远程控制，Bouncy Castle 仅用于 WHIP。</string>
     <!-- Redesigned screens -->
     <string name="settings">设置</string>
     <string name="back">返回</string>

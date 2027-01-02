@@ -337,6 +337,19 @@
     <string name="viewer_why_framed">スマホを操作するには、このページを単独のタブで開いてください。</string>
     <string name="viewer_why_paused">配信は一時停止中です。再開するとスマホを操作できます。</string>
     <string name="licenses">ライセンス</string>
+    <string name="about">このアプリについて</string>
+    <string name="about_summary">リンク、ライセンス、この端末</string>
+    <string name="about_version_open">バージョン %1$s、このアプリについてを開く</string>
+    <string name="about_links">リンク</string>
+    <string name="about_source">ソースコード</string>
+    <string name="about_website">ウェブサイト</string>
+    <string name="about_releases">新機能</string>
+    <string name="about_releases_hint">リリースと変更点</string>
+    <string name="about_fdroid_hint">F-Droid から更新</string>
+    <string name="about_report">バグを報告</string>
+    <string name="about_report_hint">下の情報を添えて GitHub を開きます</string>
+    <string name="about_device">この端末</string>
+    <string name="about_licenses_hint">最後の4つはワイヤレスデバッグによるリモート操作だけで、Bouncy Castle は WHIP だけで使います。</string>
     <!-- Redesigned screens -->
     <string name="settings">設定</string>
     <string name="back">戻る</string>

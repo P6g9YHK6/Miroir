@@ -339,6 +339,19 @@
     <string name="viewer_why_framed">Apri questa pagina in una scheda propria per controllare il telefono.</string>
     <string name="viewer_why_paused">La trasmissione è in pausa. Potrai controllare il telefono quando riprende.</string>
     <string name="licenses">Licenze</string>
+    <string name="about">Informazioni</string>
+    <string name="about_summary">Link, licenze, questo dispositivo</string>
+    <string name="about_version_open">Versione %1$s, apre Informazioni</string>
+    <string name="about_links">Link</string>
+    <string name="about_source">Codice sorgente</string>
+    <string name="about_website">Sito web</string>
+    <string name="about_releases">Novità</string>
+    <string name="about_releases_hint">Versioni e modifiche</string>
+    <string name="about_fdroid_hint">Aggiornamenti da F-Droid</string>
+    <string name="about_report">Segnala un bug</string>
+    <string name="about_report_hint">Apre GitHub con i dati qui sotto</string>
+    <string name="about_device">Questo dispositivo</string>
+    <string name="about_licenses_hint">Le ultime quattro servono solo al controllo remoto tramite debug wireless, e Bouncy Castle a WHIP.</string>
     <!-- Redesigned screens -->
     <string name="settings">Impostazioni</string>
     <string name="back">Indietro</string>

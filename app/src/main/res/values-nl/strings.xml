@@ -338,6 +338,19 @@
     <string name="viewer_why_framed">Open deze pagina in een eigen tabblad om de telefoon te bedienen.</string>
     <string name="viewer_why_paused">De stream is gepauzeerd. Je kunt de telefoon bedienen zodra hij verdergaat.</string>
     <string name="licenses">Licenties</string>
+    <string name="about">Over</string>
+    <string name="about_summary">Links, licenties, dit apparaat</string>
+    <string name="about_version_open">Versie %1$s, opent Over</string>
+    <string name="about_links">Links</string>
+    <string name="about_source">Broncode</string>
+    <string name="about_website">Website</string>
+    <string name="about_releases">Wat is nieuw</string>
+    <string name="about_releases_hint">Versies en wijzigingen</string>
+    <string name="about_fdroid_hint">Updates via F-Droid</string>
+    <string name="about_report">Bug melden</string>
+    <string name="about_report_hint">Opent GitHub met de gegevens hieronder</string>
+    <string name="about_device">Dit apparaat</string>
+    <string name="about_licenses_hint">De laatste vier gebruikt alleen de afstandsbediening via draadloze foutopsporing, en Bouncy Castle alleen WHIP.</string>
     <!-- Redesigned screens -->
     <string name="settings">Instellingen</string>
     <string name="back">Terug</string>

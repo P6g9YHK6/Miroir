@@ -340,6 +340,19 @@
     <string name="viewer_why_framed">Otwórz tę stronę w osobnej karcie, aby sterować telefonem.</string>
     <string name="viewer_why_paused">Transmisja jest wstrzymana. Telefonem można będzie sterować po jej wznowieniu.</string>
     <string name="licenses">Licencje</string>
+    <string name="about">O aplikacji</string>
+    <string name="about_summary">Linki, licencje, to urządzenie</string>
+    <string name="about_version_open">Wersja %1$s, otwiera O aplikacji</string>
+    <string name="about_links">Linki</string>
+    <string name="about_source">Kod źródłowy</string>
+    <string name="about_website">Strona</string>
+    <string name="about_releases">Co nowego</string>
+    <string name="about_releases_hint">Wydania i zmiany</string>
+    <string name="about_fdroid_hint">Aktualizacje z F-Droid</string>
+    <string name="about_report">Zgłoś błąd</string>
+    <string name="about_report_hint">Otwiera GitHub z danymi poniżej</string>
+    <string name="about_device">To urządzenie</string>
+    <string name="about_licenses_hint">Ostatnie cztery służą tylko zdalnemu sterowaniu przez debugowanie bezprzewodowe, a Bouncy Castle tylko WHIP.</string>
     <!-- Redesigned screens -->
     <string name="settings">Ustawienia</string>
     <string name="back">Wstecz</string>

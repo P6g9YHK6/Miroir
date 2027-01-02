@@ -339,6 +339,19 @@
     <string name="viewer_why_framed">Abra esta página em uma aba própria para controlar o celular.</string>
     <string name="viewer_why_paused">A transmissão está pausada. Você poderá controlar o celular quando ela continuar.</string>
     <string name="licenses">Licenças</string>
+    <string name="about">Sobre</string>
+    <string name="about_summary">Links, licenças, este dispositivo</string>
+    <string name="about_version_open">Versão %1$s, abre Sobre</string>
+    <string name="about_links">Links</string>
+    <string name="about_source">Código-fonte</string>
+    <string name="about_website">Site</string>
+    <string name="about_releases">Novidades</string>
+    <string name="about_releases_hint">Versões e mudanças</string>
+    <string name="about_fdroid_hint">Atualizações pelo F-Droid</string>
+    <string name="about_report">Relatar um bug</string>
+    <string name="about_report_hint">Abre o GitHub com os dados abaixo</string>
+    <string name="about_device">Este dispositivo</string>
+    <string name="about_licenses_hint">As quatro últimas só servem ao controle remoto por depuração sem fio, e Bouncy Castle ao WHIP.</string>
     <!-- Redesigned screens -->
     <string name="settings">Configurações</string>
     <string name="back">Voltar</string>

@@ -338,6 +338,19 @@
     <string name="viewer_why_framed">Öffne diese Seite in einem eigenen Tab, um das Handy zu steuern.</string>
     <string name="viewer_why_paused">Die Übertragung ist pausiert. Du kannst das Handy steuern, sobald sie weiterläuft.</string>
     <string name="licenses">Lizenzen</string>
+    <string name="about">Über</string>
+    <string name="about_summary">Links, Lizenzen, dieses Gerät</string>
+    <string name="about_version_open">Version %1$s, öffnet Über</string>
+    <string name="about_links">Links</string>
+    <string name="about_source">Quellcode</string>
+    <string name="about_website">Website</string>
+    <string name="about_releases">Neuigkeiten</string>
+    <string name="about_releases_hint">Versionen und Änderungen</string>
+    <string name="about_fdroid_hint">Updates über F-Droid</string>
+    <string name="about_report">Fehler melden</string>
+    <string name="about_report_hint">Öffnet GitHub mit den Angaben unten</string>
+    <string name="about_device">Dieses Gerät</string>
+    <string name="about_licenses_hint">Die letzten vier nutzt nur die Fernsteuerung über kabelloses Debugging, Bouncy Castle nur WHIP.</string>
     <!-- Redesigned screens -->
     <string name="settings">Einstellungen</string>
     <string name="back">Zurück</string>

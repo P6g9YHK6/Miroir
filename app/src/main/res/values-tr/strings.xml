@@ -338,6 +338,19 @@
     <string name="viewer_why_framed">Telefonu kontrol etmek için bu sayfayı kendi sekmesinde açın.</string>
     <string name="viewer_why_paused">Yayın duraklatıldı. Devam ettiğinde telefonu kontrol edebilirsiniz.</string>
     <string name="licenses">Lisanslar</string>
+    <string name="about">Hakkında</string>
+    <string name="about_summary">Bağlantılar, lisanslar, bu cihaz</string>
+    <string name="about_version_open">Sürüm %1$s, Hakkında açılır</string>
+    <string name="about_links">Bağlantılar</string>
+    <string name="about_source">Kaynak kodu</string>
+    <string name="about_website">Web sitesi</string>
+    <string name="about_releases">Yenilikler</string>
+    <string name="about_releases_hint">Sürümler ve değişiklikler</string>
+    <string name="about_fdroid_hint">F-Droid üzerinden güncellemeler</string>
+    <string name="about_report">Hata bildir</string>
+    <string name="about_report_hint">Aşağıdaki bilgilerle GitHub açılır</string>
+    <string name="about_device">Bu cihaz</string>
+    <string name="about_licenses_hint">Son dördünü yalnızca kablosuz hata ayıklama ile uzaktan kontrol, Bouncy Castle\'ı yalnızca WHIP kullanır.</string>
     <!-- Redesigned screens -->
     <string name="settings">Ayarlar</string>
     <string name="back">Geri</string>

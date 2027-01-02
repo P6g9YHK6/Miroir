@@ -337,6 +337,19 @@
     <string name="viewer_why_framed">휴대전화를 제어하려면 이 페이지를 별도의 탭에서 여세요.</string>
     <string name="viewer_why_paused">방송이 일시중지되었습니다. 다시 시작되면 휴대전화를 제어할 수 있습니다.</string>
     <string name="licenses">라이선스</string>
+    <string name="about">정보</string>
+    <string name="about_summary">링크, 라이선스, 이 기기</string>
+    <string name="about_version_open">버전 %1$s, 정보 열기</string>
+    <string name="about_links">링크</string>
+    <string name="about_source">소스 코드</string>
+    <string name="about_website">웹사이트</string>
+    <string name="about_releases">새로운 기능</string>
+    <string name="about_releases_hint">릴리스와 변경 사항</string>
+    <string name="about_fdroid_hint">F-Droid에서 업데이트</string>
+    <string name="about_report">버그 신고</string>
+    <string name="about_report_hint">아래 정보와 함께 GitHub를 엽니다</string>
+    <string name="about_device">이 기기</string>
+    <string name="about_licenses_hint">마지막 네 개는 무선 디버깅을 통한 원격 제어에만, Bouncy Castle은 WHIP에만 쓰입니다.</string>
     <!-- Redesigned screens -->
     <string name="settings">설정</string>
     <string name="back">뒤로</string>

@@ -340,6 +340,19 @@
     <string name="viewer_why_framed">Відкрийте цю сторінку в окремій вкладці, щоб керувати телефоном.</string>
     <string name="viewer_why_paused">Трансляцію призупинено. Керувати телефоном можна буде, коли вона продовжиться.</string>
     <string name="licenses">Ліцензії</string>
+    <string name="about">Про застосунок</string>
+    <string name="about_summary">Посилання, ліцензії, цей пристрій</string>
+    <string name="about_version_open">Версія %1$s, відкриває Про застосунок</string>
+    <string name="about_links">Посилання</string>
+    <string name="about_source">Вихідний код</string>
+    <string name="about_website">Сайт</string>
+    <string name="about_releases">Що нового</string>
+    <string name="about_releases_hint">Випуски та зміни</string>
+    <string name="about_fdroid_hint">Оновлення з F-Droid</string>
+    <string name="about_report">Повідомити про помилку</string>
+    <string name="about_report_hint">Відкриває GitHub із даними нижче</string>
+    <string name="about_device">Цей пристрій</string>
+    <string name="about_licenses_hint">Останні чотири потрібні лише віддаленому керуванню через бездротове налагодження, а Bouncy Castle лише WHIP.</string>
     <!-- Redesigned screens -->
     <string name="settings">Налаштування</string>
     <string name="back">Назад</string>
