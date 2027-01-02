@@ -7,7 +7,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
-/** The libraries in the app and their licence texts, which have to come with it. */
+/** The app's licence and the libraries in it, with the texts that have to come with them. */
 final class Licenses {
 
     // Name, copyright and source, licence text in assets/licenses. Same list as THIRD_PARTY.md
@@ -22,17 +22,15 @@ final class Licenses {
 
     private Licenses() {}
 
-    static void show(Context ctx) {
-        String[] names = new String[LIBRARIES.length];
-        for (int i = 0; i < names.length; i++) names[i] = LIBRARIES[i][0];
+    /** Miroir's own licence, listed first on About before the libraries. */
+    static final String[] MIROIR = {"Miroir", "https://github.com/P6g9YHK6/Miroir", "MPL-2.0"};
+
+    /** One entry's source and full licence text, from About's list. */
+    static void show(Context ctx, String[] entry) {
         new AlertDialog.Builder(ctx)
-            .setTitle(R.string.licenses)
-            .setItems(names, (d, i) -> new AlertDialog.Builder(ctx)
-                .setTitle(names[i])
-                .setMessage(LIBRARIES[i][1] + "\n\n" + text(ctx, LIBRARIES[i][2]))
-                .setPositiveButton(android.R.string.ok, null)
-                .show())
-            .setNegativeButton(android.R.string.cancel, null)
+            .setTitle(entry[0])
+            .setMessage(entry[1] + "\n\n" + text(ctx, entry[2]))
+            .setPositiveButton(android.R.string.ok, null)
             .show();
     }
 

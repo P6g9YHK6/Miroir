@@ -19,6 +19,7 @@ public class LicensesTest {
         Context ctx = RuntimeEnvironment.getApplication();
         for (String[] library : Licenses.LIBRARIES)
             assertTrue(library[0], Licenses.text(ctx, library[2]).length() > 1000);
+        assertTrue(Licenses.text(ctx, Licenses.MIROIR[2]).contains("Mozilla Public License Version 2.0"));
     }
 
     @Test

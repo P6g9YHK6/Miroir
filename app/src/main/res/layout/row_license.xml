@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One licence on About: the name and its licence, opening the full text -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/SettingRow">
+    <LinearLayout style="@style/RowText">
+        <TextView android:id="@+id/tv_license_name" style="@style/RowTitle"/>
+        <TextView android:id="@+id/tv_license_id" style="@style/RowSummary"/>
+    </LinearLayout>
+</LinearLayout>

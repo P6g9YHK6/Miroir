@@ -68,6 +68,7 @@ home scroll_settings
 home tv_home_access "Anyone on this Wi-Fi can watch"
 home tv_home_access_summary "No PIN set"
 home tv_tagline "Others watch in their browser, on the same Wi-Fi."
+home tv_version_home "..."
 network - "1 to 65535"
 network - "Battery, heat and Wi-Fi signal in the page's Diagnostics."
 network - "Lets ADB and other apps change the PIN, password and shared data. Off, only this screen can."
@@ -131,6 +132,7 @@ picture tv_video_codec_hint "Plays in any browser, and in tools that read the /s
 picture value_fps "24 fps"
 picture value_quality "70%"
 picture value_size "100%"
+settings - "About"
 settings - "Diagnostics"
 settings - "If the stream is interrupted"
 settings - "Keep the screen on"
@@ -152,6 +154,7 @@ settings group_media
 settings group_people
 settings group_system
 settings group_toggles
+settings header_about
 settings header_diagnostics
 settings header_network
 settings header_picture
@@ -164,6 +167,7 @@ settings page_settings
 settings pane_main
 settings row_footer
 settings scroll_settings
+settings summary_about "Links, licences, this device"
 settings summary_diagnostics "Nobody watching yet"
 settings summary_network "Port 8080"
 settings summary_picture "100%, 24 fps"
@@ -172,9 +176,7 @@ settings summary_targets "Anyone on this Wi-Fi"
 settings summary_theme "Follow system"
 settings switch_auto_restart
 settings switch_keep_awake
-settings tv_github "GitHub"
-settings tv_licenses "Licences"
-settings tv_version "..."
+settings tv_version_footer "..."
 sound - "Channels"
 sound - "Quality"
 sound - "Sound format"
@@ -218,6 +220,7 @@ sound tv_encoding_label "Encoding"
 sound tv_sample_rate_label "Sample rate"
 sound tv_sound_quality "44.1 kHz, Stereo, 16-bit"
 sound tv_sound_source_hint "Some apps block capture (calls, some streaming apps)."
+tablet - "About"
 tablet - "Adjust to the viewers"
 tablet - "Diagnostics"
 tablet - "If the stream is interrupted"
@@ -267,6 +270,7 @@ tablet group_media
 tablet group_people
 tablet group_system
 tablet group_toggles
+tablet header_about
 tablet header_diagnostics
 tablet header_network
 tablet header_sound
@@ -294,7 +298,6 @@ tablet preset_spec "50%, 10 fps, muted"
 tablet preset_spec "75%, 15 fps, muted"
 tablet preset_spec "75%, 5 fps, muted"
 tablet preset_spec "Opus, 48 kHz, stereo"
-tablet row_footer
 tablet row_picture_source
 tablet row_presets_1
 tablet row_presets_2
@@ -302,6 +305,7 @@ tablet row_presets_3
 tablet scroll_settings
 tablet section_picture
 tablet slot_stream
+tablet summary_about "Links, licences, this device"
 tablet summary_diagnostics "Nobody watching yet"
 tablet summary_network "Port 8080"
 tablet summary_sound "PCM"
@@ -311,14 +315,12 @@ tablet switch_auto_quality
 tablet switch_auto_restart
 tablet switch_keep_awake
 tablet tv_fps_label "Frame rate"
-tablet tv_github "GitHub"
-tablet tv_licenses "Licences"
 tablet tv_picture_live "Changes apply right away, also while you stream."
 tablet tv_quality_label "Image quality"
 tablet tv_size_hint "410 × 890 now. Follows the screen as it turns or unfolds."
 tablet tv_size_label "Resolution"
 tablet tv_tagline "Others watch in their browser, on the same Wi-Fi."
-tablet tv_version "..."
+tablet tv_version_home "..."
 tablet tv_video_codec_hint "Plays in any browser, and in tools that read the /stream address"
 tablet value_fps "24 fps"
 tablet value_quality "70%"

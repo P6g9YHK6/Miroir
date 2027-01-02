@@ -45,7 +45,7 @@ public class LightUiTest {
     private static final File SNAPSHOT = new File("src/testLight/resources/light-ui.txt");
     /** Texts that change from one run to the next: only their id counts. */
     private static final Set<String> CHANGING = new HashSet<>(Arrays.asList(
-        "tv_url", "tv_url_hint", "tv_url_scheme", "tv_pin_big", "tv_status", "tv_viewers", "tv_version"));
+        "tv_url", "tv_url_hint", "tv_url_scheme", "tv_pin_big", "tv_status", "tv_viewers", "tv_version", "tv_version_home", "tv_version_footer"));
 
     private final Context context = RuntimeEnvironment.getApplication();
 

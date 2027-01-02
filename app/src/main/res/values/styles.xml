@@ -155,15 +155,18 @@
         <item name="android:maxLines">1</item>
     </style>
     <!-- Small text that opens something, with room around it for a finger -->
-    <style name="FooterLink">
+    <!-- The small version on the start page and under the settings, which opens About -->
+    <style name="VersionLink">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_height">wrap_content</item>
         <item name="android:minWidth">48dp</item>
-        <item name="android:paddingStart">6dp</item>
-        <item name="android:paddingEnd">6dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
         <item name="android:gravity">center</item>
         <item name="android:background">?attr/selectableItemBackground</item>
-        <item name="android:textColor">?attr/appPrimary</item>
+        <item name="android:focusable">true</item>
+        <item name="android:textColor">?attr/appTextHint</item>
         <item name="android:textSize">12sp</item>
     </style>
     <!-- The redesigned screens -->

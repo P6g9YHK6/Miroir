@@ -35,17 +35,19 @@ final class AdaptiveLayout {
     static final int WHIP = 12;
     /** A plugin's push, drawn from what it declares (PushPage) */
     static final int PUSH = 13;
+    /** About, from the settings list or any small version */
+    static final int ABOUT = 14;
 
     private static final String STATE_PAGE = "page", STATE_TRAIL = "trail";
 
     private static final int[] SECTIONS  = {R.id.section_picture, R.id.section_sound, R.id.section_network, R.id.section_targets, R.id.section_diagnostics, R.id.section_mods,
-        R.id.section_browsers, R.id.section_direct, R.id.section_rtsp, R.id.section_onvif, R.id.section_audio_mods, R.id.section_rtmp, R.id.section_whip, R.id.section_push};
+        R.id.section_browsers, R.id.section_direct, R.id.section_rtsp, R.id.section_onvif, R.id.section_audio_mods, R.id.section_rtmp, R.id.section_whip, R.id.section_push, R.id.section_about};
     private static final int[] HEADERS   = {R.id.header_picture,  R.id.header_sound,  R.id.header_network,  R.id.header_targets,  R.id.header_diagnostics, R.id.header_mods,
-        R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif, R.id.header_audio_mods, R.id.row_target_rtmp, R.id.row_target_whip, R.id.header_push};
+        R.id.row_target_browsers, R.id.row_target_direct, R.id.row_target_rtsp, R.id.row_target_onvif, R.id.header_audio_mods, R.id.row_target_rtmp, R.id.row_target_whip, R.id.header_push, R.id.header_about};
     private static final int[] SUMMARIES = {R.id.summary_picture, R.id.summary_sound, R.id.summary_network, R.id.summary_targets, R.id.summary_diagnostics, R.id.summary_mods,
-        R.id.summary_browsers, R.id.summary_direct, R.id.summary_rtsp, R.id.summary_onvif, R.id.summary_audio_mods, R.id.summary_rtmp, R.id.summary_whip, R.id.summary_push};
+        R.id.summary_browsers, R.id.summary_direct, R.id.summary_rtsp, R.id.summary_onvif, R.id.summary_audio_mods, R.id.summary_rtmp, R.id.summary_whip, R.id.summary_push, R.id.summary_about};
     private static final int[] TITLES    = {R.string.section_picture, R.string.section_sound, R.string.section_network, R.string.section_targets, R.string.section_diagnostics, R.string.video_composer,
-        R.string.targets_browsers, R.string.direct_links_label, R.string.rtsp_label, R.string.onvif_label, R.string.audio_composer, R.string.rtmp_label, R.string.whip_label, R.string.section_targets};
+        R.string.targets_browsers, R.string.direct_links_label, R.string.rtsp_label, R.string.onvif_label, R.string.audio_composer, R.string.rtmp_label, R.string.whip_label, R.string.section_targets, R.string.about};
     /** The targets that ask who may watch: Who can watch shows on each of their pages. */
     private static final int[] GUARDED = {BROWSERS, DIRECT, RTSP, ONVIF};
     private static final int[] WHO_SLOTS = {R.id.slot_who_browsers, R.id.slot_who_direct, R.id.slot_who_rtsp, R.id.slot_who_onvif};
@@ -242,6 +244,8 @@ final class AdaptiveLayout {
         find(R.id.page_settings).setVisibility(page == SETTINGS || (tablet && home) ? View.VISIBLE : View.GONE);
         find(R.id.bar_settings).setVisibility(tablet ? View.GONE : View.VISIBLE);
         find(R.id.page_detail).setVisibility(page >= 0 ? View.VISIBLE : View.GONE);
+        // A tablet's start page shows the version already, beside What are you sharing
+        find(R.id.row_footer).setVisibility(tablet && home ? View.GONE : View.VISIBLE);
         find(R.id.btn_settings).setVisibility(tablet ? View.GONE : View.VISIBLE);
         for (int i = 0; i < SECTIONS.length; i++) {
             boolean shown = i == page || (i == PICTURE && pictureHere);

@@ -228,7 +228,7 @@ open_settings() {
         b=$(adb shell "cat /sdcard/ui.xml 2>/dev/null") || true
         grep -q "resource-id=\"$PKG:id/btn_settings\"" <<<"$b" && { tap_id btn_settings; return; }
         # Two panes: the list shows already
-        grep -q "resource-id=\"$PKG:id/tv_version\"\|text=\"Network\"" <<<"$b" && return
+        grep -q "resource-id=\"$PKG:id/header_about\"\|text=\"Network\"" <<<"$b" && return
         sleep 1
     done
     fail "neither btn_settings nor the settings list is on screen"
@@ -1181,12 +1181,14 @@ misted() {
     adb shell dumpsys activity top | grep -q 'com.miroir.egg.Mist'
 }
 adb shell am start -W -n "$PKG/$ACT" >/dev/null
-# The version is at the end of the settings list
+# The version that hides it is on About, opened from the settings list
 open_settings
 sleep 1
+scroll_down
+scroll_down
+tap_id header_about
+sleep 1
 for _ in 1 2 3; do
-    scroll_down
-    scroll_down
     read -r vx vy <<<"$(spot_of "$PKG:id/tv_version")"
     # A slow emulator may still be scrolling: look again after the next swipes
     [ -n "$vy" ] || continue

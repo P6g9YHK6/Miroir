@@ -1342,18 +1342,15 @@ public class MainActivity extends AppCompatActivity {
         tvPinBig           = findViewById(R.id.tv_pin_big);
         tvLivePreset       = findViewById(R.id.tv_live_preset);
         tvLivePresetSummary = findViewById(R.id.tv_live_preset_summary);
-        // A debug build is named after its commit, which takes no "v"
-        ((TextView) findViewById(R.id.tv_version)).setText(BuildConfig.DEBUG ? BuildConfig.VERSION_NAME
-            : getString(R.string.version_label, BuildConfig.VERSION_NAME));
-        for (com.miroir.core.AppFeature f : com.miroir.core.Modules.of(com.miroir.core.AppFeature.class)) f.decorate("version", findViewById(R.id.tv_version));
-        findViewById(R.id.tv_github).setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/P6g9YHK6/Miroir")));
-            } catch (Exception ignored) {
-            }
-        });
-
-        findViewById(R.id.tv_licenses).setOnClickListener(v -> Licenses.show(this));
+        new AboutPage(this);
+        // The small version on the start page and under the settings opens About
+        String version = AboutPage.label(this);
+        for (int id : new int[]{R.id.tv_version_home, R.id.tv_version_footer}) {
+            TextView v = findViewById(id);
+            v.setText(version);
+            v.setContentDescription(getString(R.string.about_version_open, version));
+            v.setOnClickListener(x -> layout.open(AdaptiveLayout.ABOUT));
+        }
         if (!Light.ON) {
             // Its page is in Full alone
             View plugins = findViewById(R.id.row_plugins);
