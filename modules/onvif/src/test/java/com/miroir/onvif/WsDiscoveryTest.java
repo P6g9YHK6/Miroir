@@ -40,4 +40,11 @@ public class WsDiscoveryTest {
         assertTrue(m.contains("onvif://www.onvif.org/hardware/Pixel_7"));
         assertTrue(WsDiscovery.bye("urn:uuid:dev").contains("<d:Bye>"));
     }
+
+    @Test
+    public void aFailedAnswerIsNoEnd() throws Exception {
+        java.net.DatagramSocket closed = new java.net.DatagramSocket();
+        closed.close();
+        assertFalse(WsDiscovery.reply(closed, new byte[]{1}, java.net.InetAddress.getLoopbackAddress(), 3702));
+    }
 }

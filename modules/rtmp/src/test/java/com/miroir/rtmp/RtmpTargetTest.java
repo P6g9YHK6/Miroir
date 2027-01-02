@@ -30,12 +30,14 @@ public class RtmpTargetTest {
 
     private final Map<String, Object> state = new ConcurrentHashMap<>();
     private final List<String> calls = new CopyOnWriteArrayList<>();
+    private volatile boolean paused;
 
     private Hub hub() {
         return (Hub) Proxy.newProxyInstance(Hub.class.getClassLoader(), new Class<?>[]{Hub.class}, (p, m, args) -> {
             calls.add(m.getName() + (args != null && args.length > 1 ? " " + args[0] + " " + args[1] : ""));
             switch (m.getName()) {
-                case "paused": case "soundOnly": return false;
+                case "paused": return paused;
+                case "soundOnly": return false;
                 case "sound": return AAC;
                 default: return null;
             }
@@ -140,6 +142,38 @@ public class RtmpTargetTest {
             assertEquals(1, key.payload[1]);
             assertEquals("on the same clock", 500, key.timestamp);
             assertEquals("one connection throughout", 1, server.connections);
+            t.stop();
+        }
+    }
+
+    /** Frames held back while paused: after resuming, nothing goes out before a keyframe. */
+    @Test
+    public void afterAPauseTheNextFrameSentIsAKeyframe() throws Exception {
+        try (FakeServer server = new FakeServer()) {
+            RtmpTarget t = new RtmpTarget();
+            t.attach(hub());
+            t.videoFormat(SPS, PPS, 320, 240);
+            t.start(server.url(), "k");
+            await(() -> t.state() == Push.State.LIVE, "live");
+            byte[] k = frame(true, 1);
+            t.videoFrame(k, k.length, 1_000_000, true);
+            byte[] p = frame(false, 2);
+            t.videoFrame(p, p.length, 1_033_333, false);
+            paused = true;
+            byte[] held = frame(false, 3);
+            t.videoFrame(held, held.length, 1_066_666, false);
+            paused = false;
+            byte[] after = frame(false, 4);
+            t.videoFrame(after, after.length, 1_100_000, false);
+            byte[] k2 = frame(true, 5);
+            t.videoFrame(k2, k2.length, 1_200_000, true);
+
+            assertEquals("sequence header", 0, server.next(9).payload[1]);
+            assertEquals(0x17, server.next(9).payload[0]);
+            assertEquals(0x27, server.next(9).payload[0]);
+            FakeServer.Msg next = server.next(9);
+            assertEquals("a keyframe first after the pause", 0x17, next.payload[0]);
+            assertEquals(200, next.timestamp);
             t.stop();
         }
     }

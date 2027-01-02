@@ -42,4 +42,23 @@ public class Amf0Test {
         byte[] b = {10, 0, 0, 0, 2, 0, 0x40, 0, 0, 0, 0, 0, 0, 0, 6, 1, 0};
         assertEquals(Arrays.asList(Arrays.asList(2.0, null), false), Amf0.read(b, 0, b.length));
     }
+
+    private static byte[] nested(int depth) {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        for (int i = 0; i < depth; i++) b.write(new byte[]{10, 0, 0, 0, 1}, 0, 5);
+        b.write(5);
+        return b.toByteArray();
+    }
+
+    @Test
+    public void deepNestingIsAnIoError() throws Exception {
+        byte[] ok = nested(5);
+        assertEquals(1, Amf0.read(ok, 0, ok.length).size());
+        byte[] deep = nested(100_000);
+        try {
+            Amf0.read(deep, 0, deep.length);
+            throw new AssertionError("read");
+        } catch (java.io.IOException expected) {
+        }
+    }
 }

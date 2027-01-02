@@ -13,6 +13,9 @@ final class Amf0 {
     static final int NUMBER = 0, BOOLEAN = 1, STRING = 2, OBJECT = 3, NULL = 5, UNDEFINED = 6, ECMA_ARRAY = 8,
         OBJECT_END = 9, STRICT_ARRAY = 10, DATE = 11, LONG_STRING = 12;
 
+    /** Deeper than any command or metadata: past it, a server's nesting would overflow the stack */
+    private static final int MAX_DEPTH = 32;
+
     private Amf0() {}
 
     /** Values one after the other: Number, Boolean, String, Map (an object) and null. */
@@ -97,7 +100,7 @@ final class Amf0 {
     private static final class Reader {
         final byte[] b;
         final int end;
-        int pos;
+        int pos, depth;
 
         Reader(byte[] b, int from, int to) {
             this.b = b;
@@ -123,19 +126,34 @@ final class Amf0 {
 
         Object value() throws IOException {
             int type = u8();
+            if (type != OBJECT && type != ECMA_ARRAY && type != STRICT_ARRAY) return scalar(type);
+            if (++depth > MAX_DEPTH) throw new IOException("AMF0 nested too deep");
+            try {
+                return nested(type);
+            } finally {
+                depth--;
+            }
+        }
+
+        private Object nested(int type) throws IOException {
             switch (type) {
-                case NUMBER: return Double.longBitsToDouble((u32() << 32) | u32());
-                case BOOLEAN: return u8() != 0;
-                case STRING: return utf8(u16());
-                case LONG_STRING: return utf8(u32());
                 case OBJECT: return properties();
                 case ECMA_ARRAY: u32(); return properties();
-                case STRICT_ARRAY: {
+                default: {
                     long n = u32();
                     List<Object> l = new ArrayList<>();
                     for (long i = 0; i < n; i++) l.add(value());
                     return l;
                 }
+            }
+        }
+
+        private Object scalar(int type) throws IOException {
+            switch (type) {
+                case NUMBER: return Double.longBitsToDouble((u32() << 32) | u32());
+                case BOOLEAN: return u8() != 0;
+                case STRING: return utf8(u16());
+                case LONG_STRING: return utf8(u32());
                 case DATE: pos += 10; if (pos > end) throw new IOException("AMF0 cut short"); return null;
                 case NULL: case UNDEFINED: return null;
                 default: throw new IOException("AMF0 type " + type + " not read");

@@ -168,4 +168,20 @@ public class RtmpSessionTest {
         assertEquals(9, e.type);
         assertArrayEquals(new byte[]{43}, e.payload);
     }
+
+    /** A full header mid-message starts a new one: the cut one is dropped, with no overrun. */
+    @Test
+    public void aNewHeaderMidMessageDropsTheCutOne() throws Exception {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        // 200 bytes of video announced, only the first 128-byte chunk sent
+        o.write(new byte[]{0x04, 0, 0, 0, 0, 0, (byte) 200, 9, 1, 0, 0, 0});
+        o.write(new byte[128]);
+        // Then 10 bytes of audio on the same chunk stream
+        o.write(new byte[]{0x04, 0, 0, 5, 0, 0, 10, 8, 1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
+        Chunks c = new Chunks(new ByteArrayInputStream(o.toByteArray()), new ByteArrayOutputStream());
+        Chunks.Message m = c.next();
+        assertEquals(8, m.type);
+        assertEquals(5, m.timestamp);
+        assertArrayEquals(new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, m.payload);
+    }
 }

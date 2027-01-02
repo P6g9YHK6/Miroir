@@ -130,7 +130,7 @@ final class WsDiscovery {
                 Lan.Iface via = Lan.ifaceFor(pkt.getAddress(), ifaces);
                 if (via.v4 == null) continue;
                 byte[] reply = probeMatches(messageId(msg), endpoint, xaddr(via), scopes(model)).getBytes(StandardCharsets.UTF_8);
-                sock.send(new DatagramPacket(reply, reply.length, pkt.getAddress(), pkt.getPort()));
+                reply(sock, reply, pkt.getAddress(), pkt.getPort());
             }
         } catch (Exception e) {
             if (running) ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "ONVIF discovery stopped: " + e.getMessage());
@@ -140,6 +140,17 @@ final class WsDiscovery {
                 sock.close();
             }
             if (lock != null && lock.isHeld()) lock.release();
+        }
+    }
+
+    /** False when it couldn't go out: one failed send (the network changing) doesn't end discovery. */
+    static boolean reply(java.net.DatagramSocket sock, byte[] data, InetAddress to, int port) {
+        try {
+            sock.send(new DatagramPacket(data, data.length, to, port));
+            return true;
+        } catch (IOException e) {
+            if (!sock.isClosed()) ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "ONVIF discovery: answer not sent: " + e.getMessage());
+            return false;
         }
     }
 

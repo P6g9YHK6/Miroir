@@ -37,6 +37,23 @@ public class CastSessionTest {
         assertEquals("{\"type\":\"PING\",\"é\":1}", m.payload);
     }
 
+    @Test
+    public void aHugeFieldLengthIsAnIoError() {
+        // Field 6, length-delimited, with lengths near and past Integer.MAX_VALUE
+        byte[][] bodies = {
+            {0x32, (byte) 0xff, (byte) 0xff, (byte) 0xff, (byte) 0xff, 0x07, 'x'},
+            {0x32, (byte) 0xff, (byte) 0xff, (byte) 0xff, (byte) 0xff, 0x0f, 'x'},
+            {0x32, (byte) 0x80, (byte) 0x80, (byte) 0x80, (byte) 0x80, (byte) 0x80, 0x20, 'x'},
+        };
+        for (byte[] b : bodies) {
+            try {
+                CastSession.decode(b);
+                throw new AssertionError("decoded");
+            } catch (java.io.IOException expected) {
+            }
+        }
+    }
+
     /** A TV that launches the receiver, plays what it's given, then is stopped by its remote. */
     @Test
     public void launchesLoadsPlaysAndEndsWhenTheTvCloses() throws Exception {

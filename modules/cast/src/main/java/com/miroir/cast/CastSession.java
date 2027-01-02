@@ -393,10 +393,10 @@ public final class CastSession implements TvLink {
             if (wire == 0) {
                 varint(body, at);
             } else if (wire == 2) {
-                int len = (int) varint(body, at);
-                if (len < 0 || at[0] + len > body.length) throw new IOException("bad field length");
-                if (field < text.length) text[field] = new String(body, at[0], len, StandardCharsets.UTF_8);
-                at[0] += len;
+                long len = varint(body, at);
+                if (len < 0 || len > body.length - at[0]) throw new IOException("bad field length");
+                if (field >= 0 && field < text.length) text[field] = new String(body, at[0], (int) len, StandardCharsets.UTF_8);
+                at[0] += (int) len;
             } else {
                 throw new IOException("unexpected wire type " + wire);
             }

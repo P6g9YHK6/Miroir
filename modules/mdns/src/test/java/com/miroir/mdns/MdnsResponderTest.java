@@ -148,4 +148,20 @@ public class MdnsResponderTest {
         assertTrue(MdnsResponder.sameSubnet(ip("10.1.2.3"), ip("10.200.0.1"), 8));
         assertFalse(MdnsResponder.sameSubnet(ip("10.1.2.3"), ip("10.1.2.4"), 32));
     }
+
+    @Test
+    public void aFailedAnswerIsNoEnd() throws Exception {
+        java.lang.reflect.Constructor<com.miroir.core.Lan.Iface> c = com.miroir.core.Lan.Iface.class.getDeclaredConstructor(
+            java.net.NetworkInterface.class, Inet4Address.class, int.class, List.class);
+        c.setAccessible(true);
+        List<com.miroir.core.Lan.Iface> ifaces = Collections.singletonList(
+            c.newInstance(null, ip("192.168.1.42"), 24, Collections.emptyList()));
+        byte[] q = MdnsResponder.encode(0x1234, false,
+            Collections.singletonList(new MdnsResponder.Question("miroir.local", MdnsResponder.TYPE_A, false)), null, null, null);
+        java.net.MulticastSocket closed = new java.net.MulticastSocket(null);
+        closed.close();
+        // A one-shot resolver's question: the direct answer fails on the closed socket
+        java.net.DatagramPacket pkt = new java.net.DatagramPacket(q, q.length, ip("192.168.1.7"), 40000);
+        assertFalse(responder(false).reply(closed, ifaces, "miroir.local", pkt));
+    }
 }

@@ -59,6 +59,42 @@ public class DlnaSessionTest {
     }
 
     @Test
+    public void aCutChunkedAnswerIsNoCrash() throws Exception {
+        // EOF inside a chunk-size line, and a size past the end
+        DlnaSession.Reply r = DlnaSession.parse(new java.io.ByteArrayInputStream(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n5".getBytes(StandardCharsets.UTF_8)));
+        assertEquals("abc", r.body);
+        r = DlnaSession.parse(new java.io.ByteArrayInputStream(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n7fffffff\r\nab".getBytes(StandardCharsets.UTF_8)));
+        assertEquals("ab", r.body);
+        try {
+            DlnaSession.parse(new java.io.ByteArrayInputStream(
+                "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n-5\r\nab".getBytes(StandardCharsets.UTF_8)));
+            throw new AssertionError("a negative chunk read");
+        } catch (IOException expected) {
+        }
+    }
+
+    /** Gives {@code s}, then fails the test if read again: the reply was whole without EOF. */
+    private static InputStream open(String s) {
+        java.io.ByteArrayInputStream data = new java.io.ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8));
+        return new InputStream() {
+            @Override public int read() { throw new UnsupportedOperationException(); }
+            @Override public int read(byte[] b, int off, int len) {
+                if (data.available() == 0) throw new AssertionError("waited for EOF");
+                return data.read(b, off, Math.min(len, 7));
+            }
+        };
+    }
+
+    @Test
+    public void aWholeReplyNeedsNoEof() throws Exception {
+        assertEquals("hello", DlnaSession.parse(open("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello")).body);
+        assertEquals("abcdefg", DlnaSession.parse(open(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n4\r\ndefg\r\n0\r\n\r\n")).body);
+    }
+
+    @Test
     public void readsSearchAnswers() {
         assertEquals("http://10.0.0.5:1497/", DlnaFinder.location("HTTP/1.1 200 OK\r\nST: x\r\nLocation: http://10.0.0.5:1497/\r\n\r\n"));
         assertNull(DlnaFinder.location("NOTIFY * HTTP/1.1\r\nLOCATION: http://10.0.0.5:1497/\r\n\r\n"));
@@ -181,6 +217,28 @@ public class DlnaSessionTest {
             while ((a = got.poll(1, TimeUnit.SECONDS)) != null) {
                 if (a.equals("SetAVTransportURI") || a.equals("Play")) throw new AssertionError("played again after Stop: " + a);
             }
+        } finally {
+            tv.close();
+        }
+    }
+
+    @Test
+    public void aStopDuringPlayComesAfterIt() throws Exception {
+        DlnaSession.pollMs = 100;
+        BlockingQueue<String> got = new LinkedBlockingQueue<>();
+        DlnaSession[] session = {null};
+        FakeTv tv = new FakeTv((action, body) -> {
+            got.add(action);
+            if (action.equals("SetAVTransportURI")) session[0].stop();
+            return "<CurrentTransportState>PLAYING</CurrentTransportState>";
+        });
+        try {
+            DlnaSession s = new DlnaSession("http://127.0.0.1:" + tv.port() + "/desc.xml", "TV", (c, st) -> {}, () -> -60_000);
+            session[0] = s;
+            s.start(phone -> "http://x/live.mp4");
+            assertEquals("SetAVTransportURI", got.poll(5, TimeUnit.SECONDS));
+            assertEquals("Stop", got.poll(5, TimeUnit.SECONDS));
+            assertNull("nothing after Stop", got.poll(1, TimeUnit.SECONDS));
         } finally {
             tv.close();
         }

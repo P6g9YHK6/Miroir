@@ -116,8 +116,13 @@ final class Pusher {
             waitKey = true;
             return;
         }
+        // Frames skipped while paused: the next ones would reference them
+        if (hub.paused()) {
+            waitKey = true;
+            return;
+        }
         Picture p = picture;
-        if (p == null || hub.paused() || (waitKey && !key)) return;
+        if (p == null || (waitKey && !key)) return;
         byte[] body = Flv.frame(p.config.codec, frame, length, key, nals);
         if (body == null) return;
         waitKey = false;

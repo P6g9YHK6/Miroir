@@ -101,8 +101,13 @@ final class Sender {
             waitKey = true;
             return;
         }
+        // Frames skipped while paused: the next ones would reference them
+        if (hub.paused()) {
+            waitKey = true;
+            return;
+        }
         Picture p = picture;
-        if (p == null || hub.paused() || (waitKey && !key)) return;
+        if (p == null || (waitKey && !key)) return;
         waitKey = false;
         // The encoder's buffer is reused two frames later
         if (!offer(new Item(true, key, ptsUs, Arrays.copyOf(frame, length), null, p))) {

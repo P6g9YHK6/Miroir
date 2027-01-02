@@ -159,7 +159,7 @@ final class MdnsResponder {
                 } catch (SocketTimeoutException e) {
                     continue;
                 }
-                answer(sock, ifaces, host, pkt);
+                if (!reply(sock, ifaces, host, pkt) && !running) break;
             }
         } catch (Exception e) {
             if (running) ErrorReporter.get().warn(ErrorReporter.Source.NETWORK, "mDNS stopped: " + e.getMessage());
@@ -197,6 +197,17 @@ final class MdnsResponder {
             ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "mDNS: " + host + " is taken, trying another name");
         }
         return null;
+    }
+
+    /** False when the answer couldn't go out: one failed send (the network changing) doesn't end the responder. */
+    boolean reply(MulticastSocket sock, List<Iface> ifaces, String host, DatagramPacket pkt) {
+        try {
+            answer(sock, ifaces, host, pkt);
+            return true;
+        } catch (IOException e) {
+            if (running) ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "mDNS: answer not sent: " + e.getMessage());
+            return false;
+        }
     }
 
     private void answer(MulticastSocket sock, List<Iface> ifaces, String host, DatagramPacket pkt) throws IOException {

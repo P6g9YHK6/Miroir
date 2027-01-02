@@ -37,6 +37,8 @@ public final class DlnaSession implements TvLink {
     private volatile boolean stopping;
     private volatile TvLink.State state = TvLink.State.CONNECTING;
     private Thread thread;
+    private final Object playLock = new Object();
+    private boolean inPlay, stopAfterPlay;
 
     /** When Miroir itself last ended the TVs' streams (uptime ms), rebuilding the encoder */
     interface Cuts { long last(); }
@@ -64,11 +66,17 @@ public final class DlnaSession implements TvLink {
         stopping = true;
         Thread t = thread;
         if (t != null) t.interrupt();
+        synchronized (playLock) {
+            // Sent once play() is done, or it would reach the TV before SetAVTransportURI or Play
+            if (inPlay) { stopAfterPlay = true; return; }
+        }
         String c = control;
         if (c == null) return;
-        new Thread(() -> {
-            try { soap(c, "Stop", "<InstanceID>0</InstanceID>"); } catch (IOException ignored) {}
-        }, "DLNA stop").start();
+        new Thread(() -> sendStop(c), "DLNA stop").start();
+    }
+
+    private static void sendStop(String c) {
+        try { soap(c, "Stop", "<InstanceID>0</InstanceID>"); } catch (IOException ignored) {}
     }
 
     private void run(TvLink.Address address) {
@@ -127,10 +135,25 @@ public final class DlnaSession implements TvLink {
     }
 
     private void play(String url) throws IOException {
-        soap(control, "SetAVTransportURI", "<InstanceID>0</InstanceID><CurrentURI>" + xml(url)
-            + "</CurrentURI><CurrentURIMetaData>" + xml(didl(url)) + "</CurrentURIMetaData>");
-        soap(control, "Play", "<InstanceID>0</InstanceID><Speed>1</Speed>");
-        set(TvLink.State.BUFFERING);
+        synchronized (playLock) {
+            if (stopping) return;
+            inPlay = true;
+        }
+        try {
+            soap(control, "SetAVTransportURI", "<InstanceID>0</InstanceID><CurrentURI>" + xml(url)
+                + "</CurrentURI><CurrentURIMetaData>" + xml(didl(url)) + "</CurrentURIMetaData>");
+            if (stopping) return;
+            soap(control, "Play", "<InstanceID>0</InstanceID><Speed>1</Speed>");
+            set(TvLink.State.BUFFERING);
+        } finally {
+            boolean stop;
+            synchronized (playLock) {
+                inPlay = false;
+                stop = stopAfterPlay;
+                stopAfterPlay = false;
+            }
+            if (stop) sendStop(control);
+        }
     }
 
     private void set(TvLink.State s) {
@@ -257,14 +280,25 @@ public final class DlnaSession implements TvLink {
         ByteArrayOutputStream all = new ByteArrayOutputStream();
         byte[] b = new byte[4096];
         int n;
-        // A description is a few KB: more is not a TV
-        while ((n = in.read(b)) > 0 && all.size() < 256 * 1024) all.write(b, 0, n);
-        byte[] raw = all.toByteArray();
+        // A description is a few KB: more is not a TV. Done once the reply is whole: TVs may keep the connection open
+        while (all.size() < 256 * 1024 && (n = in.read(b)) > 0) {
+            all.write(b, 0, n);
+            Reply r = decode(all.toByteArray(), false);
+            if (r != null) return r;
+        }
+        return decode(all.toByteArray(), true);
+    }
+
+    /** The reply in {@code raw}, or null while more is to come; at {@code eof}, what came. */
+    static Reply decode(byte[] raw, boolean eof) throws IOException {
         int end = -1;
         for (int i = 0; i + 3 < raw.length; i++) {
             if (raw[i] == '\r' && raw[i + 1] == '\n' && raw[i + 2] == '\r' && raw[i + 3] == '\n') { end = i; break; }
         }
-        if (end < 0) throw new IOException("no answer");
+        if (end < 0) {
+            if (eof) throw new IOException("no answer");
+            return null;
+        }
         String head = new String(raw, 0, end, StandardCharsets.ISO_8859_1);
         String[] lines = head.split("\r\n");
         String[] status = lines[0].split(" ");
@@ -285,19 +319,30 @@ public final class DlnaSession implements TvLink {
         if (chunked) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             int i = from;
+            boolean whole = false;
             while (i < raw.length) {
                 int eol = i;
                 while (eol + 1 < raw.length && !(raw[eol] == '\r' && raw[eol + 1] == '\n')) eol++;
+                // The size line not whole yet
+                if (eol + 1 >= raw.length) break;
                 String size = new String(raw, i, eol - i, StandardCharsets.ISO_8859_1).split(";")[0].trim();
                 int len;
-                try { len = Integer.parseInt(size, 16); } catch (NumberFormatException e) { break; }
-                if (len == 0) break;
+                try { len = Integer.parseInt(size, 16); } catch (NumberFormatException e) { whole = true; break; }
+                if (len < 0) throw new IOException("bad chunk size");
+                if (len == 0) { whole = true; break; }
                 int start = eol + 2;
-                out.write(raw, start, Math.min(len, raw.length - start));
+                if (len > raw.length - start) {
+                    if (eof) out.write(raw, start, raw.length - start);
+                    break;
+                }
+                out.write(raw, start, len);
                 i = start + len + 2;
             }
+            if (!whole && !eof) return null;
             bodyBytes = out.toByteArray();
         } else {
+            if (length < 0 && !eof) return null;
+            if (length > raw.length - from && !eof) return null;
             int len = length >= 0 ? Math.min(length, raw.length - from) : raw.length - from;
             bodyBytes = java.util.Arrays.copyOfRange(raw, from, from + len);
         }

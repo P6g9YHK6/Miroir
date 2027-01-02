@@ -205,6 +205,8 @@ final class Chunks {
             if (fmt <= 2) {
                 ts = readN(3);
                 if (fmt <= 1) {
+                    // A new message: one cut off before its end is dropped, as its length no longer holds
+                    c.data = null;
                     c.length = (int) readN(3);
                     c.type = read();
                     if (fmt == 0) c.streamId = read() | (read() << 8) | (read() << 16) | (read() << 24);
