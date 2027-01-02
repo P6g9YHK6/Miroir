@@ -13,6 +13,11 @@ public final class LiveSound {
     public static final int FRAGMENT_MS = 60;
     /** Further than this from where the gathered packets end, a packet starts a fragment of its own. */
     private static final long GAP_US = 20_000;
+    /**
+     * Gathered this long before the packet that follows: left from a viewer gone since. Sent, it
+     * would open the next viewer's stream that far in the past, and its player stays that late.
+     */
+    private static final long STALE_US = 1_000_000;
 
     public interface Out { void fragment(byte[] fragment); }
 
@@ -33,6 +38,7 @@ public final class LiveSound {
 
     /** {@code packet} holds {@code count} samples, recorded from {@code ptsUs} on; it's kept as is. */
     public synchronized void add(byte[] packet, int count, long ptsUs) {
+        if (!packets.isEmpty() && ptsUs - endUs() > STALE_US) packets.clear();
         if (!packets.isEmpty() && Math.abs(ptsUs - endUs()) > GAP_US) flush();
         if (packets.isEmpty()) {
             firstUs = ptsUs;
