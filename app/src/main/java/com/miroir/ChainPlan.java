@@ -1,5 +1,7 @@
 package com.miroir;
 
+import com.miroir.core.Cut;
+import com.miroir.core.Look;
 import com.miroir.core.VideoStep;
 
 import java.util.List;
@@ -16,18 +18,15 @@ import java.util.List;
  */
 final class ChainPlan {
 
-    /**
-     * Look bits. SWAP trades the picture's x and y first, then the flips mirror: a quarter turn
-     * clockwise is SWAP with FLIP_X, three quarters SWAP with FLIP_Y, a half both flips.
-     */
-    static final int GRAY = 1, FLIP_X = 2, FLIP_Y = 4, SWAP = 8;
+    /** {@link Look}'s bits. */
+    static final int GRAY = Look.GRAY, FLIP_X = Look.FLIP_X, FLIP_Y = Look.FLIP_Y, SWAP = Look.SWAP;
 
     /** How many steps come before the source: none of them runs. */
     int from;
     /** The first step that draws (the size of the chain for none). */
     int first;
     /** The crops up to {@link #first}, cut off the screen at no cost. */
-    Crop crop = Crop.NONE;
+    Cut crop = Cut.NONE;
     /** The looks up to {@link #first}: how motion detection sees the screen. */
     int early;
     /** The screen's look: the early looks and every one after them up to the first pass. */
@@ -50,17 +49,9 @@ final class ChainPlan {
     boolean passSwaps;
 
     /** {@code a}, then {@code b}. */
-    static int combine(int a, int b) {
-        // Swapped after it, a's flips are on the other axes
-        if ((b & SWAP) != 0) a = (a & (GRAY | SWAP)) | ((a & FLIP_X) != 0 ? FLIP_Y : 0) | ((a & FLIP_Y) != 0 ? FLIP_X : 0);
-        return ((a | b) & GRAY) | ((a ^ b) & (FLIP_X | FLIP_Y | SWAP));
-    }
+    static int combine(int a, int b) { return Look.combine(a, b); }
 
-    static int look(VideoStep s) {
-        int t = ((s.turn() % 360) + 360) % 360;
-        int turned = t == 90 ? SWAP | FLIP_X : t == 180 ? FLIP_X | FLIP_Y : t == 270 ? SWAP | FLIP_Y : 0;
-        return combine(turned, (s.gray() ? GRAY : 0) | (s.flipX() ? FLIP_X : 0) | (s.flipY() ? FLIP_Y : 0));
-    }
+    static int look(VideoStep s) { return Look.of(s); }
 
     ChainPlan plan(List<VideoStep> steps) {
         return plan(steps, 0);
@@ -75,7 +66,7 @@ final class ChainPlan {
             passLook = new int[n];
         }
         int l = 0;
-        Crop c = Crop.NONE;
+        Cut c = Cut.NONE;
         int f = from;
         for (; f < n; f++) {
             VideoStep s = steps.get(f);

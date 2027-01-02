@@ -1,6 +1,7 @@
 package com.miroir;
 
 import com.miroir.core.AuthLimiter;
+import com.miroir.core.Cut;
 import com.miroir.core.RemoteControl;
 import com.miroir.core.ErrorReporter;
 
@@ -288,7 +289,7 @@ public class MiroirService extends Service {
 
 
     private static volatile int         motionSensitivity = 50, motionHoldS = 5;
-    private static volatile Crop        crop = Crop.NONE;
+    private static volatile Cut crop = Cut.NONE;
     /** The chain turns the picture a quarter: the stream's width and height swap. */
     private static volatile boolean     turned;
     private static volatile boolean     soundOnly;
@@ -1105,7 +1106,7 @@ public class MiroirService extends Service {
         // Light has no compositor, and no kinds to draw with
         videoMods.load(i.getStringExtra(EXTRA_VIDEO_MODS));
         // What the chain's crops leave of the screen sizes the stream
-        crop = Light.ON ? Crop.NONE : Crop.chain(videoMods.fromSource());
+        crop = Light.ON ? Cut.NONE : Cut.chain(videoMods.fromSource());
         RemoteControl remote = remoteControl();
         boolean[] flips = com.miroir.core.Composer.flips(videoMods.fromSource());
         // A quarter turn swaps the stream's width and height
@@ -2505,9 +2506,9 @@ public class MiroirService extends Service {
      */
     static int[] capSizes(int rawW, int rawH) { return capSizes(rawW, rawH, crop, turned); }
 
-    static int[] capSizes(int rawW, int rawH, Crop c) { return capSizes(rawW, rawH, c, false); }
+    static int[] capSizes(int rawW, int rawH, Cut c) { return capSizes(rawW, rawH, c, false); }
 
-    static int[] capSizes(int rawW, int rawH, Crop c, boolean turned) {
+    static int[] capSizes(int rawW, int rawH, Cut c, boolean turned) {
         int cw = c.width(rawW), ch = c.height(rawH);
         int[] out = turned ? computeCapSize(ch, cw) : computeCapSize(cw, ch);
         // The stream as the screen is turned

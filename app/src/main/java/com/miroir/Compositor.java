@@ -1135,7 +1135,7 @@ final class Compositor {
 
     /** The part of the screen that is kept, as big as fits in the stream. */
     private void drawScreen() {
-        Crop c = chain.crop;
+        com.miroir.core.Cut c = chain.crop;
         if (c.none()) {
             quad(screenTex, screenMatrix, 0, 0, lw, lh, 0);
             return;

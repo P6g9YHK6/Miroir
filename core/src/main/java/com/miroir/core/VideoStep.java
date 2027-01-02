@@ -18,7 +18,8 @@ public interface VideoStep extends Step {
 
     /**
      * What it cuts off everything before it, as shares of it from 0 to 1: left, top, right,
-     * bottom; null when it cuts nothing. What's left fills the picture, and the stream's size follows it.
+     * bottom; null when it cuts nothing. What's left fills the picture, and the stream's size follows
+     * it ({@link Cut}).
      */
     default float[] crop() { return null; }
 

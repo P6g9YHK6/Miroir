@@ -2,6 +2,7 @@ package com.miroir;
 
 import com.miroir.core.Preset;
 
+import com.miroir.core.Cut;
 import com.miroir.core.RemoteControl;
 import com.miroir.core.ErrorReporter;
 
@@ -776,8 +777,7 @@ public class MainActivity extends AppCompatActivity {
                     break;
                 }
                 case "crop": {
-                    Crop c = Crop.parse(v);
-                    ok = c != null && turnCrop(c);
+                    ok = turnCrop(v);
                     break;
                 }
                 case "av_mode": {
@@ -2906,7 +2906,7 @@ public class MainActivity extends AppCompatActivity {
     private int[] streamSize(int percent) {
         int[] screen = screenSize();
         // The part the chain's crops leave is sized as the whole screen would be
-        Crop crop = videoPage != null ? Crop.chain(videoPage.composer().fromSource()) : Crop.NONE;
+        Cut crop = videoPage != null ? Cut.chain(videoPage.composer().fromSource()) : Cut.NONE;
         screen = new int[]{crop.width(screen[0]), crop.height(screen[1])};
         if (!sizePx) return MiroirService.scaled(screen[0], screen[1], percent);
         if (exactSize) return new int[]{maxWidthPref, maxHeightPref};
@@ -3185,20 +3185,24 @@ public class MainActivity extends AppCompatActivity {
     /**
      * Adb's crop as a switch over the video chain: off turns every crop step off; edges set the first
      * one, or add one just under the source, where it cuts the screen alone at no cost. False when the
-     * build has no crop.
+     * build has no crop, or the crop step doesn't take {@code v}.
      */
-    private boolean turnCrop(Crop c) {
-        if (videoPage == null || videoPage.composer().kind("crop") == null) return false;
+    private boolean turnCrop(String v) {
+        com.miroir.core.ModKind<com.miroir.core.VideoStep> kind = videoPage == null ? null : videoPage.composer().kind("crop");
+        if (kind == null) return false;
+        com.miroir.core.VideoStep c = kind.step();
+        if (!c.takes(v)) return false;
+        c.set(v);
         com.miroir.core.Composer<com.miroir.core.VideoStep> chain = videoPage.composer();
         boolean had = false;
         for (com.miroir.core.Composer.Entry<com.miroir.core.VideoStep> e : chain.chain()) had |= e.kind.id().equals("crop");
-        if (c.none()) return turnMod(videoPage, "crop", false, null);
+        if (c.crop() == null) return turnMod(videoPage, "crop", false, null);
         if (!had) {
-            chain.insert(chain.kind("crop"), chain.top(), c.toString());
+            chain.insert(kind, chain.top(), c.value());
             videoPage.changedOutside();
             return true;
         }
-        return turnMod(videoPage, "crop", true, c.toString());
+        return turnMod(videoPage, "crop", true, c.value());
     }
 
     /** Fields are saved when they lose focus, which Done alone doesn't do. */

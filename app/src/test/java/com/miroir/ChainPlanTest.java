@@ -140,7 +140,7 @@ public class ChainPlanTest {
      */
     static int[][] planned(List<VideoStep> steps, ChainPlan c, int source) {
         c.plan(steps, source);
-        Crop k = c.crop;
+        com.miroir.core.Cut k = c.crop;
         int[][] p = cut(screen(), new float[]{k.left / 100, k.top / 100, k.right / 100, k.bottom / 100});
         p = look(p, c.base);
         startW = p[0].length;
@@ -256,7 +256,7 @@ public class ChainPlanTest {
     @Test
     public void aCropAfterATurnCutsWhatShows() {
         ChainPlan c = new ChainPlan().plan(chain(turn(90), crop(.25f, 0, 0, 0)));
-        assertEquals(Crop.of(0, 0, 0, 25), c.crop);
+        assertEquals(com.miroir.core.Cut.of(0, 0, 0, 25), c.crop);
         assertSame(chain(turn(90), crop(.25f, 0, 0, 0)), c);
     }
 
@@ -280,7 +280,7 @@ public class ChainPlanTest {
         l = chain(crop(.5f, 0, 0, 0), turn(90), bubble(), stamp());
         c.plan(l, 3);
         assertEquals(0, c.passes);
-        assertEquals(Crop.NONE, c.crop);
+        assertEquals(com.miroir.core.Cut.NONE, c.crop);
         assertEquals(1, c.keptX, 0);
         assertTrue(!c.swapped);
         assertSame(l, c, 3);

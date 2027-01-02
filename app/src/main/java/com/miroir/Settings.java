@@ -112,14 +112,20 @@ public class Settings {
         moveCropIntoChain();
     }
 
-    /** The crop was a screen setting; now it's a crop step, first in the video chain, as it was cut before the rest. */
+    /**
+     * The crop was a screen setting; now it's a crop step, first in the video chain, as it was cut
+     * before the rest. The crop mod reads it: a build without one has nothing to move it into.
+     */
     private void moveCropIntoChain() {
         String old = prefs.getString(OLD_CROP, null);
         if (old == null) return;
-        Crop c = Crop.parse(old);
+        com.miroir.core.Module m = com.miroir.core.Modules.find("crop");
+        com.miroir.core.VideoStep c = m instanceof com.miroir.core.VideoMod ? ((com.miroir.core.VideoMod) m).step() : null;
+        if (c != null && c.takes(old)) c.set(old);
+        else c = null;
         try {
             org.json.JSONArray was = new org.json.JSONArray(prefs.getString(KEY_VIDEO_MODS, "[]")), now = new org.json.JSONArray();
-            if (c != null && !c.none()) now.put(step("crop", c.toString()));
+            if (c != null && c.crop() != null) now.put(step("crop", c.value()));
             for (int i = 0; i < was.length(); i++) now.put(was.get(i));
             prefs.edit().putString(KEY_VIDEO_MODS, now.toString()).remove(OLD_CROP).apply();
         } catch (org.json.JSONException e) {

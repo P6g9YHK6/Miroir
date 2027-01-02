@@ -20,7 +20,7 @@ public final class CropMod implements VideoMod {
     @Override public String hint(Context c) { return com.miroir.core.Words.get(c, "crop_hint"); }
     @Override public VideoStep step() { return new Edges(); }
 
-    /** "left,top,right,bottom" in percent, as the app's crop and adb take it. */
+    /** "left,top,right,bottom" in percent, as adb sends it; "off", "none" or "0" cuts nothing. */
     static final class Edges implements VideoStep {
         private volatile int[] edges = new int[4];
 
@@ -33,6 +33,13 @@ public final class CropMod implements VideoMod {
         public void set(String value) {
             int[] e = parse(value);
             edges = e != null ? e : new int[4];
+        }
+
+        @Override
+        public boolean takes(String value) {
+            if (value == null) return false;
+            String v = value.trim().toLowerCase(java.util.Locale.ROOT);
+            return v.equals("off") || v.equals("none") || v.equals("0") || parse(v) != null;
         }
 
         /** Four percents that leave enough across and down, or null. */

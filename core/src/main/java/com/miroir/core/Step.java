@@ -15,6 +15,9 @@ public interface Step {
 
     void set(String value);
 
+    /** Whether {@code value} is one of its settings, so adb or an old setting can be refused. */
+    default boolean takes(String value) { return true; }
+
     /** Its settings in words, under its name. */
     String summary(Context c);
 
