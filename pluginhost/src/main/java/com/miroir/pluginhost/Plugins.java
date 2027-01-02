@@ -45,8 +45,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Plugins {
     private static final String TAG = "Plugins";
     /**
-     * The official repository, always listed and not removable: the "plugins" release of the main
-     * repository, whose index.json and packages CI replaces on each update (.github/workflows/plugins.yml).
+     * The official repository: the "plugins" release of the main repository, whose index.json and
+     * packages CI replaces on each update (.github/workflows/plugins.yml). Listed only once the user
+     * adds it, so nothing is fetched from it before that.
      */
     public static final String OFFICIAL_REPOSITORY = "https://github.com/P6g9YHK6/Miroir/releases/download/plugins/index.json";
 
@@ -56,7 +57,7 @@ public final class Plugins {
     static String officialKey = OFFICIAL_KEY;
 
     private static final String STATE = "plugins", ENABLED = "enabled", INSTALLED = "installed",
-        REPOSITORIES = "repositories", REVOKED = "revoked";
+        REPOSITORIES = "repositories", REVOKED = "revoked", OFFICIAL_OPT_IN = "official_opt_in";
     static final long MAX_PACKAGE = 32L << 20, MAX_INDEX = 2L << 20;
 
     /** Gets what's at an address, at most {@code max} bytes. */
@@ -136,15 +137,32 @@ public final class Plugins {
     public static boolean enabled(Context c) { return state(c).getBoolean(ENABLED, false); }
 
     /** Applies after a restart. Never from adb: any app can send the app's settings. */
-    public static void enable(Context c, boolean on) { state(c).edit().putBoolean(ENABLED, on).apply(); }
+    public static void enable(Context c, boolean on) {
+        keepOfficialForEarlierUsers(c);
+        state(c).edit().putBoolean(ENABLED, on).apply();
+    }
+
+    /**
+     * The official repository used to be always there: whoever had allowed plugins by then keeps it.
+     * Runs once, before anything can turn plugins on in this version.
+     */
+    static void keepOfficialForEarlierUsers(Context c) {
+        SharedPreferences s = state(c);
+        if (s.getBoolean(OFFICIAL_OPT_IN, false)) return;
+        List<String> mine = strings(s.getString(REPOSITORIES, "[]"));
+        if (enabled(c) && !mine.contains(OFFICIAL_REPOSITORY)) mine.add(0, OFFICIAL_REPOSITORY);
+        s.edit().putString(REPOSITORIES, new JSONArray(mine).toString()).putBoolean(OFFICIAL_OPT_IN, true).apply();
+    }
 
     // ---- Repositories ----------------------------------------------------------------------
 
-    /** The official one first, then those the user added. */
+    /** Those the user added, the official one first if it's there. */
     public static List<String> repositories(Context c) {
+        keepOfficialForEarlierUsers(c);
         List<String> out = new ArrayList<>();
-        out.add(OFFICIAL_REPOSITORY);
-        for (String r : strings(state(c).getString(REPOSITORIES, "[]"))) if (!out.contains(r)) out.add(r);
+        List<String> mine = strings(state(c).getString(REPOSITORIES, "[]"));
+        if (mine.contains(OFFICIAL_REPOSITORY)) out.add(OFFICIAL_REPOSITORY);
+        for (String r : mine) if (!out.contains(r)) out.add(r);
         return out;
     }
 
@@ -153,7 +171,7 @@ public final class Plugins {
         String u = url == null ? "" : url.trim();
         if (!u.regionMatches(true, 0, "https://", 0, 8) || u.length() <= 8) return false;
         List<String> mine = strings(state(c).getString(REPOSITORIES, "[]"));
-        if (!u.equals(OFFICIAL_REPOSITORY) && !mine.contains(u)) mine.add(u);
+        if (!mine.contains(u)) mine.add(u);
         state(c).edit().putString(REPOSITORIES, new JSONArray(mine).toString()).apply();
         return true;
     }
@@ -445,12 +463,18 @@ public final class Plugins {
 
     /** In the background: what the repositories took back, for the next start. */
     private static void refreshRevocations(Context c) {
-        Set<String> repos = new HashSet<>();
-        repos.add(OFFICIAL_REPOSITORY);
-        for (Installed p : installed(c)) repos.add(p.repository);
+        Set<String> repos = revocationSources(c);
         Thread t = new Thread(() -> refreshRevocations(c, repos), "Plugin revocations");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** The official repository once added, and where each installed plugin came from. */
+    static Set<String> revocationSources(Context c) {
+        Set<String> repos = new HashSet<>();
+        if (repositories(c).contains(OFFICIAL_REPOSITORY)) repos.add(OFFICIAL_REPOSITORY);
+        for (Installed p : installed(c)) repos.add(p.repository);
+        return repos;
     }
 
     /** Fetches each repository's list; one that can't be reached keeps its last list. */

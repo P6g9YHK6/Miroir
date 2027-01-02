@@ -36,7 +36,7 @@ public class PluginsActivity extends AppCompatActivity {
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private SwitchCompat allow;
-    private View allowed, restartCard;
+    private View allowed, restartCard, addOfficial;
     private LinearLayout installedList, availableList, repositoryList;
     /** Bumped on each refresh: an older fetch's answer is dropped */
     private int generation;
@@ -60,6 +60,17 @@ public class PluginsActivity extends AppCompatActivity {
         repositoryList = findViewById(R.id.plugins_repository_list);
         findViewById(R.id.btn_plugins_restart).setOnClickListener(v -> restart());
         findViewById(R.id.btn_plugins_add_repository).setOnClickListener(v -> addRepository());
+        addOfficial = findViewById(R.id.btn_plugins_add_official);
+        // The address it adds is shown before anything is read from it
+        addOfficial.setOnClickListener(v -> new AlertDialog.Builder(this)
+            .setTitle(R.string.plugins_add_official_ask)
+            .setMessage(getString(R.string.plugins_add_official_what, Plugins.OFFICIAL_REPOSITORY))
+            .setPositiveButton(android.R.string.ok, (d, w) -> {
+                Plugins.addRepository(this, Plugins.OFFICIAL_REPOSITORY);
+                refresh();
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show());
         allow.setChecked(Plugins.enabled(this));
         allow.setOnCheckedChangeListener((b, on) -> {
             if (!on) {
@@ -112,18 +123,25 @@ public class PluginsActivity extends AppCompatActivity {
         }
 
         repositoryList.removeAllViews();
-        for (String url : Plugins.repositories(this)) {
+        List<String> repos = Plugins.repositories(this);
+        // Nothing is read from Miroir's repository until it's added here
+        addOfficial.setVisibility(repos.contains(Plugins.OFFICIAL_REPOSITORY) ? View.GONE : View.VISIBLE);
+        if (repos.isEmpty()) repositoryList.addView(text(getString(R.string.plugins_repositories_none)));
+        for (String url : repos) {
             boolean official = url.equals(Plugins.OFFICIAL_REPOSITORY);
             repositoryList.addView(row(official ? getString(R.string.plugins_official) : url, official ? url : null,
-                official ? null : getString(R.string.plugins_remove), v -> {
+                getString(R.string.plugins_remove), v -> {
                     Plugins.removeRepository(this, url);
                     refresh();
                 }));
         }
 
         availableList.removeAllViews();
+        if (repos.isEmpty()) {
+            availableList.addView(text(getString(R.string.plugins_no_repository)));
+            return;
+        }
         availableList.addView(text(getString(R.string.plugins_looking)));
-        List<String> repos = Plugins.repositories(this);
         work.execute(() -> {
             List<Object> found = new ArrayList<>();
             for (String url : repos) {

@@ -236,13 +236,44 @@ public class PluginsTest {
     }
 
     @Test
-    public void repositoriesAreHttpsAndTheOfficialOneStays() {
+    public void repositoriesAreHttpsAndStartEmpty() {
+        Plugins.enable(c, true);
+        assertTrue(Plugins.repositories(c).isEmpty());
         assertFalse(Plugins.addRepository(c, "http://example.com/index.json"));
         assertTrue(Plugins.addRepository(c, REPO));
+        assertEquals(Collections.singletonList(REPO), Plugins.repositories(c));
+        Plugins.removeRepository(c, REPO);
+        assertTrue(Plugins.repositories(c).isEmpty());
+    }
+
+    @Test
+    public void theOfficialOneIsAddedInATapListedFirstAndRemovable() {
+        Plugins.enable(c, true);
+        Plugins.addRepository(c, REPO);
+        Plugins.addRepository(c, Plugins.OFFICIAL_REPOSITORY);
         assertEquals(java.util.Arrays.asList(Plugins.OFFICIAL_REPOSITORY, REPO), Plugins.repositories(c));
         Plugins.removeRepository(c, Plugins.OFFICIAL_REPOSITORY);
-        Plugins.removeRepository(c, REPO);
+        assertEquals(Collections.singletonList(REPO), Plugins.repositories(c));
+    }
+
+    @Test
+    public void whoAllowedPluginsBeforeKeepsTheOfficialOne() {
+        // Written as an earlier version left it
+        c.getSharedPreferences("plugins", Context.MODE_PRIVATE).edit().putBoolean("enabled", true).commit();
         assertEquals(Collections.singletonList(Plugins.OFFICIAL_REPOSITORY), Plugins.repositories(c));
+        // Once only: removing it sticks
+        Plugins.removeRepository(c, Plugins.OFFICIAL_REPOSITORY);
+        assertTrue(Plugins.repositories(c).isEmpty());
+    }
+
+    @Test
+    public void theOfficialOneIsntAskedForTakeBacksUntilAdded() throws Exception {
+        Plugins.enable(c, true);
+        assertFalse(Plugins.revocationSources(c).contains(Plugins.OFFICIAL_REPOSITORY));
+        Plugins.install(c, REPO, hello());
+        assertEquals(Collections.singleton(REPO), Plugins.revocationSources(c));
+        Plugins.addRepository(c, Plugins.OFFICIAL_REPOSITORY);
+        assertTrue(Plugins.revocationSources(c).contains(Plugins.OFFICIAL_REPOSITORY));
     }
 
     @Test
