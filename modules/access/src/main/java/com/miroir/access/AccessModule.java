@@ -34,6 +34,7 @@ import javax.security.auth.x500.X500Principal;
 
 /** The PIN or login, the lockout of whoever keeps guessing, and HTTPS. */
 public final class AccessModule implements Access {
+    // Changed whenever the key spec changes, so existing installs get a new key
     private static final String KEY_ALIAS = "airscreen_https_key_v6";
     private volatile AuthLimiter limiter = new AuthLimiter(android.os.SystemClock::elapsedRealtime);
 

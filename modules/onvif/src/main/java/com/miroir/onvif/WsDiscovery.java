@@ -163,7 +163,7 @@ final class WsDiscovery {
         + " xmlns:dn=\"http://www.onvif.org/ver10/network/wsdl\""
         + " xmlns:tds=\"http://www.onvif.org/ver10/device/wsdl\">";
 
-    /** A Probe (not our own ProbeMatches) for any device, or for a camera. */
+    /** A Probe (not the phone's own ProbeMatches) for any device, or for a camera. */
     static boolean wantsUs(String msg) {
         if (!PROBE.matcher(msg).find()) return false;
         Matcher types = TYPES_IN.matcher(msg);

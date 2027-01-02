@@ -441,7 +441,7 @@ public final class ControlHelper {
         try {
             String text = clipText();
             if (text == null || text.isEmpty() || text.length() > MAX_TEXT / 4) return;
-            // Our own doing when the clipboard is put back, but copying the same text again counts
+            // The helper's own doing when the clipboard is put back, but copying the same text again counts
             if (text.equals(lastClip) && SystemClock.uptimeMillis() - restoredAt < ECHO_MS) return;
             lastClip = text;
             send(CLIP, text);

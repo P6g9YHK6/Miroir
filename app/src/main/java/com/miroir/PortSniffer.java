@@ -43,7 +43,7 @@ final class PortSniffer {
         Result(Kind kind, Socket socket, byte[] consumed) { this.kind = kind; this.socket = socket; this.consumed = consumed; }
     }
 
-    /** Enough for any RTSP request line we answer. */
+    /** Enough for any RTSP request line the server answers. */
     private static final int LOOK = 512;
     private static final Set<String> RTSP_METHODS = new HashSet<>(Arrays.asList(
         "OPTIONS", "DESCRIBE", "SETUP", "PLAY", "PAUSE", "TEARDOWN", "GET_PARAMETER", "SET_PARAMETER", "ANNOUNCE", "RECORD"));

@@ -74,7 +74,6 @@ public class MiroirService extends Service {
     static long keepaliveMs(long frameMs) { return Math.max(FRAME_KEEPALIVE_MS, frameMs); }
     // Then the last of a burst sent again: a browser shows a picture only once the next one starts
     private static final long   FRAME_SETTLE_MS    = 100;
-    /** Also how often the viewer page's Diagnostics graphs get a new point. */
 
     public static final String ACTION_START      = "ACTION_START";
     /** The camera instead of the screen, with no screen capture: no consent prompt, no MediaProjection. */
@@ -217,8 +216,6 @@ public class MiroirService extends Service {
     public static final String EXTRA_MAX_HEIGHT = "EXTRA_MAX_HEIGHT";
     /** The width and height are the stream's own, not limits for the screen's shape to fit in. */
     public static final String EXTRA_EXACT_SIZE = "EXTRA_EXACT_SIZE";
-
-    // Changed whenever the key spec changes, so existing installs get a new key
 
     public enum AuthMode { NONE, PIN, BASIC }
 
@@ -449,8 +446,6 @@ public class MiroirService extends Service {
         com.miroir.core.OnvifCamera o = onvif;
         if (o != null) o.motion(on, System.currentTimeMillis());
     }
-
-    /** A zoom, 0 (widest) to 1 (closest). */
 
     private static com.miroir.core.Rtsp rtspModule() {
         return com.miroir.core.Modules.first(com.miroir.core.Rtsp.class);
@@ -4060,7 +4055,7 @@ public class MiroirService extends Service {
             sendHttpError(socket, 400, "Bad Request");
             return;
         }
-        // Only with your own certificate does a browser check that a name really is the phone's
+        // Only with an imported certificate does a browser check that a name really is the phone's
         boolean anyHost = authMode.get() != AuthMode.NONE || (httpsEnabled.get() && httpsUserCert.get());
         RemoteControl remote = remoteControl();
         if (remote == null || !control.available() || !remote.sameSite(headers, anyHost)) {

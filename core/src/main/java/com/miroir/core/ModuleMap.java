@@ -551,7 +551,6 @@ public final class ModuleMap {
             }
         }
         if (dx != 0 || dy != 0) s.append("</g>\n");
-        // Legend
         double ly = legendY;
         s.append(f("<g class=\"n m\"><rect x=\"%d\" y=\"%.1f\" width=\"26\" height=\"14\" rx=\"4\"/></g><text class=\"s\" x=\"%d\" y=\"%.1f\">a module</text>\n",
             PAD, ly - 11, PAD + 34, ly));

@@ -28,7 +28,7 @@ import java.util.Locale;
  * Minimal mDNS responder (RFC 6762/6763): claims {@code miroir.local} (or miroir-2.local and so
  * on if that name is taken) and advertises the stream as an _http._tcp / _https._tcp service,
  * over IPv4 and IPv6.
- * Android's NsdManager can advertise a service but can't choose the host name, hence our own.
+ * Android's NsdManager can advertise a service but can't choose the host name, hence this one.
  */
 final class MdnsResponder {
 
@@ -253,7 +253,7 @@ final class MdnsResponder {
         try {
             return parse(Arrays.copyOfRange(pkt.getData(), pkt.getOffset(), pkt.getOffset() + pkt.getLength()));
         } catch (RuntimeException e) {
-            return null; // malformed or truncated: not ours to fix
+            return null; // malformed or truncated: not this responder's to fix
         }
     }
 

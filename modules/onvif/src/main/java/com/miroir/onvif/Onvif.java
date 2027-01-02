@@ -50,7 +50,7 @@ final class Onvif {
 
     private Onvif() {}
 
-    /** The request as far as we need it: the action, its namespace, the values in it, and the login. */
+    /** The request as far as it matters here: the action, its namespace, the values in it, and the login. */
     static final class Request {
         String action = "", namespace = "";
         String user, password, passwordType, nonce, created;

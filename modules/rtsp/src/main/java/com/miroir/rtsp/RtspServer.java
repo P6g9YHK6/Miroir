@@ -407,7 +407,7 @@ final class RtspServer {
 
     static Transport parseTransport(String header) {
         if (header == null) return null;
-        // Several choices, by preference: the first one we can do
+        // Several choices, by preference: the first one the server can do
         for (String option : header.split(",")) {
             Transport t = new Transport();
             String o = option.trim();

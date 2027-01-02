@@ -35,7 +35,7 @@ final class H264Profiles {
         return 0;
     }
 
-    /** Which of ours a CodecProfileLevel profile is, the constrained ones with theirs; null for any other. */
+    /** Which of the app's profiles a CodecProfileLevel profile is, the constrained ones with theirs; null for any other. */
     static String of(int codecProfile) {
         switch (codecProfile) {
             case MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline:
@@ -47,7 +47,7 @@ final class H264Profiles {
         }
     }
 
-    /** The profile a stream's SPS says it is, from its profile_idc; null if not one of ours. */
+    /** The profile a stream's SPS says it is, from its profile_idc; null if not one of the app's. */
     static String ofSps(byte[] sps) {
         if (sps == null || sps.length < 2) return null;
         switch (sps[1] & 0xff) {
