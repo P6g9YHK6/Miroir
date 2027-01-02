@@ -1,28 +1,27 @@
-Diffusez l'écran de votre Android dans n'importe quel navigateur sur votre Wi-Fi local. Pas de compte, pas de cloud, pas de câble : touchez Lancer, partagez l'adresse, et tout le réseau peut regarder dans Chrome, Firefox, Safari, une TV connectée ou le navigateur d'une voiture.
+L'écran et le son d'un téléphone Android dans n'importe quel navigateur du même réseau. Pas de compte, pas de cloud, rien à installer de l'autre côté : touchez Lancer, partagez l'adresse, et tout le réseau peut regarder dans Chrome, Firefox, Safari, une TV connectée ou le navigateur d'une voiture.
 
 FONCTIONS
 
-• Vidéo et son dans n'importe quel navigateur, sans extension (le son demande Android 10+)
-• Contrôle à distance en option : touchez, balayez et écrivez sur le téléphone depuis le navigateur ; désactivé par défaut
-• Le contrôle à distance passe par le service d'accessibilité d'Android ou par le débogage sans fil, configuré une fois dans l'app ; l'un des deux suffit, et aucun n'est activé à votre place
-• H.264 et Opus en option pour beaucoup moins de trafic Wi-Fi ; MJPEG et PCM restent par défaut et fonctionnent partout
-• Profils : Présentation, Jeu, Tableau de bord et Économie, aussi en raccourcis
-• Une caméra aussi : à la place de l'écran ou en petite image dans un coin, avec n'importe quel objectif du téléphone; elle reste droite quand le téléphone tourne, ou garde une rotation fixe sur un pied ou un support
-• Une caméra IP avec un vieux téléphone : surveiller une pièce comme une vidéosurveillance, ou l'imprimante 3D depuis OctoPrint, Mainsail ou Fluidd
-• Qualité automatique en option : baisse la qualité, la taille ou les images par seconde quand un spectateur ou le téléphone ne suit pas, puis les remonte ; chacune peut être verrouillée
-• Tuile de réglages rapides pour lancer et arrêter
-• Lancer, arrêter, mettre en pause, afficher le QR code, changer de caméra ou choisir un préréglage depuis les raccourcis du lanceur ou ADB
-• Pause depuis l'appli ou la notification : les spectateurs voient un écran « En pause », jamais le vôtre
-• La diffusion se trouve sous le nom miroir.local, sans adresse IP à taper
-• Réglable pendant la diffusion : jusqu'à 120 i/s, 50 % à 100 % de l'écran, qui le suit quand il tourne ou se déplie, ou 480p à 1080p et toute taille exacte, qualité ou débit, format audio, port
-• Code PIN ou Basic Auth en option, et HTTPS avec un certificat auto-signé ou le vôtre
-• Suit la rotation et les écrans pliables, redémarre et se reconnecte tout seul
-• Une page de visionnage discrète, avec captures, plein écran et raccourcis clavier
-• En 14 langues, sur le téléphone comme sur la page de visionnage
-• Thèmes clair, sombre, noir intégral, contraste élevé ou Material You
+• Écran et son dans n'importe quel navigateur, sans extension ; MJPEG et PCM par défaut, H.264 et Opus pour économiser les données
+• Son du téléphone (Android 10+), du micro, ou les deux
+• Par défaut, seuls les réseaux locaux peuvent regarder ; code PIN ou mot de passe en option, HTTPS avec un certificat auto-signé ou importé
+• De 480p à 1080p ou de 50 à 100 % de l'écran, jusqu'à 120 i/s ou une image toutes les quelques secondes pour l'e-ink
+• Compositeur vidéo et compositeur audio : des mods dans n'importe quel ordre, autant de fois que voulu. Rogner, niveaux de gris, retourner, pivoter, horodatage, texte, bulle caméra ; égaliseur, niveleur, noise gate, mono, balance, volume, retard du son, microphone
+• Profils, qualité automatique, image et son synchronisés, son seul
+• Contrôle à distance en option par l'accessibilité ou le débogage sans fil, désactivé par défaut
+• Captures, raccourcis clavier et vue casque (Cardboard) sur la page de visionnage
+• Fonctionne sur Android TV ; « Lire sur une TV » envoie le flux vers Chromecast, Google TV et les TV DLNA
+• Une caméra à la place de l'écran ou dans un coin, les deux caméras à la fois, sa lampe depuis l'appli, redémarrage après une coupure de courant
+• Une caméra IP avec un vieux téléphone : RTSP, ONVIF, détection de mouvement et horodatage pour les NVR, Home Assistant, OctoPrint, Mainsail et Fluidd
+• HLS pour les lecteurs ; envoi vers RTMP (YouTube, Twitch), WebRTC (WHIP) et SRT
+• Extensions depuis des dépôts signés : H.265, SRT, Pixeliser, changeur de voix
+• Diagnostic : graphiques de la dernière minute, spectateurs, journal des événements, tests de synchro et de fluidité
+• Tuile de réglages rapides, raccourcis du lanceur et chaque réglage par ADB
+• Accessible sous miroir.local ; suit la rotation et les écrans pliables, se reconnecte tout seul
+• En 14 langues ; thèmes clair, sombre, noir intégral, contraste élevé ou Material You
 • Économe en batterie : n'encode que lorsque quelqu'un regarde
 • Aucun pistage, aucune pub, aucune statistique
 
-L'appli ne se connecte jamais à Internet. Elle fait seulement tourner un petit serveur web auquel se connectent les appareils de votre réseau local.
+Rien ne part sur Internet sauf si un envoi vers un serveur ou des extensions sont activés : l'appli fait tourner un petit serveur web pour les appareils du réseau local.
 
 Nécessite Android 6.0 ou plus récent.

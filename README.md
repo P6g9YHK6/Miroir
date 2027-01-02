@@ -40,15 +40,18 @@ Releases have `Miroir-<version>.apk` (every phone), `-arm64-v8a.apk` (half the s
 
 ## Features
 
-- Screen and sound in any browser; MJPEG and PCM by default, H.264 and Opus to save data. The sound is what the phone plays (Android 10+), its microphone, or both, with an equalizer
+- Screen and sound in any browser; MJPEG and PCM by default, H.264 and Opus to save data, H.265 as a plugin. The sound is what the phone plays (Android 10+), the microphone, or both
 - Only local networks can watch by default; PIN or password, HTTPS with a self-signed or imported certificate
-- 480p to 1080p or 50 to 100 %, up to 120 fps or down to a frame every few seconds for e-ink; crop, grayscale, flip
+- 480p to 1080p or 50 to 100 %, up to 120 fps or down to a frame every few seconds for e-ink
+- Video and Audio composers: mods in any order, as often as needed. Crop, grayscale, flip, turn, date stamp, text, camera bubble; equalizer, leveler, noise gate, mono, balance, volume, sound delay, microphone
 - Presets, auto quality, picture and sound in sync, sound only
 - Remote control, keyboard shortcuts, headset view (Cardboard) in the page
-- Runs on Android TV, worked with the remote; plays on Chromecast, Google TV (without Google's libraries) and DLNA TVs (tested with Kodi)
-- Camera instead of or on top of the screen, both cameras at once, starts after a power cut
-- RTSP, ONVIF, motion detection and a date stamp for NVRs and Home Assistant
-- Pushes to an RTMP server (YouTube, Twitch, MediaMTX), rtmps:// too
+- Runs on Android TV, worked with the remote; **Play on a TV** sends to Chromecast, Google TV (without Google's libraries) and DLNA TVs (tested with Kodi)
+- Camera instead of or on top of the screen, both cameras at once, its light from the app or the notification, starts after a power cut
+- RTSP, ONVIF, motion detection and a date stamp for NVRs and Home Assistant; with nobody watching, motion detection rests the encoder
+- HLS at `/live.m3u8`; pushes to RTMP (YouTube, Twitch, MediaMTX, rtmps:// too), WHIP (WebRTC) and SRT (plugin)
+- Plugins from signed repositories: H.265, SRT, Pixelate, Voice changer
+- Diagnostics: last-minute graphs, viewers, event log, sync and smoothness tests; About with links and licences
 - Quick Settings tile, launcher shortcuts, and every setting over [ADB](ADB_Shortcuts.md)
 
 ## Remote control
@@ -115,13 +118,18 @@ Drawn from the code by a test, so it can't drift. Solid boxes are modules. [Miro
 | Permission | Why |
 | --- | --- |
 | Foreground service, notifications | Stream in the background, with its controls |
-| Internet, network and Wi-Fi state, multicast | Serve the stream, find the address, answer `miroir.local` |
+| Internet, network and Wi-Fi state, multicast | Serve the stream, push it to servers, get plugins, find the address, answer `miroir.local` |
 | Microphone (optional) | Capture the sound the phone plays, or record with the microphone |
 | Camera (optional) | Camera streaming |
 | Wake lock | Keep the screen on |
 | Start at boot, display over apps (optional) | Start after a power cut |
 | Accessibility service (optional) | Remote control; sends touches and text, reads only the app title if allowed ([more](ACCESSIBILITY.md#the-accessibility-permission)) |
 | Wireless debugging, secure settings (optional) | The other way to remote control |
+
+## To do
+
+- Profiles: saved settings as home screen presets that can be unselected ([#33](https://github.com/P6g9YHK6/Miroir/issues/33))
+- A quick switch between screen and camera, and front and back camera, on the home or streaming screen ([#33](https://github.com/P6g9YHK6/Miroir/issues/33))
 
 ## Build
 

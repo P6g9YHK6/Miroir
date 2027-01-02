@@ -1,28 +1,27 @@
-Stream your Android screen to any browser on your local Wi-Fi. No accounts, no cloud, no cables: tap Start, share the URL, and anyone on the same network can watch in Chrome, Firefox, Safari, a smart TV or a car browser.
+Stream an Android phone's screen and sound to any browser on the same network. No account, no cloud, nothing to install on the other side: tap Start, share the address, and anyone on the network can watch in Chrome, Firefox, Safari, a smart TV or a car browser.
 
 FEATURES
 
-• Video and audio in any browser, no plugins (audio needs Android 10+)
-• Optional remote control: tap, swipe and type on the phone from the browser, off by default
-• Remote control works through Android's accessibility service or through wireless debugging, set up once in the app; either one is enough, and neither is turned on for you
-• Optional H.264 and Opus for much less Wi-Fi traffic; MJPEG and PCM stay the default and play everywhere
-• Presets: Presentation, Gaming, Dashboard and Save data, also as launcher shortcuts
-• A camera too: instead of the screen, or as a small picture in a corner, from any lens the phone offers; it stays upright as the phone turns, or keeps a fixed turn on a stand or a mount
-• An IP camera from an old phone: watch a room like CCTV, or your 3D printer from OctoPrint, Mainsail or Fluidd
-• Optional auto quality: lowers quality, size or frame rate when a viewer or the phone can't keep up, and brings them back when they can; lock any of them to keep it as set
-• Quick Settings tile to start and stop
-• Start, stop, pause, show the QR code, switch the camera or pick a preset from launcher shortcuts or ADB
-• Pause from the app or the notification: viewers see a "Paused" card, never your screen
-• Find the stream as miroir.local, no IP address to type
-• Adjustable while streaming: up to 120 fps, 50% to 100% of the screen, which follows it as it turns or unfolds, or 480p to 1080p and any exact size, quality or bitrate, audio format, port
-• Optional PIN or Basic Auth, and HTTPS with a self-signed or your own certificate
-• Follows rotation and foldables, restarts and reconnects on its own
-• A viewer page that stays out of the way, with snapshots, fullscreen and keyboard shortcuts
-• In 14 languages, on the phone and on the viewer page
-• Light, dark, true black, high contrast or Material You themes
+• Screen and sound in any browser, no plugins needed; MJPEG and PCM by default, H.264 and Opus to save data
+• Sound from the phone (Android 10+), the microphone, or both
+• Only local networks can watch by default; optional PIN or password, HTTPS with a self-signed or imported certificate
+• 480p to 1080p or 50 to 100 % of the screen, up to 120 fps or down to a frame every few seconds for e-ink
+• Video and Audio composers: mods in any order, as often as needed. Crop, grayscale, flip, turn, date stamp, text, camera bubble; equalizer, leveler, noise gate, mono, balance, volume, sound delay, microphone
+• Presets, auto quality, picture and sound in sync, sound only
+• Optional remote control through accessibility or wireless debugging, off by default
+• Snapshots, keyboard shortcuts and a headset view (Cardboard) on the viewer page
+• Runs on Android TV; Play on a TV sends the stream to Chromecast, Google TV and DLNA TVs
+• A camera instead of the screen or in a corner of it, both cameras at once, its light from the app, starts after a power cut
+• An IP camera from an old phone: RTSP, ONVIF, motion detection and a date stamp for NVRs, Home Assistant, OctoPrint, Mainsail and Fluidd
+• HLS for players; pushes to RTMP (YouTube, Twitch), WebRTC (WHIP) and SRT
+• Plugins from signed repositories: H.265, SRT, Pixelate, a voice changer
+• Diagnostics: last-minute graphs, viewers, event log, sync and smoothness tests
+• Quick Settings tile, launcher shortcuts and every setting over ADB
+• Found as miroir.local; follows rotation and foldables, reconnects on its own
+• In 14 languages; light, dark, true black, high contrast or Material You themes
 • Light on the battery: only encodes while someone is watching
 • No tracking, no ads, no analytics
 
-The app never connects to the internet. It only runs a small web server that devices on your local network connect to.
+Nothing goes to the internet unless a push or plugins are turned on: the app runs a small web server for devices on the local network.
 
 Requires Android 6.0 or newer.

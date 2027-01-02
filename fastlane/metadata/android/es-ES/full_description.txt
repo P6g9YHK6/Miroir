@@ -1,28 +1,27 @@
-Transmite la pantalla de tu Android a cualquier navegador de tu Wi-Fi local. Sin cuentas, sin nube, sin cables: toca Empezar, comparte la dirección y cualquiera en la misma red podrá verla en Chrome, Firefox, Safari, una smart TV o el navegador de un coche.
+La pantalla y el sonido de un móvil Android en cualquier navegador de la misma red. Sin cuenta, sin nube, nada que instalar al otro lado: toca Empezar, comparte la dirección y cualquiera en la red podrá verla en Chrome, Firefox, Safari, una smart TV o el navegador de un coche.
 
 FUNCIONES
 
-• Vídeo y sonido en cualquier navegador, sin complementos (el sonido necesita Android 10+)
-• Control remoto opcional: toca, desliza y escribe en el móvil desde el navegador; desactivado por defecto
-• El control remoto funciona con el servicio de accesibilidad de Android o con la depuración inalámbrica, configurada una vez en la app; basta con uno, y ninguno se activa sin ti
-• H.264 y Opus opcionales para mucho menos tráfico Wi-Fi; MJPEG y PCM siguen por defecto y funcionan en todas partes
-• Perfiles: Presentación, Juegos, Panel y Ahorro, también como accesos directos
-• También una cámara: en lugar de la pantalla o como imagen pequeña en una esquina, con cualquier lente del teléfono; se mantiene derecha al girar el teléfono, o con un giro fijo en un soporte
-• Una cámara IP con un teléfono viejo: vigila una habitación como un CCTV, o tu impresora 3D desde OctoPrint, Mainsail o Fluidd
-• Calidad automática opcional: baja la calidad, el tamaño o los fotogramas cuando alguien o el teléfono no da abasto, y los vuelve a subir; puedes bloquear cualquiera
-• Icono de ajustes rápidos para empezar y detener
-• Empezar, detener, pausar, mostrar el código QR, cambiar la cámara o elegir un ajuste predefinido desde accesos directos del lanzador o ADB
-• Pausa desde la app o la notificación: quien mira ve un aviso de pausa, nunca tu pantalla
-• Encuentra la transmisión como miroir.local, sin escribir direcciones IP
-• Ajustable durante la transmisión: hasta 120 fps, del 50 % al 100 % de la pantalla, que la sigue al girarla o desplegarla, o de 480p a 1080p y cualquier tamaño exacto, calidad o tasa de bits, formato de audio, puerto
-• PIN o Basic Auth opcionales, y HTTPS con un certificado autofirmado o el tuyo
-• Sigue la rotación y los plegables, se reinicia y se reconecta solo
-• Una página de visionado que no estorba, con capturas, pantalla completa y atajos de teclado
-• En 14 idiomas, en el móvil y en la página de visionado
-• Temas claro, oscuro, negro puro, alto contraste o Material You
+• Pantalla y sonido en cualquier navegador, sin complementos; MJPEG y PCM por defecto, H.264 y Opus para ahorrar datos
+• Sonido del móvil (Android 10+), del micrófono o ambos
+• Por defecto solo pueden ver las redes locales; PIN o contraseña opcionales, HTTPS con certificado autofirmado o importado
+• De 480p a 1080p o del 50 al 100 % de la pantalla, hasta 120 fps o una imagen cada pocos segundos para e-ink
+• Compositor de vídeo y de audio: mods en cualquier orden, tantas veces como haga falta. Recortar, escala de grises, voltear, girar, fecha y hora, texto, burbuja de cámara; ecualizador, nivelador, puerta de ruido, mono, balance, volumen, retardo del sonido, micrófono
+• Perfiles, calidad automática, imagen y sonido sincronizados, solo sonido
+• Control remoto opcional mediante accesibilidad o depuración inalámbrica, desactivado por defecto
+• Capturas, atajos de teclado y vista para visor (Cardboard) en la página de visionado
+• Funciona en Android TV; «Reproducir en una TV» envía la emisión a Chromecast, Google TV y televisores DLNA
+• Una cámara en lugar de la pantalla o en una esquina, las dos cámaras a la vez, su linterna desde la app, arranque tras un corte de luz
+• Una cámara IP con un móvil viejo: RTSP, ONVIF, detección de movimiento y fecha y hora para NVR, Home Assistant, OctoPrint, Mainsail y Fluidd
+• HLS para reproductores; envío a RTMP (YouTube, Twitch), WebRTC (WHIP) y SRT
+• Complementos de repositorios firmados: H.265, SRT, Pixelar, cambiador de voz
+• Diagnóstico: gráficas del último minuto, espectadores, registro de eventos, pruebas de sincronía y fluidez
+• Mosaico de ajustes rápidos, accesos directos y todos los ajustes por ADB
+• Se encuentra como miroir.local; sigue la rotación y los plegables, se reconecta solo
+• En 14 idiomas; temas claro, oscuro, negro puro, alto contraste o Material You
 • Cuida la batería: solo codifica cuando alguien mira
 • Sin rastreo, sin anuncios, sin estadísticas
 
-La app nunca se conecta a internet. Solo ejecuta un pequeño servidor web al que se conectan los dispositivos de tu red local.
+Nada sale a internet salvo que se active un envío a un servidor o los complementos: la app ejecuta un pequeño servidor web para los dispositivos de la red local.
 
 Requiere Android 6.0 o posterior.

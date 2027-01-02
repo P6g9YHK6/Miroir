@@ -1,28 +1,27 @@
-Zend het scherm van je Android-toestel uit naar elke browser op je lokale wifi. Geen account, geen cloud, geen kabels: tik op Starten, deel het adres en iedereen op hetzelfde netwerk kan kijken in Chrome, Firefox, Safari, op een smart-tv of in de browser van een auto.
+Het scherm en geluid van een Android-telefoon in elke browser op hetzelfde netwerk. Geen account, geen cloud, niets te installeren aan de andere kant: tik op Start, deel het adres en iedereen op het netwerk kan kijken in Chrome, Firefox, Safari, op een smart-tv of in de browser van een auto.
 
 FUNCTIES
 
-• Beeld en geluid in elke browser, zonder plug-ins (geluid vereist Android 10+)
-• Optionele bediening op afstand: tik, veeg en typ op de telefoon vanuit de browser, standaard uit
-• Bediening op afstand werkt via de toegankelijkheidsdienst van Android of via draadloze foutopsporing, één keer ingesteld in de app; één van beide is genoeg, en geen van beide wordt voor je aangezet
-• Optioneel H.264 en Opus voor veel minder wifiverkeer; MJPEG en PCM blijven standaard en werken overal
-• Profielen: Presentatie, Gamen, Dashboard en Zuinig, ook als snelkoppelingen
-• Ook een camera: in plaats van het scherm of als klein beeld in een hoek, met elke lens van de telefoon; het blijft rechtop als de telefoon draait, of houdt een vaste draai op een standaard of houder
-• Een IP-camera van een oude telefoon: houd een kamer in de gaten zoals met CCTV, of je 3D-printer vanuit OctoPrint, Mainsail of Fluidd
-• Automatische kwaliteit (optioneel): verlaagt kwaliteit, formaat of framerate als een kijker of de telefoon het niet bijhoudt, en verhoogt ze weer; elk ervan kun je vastzetten
-• Tegel in Snelle instellingen om te starten en te stoppen
-• Starten, stoppen, pauzeren, de QR-code tonen, de camera wisselen of een voorinstelling kiezen via snelkoppelingen in de launcher of ADB
-• Pauzeren vanuit de app of de melding: kijkers zien een pauzescherm, nooit jouw scherm
-• Vind de uitzending als miroir.local, geen IP-adres typen
-• Instelbaar tijdens het uitzenden: tot 120 fps, 50% tot 100% van het scherm, dat meegaat als het draait of openvouwt, of 480p tot 1080p en elk exact formaat, kwaliteit of bitrate, geluidsformaat, poort
-• Optioneel pincode of Basic Auth, en HTTPS met een zelfondertekend of je eigen certificaat
-• Volgt draaien en vouwtoestellen, herstart en verbindt vanzelf opnieuw
-• Een kijkpagina die niet in de weg zit, met momentopnamen, volledig scherm en sneltoetsen
-• In 14 talen, op de telefoon en op de kijkpagina
-• Thema's: licht, donker, echt zwart, hoog contrast of Material You
-• Zuinig met de batterij: codeert alleen als iemand kijkt
+• Scherm en geluid in elke browser, zonder plug-ins; standaard MJPEG en PCM, H.264 en Opus om data te besparen
+• Geluid van de telefoon (Android 10+), de microfoon of allebei
+• Standaard kunnen alleen lokale netwerken kijken; optioneel een pincode of wachtwoord, HTTPS met een zelfondertekend of geïmporteerd certificaat
+• 480p tot 1080p of 50 tot 100 % van het scherm, tot 120 fps of één beeld per paar seconden voor e-ink
+• Videocomposer en audiocomposer: mods in elke volgorde, zo vaak als nodig. Bijsnijden, grijstinten, spiegelen, draaien, datumstempel, tekst, camerabel; equalizer, niveauregelaar, noise gate, mono, balans, volume, geluidsvertraging, microfoon
+• Profielen, automatische kwaliteit, beeld en geluid gelijk, alleen geluid
+• Optionele bediening op afstand via toegankelijkheid of draadloze foutopsporing, standaard uit
+• Momentopnamen, sneltoetsen en een headsetweergave (Cardboard) op de kijkpagina
+• Werkt op Android TV; 'Afspelen op een tv' stuurt de stream naar Chromecast, Google TV en DLNA-tv's
+• Een camera in plaats van het scherm of in een hoek ervan, beide camera's tegelijk, de zaklamp vanuit de app, start na een stroomstoring
+• Een IP-camera van een oude telefoon: RTSP, ONVIF, bewegingsdetectie en datumstempel voor NVR's, Home Assistant, OctoPrint, Mainsail en Fluidd
+• HLS voor spelers; uitzenden naar RTMP (YouTube, Twitch), WebRTC (WHIP) en SRT
+• Plug-ins uit ondertekende opslagplaatsen: H.265, SRT, Pixeleren, stemvervormer
+• Diagnose: grafieken van de laatste minuut, kijkers, gebeurtenissenlog, tests voor synchronisatie en vloeiend beeld
+• Snelle-instellingentegel, snelkoppelingen en elke instelling via ADB
+• Te vinden als miroir.local; volgt draaien en vouwtoestellen, verbindt vanzelf opnieuw
+• In 14 talen; thema's licht, donker, echt zwart, hoog contrast of Material You
+• Zuinig met de accu: codeert alleen als iemand kijkt
 • Geen tracking, geen advertenties, geen statistieken
 
-De app maakt nooit verbinding met internet. Hij draait alleen een kleine webserver waarmee apparaten op je lokale netwerk verbinden.
+Er gaat niets naar internet, tenzij uitzenden naar een server of plug-ins aan staan: de app draait een kleine webserver voor apparaten op het lokale netwerk.
 
 Vereist Android 6.0 of nieuwer.

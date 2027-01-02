@@ -1,28 +1,27 @@
-Übertrage den Bildschirm deines Android-Geräts an jeden Browser im lokalen WLAN. Kein Konto, keine Cloud, kein Kabel: Starten tippen, Adresse teilen, und jeder im selben Netzwerk kann in Chrome, Firefox, Safari, auf dem Smart-TV oder im Autobrowser zusehen.
+Bildschirm und Ton eines Android-Telefons in jedem Browser im selben Netzwerk. Kein Konto, keine Cloud, auf der anderen Seite nichts zu installieren: Starten tippen, Adresse teilen, und jeder im Netzwerk kann in Chrome, Firefox, Safari, auf dem Smart-TV oder im Autobrowser zusehen.
 
 FUNKTIONEN
 
-• Bild und Ton in jedem Browser, ohne Plug-ins (Ton braucht Android 10+)
-• Optionale Fernsteuerung: im Browser tippen, wischen und schreiben, standardmäßig aus
-• Die Fernsteuerung nutzt den Bedienungshilfen-Dienst von Android oder kabelloses Debugging, einmal in der App eingerichtet; eins von beiden reicht, und keins wird ohne dich eingeschaltet
-• Optional H.264 und Opus für viel weniger WLAN-Verkehr; MJPEG und PCM bleiben Standard und laufen überall
-• Profile: Präsentation, Spielen, Dashboard und Sparsam, auch als Verknüpfungen
-• Auch eine Kamera: statt des Bildschirms oder als kleines Bild in einer Ecke, mit jedem Objektiv des Telefons; es bleibt aufrecht, wenn sich das Telefon dreht, oder behält eine feste Drehung auf einem Ständer oder einer Halterung
-• Eine IP-Kamera aus einem alten Telefon: einen Raum überwachen wie mit CCTV oder den 3D-Drucker in OctoPrint, Mainsail oder Fluidd
-• Automatische Qualität (optional): senkt Qualität, Größe oder Bildrate, wenn ein Zuschauer oder das Telefon nicht mitkommt, und hebt sie wieder an; jeden Wert kann man sperren
-• Schnelleinstellungs-Kachel zum Starten und Beenden
-• Starten, beenden, pausieren, den QR-Code zeigen, die Kamera wechseln oder ein Preset wählen, über Verknüpfungen im Launcher oder ADB
-• Pause in der App oder der Benachrichtigung: Zuschauer sehen eine Pausenanzeige, nie deinen Bildschirm
-• Unter miroir.local auffindbar, keine IP-Adresse eintippen
-• Während der Übertragung einstellbar: bis 120 fps, 50 % bis 100 % des Bildschirms, das beim Drehen und Aufklappen mitgeht, oder 480p bis 1080p und jede genaue Größe, Qualität oder Bitrate, Tonformat, Port
-• Optional PIN oder Basic Auth, dazu HTTPS mit selbst signiertem oder eigenem Zertifikat
-• Folgt Drehungen und Faltgeräten, startet neu und verbindet sich selbst wieder
-• Eine Zuschauerseite, die nicht im Weg ist, mit Standbildern, Vollbild und Tastenkürzeln
-• In 14 Sprachen, auf dem Handy und auf der Zuschauerseite
-• Designs: hell, dunkel, echtes Schwarz, hoher Kontrast oder Material You
+• Bild und Ton in jedem Browser, ohne Plug-ins; standardmäßig MJPEG und PCM, H.264 und Opus für weniger Daten
+• Ton vom Telefon (Android 10+), vom Mikrofon oder beides
+• Standardmäßig dürfen nur lokale Netzwerke zusehen; optional PIN oder Passwort, HTTPS mit selbst signiertem oder importiertem Zertifikat
+• 480p bis 1080p oder 50 bis 100 % des Bildschirms, bis 120 fps oder nur ein Bild alle paar Sekunden für E-Ink
+• Video- und Audio-Composer: Mods in beliebiger Reihenfolge, so oft wie nötig. Zuschneiden, Graustufen, Spiegeln, Drehen, Datumsstempel, Text, Kamerablase; Equalizer, Pegelausgleich, Noise Gate, Mono, Balance, Lautstärke, Tonverzögerung, Mikrofon
+• Profile, automatische Qualität, Bild und Ton synchron, nur Ton
+• Optionale Fernsteuerung über Bedienungshilfen oder kabelloses Debugging, standardmäßig aus
+• Standbilder, Tastenkürzel und eine Headset-Ansicht (Cardboard) auf der Zuschauerseite
+• Läuft auf Android TV; „Auf einem Fernseher abspielen“ schickt den Stream an Chromecast, Google TV und DLNA-Fernseher
+• Eine Kamera statt des Bildschirms oder in einer Ecke davon, beide Kameras zugleich, ihr Licht aus der App, Start nach einem Stromausfall
+• Eine IP-Kamera aus einem alten Telefon: RTSP, ONVIF, Bewegungserkennung und Datumsstempel für NVRs, Home Assistant, OctoPrint, Mainsail und Fluidd
+• HLS für Player; sendet an RTMP (YouTube, Twitch), WebRTC (WHIP) und SRT
+• Plugins aus signierten Quellen: H.265, SRT, Verpixeln, Stimmverzerrer
+• Diagnose: Verlauf der letzten Minute, Zuschauer, Ereignisprotokoll, Tests für Synchronität und flüssiges Bild
+• Schnelleinstellungs-Kachel, Launcher-Verknüpfungen und jede Einstellung über ADB
+• Unter miroir.local auffindbar; folgt Drehungen und Faltgeräten, verbindet sich selbst wieder
+• In 14 Sprachen; Designs hell, dunkel, echtes Schwarz, hoher Kontrast oder Material You
 • Schont den Akku: kodiert nur, wenn jemand zusieht
 • Kein Tracking, keine Werbung, keine Statistiken
 
-Die App verbindet sich nie mit dem Internet. Sie betreibt nur einen kleinen Webserver, mit dem sich Geräte in deinem lokalen Netzwerk verbinden.
+Nichts geht ins Internet, solange kein Senden an einen Server und keine Plugins eingeschaltet sind: Die App betreibt einen kleinen Webserver für Geräte im lokalen Netzwerk.
 
 Benötigt Android 6.0 oder neuer.

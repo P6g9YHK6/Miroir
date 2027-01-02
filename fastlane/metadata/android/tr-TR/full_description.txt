@@ -1,28 +1,27 @@
-Android ekranını yerel Wi-Fi ağındaki her tarayıcıya yayınla. Hesap yok, bulut yok, kablo yok: Başlat'a dokun, adresi paylaş; aynı ağdaki herkes Chrome, Firefox, Safari, akıllı TV ya da araç tarayıcısında izleyebilir.
+Bir Android telefonun ekranı ve sesi, aynı ağdaki her tarayıcıda. Hesap yok, bulut yok, diğer tarafa kurulacak bir şey yok: Başlat'a dokun, adresi paylaş; ağdaki herkes Chrome, Firefox, Safari, akıllı TV veya araç tarayıcısında izleyebilir.
 
 ÖZELLİKLER
 
-• Her tarayıcıda görüntü ve ses, eklenti gerekmez (ses için Android 10+ gerekir)
-• İsteğe bağlı uzaktan kontrol: tarayıcıdan telefona dokun, kaydır ve yaz; varsayılan olarak kapalı
-• Uzaktan kontrol, Android'in erişilebilirlik hizmeti ya da uygulamada bir kez kurulan kablosuz hata ayıklama ile çalışır; biri yeterlidir ve hiçbiri sizin yerinize açılmaz
-• Çok daha az Wi-Fi trafiği için isteğe bağlı H.264 ve Opus; MJPEG ve PCM varsayılan kalır ve her yerde çalışır
-• Profiller: Sunum, Oyun, Pano ve Tasarruf, kısayol olarak da
-• Kamera da: ekranın yerine veya köşede küçük bir görüntü olarak, telefonun her lensiyle; telefon dönünce dik kalır ya da bir stant veya tutucu için sabit bir dönüşte durur
-• Eski bir telefondan IP kamera: bir odayı güvenlik kamerası gibi izleyin ya da 3D yazıcınızı OctoPrint, Mainsail veya Fluidd'den
-• İsteğe bağlı otomatik kalite: izleyen veya telefon yetişemeyince kaliteyi, boyutu veya kare hızını düşürür, sonra yeniden yükseltir; istediğin kilitlenebilir
-• Başlatıp durdurmak için Hızlı Ayarlar kutucuğu
-• Başlatma, durdurma, duraklatma, QR kodu gösterme, kamerayı değiştirme veya ön ayar seçme, başlatıcı kısayollarından ya da ADB ile
-• Uygulamadan ya da bildirimden duraklat: izleyenler ekranını değil, bir duraklatma kartını görür
-• Yayını miroir.local adıyla bul, IP yazmaya gerek yok
-• Yayın sırasında ayarlanabilir: en çok 120 fps, ekranın %50 ila %100'ü, döndükçe veya açıldıkça ona uyar, ya da 480p ila 1080p ve istediğin boyut, kalite ya da bit hızı, ses biçimi, bağlantı noktası
-• İsteğe bağlı PIN ya da Basic Auth, kendinden imzalı ya da kendi sertifikanla HTTPS
-• Döndürmeyi ve katlanabilir ekranları izler, kendi kendine yeniden başlar ve bağlanır
-• Araya girmeyen bir izleme sayfası: anlık görüntü, tam ekran ve klavye kısayolları
-• Telefonda ve izleme sayfasında 14 dil
-• Açık, koyu, tam siyah, yüksek kontrast ya da Material You temaları
-• Pili korur: yalnızca biri izlerken kodlar
+• Her tarayıcıda ekran ve ses, eklenti gerekmez; varsayılan MJPEG ve PCM, veri tasarrufu için H.264 ve Opus
+• Telefonun sesi (Android 10+), mikrofon ya da ikisi birden
+• Varsayılan olarak yalnızca yerel ağlar izleyebilir; isteğe bağlı PIN veya parola, kendinden imzalı ya da içe aktarılmış sertifikayla HTTPS
+• 480p ile 1080p arası veya ekranın %50 ile %100'ü, 120 fps'ye kadar ya da e-mürekkep için birkaç saniyede bir kare
+• Video oluşturucu ve ses oluşturucu: modlar istenen sırada, gerektiği kadar. Kırp, gri tonlama, çevir, döndür, tarih damgası, metin, kamera balonu; ekolayzer, seviye dengeleyici, gürültü kapısı, mono, denge, ses düzeyi, ses gecikmesi, mikrofon
+• Profiller, otomatik kalite, senkron görüntü ve ses, yalnızca ses
+• Erişilebilirlik veya kablosuz hata ayıklama ile isteğe bağlı uzaktan kontrol, varsayılan olarak kapalı
+• İzleme sayfasında anlık görüntü, klavye kısayolları ve gözlük görünümü (Cardboard)
+• Android TV'de çalışır; "TV'de oynat" yayını Chromecast, Google TV ve DLNA televizyonlara gönderir
+• Ekranın yerine ya da köşesinde kamera, iki kamera birden, uygulamadan fener, elektrik kesintisinden sonra başlatma
+• Eski bir telefondan IP kamera: NVR'ler, Home Assistant, OctoPrint, Mainsail ve Fluidd için RTSP, ONVIF, hareket algılama ve tarih damgası
+• Oynatıcılar için HLS; RTMP (YouTube, Twitch), WebRTC (WHIP) ve SRT'ye gönderim
+• İmzalı depolardan eklentiler: H.265, SRT, Pikselleştir, ses değiştirici
+• Tanılama: son dakikanın grafikleri, izleyenler, olay günlüğü, senkron ve akıcılık testleri
+• Hızlı Ayarlar kutucuğu, başlatıcı kısayolları ve ADB ile her ayar
+• miroir.local olarak bulunur; döndürmeyi ve katlanabilir ekranları izler, kendi kendine yeniden bağlanır
+• 14 dil; açık, koyu, tam siyah, yüksek kontrast veya Material You temaları
+• Pili yormaz: yalnızca biri izlerken kodlar
 • İzleme yok, reklam yok, istatistik yok
 
-Uygulama internete hiç bağlanmaz. Yalnızca yerel ağındaki cihazların bağlandığı küçük bir web sunucusu çalıştırır.
+Sunucuya gönderim veya eklentiler açılmadıkça internete hiçbir şey gitmez: uygulama yerel ağdaki cihazlar için küçük bir web sunucusu çalıştırır.
 
-Android 6.0 veya üstü gerekir.
+Android 6.0 veya daha yenisi gerekir.

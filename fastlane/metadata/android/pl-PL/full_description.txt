@@ -1,28 +1,27 @@
-Przesyłaj ekran Androida do dowolnej przeglądarki w lokalnej sieci Wi-Fi. Bez kont, bez chmury, bez kabli: dotknij Rozpocznij, udostępnij adres, a każdy w tej samej sieci obejrzy go w Chrome, Firefoksie, Safari, na smart TV albo w przeglądarce samochodu.
+Ekran i dźwięk telefonu z Androidem w dowolnej przeglądarce w tej samej sieci. Bez konta, bez chmury, bez instalowania czegokolwiek po drugiej stronie: stuknij Start, udostępnij adres, a każdy w sieci obejrzy w Chrome, Firefoksie, Safari, na smart TV lub w przeglądarce samochodu.
 
 FUNKCJE
 
-• Obraz i dźwięk w każdej przeglądarce, bez wtyczek (dźwięk wymaga Androida 10+)
-• Opcjonalne zdalne sterowanie: dotykaj, przesuwaj i pisz na telefonie z przeglądarki; domyślnie wyłączone
-• Zdalne sterowanie działa przez usługę ułatwień dostępu Androida albo przez debugowanie bezprzewodowe, skonfigurowane raz w aplikacji; wystarczy jedno z nich i żadne nie włącza się samo
-• Opcjonalnie H.264 i Opus, które mocno odciążają Wi-Fi; MJPEG i PCM zostają domyślne i działają wszędzie
-• Profile: Prezentacja, Gry, Pulpit i Oszczędny, także jako skróty
-• Także aparat: zamiast ekranu albo jako mały obraz w rogu, z dowolnym obiektywem telefonu; obraz zostaje prosto, gdy telefon się obraca, albo ma stały obrót na statywie lub uchwycie
-• Kamera IP ze starego telefonu: podgląd pokoju jak monitoring CCTV albo drukarki 3D w OctoPrint, Mainsail lub Fluidd
-• Automatyczna jakość (opcjonalnie): obniża jakość, rozmiar lub liczbę klatek, gdy widz albo telefon nie nadąża, i znów je podnosi; każdą wartość można zablokować
-• Kafelek szybkich ustawień do włączania i wyłączania
-• Włączanie, wyłączanie, pauza, kod QR, zmiana kamery lub wybór ustawienia ze skrótów launchera albo przez ADB
-• Pauza z aplikacji lub powiadomienia: widzowie widzą planszę pauzy, nigdy twój ekran
-• Transmisja dostępna jako miroir.local, bez wpisywania adresu IP
-• Regulacja w trakcie transmisji: do 120 kl./s, od 50% do 100% ekranu, co podąża za nim przy obracaniu i rozkładaniu, albo od 480p do 1080p i dowolny rozmiar, jakość lub przepływność, format dźwięku, port
-• Opcjonalny PIN lub Basic Auth oraz HTTPS z certyfikatem samopodpisanym lub własnym
-• Reaguje na obrót i składane ekrany, sam się restartuje i łączy ponownie
-• Strona do oglądania, która nie przeszkadza: zrzuty, pełny ekran i skróty klawiszowe
-• 14 języków, na telefonie i na stronie do oglądania
-• Motywy jasny, ciemny, czysta czerń, wysoki kontrast i Material You
-• Oszczędza baterię: koduje tylko wtedy, gdy ktoś ogląda
+• Ekran i dźwięk w każdej przeglądarce, bez wtyczek; domyślnie MJPEG i PCM, H.264 i Opus dla oszczędności danych
+• Dźwięk z telefonu (Android 10+), z mikrofonu albo oba
+• Domyślnie oglądać mogą tylko sieci lokalne; opcjonalnie PIN lub hasło, HTTPS z certyfikatem samopodpisanym lub zaimportowanym
+• Od 480p do 1080p lub od 50 do 100% ekranu, do 120 kl./s albo jedna klatka co kilka sekund dla e-papieru
+• Kompozytor wideo i kompozytor audio: mody w dowolnej kolejności, tyle razy, ile trzeba. Przycinanie, skala szarości, odbicie, obrót, znacznik daty, tekst, dymek z kamery; korektor, wyrównanie głośności, bramka szumów, mono, balans, głośność, opóźnienie dźwięku, mikrofon
+• Profile, automatyczna jakość, obraz i dźwięk w synchronizacji, sam dźwięk
+• Opcjonalne zdalne sterowanie przez ułatwienia dostępu lub debugowanie bezprzewodowe, domyślnie wyłączone
+• Zrzuty, skróty klawiszowe i widok dla gogli (Cardboard) na stronie do oglądania
+• Działa na Android TV; „Odtwórz na telewizorze” wysyła obraz do Chromecasta, Google TV i telewizorów DLNA
+• Aparat zamiast ekranu lub w jego rogu, oba aparaty naraz, latarka z aplikacji, start po zaniku prądu
+• Kamera IP ze starego telefonu: RTSP, ONVIF, wykrywanie ruchu i znacznik daty dla rejestratorów NVR, Home Assistant, OctoPrint, Mainsail i Fluidd
+• HLS dla odtwarzaczy; wysyłanie do RTMP (YouTube, Twitch), WebRTC (WHIP) i SRT
+• Wtyczki z podpisanych repozytoriów: H.265, SRT, Pikseloza, zmieniacz głosu
+• Diagnostyka: wykresy z ostatniej minuty, widzowie, dziennik zdarzeń, testy synchronizacji i płynności
+• Kafelek szybkich ustawień, skróty w launcherze i każde ustawienie przez ADB
+• Dostępny jako miroir.local; reaguje na obrót i składane ekrany, sam łączy się ponownie
+• 14 języków; motywy jasny, ciemny, czysta czerń, wysoki kontrast lub Material You
+• Oszczędza baterię: koduje tylko, gdy ktoś ogląda
 • Bez śledzenia, reklam i statystyk
 
-Aplikacja nigdy nie łączy się z internetem. Uruchamia tylko mały serwer WWW, z którym łączą się urządzenia w twojej sieci lokalnej.
+Nic nie trafia do internetu, dopóki nie włączy się wysyłania na serwer lub wtyczek: aplikacja uruchamia mały serwer WWW dla urządzeń w sieci lokalnej.
 
 Wymaga Androida 6.0 lub nowszego.
