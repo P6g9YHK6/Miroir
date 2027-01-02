@@ -38,6 +38,24 @@ public final class CastSession implements TvLink {
     private static final int PING_MS = 5000;
     /** Cast drops a sender it hasn't heard from in 10 s, and Miroir does the same */
     private static final int SILENT_MS = 15_000;
+    /**
+     * The receiver starts about 10 s behind and stays there at 1x; it can't seek in a live MP4
+     * (it goes back to 0 and stalls). So it plays fast until its clock runs at real time again:
+     * that's when it has caught up with what's sent (measured on a Shield: 14 s down to 1.9 s).
+     * With sound it goes slower and stops with {@link #SOUND_AHEAD_S} still read ahead: run dry,
+     * it freezes until it has seconds again. Only after a load: a change of rate with sound can
+     * make it buffer a moment, which mustn't start it all over.
+     */
+    static final double CATCH_UP_RATE = 2.0, SOUND_CATCH_UP_RATE = 1.5;
+    static final double SOUND_AHEAD_S = 1.0;
+    /** How often the player's clock is read while it catches up, and the longest it may */
+    private static final int CATCH_UP_POLL_MS = 400, CATCH_UP_MAX_MS = 60_000;
+    /** Played steadily that long first: its start comes in bursts */
+    private static final int CATCH_UP_AFTER_MS = 2000;
+    /** The stream closed for a turn or a new size: the new encoder's format comes in a moment */
+    private static final int RELOAD_AFTER_MS = 500;
+    /** Loads again in a row without playing before giving up */
+    private static final int RELOADS = 3;
 
     /** Opens the connection to the TV; tests give a plain socket. */
     interface Opener { Socket open(String host, int port) throws IOException; }
@@ -51,6 +69,8 @@ public final class CastSession implements TvLink {
     private volatile State state = State.CONNECTING;
     private Thread thread;
     private int requestId = 1;
+    // Whether the current connection got as far as playing
+    private boolean played;
 
     CastSession(String host, int port, String name, Opener opener, Listener listener) {
         this.host = host;
@@ -92,9 +112,9 @@ public final class CastSession implements TvLink {
         // One more try if the connection drops while playing: Wi-Fi hiccups
         boolean retried = false;
         while (!stopping) {
-            boolean played = false;
+            played = false;
             try {
-                played = session(address);
+                session(address);
             } catch (IOException | JSONException e) {
                 if (!stopping) ErrorReporter.get().info(ErrorReporter.Source.NETWORK, "Cast to " + name + ": " + e.getMessage());
             } finally {
@@ -109,12 +129,12 @@ public final class CastSession implements TvLink {
         set(State.ENDED);
     }
 
-    /** One connection; true if it got as far as playing. */
-    private boolean session(Address address) throws IOException, JSONException {
+    /** One connection; {@link #played} says whether it got as far as playing. */
+    private void session(Address address) throws IOException, JSONException {
         Socket s = opener.open(host, port);
         socket = s;
-        if (stopping) return false;
-        s.setSoTimeout(1000);
+        if (stopping) return;
+        s.setSoTimeout(250);
         InputStream in = s.getInputStream();
         OutputStream out = s.getOutputStream();
         synchronized (this) {
@@ -122,9 +142,16 @@ public final class CastSession implements TvLink {
             send(out, "receiver-0", NS_RECEIVER, new JSONObject().put("type", "LAUNCH")
                 .put("appId", RECEIVER_APP).put("requestId", requestId++));
         }
-        String transport = null;
-        boolean played = false;
+        String transport = null, url = null;
         long lastPing = System.currentTimeMillis(), lastHeard = lastPing;
+        // The player's session, its last state, and the load still to send after a cut
+        int media = -1, ended = -1, reloads = 0;
+        String player = "";
+        long reloadAt = 0;
+        // Catching up: when it starts, since when, and the player's clock at the last reading
+        boolean catching = false, caughtUp = false;
+        long catchAt = 0, catchSince = 0, polledAt = 0, sampleAt = 0;
+        double sampleTime = 0;
         DataInputStream data = new DataInputStream(in);
         while (!stopping) {
             long now = System.currentTimeMillis();
@@ -133,6 +160,31 @@ public final class CastSession implements TvLink {
                 lastPing = now;
             }
             if (now - lastHeard > SILENT_MS) throw new IOException("the TV stopped answering");
+            if (reloadAt > 0 && now >= reloadAt) {
+                reloadAt = 0;
+                // Anew: the sound may have been turned on or off since
+                url = address.forTv(s.getLocalAddress());
+                synchronized (this) { send(out, transport, NS_MEDIA, load(url, requestId++)); }
+            }
+            if (catchAt > 0 && now >= catchAt && media >= 0) {
+                catchAt = 0;
+                catching = true;
+                catchSince = polledAt = now;
+                sampleAt = 0;
+                rate(out, transport, media, withSound(url) ? SOUND_CATCH_UP_RATE : CATCH_UP_RATE);
+            }
+            if (catching && media >= 0 && now - polledAt >= CATCH_UP_POLL_MS) {
+                polledAt = now;
+                if (now - catchSince > CATCH_UP_MAX_MS) {
+                    catching = false;
+                    rate(out, transport, media, 1);
+                } else {
+                    synchronized (this) {
+                        send(out, transport, NS_MEDIA, new JSONObject().put("type", "GET_STATUS")
+                            .put("mediaSessionId", media).put("requestId", requestId++));
+                    }
+                }
+            }
             Message m;
             try {
                 m = read(data);
@@ -147,12 +199,12 @@ public final class CastSession implements TvLink {
             } else if ("CLOSE".equals(type) && m.source.equals(transport)) {
                 // Closed on the TV
                 set(State.ENDED);
-                return played;
+                return;
             } else if ("RECEIVER_STATUS".equals(type)) {
                 String t = transportOf(json);
                 if (transport == null && t != null) {
                     transport = t;
-                    String url = address.forTv(s.getLocalAddress());
+                    url = address.forTv(s.getLocalAddress());
                     synchronized (this) {
                         send(out, transport, NS_CONNECTION, new JSONObject().put("type", "CONNECT"));
                         send(out, transport, NS_MEDIA, load(url, requestId++));
@@ -160,27 +212,91 @@ public final class CastSession implements TvLink {
                 } else if (transport != null && t == null) {
                     // Another app took the TV, or it was stopped there
                     set(State.ENDED);
-                    return played;
+                    return;
                 }
+            } else if ("LOAD_FAILED".equals(type) && played && reloadAt == 0 && reloads < RELOADS) {
+                // Asked for again while the new encoder wasn't ready yet
+                reloads++;
+                reloadAt = System.currentTimeMillis() + RELOAD_AFTER_MS;
             } else if ("LAUNCH_ERROR".equals(type) || "LOAD_FAILED".equals(type) || "INVALID_REQUEST".equals(type)) {
                 throw new IOException(type + " " + json.optString("reason"));
             } else if ("MEDIA_STATUS".equals(type)) {
                 JSONArray list = json.optJSONArray("status");
                 JSONObject st = list != null && list.length() > 0 ? list.optJSONObject(0) : null;
                 if (st == null) continue;
-                String player = st.optString("playerState");
-                if ("PLAYING".equals(player)) { played = true; set(State.PLAYING); }
-                else if ("BUFFERING".equals(player) || "PAUSED".equals(player)) set(State.BUFFERING);
-                else if ("IDLE".equals(player) && st.has("idleReason")) {
+                int id = st.optInt("mediaSessionId", -1);
+                // What the player that ended still says, or anything while the next load waits
+                if (id >= 0 && id == ended || reloadAt > 0) continue;
+                if (id >= 0) media = id;
+                player = st.optString("playerState");
+                long at = System.currentTimeMillis();
+                double time = st.optDouble("currentTime", Double.NaN);
+                if ("PLAYING".equals(player)) {
+                    played = true;
+                    reloads = 0;
+                    set(State.PLAYING);
+                    if (!caughtUp) {
+                        caughtUp = true;
+                        catchAt = at + CATCH_UP_AFTER_MS;
+                    } else if (catching && !Double.isNaN(time) && sampleAt == 0) {
+                        sampleAt = at;
+                        sampleTime = time;
+                    } else if (catching && !Double.isNaN(time)) {
+                        JSONObject item = st.optJSONObject("media");
+                        double ahead = item != null ? item.optDouble("duration", Double.NaN) - time : Double.NaN;
+                        double pace = at - sampleAt >= 1500 ? (time - sampleTime) * 1000 / (at - sampleAt) : Double.NaN;
+                        // Its clock back near real time (nothing more to catch up on), or its
+                        // sound about to run short
+                        if (pace < 1.2 || withSound(url) && ahead < SOUND_AHEAD_S) {
+                            catching = false;
+                            rate(out, transport, media, 1);
+                        }
+                        if (!Double.isNaN(pace)) {
+                            sampleAt = at;
+                            sampleTime = time;
+                        }
+                    }
+                } else if ("BUFFERING".equals(player) || "PAUSED".equals(player)) {
+                    set(State.BUFFERING);
+                    if (catching && at - catchSince > 3000) {
+                        // Short of sound or picture at that rate: playing on faster only stalls it more
+                        catching = false;
+                        rate(out, transport, media, 1);
+                    } else {
+                        // The change of rate itself: its pace is measured again once it plays
+                        sampleAt = 0;
+                    }
+                } else if ("IDLE".equals(player) && st.has("idleReason")) {
                     String reason = st.optString("idleReason");
+                    catching = false;
+                    catchAt = 0;
+                    // CANCELLED: stopped on the TV
+                    if ("CANCELLED".equals(reason) || "INTERRUPTED".equals(reason)) { set(State.ENDED); return; }
+                    // FINISHED (or an ERROR as it ended): Miroir closed the stream for a turn or a
+                    // new size, as the TV can't take a second format; it loads it again
+                    if (played && reloadAt == 0 && reloads < RELOADS) {
+                        reloads++;
+                        caughtUp = false;
+                        ended = media;
+                        media = -1;
+                        set(State.BUFFERING);
+                        reloadAt = at + RELOAD_AFTER_MS;
+                        continue;
+                    }
                     if ("ERROR".equals(reason)) throw new IOException("the TV couldn't play the stream");
-                    // FINISHED: the stream ended (Miroir restarted it); CANCELLED: stopped on the TV
-                    if ("CANCELLED".equals(reason) || "INTERRUPTED".equals(reason)) { set(State.ENDED); return played; }
                     throw new IOException("the stream ended on the TV");
                 }
             }
         }
-        return played;
+    }
+
+    static boolean withSound(String url) { return url != null && url.contains("audio="); }
+
+    private void rate(OutputStream out, String transport, int media, double rate) throws IOException, JSONException {
+        synchronized (this) {
+            send(out, transport, NS_MEDIA, new JSONObject().put("type", "SET_PLAYBACK_RATE")
+                .put("playbackRate", rate).put("mediaSessionId", media).put("requestId", requestId++));
+        }
     }
 
     private void set(State s) {
@@ -243,12 +359,30 @@ public final class CastSession implements TvLink {
         return framed.toByteArray();
     }
 
+    /** A timeout only before a message starts: once it has, the rest is waited for. */
     static Message read(DataInputStream in) throws IOException {
-        int n = in.readInt();
+        byte[] head = new byte[4];
+        head[0] = (byte) in.readByte();
+        whole(in, head, 1);
+        int n = (head[0] & 0xff) << 24 | (head[1] & 0xff) << 16 | (head[2] & 0xff) << 8 | head[3] & 0xff;
         if (n < 0 || n > 1 << 20) throw new IOException("bad message length " + n);
         byte[] body = new byte[n];
-        in.readFully(body);
+        whole(in, body, 0);
         return decode(body);
+    }
+
+    private static void whole(InputStream in, byte[] b, int at) throws IOException {
+        for (int waits = 0; at < b.length; ) {
+            int got;
+            try {
+                got = in.read(b, at, b.length - at);
+            } catch (SocketTimeoutException e) {
+                if (++waits > 40) throw new IOException("the TV stopped mid-message");
+                continue;
+            }
+            if (got < 0) throw new java.io.EOFException();
+            at += got;
+        }
     }
 
     static Message decode(byte[] body) throws IOException {

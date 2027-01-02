@@ -87,6 +87,92 @@ public class CastSessionTest {
         }
     }
 
+    /**
+     * The player starts behind: played fast until its clock runs at real time. Then the stream
+     * ends as on a turn: loaded again on the same connection, and caught up again.
+     */
+    @Test
+    public void catchesUpThenLoadsAgainAfterATurn() throws Exception {
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            BlockingQueue<JSONObject> got = new LinkedBlockingQueue<>();
+            Thread tv = new Thread(() -> turningTv(server, got));
+            tv.start();
+            List<TvLink.State> states = new CopyOnWriteArrayList<>();
+            CastSession s = new CastSession("127.0.0.1", server.getLocalPort(), "Test TV",
+                (h, p) -> new Socket(h, p), (c, st) -> states.add(st));
+            s.start(phone -> "http://x/live.mp4");
+            for (int session = 1; session <= 2; session++) {
+                assertEquals("LOAD", nextOf(got, "LOAD", "SET_PLAYBACK_RATE").getString("type"));
+                JSONObject fast = nextOf(got, "SET_PLAYBACK_RATE");
+                assertEquals(CastSession.CATCH_UP_RATE, fast.getDouble("playbackRate"), 0);
+                assertEquals(session, fast.getInt("mediaSessionId"));
+                assertEquals(1.0, nextOf(got, "SET_PLAYBACK_RATE").getDouble("playbackRate"), 0);
+            }
+            tv.join(10_000);
+            for (int i = 0; i < 50 && s.state() != TvLink.State.ENDED; i++) Thread.sleep(50);
+            assertEquals(TvLink.State.ENDED, s.state());
+            assertTrue("never failed: " + states, !states.contains(TvLink.State.FAILED));
+        }
+    }
+
+    /** The next message of one of {@code types}, skipping pings and status requests. */
+    private static JSONObject nextOf(BlockingQueue<JSONObject> q, String... types) throws InterruptedException {
+        while (true) {
+            JSONObject m = next(q);
+            for (String t : types) if (t.equals(m.optString("type"))) return m;
+        }
+    }
+
+    /** Plays at twice real time while sped up, at real time otherwise; ends its first stream. */
+    private static void turningTv(ServerSocket server, BlockingQueue<JSONObject> got) {
+        try (Socket c = server.accept()) {
+            DataInputStream in = new DataInputStream(c.getInputStream());
+            OutputStream out = c.getOutputStream();
+            int session = 0;
+            double rate = 1, clock = 100;
+            long at = System.currentTimeMillis();
+            while (true) {
+                JSONObject json = new JSONObject(CastSession.read(in).payload);
+                got.add(json);
+                long now = System.currentTimeMillis();
+                clock += rate * (now - at) / 1000.0;
+                at = now;
+                String type = json.optString("type");
+                if ("LAUNCH".equals(type)) {
+                    say(out, "receiver-0", CastSession.NS_RECEIVER, "{\"type\":\"RECEIVER_STATUS\",\"status\":{\"applications\":"
+                        + "[{\"appId\":\"" + CastSession.RECEIVER_APP + "\",\"transportId\":\"t1\"}]}}");
+                } else if ("LOAD".equals(type)) {
+                    session++;
+                    rate = 1;
+                    playing(out, session, clock, rate);
+                } else if ("SET_PLAYBACK_RATE".equals(type)) {
+                    rate = json.getDouble("playbackRate");
+                    playing(out, session, clock, rate);
+                    if (rate == 1 && session == 1) {
+                        // The stream closes for a turn: the old player says so twice
+                        String idle = "{\"type\":\"MEDIA_STATUS\",\"status\":[{\"mediaSessionId\":1,\"playerState\":\"IDLE\",\"idleReason\":\"FINISHED\"}]}";
+                        say(out, "t1", CastSession.NS_MEDIA, idle);
+                        say(out, "t1", CastSession.NS_MEDIA, idle);
+                    } else if (rate == 1) {
+                        say(out, "t1", CastSession.NS_CONNECTION, "{\"type\":\"CLOSE\"}");
+                        return;
+                    }
+                } else if ("GET_STATUS".equals(type) && json.has("mediaSessionId")) {
+                    // Caught up after a second: from then on its clock runs at real time, rate or not
+                    if (rate > 1 && clock > 101.5) rate = 1.0001;
+                    playing(out, session, clock, rate);
+                }
+            }
+        } catch (Exception ignored) {
+            // The sender hung up
+        }
+    }
+
+    private static void playing(OutputStream out, int session, double clock, double rate) throws Exception {
+        say(out, "t1", CastSession.NS_MEDIA, "{\"type\":\"MEDIA_STATUS\",\"status\":[{\"mediaSessionId\":" + session
+            + ",\"playerState\":\"PLAYING\",\"currentTime\":" + clock + ",\"playbackRate\":" + rate + "}]}");
+    }
+
     private static JSONObject next(BlockingQueue<JSONObject> q) throws InterruptedException {
         JSONObject o = q.poll(5, TimeUnit.SECONDS);
         if (o == null) throw new AssertionError("the TV got nothing");
